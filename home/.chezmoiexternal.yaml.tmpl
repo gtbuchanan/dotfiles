@@ -56,6 +56,19 @@
   include: ["*/mise-guide/**"]
   url: https://github.com/kinoward/agent-skills/archive/fb0a14a799a1d36769bcb02af3e87b95977b619a.tar.gz
 
+{{- /* Gated like the tool it teaches (mise/conf.d/mobilecli.toml). Pinned to
+   the commit the binary's release tag names, since upstream tags are not
+   immutable; keep the two on the same release so the instructions match the
+   binary. */}}
+{{- if ne .chezmoi.os "android" }}
+'.agents/skills/mobilecli':
+  exact: true
+  type: archive
+  stripComponents: 3
+  include: ["*/skills/mobilecli/**"]
+  url: https://github.com/mobile-next/mobilecli/archive/077ce1fdb6f4cb175be0accd842e3329d6eea8a5.tar.gz
+{{- end }}
+
 '.agents/skills/skill-creator':
   exact: true
   type: archive
