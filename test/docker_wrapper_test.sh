@@ -78,10 +78,10 @@ test_points_docker_at_the_vm() {
   assertEquals 'ssh://avf' "$(cat "$SANDBOX/docker.host" 2>/dev/null)"
 }
 
-test_starts_the_vm_before_docker_needs_it() {
+test_mounts_code_in_the_vm_before_docker_runs() {
   run_wrapper ps
 
-  assertEquals up "$(cat "$SANDBOX/avf.log" 2>/dev/null)"
+  assertEquals mount "$(cat "$SANDBOX/avf.log" 2>/dev/null)"
 }
 
 test_passes_arguments_to_the_prefix_docker_verbatim() {
