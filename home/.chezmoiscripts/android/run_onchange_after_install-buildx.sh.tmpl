@@ -1,0 +1,42 @@
+#!/data/data/com.termux/files/usr/bin/bash
+{{/*
+  buildx install for Termux/Android, as a docker CLI plugin.
+
+  Termux's docker-cli package ships without buildx, so `docker build` and
+  Compose fall back to the deprecated legacy builder and lose BuildKit's
+  features. Docker publishes static linux-arm64 builds of buildx, which run
+  natively on Termux and build through the daemon in the Terminal app's VM
+  (see docs/avf.md).
+
+  Version pinned in `home/.chezmoidata/buildx.yaml` and tracked by Renovate.
+*/}}
+set -euo pipefail
+
+VERSION='{{ .buildx_version }}'
+ASSET="buildx-v${VERSION}.linux-arm64"
+DL_BASE="https://github.com/docker/buildx/releases/download/v${VERSION}"
+
+PLUGIN="$HOME/.docker/cli-plugins/docker-buildx"
+
+echo "Installing buildx $VERSION..."
+# checksums.txt marks each name with sha256sum's binary-mode `*`.
+checksum=$(curl -fsSL "$DL_BASE/checksums.txt" |
+  awk -v name="*$ASSET" '$2 == name { print $1 }')
+if [ -z "$checksum" ]; then
+  echo "Could not fetch checksum for $ASSET" >&2
+  exit 1
+fi
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+curl -fsSL "$DL_BASE/$ASSET" -o "$tmp/$ASSET"
+
+actual=$(sha256sum "$tmp/$ASSET" | cut -d' ' -f1)
+if [ "$actual" != "$checksum" ]; then
+  echo "Checksum mismatch for $ASSET: expected $checksum, got $actual" >&2
+  exit 1
+fi
+
+mkdir -p "$(dirname "$PLUGIN")"
+chmod +x "$tmp/$ASSET"
+mv "$tmp/$ASSET" "$PLUGIN"
