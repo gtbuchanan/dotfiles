@@ -46,8 +46,9 @@ readonly PUBKEY='ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIStubStubStubStubStubStubSt
 #                        (default 1) after vm.booting appeared
 #   bin/termux-clipboard-set
 #                        saves stdin to clipboard.txt; exits $STUB_CLIP_EXIT
-#   vmbin/sudo           appends its argv to sudo.log, and the stdin of a
-#                        `tee` call to tee.<path with / as _>
+#   vmbin/sudo           appends its argv to sudo.log; runs `tee` and `grep`
+#                        with every /etc path moved under root/, and only
+#                        logs the rest
 #   home/.ssh/primary.pub
 make_sandbox() {
   local sandbox
@@ -95,10 +96,17 @@ STUB
   cat >"$sandbox/vmbin/sudo" <<STUB
 #!$(command -v sh)
 printf '%s\n' "\$*" >>"$sandbox/sudo.log"
-if [ "\$1" = tee ]; then
-  cat >"$sandbox/tee.\$(printf '%s' "\$2" | tr / _)"
-fi
-exit 0
+case "\$1" in tee | grep) ;; *) exit 0 ;; esac
+cmd=\$1
+shift
+for arg; do
+  shift
+  case "\$arg" in
+    /etc/*) arg=$sandbox/root\$arg && mkdir -p "\${arg%/*}" ;;
+  esac
+  set -- "\$@" "\$arg"
+done
+exec "\$cmd" "\$@"
 STUB
 
   chmod +x "$sandbox/prefix/bin/ssh" "$sandbox/prefix/bin/am" \
@@ -175,7 +183,7 @@ test_bootstrap_command_listens_on_the_port_the_ssh_config_names() {
   run_in_vm
 
   assertContains \
-    "$(cat "$SANDBOX/tee._etc_ssh_sshd_config.d_avf.conf" 2>/dev/null)" \
+    "$(cat "$SANDBOX/root/etc/ssh/sshd_config.d/avf.conf" 2>/dev/null)" \
     'Port 2345'
 }
 
@@ -184,7 +192,7 @@ test_bootstrap_command_disables_password_logins() {
   run_in_vm
 
   assertContains \
-    "$(cat "$SANDBOX/tee._etc_ssh_sshd_config.d_avf.conf" 2>/dev/null)" \
+    "$(cat "$SANDBOX/root/etc/ssh/sshd_config.d/avf.conf" 2>/dev/null)" \
     'PasswordAuthentication no'
 }
 
