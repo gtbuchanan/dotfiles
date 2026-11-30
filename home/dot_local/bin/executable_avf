@@ -29,8 +29,11 @@ readonly TERMUX_ACTIVITY='com.termux/.app.TermuxActivity'
 # it here, so the VM listens wherever ssh will connect. Run by prefix path: the
 # ssh wrapper starts the agent first, which -G does not need and which can
 # prompt for a fingerprint.
+#
+# -T because ssh otherwise warns on stderr about the tty it will not get, even
+# under -G, whenever stdin is not a terminal: from a script, every call.
 vm_endpoint() {
-  "$prefix/bin/ssh" -G avf |
+  "$prefix/bin/ssh" -T -G avf |
     awk '$1 == "hostname" { h = $2 } $1 == "port" { p = $2 } END { print h, p }'
 }
 

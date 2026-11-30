@@ -57,7 +57,13 @@ make_sandbox() {
 
   cat >"$sandbox/prefix/bin/ssh" <<STUB
 #!$(command -v sh)
-[ "\$1 \$2" = '-G avf' ] || exit 255
+for arg; do last=\$arg; done
+case " \$* " in *' -G '*) [ "\$last" = avf ] || exit 255 ;; *) exit 255 ;; esac
+# Real ssh warns about the tty it will not get even under -G, unless -T.
+case " \$* " in *' -T '*) ;; *)
+  echo 'Pseudo-terminal will not be allocated because stdin is not a terminal.' >&2
+  ;;
+esac
 printf 'user droid\nhostname %s\nport %s\n' \
   "\${STUB_SSH_HOST:-localhost}" "\${STUB_SSH_PORT:-2222}"
 STUB
@@ -215,6 +221,12 @@ test_up_leaves_a_running_vm_alone() {
   run_script up 2>/dev/null
 
   assertFalse 'am was called' "[ -e '$SANDBOX/am.log' ]"
+}
+
+test_up_is_silent_when_the_vm_is_running() {
+  touch "$SANDBOX/vm.up"
+
+  assertEquals '' "$(run_script up 2>&1)"
 }
 
 test_up_launches_the_terminal_app_when_the_vm_is_down() {
