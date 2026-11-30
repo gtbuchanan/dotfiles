@@ -86,6 +86,29 @@ Host github.com gist.github.com
   HostName ssh.github.com
   Port 443
 
+{{- if eq .chezmoi.os "android" }}
+
+# The Debian VM of Android's Terminal app, which runs on the Android
+# Virtualization Framework (AVF). The VM gets no address Termux can route to;
+# the app instead forwards a port the VM listens on to Android's localhost once
+# the user allows it, so the VM is reachable only as localhost on its sshd
+# port. `avf bootstrap` sets that port and the default `droid` user up.
+#
+# HostKeyAlias files the VM's key under its own name instead of
+# [localhost]:2222, which any other service forwarded to that port would share.
+# Resetting the VM generates a new key, which ssh then refuses as a mismatch:
+# clear it with `ssh-keygen -R avf`.
+Host avf
+  HostKeyAlias avf
+  HostName localhost
+  Port 2222
+  User droid
+{{-   if eq .hosttype "personal" }}
+  IdentityFile ~/.ssh/primary.pub
+  IdentitiesOnly yes
+{{-   end }}
+{{- end }}
+
 {{- if eq .chezmoi.os "darwin" }}
 Host *
   # The first passphrase prompt stores the passphrase in the keychain and the

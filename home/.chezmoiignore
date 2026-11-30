@@ -16,6 +16,7 @@ Documents
 
 {{- if ne .chezmoi.os "android" }}
 .chezmoiscripts/android/**
+.local/bin/avf
 .local/bin/bw-session-termux
 .local/bin/hk
 .local/bin/hk-seed-pkl-cache

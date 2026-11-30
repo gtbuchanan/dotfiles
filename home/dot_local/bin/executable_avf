@@ -1,0 +1,80 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# Drives the Debian VM of Android's Terminal app, which runs on the Android
+# Virtualization Framework (AVF), from Termux over the `avf` host in
+# ~/.ssh/config.
+#
+#   avf bootstrap   copy the one-time VM setup command to the clipboard
+#
+# The VM shares no filesystem or process space with Termux. Its only way in is
+# sshd on a port the Terminal app forwards to Android's localhost, so getting
+# sshd running is the one step that has to be typed inside the VM; bootstrap
+# puts it on the clipboard, and everything after it can go over SSH.
+
+set -euo pipefail
+
+prefix=${TERMUX__PREFIX:-$PREFIX}
+
+usage() {
+  sed -n 's/^#   //p' "$0" >&2
+}
+
+# The sshd port comes from the host entry rather than a copy of it here, so the
+# VM listens wherever ssh will connect. Run by prefix path: the ssh wrapper
+# starts the agent first, which -G does not need and which can prompt for a
+# fingerprint.
+vm_port() {
+  "$prefix/bin/ssh" -G avf | awk '$1 == "port" { print $2 }'
+}
+
+# Prints a single line for the user to paste into the VM's shell. It runs in a
+# subshell under errexit, so a failed step stops the rest without closing the
+# terminal it was pasted into, and every step is safe to repeat.
+#
+# The drop-in turns password logins off because the forwarded port is open to
+# every app on the phone, not only to Termux.
+bootstrap_command() { # $1 = public key, $2 = sshd port
+  local key=$1 port=$2
+  local -a steps=(
+    'sudo apt-get update'
+    'sudo apt-get install -y openssh-server'
+    "printf 'Port %s\\nPasswordAuthentication no\\n' $(printf %q "$port") | sudo tee /etc/ssh/sshd_config.d/avf.conf >/dev/null"
+    'mkdir -p ~/.ssh'
+    'chmod 700 ~/.ssh'
+    "grep -qxF $(printf %q "$key") ~/.ssh/authorized_keys 2>/dev/null || printf '%s\\n' $(printf %q "$key") >>~/.ssh/authorized_keys"
+    'chmod 600 ~/.ssh/authorized_keys'
+    'sudo systemctl restart ssh'
+  )
+
+  local IFS=';'
+  printf '(set -e;%s)\n' "${steps[*]}"
+}
+
+# Reads the key and port here rather than inside bootstrap_command: errexit
+# does not reach into $(...), so a missing key read there would still copy a
+# command, just one that authorizes nothing.
+bootstrap() {
+  local key port command
+  key=$(<"$HOME/.ssh/primary.pub")
+  port=$(vm_port)
+  command=$(bootstrap_command "$key" "$port")
+
+  if printf '%s\n' "$command" | termux-clipboard-set; then
+    echo 'Copied the VM bootstrap command to the clipboard.' >&2
+  else
+    echo 'Could not reach the clipboard; copy this command instead:' >&2
+    printf '%s\n' "$command"
+  fi
+
+  cat >&2 <<EOF
+Paste it into the Terminal app's shell, allow forwarding port $port when
+asked, then check the connection from Termux with: ssh avf true
+EOF
+}
+
+case "${1:-}" in
+bootstrap) bootstrap ;;
+*)
+  usage
+  exit 2
+  ;;
+esac
