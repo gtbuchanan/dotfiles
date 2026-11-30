@@ -4,6 +4,7 @@
 # ~/.ssh/config.
 #
 #   avf bootstrap   copy the one-time VM setup command to the clipboard
+#   avf up          start the VM if sshd does not answer, and wait until it does
 #
 # The VM shares no filesystem or process space with Termux. Its only way in is
 # sshd on a port the Terminal app forwards to Android's localhost, so getting
@@ -18,12 +19,25 @@ usage() {
   sed -n 's/^#   //p' "$0" >&2
 }
 
-# The sshd port comes from the host entry rather than a copy of it here, so the
-# VM listens wherever ssh will connect. Run by prefix path: the ssh wrapper
-# starts the agent first, which -G does not need and which can prompt for a
-# fingerprint.
-vm_port() {
-  "$prefix/bin/ssh" -G avf | awk '$1 == "port" { print $2 }'
+# Component names read from the APK's manifest. They are not a public
+# interface, so an app update can rename them; up reports a launch failure
+# rather than waiting on a VM that will never start.
+readonly TERMINAL_ACTIVITY='com.android.virtualization.terminal/.new2.ui.MainActivity'
+readonly TERMUX_ACTIVITY='com.termux/.app.TermuxActivity'
+
+# Prints the host and port of sshd, from the host entry rather than a copy of
+# it here, so the VM listens wherever ssh will connect. Run by prefix path: the
+# ssh wrapper starts the agent first, which -G does not need and which can
+# prompt for a fingerprint.
+vm_endpoint() {
+  "$prefix/bin/ssh" -G avf |
+    awk '$1 == "hostname" { h = $2 } $1 == "port" { p = $2 } END { print h, p }'
+}
+
+# ssh-keyscan needs only the server's banner and host keys, so it tells whether
+# sshd answers without authenticating, and so without the agent.
+sshd_answers() { # $1 = host, $2 = port
+  "$prefix/bin/ssh-keyscan" -T 2 -p "$2" "$1" >/dev/null 2>&1
 }
 
 # Prints a single line for the user to paste into the VM's shell. It runs in a
@@ -53,9 +67,10 @@ bootstrap_command() { # $1 = public key, $2 = sshd port
 # does not reach into $(...), so a missing key read there would still copy a
 # command, just one that authorizes nothing.
 bootstrap() {
-  local key port command
+  local key endpoint host port command
   key=$(<"$HOME/.ssh/primary.pub")
-  port=$(vm_port)
+  endpoint=$(vm_endpoint)
+  read -r host port <<<"$endpoint"
   command=$(bootstrap_command "$key" "$port")
 
   if printf '%s\n' "$command" | termux-clipboard-set; then
@@ -71,8 +86,49 @@ asked, then check the connection from Termux with: ssh avf true
 EOF
 }
 
+# Termux's am prints its errors on stdout. The output is checked as well as the
+# status so an error that arrives with a zero status still counts as one.
+launch() { # $1 = component
+  local out
+  out=$("$prefix/bin/am" start -n "$1" 2>&1) && [[ $out != *Error* ]] || {
+    printf '%s\n' "$out" >&2
+    return 1
+  }
+}
+
+# The VM keeps running with the Terminal app in the background, so Termux
+# comes back to the front once sshd answers. On a timeout
+# the app stays in front instead, since what held the VM up, such as a
+# permission prompt, is most likely showing there.
+up() {
+  local endpoint host port
+  endpoint=$(vm_endpoint)
+  read -r host port <<<"$endpoint"
+
+  sshd_answers "$host" "$port" && return 0
+
+  echo 'Starting the VM in the Terminal app...' >&2
+  if ! launch "$TERMINAL_ACTIVITY"; then
+    echo "Could not launch $TERMINAL_ACTIVITY; an app update may have renamed it." >&2
+    return 1
+  fi
+
+  local timeout=${AVF_UP_TIMEOUT:-120}
+  local deadline=$((SECONDS + timeout))
+  until sshd_answers "$host" "$port"; do
+    if ((SECONDS >= deadline)); then
+      echo "sshd did not answer on $host:$port within ${timeout}s; check the Terminal app." >&2
+      return 1
+    fi
+    sleep 1
+  done
+
+  launch "$TERMUX_ACTIVITY" || true
+}
+
 case "${1:-}" in
 bootstrap) bootstrap ;;
+up) up ;;
 *)
   usage
   exit 2

@@ -1,13 +1,19 @@
 #!/usr/bin/env bash
 #
-# Tests for avf (home/dot_local/bin/executable_avf), which drives
-# the Debian VM of Android's Linux Terminal app from Termux.
+# Tests for avf (home/dot_local/bin/executable_avf), which drives the Debian
+# VM of Android's Terminal app from Termux.
 #
 # `bootstrap` puts a one-time setup command on the clipboard for the user to
 # paste into the VM, so these tests capture what the clipboard stub received
 # and then run that command in a sandbox. Inside it, `sudo` is a stub that
 # records each privileged call, and the stdin it was handed, instead of running
 # it; everything unprivileged runs for real against the sandbox HOME.
+#
+# `up` launches the Terminal app through `am` and probes sshd with
+# `ssh-keyscan`. Both are stubs that share a little state: the `am` stub marks
+# the VM as booting, and the `ssh-keyscan` stub answers once a set number of
+# probes has passed since then, so a test can stage a VM that is already up,
+# boots after a delay, or never comes up.
 #
 # The script reaches Termux only through TERMUX__PREFIX, PATH and HOME, so each
 # test points them at a sandbox. It is run with `bash` rather than through its
@@ -29,8 +35,15 @@ readonly PUBKEY='ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIStubStubStubStubStubStubSt
 # --- harness ----------------------------------------------------------------
 
 # Builds a sandbox and prints its path. It holds:
-#   prefix/bin/ssh       answers `-G avf` with port $STUB_SSH_PORT
+#   prefix/bin/ssh       answers `-G avf` with hostname $STUB_SSH_HOST
+#                        (default localhost) and port $STUB_SSH_PORT
 #                        (default 2222)
+#   prefix/bin/am        appends its argv to am.log and exits $STUB_AM_EXIT;
+#                        starting the Terminal app creates vm.booting
+#   prefix/bin/ssh-keyscan
+#                        appends its argv to keyscan.log; succeeds if vm.up
+#                        exists, or on the $STUB_BOOT_PROBES-th probe
+#                        (default 1) after vm.booting appeared
 #   bin/termux-clipboard-set
 #                        saves stdin to clipboard.txt; exits $STUB_CLIP_EXIT
 #   vmbin/sudo           appends its argv to sudo.log, and the stdin of a
@@ -45,7 +58,26 @@ make_sandbox() {
   cat >"$sandbox/prefix/bin/ssh" <<STUB
 #!$(command -v sh)
 [ "\$1 \$2" = '-G avf' ] || exit 255
-printf 'user droid\nhostname localhost\nport %s\n' "\${STUB_SSH_PORT:-2222}"
+printf 'user droid\nhostname %s\nport %s\n' \
+  "\${STUB_SSH_HOST:-localhost}" "\${STUB_SSH_PORT:-2222}"
+STUB
+
+  cat >"$sandbox/prefix/bin/am" <<STUB
+#!$(command -v sh)
+printf '%s\n' "\$*" >>"$sandbox/am.log"
+[ "\${STUB_AM_EXIT:-0}" -eq 0 ] || exit "\$STUB_AM_EXIT"
+case "\$*" in
+  *com.android.virtualization.terminal/*) touch "$sandbox/vm.booting" ;;
+esac
+STUB
+
+  cat >"$sandbox/prefix/bin/ssh-keyscan" <<STUB
+#!$(command -v sh)
+printf '%s\n' "\$*" >>"$sandbox/keyscan.log"
+[ -e "$sandbox/vm.up" ] && exit 0
+[ -e "$sandbox/vm.booting" ] || exit 1
+echo probe >>"$sandbox/vm.booting"
+[ "\$(wc -l <"$sandbox/vm.booting")" -ge "\${STUB_BOOT_PROBES:-1}" ]
 STUB
 
   cat >"$sandbox/bin/termux-clipboard-set" <<STUB
@@ -63,7 +95,8 @@ fi
 exit 0
 STUB
 
-  chmod +x "$sandbox/prefix/bin/ssh" "$sandbox/bin/termux-clipboard-set" \
+  chmod +x "$sandbox/prefix/bin/ssh" "$sandbox/prefix/bin/am" \
+    "$sandbox/prefix/bin/ssh-keyscan" "$sandbox/bin/termux-clipboard-set" \
     "$sandbox/vmbin/sudo"
   printf '%s\n' "$PUBKEY" >"$sandbox/home/.ssh/primary.pub"
   printf '%s\n' "$sandbox"
@@ -169,6 +202,73 @@ test_bootstrap_fails_without_the_primary_public_key() {
 
   run_script bootstrap 2>/dev/null
   assertNotEquals 0 "$?"
+}
+
+# --- tests: up --------------------------------------------------------------
+
+readonly TERMINAL_ACTIVITY='com.android.virtualization.terminal/.new2.ui.MainActivity'
+readonly TERMUX_ACTIVITY='com.termux/.app.TermuxActivity'
+
+test_up_leaves_a_running_vm_alone() {
+  touch "$SANDBOX/vm.up"
+
+  run_script up 2>/dev/null
+
+  assertFalse 'am was called' "[ -e '$SANDBOX/am.log' ]"
+}
+
+test_up_launches_the_terminal_app_when_the_vm_is_down() {
+  run_script up 2>/dev/null
+
+  assertEquals "start -n $TERMINAL_ACTIVITY" \
+    "$(head -n 1 "$SANDBOX/am.log" 2>/dev/null)"
+}
+
+test_up_waits_for_sshd_to_answer() {
+  STUB_BOOT_PROBES=3 run_script up 2>/dev/null
+  assertEquals 0 "$?"
+}
+
+test_up_returns_to_termux_once_sshd_answers() {
+  run_script up 2>/dev/null
+
+  assertEquals "start -n $TERMUX_ACTIVITY" \
+    "$(tail -n 1 "$SANDBOX/am.log" 2>/dev/null)"
+}
+
+test_up_probes_the_endpoint_the_ssh_config_names() {
+  touch "$SANDBOX/vm.up"
+
+  STUB_SSH_HOST=vm.test STUB_SSH_PORT=2345 run_script up 2>/dev/null
+
+  assertEquals '-T 2 -p 2345 vm.test' \
+    "$(head -n 1 "$SANDBOX/keyscan.log" 2>/dev/null)"
+}
+
+test_up_fails_when_sshd_never_answers() {
+  AVF_UP_TIMEOUT=1 STUB_BOOT_PROBES=1000 run_script up 2>/dev/null
+  assertNotEquals 0 "$?"
+}
+
+# The Terminal app stays in front so whatever held the VM up, such as a
+# permission prompt, is on screen.
+test_up_leaves_the_terminal_app_in_front_when_sshd_never_answers() {
+  AVF_UP_TIMEOUT=1 STUB_BOOT_PROBES=1000 run_script up 2>/dev/null
+
+  assertNotContains "$(cat "$SANDBOX/am.log" 2>/dev/null)" "$TERMUX_ACTIVITY"
+}
+
+test_up_fails_when_the_terminal_app_cannot_be_launched() {
+  AVF_UP_TIMEOUT=1 STUB_AM_EXIT=2 run_script up 2>/dev/null
+  assertNotEquals 0 "$?"
+}
+
+# An activity Android cannot resolve, as after an app update renames it, will
+# never boot the VM, so there is nothing to wait for.
+test_up_stops_probing_when_the_terminal_app_cannot_be_launched() {
+  AVF_UP_TIMEOUT=5 STUB_AM_EXIT=2 run_script up 2>/dev/null
+
+  assertEquals 1 "$(wc -l <"$SANDBOX/keyscan.log" 2>/dev/null | tr -d ' ')"
 }
 
 # --- tests: usage -----------------------------------------------------------
