@@ -98,7 +98,14 @@ Host github.com gist.github.com
 # [localhost]:2222, which any other service forwarded to that port would share.
 # Resetting the VM generates a new key, which ssh then refuses as a mismatch:
 # clear it with `ssh-keygen -R avf`.
+#
+# Docker opens an ssh session for every command it runs against the VM, so
+# sessions share one connection, kept for a while after the last one ends,
+# rather than each paying for its own handshake.
 Host avf
+  ControlMaster auto
+  ControlPath ~/.ssh/control-%C
+  ControlPersist 10m
   HostKeyAlias avf
   HostName localhost
   Port 2222

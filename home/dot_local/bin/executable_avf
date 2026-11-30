@@ -49,6 +49,13 @@ sshd_answers() { # $1 = host, $2 = port
   "$prefix/bin/ssh-keyscan" -T 2 -p "$2" "$1" >/dev/null 2>&1
 }
 
+# The host entry shares one connection between ssh sessions. While it is open,
+# sshd is serving it, and asking costs a call on a local socket instead of a
+# TCP handshake with the VM.
+shared_connection_open() {
+  "$prefix/bin/ssh" -O check avf >/dev/null 2>&1
+}
+
 # Prints a single line for the user to paste into the VM's shell. It runs in a
 # subshell under errexit, so a failed step stops the rest without closing the
 # terminal it was pasted into, and every step is safe to repeat.
@@ -110,6 +117,8 @@ launch() { # $1 = component
 # the app stays in front instead, since what held the VM up, such as a
 # permission prompt, is most likely showing there.
 up() {
+  shared_connection_open && return 0
+
   local endpoint host port
   endpoint=$(vm_endpoint)
   read -r host port <<<"$endpoint"
@@ -154,9 +163,14 @@ mv "$state/provision.next" "$state/provision.sh"
 REMOTE
 }
 
+# A shared connection keeps the groups it logged in with, so once the script
+# grants the docker group, docker would be refused through the open one until
+# it expired. Stopping it sends new sessions through a fresh login, and unlike
+# exiting it, leaves the sessions already riding it running.
 provision() {
   up
   ssh -T avf "$(provision_command)" <"$PROVISION_SCRIPT"
+  "$prefix/bin/ssh" -O stop avf >/dev/null 2>&1 || true
 }
 
 case "${1:-}" in

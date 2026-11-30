@@ -41,7 +41,9 @@ readonly PUBKEY='ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIStubStubStubStubStubStubSt
 # Builds a sandbox and prints its path. It holds:
 #   prefix/bin/ssh       answers `-G avf` with hostname $STUB_SSH_HOST
 #                        (default localhost) and port $STUB_SSH_PORT
-#                        (default 2222)
+#                        (default 2222); appends the operation of `-O <op>
+#                        avf` to control.log, and succeeds if master.up
+#                        exists, which `stop` removes
 #   prefix/bin/am        appends its argv to am.log and exits $STUB_AM_EXIT;
 #                        starting the Terminal app creates vm.booting
 #   prefix/bin/ssh-keyscan
@@ -64,7 +66,16 @@ make_sandbox() {
 
   cat >"$sandbox/prefix/bin/ssh" <<STUB
 #!$(command -v sh)
-for arg; do last=\$arg; done
+for arg; do
+  [ "\${prev:-}" = -O ] && op=\$arg
+  prev=\$arg last=\$arg
+done
+if [ -n "\${op:-}" ]; then
+  printf '%s\n' "\$op" >>"$sandbox/control.log"
+  [ "\$last" = avf ] && [ -e "$sandbox/master.up" ] || exit 255
+  [ "\$op" = stop ] && rm "$sandbox/master.up"
+  exit 0
+fi
 case " \$* " in *' -G '*) [ "\$last" = avf ] || exit 255 ;; *) exit 255 ;; esac
 # Real ssh warns about the tty it will not get even under -G, unless -T.
 case " \$* " in *' -T '*) ;; *)
@@ -252,6 +263,15 @@ test_up_is_silent_when_the_vm_is_running() {
   touch "$SANDBOX/vm.up"
 
   assertEquals '' "$(run_script up 2>&1)"
+}
+
+# An open shared connection is one the VM's sshd is still serving.
+test_up_skips_the_probe_while_a_shared_connection_is_open() {
+  touch "$SANDBOX/master.up"
+
+  run_script up 2>/dev/null
+
+  assertFalse 'probed anyway' "[ -e '$SANDBOX/keyscan.log' ]"
 }
 
 test_up_launches_the_terminal_app_when_the_vm_is_down() {
@@ -450,6 +470,23 @@ test_provision_restarts_containerd_on_its_reloaded_unit() {
   restart=$(sudo_line 'systemctl restart containerd')
   assertTrue "reload at '$reload', restart at '$restart'" \
     "[ -n '$reload' ] && [ -n '$restart' ] && [ '$reload' -lt '$restart' ]"
+}
+
+# A shared connection keeps the groups it logged in with, so one opened before
+# the docker group was granted would refuse docker until it expired.
+test_provision_stops_the_shared_connection_last() {
+  touch "$SANDBOX/vm.up" "$SANDBOX/master.up"
+
+  run_script provision 2>/dev/null
+
+  assertEquals stop "$(tail -n 1 "$SANDBOX/control.log" 2>/dev/null)"
+}
+
+test_provision_succeeds_without_a_shared_connection() {
+  touch "$SANDBOX/vm.up"
+
+  run_script provision 2>/dev/null
+  assertEquals 0 "$?"
 }
 
 test_provision_skips_a_vm_provisioned_by_the_same_script() {
