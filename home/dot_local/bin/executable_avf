@@ -5,6 +5,8 @@
 #
 #   avf bootstrap   copy the one-time VM setup command to the clipboard
 #   avf up          start the VM if sshd does not answer, and wait until it does
+#   avf provision   start the VM, then install Docker and sshfs in it if the
+#                   provisioning script changed since it last ran
 #
 # The VM shares no filesystem or process space with Termux. Its only way in is
 # sshd on a port the Terminal app forwards to Android's localhost, so getting
@@ -24,6 +26,10 @@ usage() {
 # rather than waiting on a VM that will never start.
 readonly TERMINAL_ACTIVITY='com.android.virtualization.terminal/.new2.ui.MainActivity'
 readonly TERMUX_ACTIVITY='com.termux/.app.TermuxActivity'
+
+script_dir=${BASH_SOURCE[0]%/*}
+[[ $script_dir == "${BASH_SOURCE[0]}" ]] && script_dir=.
+readonly PROVISION_SCRIPT=$script_dir/../lib/avf-provision.sh
 
 # Prints the host and port of sshd, from the host entry rather than a copy of
 # it here, so the VM listens wherever ssh will connect. Run by prefix path: the
@@ -129,9 +135,34 @@ up() {
   launch "$TERMUX_ACTIVITY" || true
 }
 
+# The VM keeps a copy of the script it last ran to completion and runs a new
+# one only when it differs, so provisioning a VM that is up to date costs one
+# round trip. The copy is replaced only once the script succeeds, so a failed
+# run is retried the next time.
+provision_command() {
+  cat <<'REMOTE'
+set -e
+state=~/.local/state/avf
+mkdir -p "$state"
+cat >"$state/provision.next"
+if cmp -s "$state/provision.next" "$state/provision.sh"; then
+  rm "$state/provision.next"
+  exit 0
+fi
+bash "$state/provision.next"
+mv "$state/provision.next" "$state/provision.sh"
+REMOTE
+}
+
+provision() {
+  up
+  ssh -T avf "$(provision_command)" <"$PROVISION_SCRIPT"
+}
+
 case "${1:-}" in
 bootstrap) bootstrap ;;
 up) up ;;
+provision) provision ;;
 *)
   usage
   exit 2

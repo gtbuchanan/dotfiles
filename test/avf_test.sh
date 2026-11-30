@@ -15,6 +15,10 @@
 # probes has passed since then, so a test can stage a VM that is already up,
 # boots after a delay, or never comes up.
 #
+# `provision` sends a script to the VM over `ssh avf`. The `ssh` stub on PATH
+# runs the remote command in the same sandbox `bootstrap`'s command runs in,
+# so the gate that decides whether to provision works on real files.
+#
 # The script reaches Termux only through TERMUX__PREFIX, PATH and HOME, so each
 # test points them at a sandbox. It is run with `bash` rather than through its
 # shebang, which names Termux's bash and exists nowhere else.
@@ -44,11 +48,13 @@ readonly PUBKEY='ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIStubStubStubStubStubStubSt
 #                        appends its argv to keyscan.log; succeeds if vm.up
 #                        exists, or on the $STUB_BOOT_PROBES-th probe
 #                        (default 1) after vm.booting appeared
+#   bin/ssh              runs the command given after `avf` with bash, as
+#                        the VM would, with HOME at vmhome
 #   bin/termux-clipboard-set
 #                        saves stdin to clipboard.txt; exits $STUB_CLIP_EXIT
 #   vmbin/sudo           appends its argv to sudo.log; runs `tee` and `grep`
 #                        with every /etc path moved under root/, and only
-#                        logs the rest
+#                        logs the rest, exiting $STUB_SUDO_EXIT
 #   home/.ssh/primary.pub
 make_sandbox() {
   local sandbox
@@ -87,6 +93,16 @@ echo probe >>"$sandbox/vm.booting"
 [ "\$(wc -l <"$sandbox/vm.booting")" -ge "\${STUB_BOOT_PROBES:-1}" ]
 STUB
 
+  cat >"$sandbox/bin/ssh" <<STUB
+#!$(command -v sh)
+for arg; do
+  shift
+  [ "\$arg" = avf ] || continue
+  HOME="$sandbox/vmhome" PATH="$sandbox/vmbin:\$PATH" exec bash -c "\$*"
+done
+exit 255
+STUB
+
   cat >"$sandbox/bin/termux-clipboard-set" <<STUB
 #!$(command -v sh)
 cat >"$sandbox/clipboard.txt"
@@ -96,7 +112,7 @@ STUB
   cat >"$sandbox/vmbin/sudo" <<STUB
 #!$(command -v sh)
 printf '%s\n' "\$*" >>"$sandbox/sudo.log"
-case "\$1" in tee | grep) ;; *) exit 0 ;; esac
+case "\$1" in tee | grep) ;; *) exit "\${STUB_SUDO_EXIT:-0}" ;; esac
 cmd=\$1
 shift
 for arg; do
@@ -110,7 +126,8 @@ exec "\$cmd" "\$@"
 STUB
 
   chmod +x "$sandbox/prefix/bin/ssh" "$sandbox/prefix/bin/am" \
-    "$sandbox/prefix/bin/ssh-keyscan" "$sandbox/bin/termux-clipboard-set" \
+    "$sandbox/prefix/bin/ssh-keyscan" "$sandbox/bin/ssh" \
+    "$sandbox/bin/termux-clipboard-set" \
     "$sandbox/vmbin/sudo"
   printf '%s\n' "$PUBKEY" >"$sandbox/home/.ssh/primary.pub"
   printf '%s\n' "$sandbox"
@@ -289,6 +306,201 @@ test_up_stops_probing_when_the_terminal_app_cannot_be_launched() {
   AVF_UP_TIMEOUT=5 STUB_AM_EXIT=2 run_script up 2>/dev/null
 
   assertEquals 1 "$(wc -l <"$SANDBOX/keyscan.log" 2>/dev/null | tr -d ' ')"
+}
+
+# --- tests: provision -------------------------------------------------------
+
+# Where the VM keeps the copy of the script it last ran to completion.
+readonly PROVISIONED='vmhome/.local/state/avf/provision.sh'
+
+# Prints each word of every `apt-get install` call after the subcommand, one
+# per line: its options and its packages.
+install_args() {
+  sed -n 's/^apt-get install //p' "$SANDBOX/sudo.log" 2>/dev/null | tr ' ' '\n'
+}
+
+installs() { # $1 = package
+  install_args | grep -qxF -e "$1"
+}
+
+test_provision_installs_docker() {
+  touch "$SANDBOX/vm.up"
+
+  run_script provision 2>/dev/null
+
+  assertTrue 'docker.io not installed' 'installs docker.io'
+}
+
+# Debian's docker.io only recommends its CLI.
+test_provision_installs_the_docker_cli() {
+  touch "$SANDBOX/vm.up"
+
+  run_script provision 2>/dev/null
+
+  assertTrue 'docker-cli not installed' 'installs docker-cli'
+}
+
+# The Docker daemon verifies registries against the system's CA store.
+test_provision_installs_ca_certificates() {
+  touch "$SANDBOX/vm.up"
+
+  run_script provision 2>/dev/null
+
+  assertTrue 'ca-certificates not installed' 'installs ca-certificates'
+}
+
+test_provision_leaves_out_recommended_packages() {
+  touch "$SANDBOX/vm.up"
+
+  run_script provision 2>/dev/null
+
+  assertTrue 'recommends installed' 'installs --no-install-recommends'
+}
+
+test_provision_installs_docker_compose() {
+  touch "$SANDBOX/vm.up"
+
+  run_script provision 2>/dev/null
+
+  assertTrue 'docker-compose not installed' 'installs docker-compose'
+}
+
+test_provision_installs_docker_buildx() {
+  touch "$SANDBOX/vm.up"
+
+  run_script provision 2>/dev/null
+
+  assertTrue 'docker-buildx not installed' 'installs docker-buildx'
+}
+
+test_provision_installs_sshfs() {
+  touch "$SANDBOX/vm.up"
+
+  run_script provision 2>/dev/null
+
+  assertTrue 'sshfs not installed' 'installs sshfs'
+}
+
+# Debian's fuse3 ships the option commented out.
+stage_fuse_conf() {
+  mkdir -p "$SANDBOX/root/etc"
+  printf '#mount_max = 1000\n#user_allow_other\n' >"$SANDBOX/root/etc/fuse.conf"
+}
+
+test_provision_lets_fuse_mounts_allow_other_users() {
+  touch "$SANDBOX/vm.up"
+  stage_fuse_conf
+
+  run_script provision 2>/dev/null
+
+  assertEquals 1 "$(grep -cx user_allow_other "$SANDBOX/root/etc/fuse.conf")"
+}
+
+test_provision_allows_other_users_once_when_rerun() {
+  touch "$SANDBOX/vm.up"
+  stage_fuse_conf
+  run_script provision 2>/dev/null
+  echo stale >"$SANDBOX/$PROVISIONED"
+
+  run_script provision 2>/dev/null
+
+  assertEquals 1 "$(grep -cx user_allow_other "$SANDBOX/root/etc/fuse.conf")"
+}
+
+test_provision_adds_the_user_to_the_docker_group() {
+  touch "$SANDBOX/vm.up"
+
+  run_script provision 2>/dev/null
+
+  assertContains "$(cat "$SANDBOX/sudo.log" 2>/dev/null)" \
+    "usermod -aG docker $(id -un)"
+}
+
+test_provision_disables_the_cri_plugin_of_containerd() {
+  touch "$SANDBOX/vm.up"
+
+  run_script provision 2>/dev/null
+
+  assertContains "$(cat "$SANDBOX/root/etc/containerd/avf.toml" 2>/dev/null)" \
+    'disabled_plugins = ["io.containerd.grpc.v1.cri"]'
+}
+
+test_provision_starts_containerd_with_its_own_config() {
+  touch "$SANDBOX/vm.up"
+
+  run_script provision 2>/dev/null
+
+  assertContains \
+    "$(cat "$SANDBOX/root/etc/systemd/system/containerd.service.d/avf.conf" 2>/dev/null)" \
+    'ExecStart=/usr/bin/containerd --config /etc/containerd/avf.toml'
+}
+
+# Line number of the first sudo call matching $1, or nothing.
+sudo_line() {
+  grep -nxF "$1" "$SANDBOX/sudo.log" 2>/dev/null | head -n 1 | cut -d: -f1
+}
+
+test_provision_restarts_containerd_on_its_reloaded_unit() {
+  touch "$SANDBOX/vm.up"
+
+  run_script provision 2>/dev/null
+
+  local reload restart
+  reload=$(sudo_line 'systemctl daemon-reload')
+  restart=$(sudo_line 'systemctl restart containerd')
+  assertTrue "reload at '$reload', restart at '$restart'" \
+    "[ -n '$reload' ] && [ -n '$restart' ] && [ '$reload' -lt '$restart' ]"
+}
+
+test_provision_skips_a_vm_provisioned_by_the_same_script() {
+  touch "$SANDBOX/vm.up"
+  run_script provision 2>/dev/null
+  rm -f "$SANDBOX/sudo.log"
+
+  run_script provision 2>/dev/null
+
+  assertFalse 'provisioned again' "[ -e '$SANDBOX/sudo.log' ]"
+}
+
+test_provision_reruns_when_the_script_has_changed() {
+  touch "$SANDBOX/vm.up"
+  run_script provision 2>/dev/null
+  echo stale >"$SANDBOX/$PROVISIONED"
+  rm -f "$SANDBOX/sudo.log"
+
+  run_script provision 2>/dev/null
+
+  assertTrue 'not provisioned again' 'installs docker.io'
+}
+
+test_provision_fails_when_a_step_fails() {
+  touch "$SANDBOX/vm.up"
+
+  STUB_SUDO_EXIT=1 run_script provision 2>/dev/null
+  assertNotEquals 0 "$?"
+}
+
+test_provision_retries_after_a_failed_run() {
+  touch "$SANDBOX/vm.up"
+  STUB_SUDO_EXIT=1 run_script provision 2>/dev/null
+  rm -f "$SANDBOX/sudo.log"
+
+  run_script provision 2>/dev/null
+
+  assertTrue 'not retried' 'installs docker.io'
+}
+
+test_provision_starts_the_vm_first() {
+  run_script provision 2>/dev/null
+
+  assertEquals "start -n $TERMINAL_ACTIVITY" \
+    "$(head -n 1 "$SANDBOX/am.log" 2>/dev/null)"
+}
+
+test_provision_stops_when_the_vm_does_not_come_up() {
+  AVF_UP_TIMEOUT=1 STUB_BOOT_PROBES=1000 run_script provision 2>/dev/null
+
+  assertFalse 'provisioned anyway' "[ -e '$SANDBOX/sudo.log' ]"
 }
 
 # --- tests: usage -----------------------------------------------------------
