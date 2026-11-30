@@ -19,6 +19,12 @@
 # runs the remote command in the same sandbox `bootstrap`'s command runs in,
 # so the gate that decides whether to provision works on real files.
 #
+# `mount` pipes Termux's `sftp-server` into `ssh avf sshfs` and leaves the
+# pair running in the background. The `sftp-server` stub echoes, and the
+# `sshfs` stub marks the sandbox as mounted and then holds the pipeline open
+# for as long as that mark exists, so removing it is how a test ends a mount,
+# and tearDown's removal of the sandbox ends any mount a test left running.
+#
 # The script reaches Termux only through TERMUX__PREFIX, PATH and HOME, so each
 # test points them at a sandbox. It is run with `bash` rather than through its
 # shebang, which names Termux's bash and exists nowhere else.
@@ -50,10 +56,18 @@ readonly PUBKEY='ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIStubStubStubStubStubStubSt
 #                        appends its argv to keyscan.log; succeeds if vm.up
 #                        exists, or on the $STUB_BOOT_PROBES-th probe
 #                        (default 1) after vm.booting appeared
+#   prefix/libexec/sftp-server
+#                        copies stdin to stdout
+#   bin/setsid           runs its arguments, as macOS has no setsid
 #   bin/ssh              runs the command given after `avf` with bash, as
 #                        the VM would, with HOME at vmhome
 #   bin/termux-clipboard-set
 #                        saves stdin to clipboard.txt; exits $STUB_CLIP_EXIT
+#   vmbin/fusermount3    appends its argv to fusermount.log
+#   vmbin/mountpoint     succeeds if mounted exists
+#   vmbin/sshfs          appends its argv to sshfs.log; exits $STUB_SSHFS_EXIT
+#                        if set, or else creates mounted after
+#                        $STUB_SSHFS_DELAY seconds and runs while it exists
 #   vmbin/sudo           appends its argv to sudo.log; runs `tee` and `grep`
 #                        with every /etc path moved under root/, and only
 #                        logs the rest, exiting $STUB_SUDO_EXIT
@@ -61,8 +75,8 @@ readonly PUBKEY='ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIStubStubStubStubStubStubSt
 make_sandbox() {
   local sandbox
   sandbox=$(mktemp -d)
-  mkdir -p "$sandbox/prefix/bin" "$sandbox/bin" "$sandbox/vmbin" \
-    "$sandbox/home/.ssh" "$sandbox/vmhome"
+  mkdir -p "$sandbox/prefix/bin" "$sandbox/prefix/libexec" "$sandbox/bin" \
+    "$sandbox/vmbin" "$sandbox/home/.ssh" "$sandbox/vmhome"
 
   cat >"$sandbox/prefix/bin/ssh" <<STUB
 #!$(command -v sh)
@@ -136,10 +150,40 @@ done
 exec "\$cmd" "\$@"
 STUB
 
+  cat >"$sandbox/prefix/libexec/sftp-server" <<STUB
+#!$(command -v sh)
+exec cat
+STUB
+
+  cat >"$sandbox/bin/setsid" <<STUB
+#!$(command -v sh)
+exec "\$@"
+STUB
+
+  cat >"$sandbox/vmbin/fusermount3" <<STUB
+#!$(command -v sh)
+printf '%s\n' "\$*" >>"$sandbox/fusermount.log"
+STUB
+
+  cat >"$sandbox/vmbin/mountpoint" <<STUB
+#!$(command -v sh)
+[ -e "$sandbox/mounted" ]
+STUB
+
+  cat >"$sandbox/vmbin/sshfs" <<STUB
+#!$(command -v sh)
+printf '%s\n' "\$*" >>"$sandbox/sshfs.log"
+[ -z "\${STUB_SSHFS_EXIT:-}" ] || exit "\$STUB_SSHFS_EXIT"
+sleep "\${STUB_SSHFS_DELAY:-0}"
+touch "$sandbox/mounted"
+while [ -e "$sandbox/mounted" ]; do sleep 0.1; done
+STUB
+
   chmod +x "$sandbox/prefix/bin/ssh" "$sandbox/prefix/bin/am" \
-    "$sandbox/prefix/bin/ssh-keyscan" "$sandbox/bin/ssh" \
-    "$sandbox/bin/termux-clipboard-set" \
-    "$sandbox/vmbin/sudo"
+    "$sandbox/prefix/bin/ssh-keyscan" "$sandbox/prefix/libexec/sftp-server" \
+    "$sandbox/bin/setsid" "$sandbox/bin/ssh" \
+    "$sandbox/bin/termux-clipboard-set" "$sandbox/vmbin/fusermount3" \
+    "$sandbox/vmbin/mountpoint" "$sandbox/vmbin/sshfs" "$sandbox/vmbin/sudo"
   printf '%s\n' "$PUBKEY" >"$sandbox/home/.ssh/primary.pub"
   printf '%s\n' "$sandbox"
 }
@@ -538,6 +582,113 @@ test_provision_stops_when_the_vm_does_not_come_up() {
   AVF_UP_TIMEOUT=1 STUB_BOOT_PROBES=1000 run_script provision 2>/dev/null
 
   assertFalse 'provisioned anyway' "[ -e '$SANDBOX/sudo.log' ]"
+}
+
+# --- tests: mount -----------------------------------------------------------
+
+readonly MOUNT_TIMEOUT=5
+
+run_mount() {
+  AVF_MOUNT_TIMEOUT=$MOUNT_TIMEOUT run_script mount 2>/dev/null
+}
+
+test_mount_mounts_code_at_the_same_path_in_the_vm() {
+  touch "$SANDBOX/vm.up"
+
+  run_mount
+
+  assertContains "$(cat "$SANDBOX/sshfs.log" 2>/dev/null)" \
+    ":$SANDBOX/home/code $SANDBOX/home/code"
+}
+
+# The Docker daemon that bind-mounts from it runs as root.
+test_mount_lets_other_users_through() {
+  touch "$SANDBOX/vm.up"
+
+  run_mount
+
+  assertContains "$(cat "$SANDBOX/sshfs.log" 2>/dev/null)" 'allow_other'
+}
+
+test_mount_gives_the_user_the_mountpoint() {
+  touch "$SANDBOX/vm.up"
+
+  run_mount
+
+  assertContains "$(cat "$SANDBOX/sudo.log" 2>/dev/null)" \
+    "install -d -o $(id -un) $SANDBOX/home/code"
+}
+
+# A session that died leaves its mount behind, which refuses every access
+# until it is unmounted.
+test_mount_clears_a_mount_left_by_a_dead_session() {
+  touch "$SANDBOX/vm.up"
+
+  run_mount
+
+  assertContains "$(cat "$SANDBOX/fusermount.log" 2>/dev/null)" \
+    "-uz $SANDBOX/home/code"
+}
+
+# Docker would otherwise bind the empty mountpoint.
+test_mount_waits_until_the_vm_has_mounted() {
+  touch "$SANDBOX/vm.up"
+
+  STUB_SSHFS_DELAY=1 run_mount
+
+  assertTrue 'returned before the mount' "[ -e '$SANDBOX/mounted' ]"
+}
+
+test_mount_leaves_a_live_mount_alone() {
+  touch "$SANDBOX/vm.up"
+  run_mount
+
+  run_mount
+
+  assertEquals 1 "$(wc -l <"$SANDBOX/sshfs.log" | tr -d ' ')"
+}
+
+# Ends the mount and waits, up to 10s, for the session `mount` recorded to
+# exit, since the stub returning does not mean that process is gone yet.
+end_mount() {
+  local pid
+  pid=$(cat "$SANDBOX/home/.local/state/avf/mount.pid")
+  rm "$SANDBOX/mounted"
+  local tries=100
+  while kill -0 "$pid" 2>/dev/null && ((tries-- > 0)); do sleep 0.1; done
+}
+
+test_mount_mounts_again_once_the_mount_has_ended() {
+  touch "$SANDBOX/vm.up"
+  run_mount
+  end_mount
+
+  run_mount
+
+  assertEquals 2 "$(wc -l <"$SANDBOX/sshfs.log" | tr -d ' ')"
+}
+
+test_mount_fails_when_sshfs_fails() {
+  touch "$SANDBOX/vm.up"
+
+  STUB_SSHFS_EXIT=1 run_mount
+  assertNotEquals 0 "$?"
+}
+
+test_mount_gives_up_on_sshfs_without_waiting_out_the_timeout() {
+  touch "$SANDBOX/vm.up"
+
+  local start=$SECONDS
+  STUB_SSHFS_EXIT=1 run_mount
+
+  assertTrue "took $((SECONDS - start))s" "[ $((SECONDS - start)) -lt $MOUNT_TIMEOUT ]"
+}
+
+test_mount_starts_the_vm_first() {
+  run_mount
+
+  assertEquals "start -n $TERMINAL_ACTIVITY" \
+    "$(head -n 1 "$SANDBOX/am.log" 2>/dev/null)"
 }
 
 # --- tests: usage -----------------------------------------------------------

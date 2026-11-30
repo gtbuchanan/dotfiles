@@ -7,6 +7,8 @@
 #   avf up          start the VM if sshd does not answer, and wait until it does
 #   avf provision   start the VM, then install Docker and sshfs in it if the
 #                   provisioning script changed since it last ran
+#   avf mount       start the VM, then mount ~/code in it at the same path if
+#                   it is not mounted already
 #
 # The VM shares no filesystem or process space with Termux. Its only way in is
 # sshd on a port the Terminal app forwards to Android's localhost, so getting
@@ -173,10 +175,76 @@ provision() {
   "$prefix/bin/ssh" -O stop avf >/dev/null 2>&1 || true
 }
 
+# Termux's ~/code, mounted in the VM at the same absolute path, so that a bind
+# mount, which the Docker daemon resolves in the VM, names the files it would
+# in Termux. Only ~/code: the rest of home holds keys and credentials the VM
+# has no use for.
+readonly MOUNT_DIR=$HOME/code
+readonly STATE_DIR=$HOME/.local/state/avf
+
+# The mount lives exactly as long as the ssh session carrying it, so that
+# session's process answers for it without a round trip to the VM.
+mount_alive() {
+  local pid
+  pid=$(cat "$STATE_DIR/mount.pid" 2>/dev/null) && kill -0 "$pid" 2>/dev/null
+}
+
+# Runs in the VM, with the SFTP session on its stdin and stdout. Passive mode
+# has sshfs speak SFTP over those rather than open a connection of its own,
+# so Termux needs no sshd for the VM to reach. -f keeps sshfs, and so the ssh
+# session carrying it, running for as long as the mount.
+mount_command() { # $1 = directory
+  local dir
+  dir=$(printf %q "$1")
+  printf '%s\n' \
+    'set -e' \
+    "fusermount3 -uz $dir 2>/dev/null || true" \
+    "sudo install -d -o \"\$(id -un)\" $dir" \
+    "exec sshfs -f -o passive,allow_other :$dir $dir"
+}
+
+# The pipe carries the session's requests to sftp-server, and the FIFO carries
+# the replies back. setsid detaches both ends from the terminal, which would
+# otherwise take them down on closing; sftp-server exits once the session
+# closes its stdin. sftp-server serves the files as the Termux user, so
+# anything written through the mount, by root in a container included, is
+# owned by that user.
+mount_code() {
+  up
+  mount_alive && return 0
+
+  mkdir -p "$STATE_DIR"
+  local fifo=$STATE_DIR/mount.fifo
+  rm -f "$fifo"
+  mkfifo "$fifo"
+  local command
+  command=$(mount_command "$MOUNT_DIR")
+  # shellcheck disable=SC2094 # The file is a FIFO, which closes the loop.
+  setsid "$prefix/libexec/sftp-server" <"$fifo" 2>/dev/null |
+    setsid ssh -T avf "$command" >"$fifo" 2>"$STATE_DIR/mount.log" &
+  echo "$!" >"$STATE_DIR/mount.pid"
+
+  local timeout=${AVF_MOUNT_TIMEOUT:-30}
+  local deadline=$((SECONDS + timeout))
+  until ssh -T avf "mountpoint -q $(printf %q "$MOUNT_DIR")"; do
+    if ! mount_alive; then
+      echo "sshfs stopped before $MOUNT_DIR was mounted in the VM:" >&2
+      cat "$STATE_DIR/mount.log" >&2
+      return 1
+    fi
+    if ((SECONDS >= deadline)); then
+      echo "$MOUNT_DIR was not mounted in the VM within ${timeout}s." >&2
+      return 1
+    fi
+    sleep 0.2
+  done
+}
+
 case "${1:-}" in
 bootstrap) bootstrap ;;
 up) up ;;
 provision) provision ;;
+mount) mount_code ;;
 *)
   usage
   exit 2
