@@ -24,12 +24,17 @@
 # chromium is the browser playwright-cli drives here (see
 # ~/.local/bin/wrappers/playwright-cli): Playwright publishes no android build.
 # It lives in x11-repo, which must be enabled before `pkg update` indexes it.
+#
+# docker-cli and docker-compose are clients only: the daemon they drive runs in
+# the Terminal app's VM (see ~/.local/bin/wrappers/docker and `avf provision`).
 PKG_PACKAGES=(
   "age"
   "bash-completion"
   "chezmoi"
   "chromium"
   "clang"
+  "docker-cli"
+  "docker-compose"
   "eza"
   "fzf"
   "gh"
