@@ -7,7 +7,7 @@ catalog:
   '@gtbuchanan/tsconfig': 0.2.0
   '@pnpm/types': 1102.1.5
   '@types/node': 26.6.11
-  eslint: 10.15.0
+  eslint: 10.16.0
   typescript: 6.0.3
 
 catalogs:
