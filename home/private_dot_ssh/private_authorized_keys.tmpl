@@ -1,0 +1,6 @@
+{{/*
+  Keys allowed to log in to this host's sshd: the key every host of the same
+  type holds in its agent, so another machine needs no key of its own. See
+  docs/ssh.md.
+*/ -}}
+{{ template "ssh-authorized-key" . }}

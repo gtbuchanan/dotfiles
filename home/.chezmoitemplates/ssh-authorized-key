@@ -1,0 +1,9 @@
+{{- /*
+  The public key this host type's agents serve, as one line with no
+  newline, for every file that authorizes SSH logins. See docs/ssh.md.
+*/ -}}
+{{- if eq .hosttype "personal" -}}
+{{ include "private_dot_ssh/primary.pub" | trim }}
+{{- else -}}
+{{ include "private_dot_ssh/ewn.pub" | trim }}
+{{- end -}}

@@ -70,6 +70,12 @@ Library
 .config/git/allowed_signers
 {{- end }}
 
+{{- if ne .hosttype "ewn" }}
+# Public half of the work SSH key, for the same reasons as the personal ones
+# below.
+.ssh/ewn.pub
+{{- end }}
+
 {{- if ne .hosttype "personal" }}
 # Public halves of the personal SSH keys, deployed so host configs can pin one
 # by path (see the private hosts repo) and so `ssh-keygen -Y sign` has a

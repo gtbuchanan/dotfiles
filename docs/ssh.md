@@ -33,8 +33,10 @@ checked in.
 | [`home/dot_local/bin/wrappers/executable_ssh`](../home/dot_local/bin/wrappers/executable_ssh)                                       | Android: a plain `ssh` starts and seeds the agent, as `ssha` does                                                      |
 | [`home/dot_profile.tmpl`](../home/dot_profile.tmpl)                                                                                 | Wires `SSH_ASKPASS` + `SSH_ASKPASS_REQUIRE` on Android                                                                 |
 | [`home/private_dot_ssh/config.tmpl`](../home/private_dot_ssh/config.tmpl)                                                           | Top-level config: both `Include`s, the tag-driven `Match` blocks, macOS keychain                                       |
+| [`home/private_dot_ssh/ewn.pub`](../home/private_dot_ssh/ewn.pub)                                                                   | Public half of the work key, authorized on every work host                                                             |
 | [`home/private_dot_ssh/legacy.pub`](../home/private_dot_ssh/legacy.pub)                                                             | Public half of the pre-migration key, pinned by the `:legacy:` flag                                                    |
 | [`home/private_dot_ssh/primary.pub`](../home/private_dot_ssh/primary.pub)                                                           | Public half of the agent-held primary key, so `-Y sign` can select it                                                  |
+| [`home/private_dot_ssh/private_authorized_keys.tmpl`](../home/private_dot_ssh/private_authorized_keys.tmpl)                         | The host type's agent-held key, the one login sshd accepts                                                             |
 | [`home/private_dot_ssh/start_agent.sh`](../home/private_dot_ssh/start_agent.sh)                                                     | Android: seeds ssh-agent from Bitwarden instead of disk                                                                |
 | [`home/winget.yaml.tmpl`](../home/winget.yaml.tmpl)                                                                                 | Windows: removes built-in OpenSSH client, installs Preview build, sets the agent service per host type, sets `GIT_SSH` |
 
@@ -228,6 +230,19 @@ Where the port is at fault, an unmanaged remote needs the same GitHub
 entry described under [Shared ssh_config](#shared-ssh_config) in its own
 `~/.ssh/config` — or, with no config change at all, the one-off URL
 `ssh://git@ssh.github.com:443/<owner>/<repo>.git`.
+
+## Authorized SSH Login Keys
+
+Every host deploys `~/.ssh/authorized_keys` holding the key its host
+type's agents serve: `primary.pub` on personal hosts, `ewn.pub` on work
+hosts. Any machine of the same type can then log in wherever an SSH
+server runs, with no per-client key to add.
+
+Windows OpenSSH skips this file for members of Administrators. Its
+default `sshd_config` ends in a `Match Group administrators` block that
+reads `%ProgramData%\ssh\administrators_authorized_keys` instead, so an
+admin account rejects the key until that block goes or the key is
+copied there.
 
 ## Linux and macOS
 
