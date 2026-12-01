@@ -1,0 +1,25 @@
+# SSH server for Macs, deployed by the conf.d/.chezmoiignore gate and
+# applied with `mise bootstrap --only files,final-hook`. chezmoi cannot own
+# either piece: both live outside $HOME and need root. See docs/ssh.md.
+#
+# Keys only. authorized_keys, which chezmoi deploys on the same hosts, has to
+# hold a key before this takes effect, or nothing can log in.
+
+[bootstrap.files."/etc/ssh/sshd_config.d/200-keys-only.conf"]
+owner = "root"
+mode = "0644"
+content = """
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+"""
+
+# Remote Login. Bootstrap's launchd support loads only its own dev.mise.*
+# daemons, so Apple's sshd needs a hook, guarded because hooks run on every
+# bootstrap. The port probe skips sudo while sshd is already serving.
+[bootstrap.hooks.final]
+run = """
+if ! nc -z -G 2 127.0.0.1 22; then
+  sudo launchctl enable system/com.openssh.sshd
+  sudo launchctl bootstrap system /System/Library/LaunchDaemons/ssh.plist
+fi
+"""

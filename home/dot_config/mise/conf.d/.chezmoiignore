@@ -11,6 +11,12 @@ termux.toml
 home-assistant.toml
 {{- end }}
 
+{{- /* Macs are the only hosts serving SSH logins, the same gate as
+       .ssh/authorized_keys. */}}
+{{- if ne .chezmoi.os "darwin" }}
+sshd.toml
+{{- end }}
+
 {{- /* No credentials fragment on any platform: both Windows and Termux now
        reach hass-cli through a wrapper on PATH, which puts the token in that
        one process rather than in everything mise spawns. `[env]` could not do

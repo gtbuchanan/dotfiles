@@ -17,6 +17,7 @@ checked in.
 | [`home/.chezmoiscripts/android/run_onchange_before.sh.tmpl`](../home/.chezmoiscripts/android/run_onchange_before.sh.tmpl)           | Installs `openssh` from Termux's pkg repo                                                                              |
 | [`home/Library/LaunchAgents/local.ssh-add.plist`](../home/Library/LaunchAgents/local.ssh-add.plist)                                 | macOS: reloads keychain-held keys into the agent at login, for commit signing                                          |
 | [`home/dot_bash_profile.tmpl`](../home/dot_bash_profile.tmpl)                                                                       | Starts the WSL→Windows agent bridge on WSL hosts                                                                       |
+| [`home/dot_config/mise/conf.d/sshd.toml`](../home/dot_config/mise/conf.d/sshd.toml)                                                 | macOS: keys-only sshd drop-in and Remote Login, applied by `mise bootstrap`                                            |
 | [`home/dot_config/powershell/profile.d/40-integrations.ps1.tmpl`](../home/dot_config/powershell/profile.d/40-integrations.ps1.tmpl) | Points `SSH_ASKPASS` at the Bitwarden helper on personal Windows                                                       |
 | [`home/dot_config/powershell/profile.d/45-remote.ps1.tmpl`](../home/dot_config/powershell/profile.d/45-remote.ps1.tmpl)             | Completes `ssh` host aliases from the config and its includes                                                          |
 | [`home/dot_config/wezterm/wezterm.lua.tmpl`](../home/dot_config/wezterm/wezterm.lua.tmpl)                                           | Disables WezTerm's built-in agent mux so the native agent stays in charge                                              |
@@ -265,6 +266,27 @@ Seed a new Mac once, before its first signed commit:
 ```sh
 ssh-add --apple-use-keychain ~/.ssh/id_ed25519
 ```
+
+## macOS SSH Server
+
+Macs accept SSH logins by key only, checked against the
+[authorized keys](#authorized-ssh-login-keys) chezmoi deploys. The
+server side lives outside `$HOME` and needs root, which chezmoi cannot
+handle, so the `sshd.toml` mise fragment declares it instead: a
+`sshd_config.d` drop-in refusing passwords, and a hook that turns on
+Remote Login. Apply it after `chezmoi apply`, which deploys the key
+first, so the drop-in never locks out every client:
+
+```sh
+mise bootstrap --only files,final-hook
+```
+
+`sudo` prompts only when something has to change. A config already in
+place and sshd already listening leave the run silent.
+
+On work Macs the MDM turns Remote Login back off, sometimes within
+minutes. Re-run the command to turn it on again. The drop-in survives,
+so password logins stay refused whenever sshd is up.
 
 ## WSL → Windows Agent Bridge
 
