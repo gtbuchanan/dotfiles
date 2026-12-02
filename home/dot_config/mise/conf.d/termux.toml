@@ -13,125 +13,132 @@
 DOTNET_SYSTEM_GLOBALIZATION_INVARIANT = "1"
 
 [settings]
-# mise itself is packaged by Termux (installed via run_onchange_before.sh), but
-# mise's tool-install backends have no Android target for the tools below. Each
-# entry carries the backend that fails and where the replacement comes from;
-# keep the rationale next to the entry so the two can't drift apart.
+# mise itself is packaged by Termux (installed via run_onchange_before.sh). With
+# `os = "linux"` (below), mise resolves a linux-arm64 asset for every tool here.
+# Each entry names that asset, whether it runs on bionic, and where the tool
+# comes from instead; keep the rationale next to the entry so the two can't
+# drift apart. An entry whose asset runs is disabled only because its install
+# hasn't moved back to mise yet.
 disable_tools = [
-  # `aqua` keys off android/arm64, for which neither age nor sops publishes an
-  # asset. Termux packages both natively (run_onchange_before.sh), so let hk and
-  # anything else resolve them from PATH. A repo that pins them -- any repo
-  # keeping SOPS-encrypted secrets -- otherwise fails `mise x` outright, which
-  # takes every hook step with it whether or not the step touches secrets.
+  # aqua installs the static linux-arm64 Go build, which runs on bionic. The
+  # `pkg` build (run_onchange_before.sh) still supplies it, resolved from PATH.
   "age",
-  # Unlike every other tool here, aqua *does* ship an android asset and mise
-  # installs it — but the generic linux-arm64 Go binary can't resolve DNS on
-  # bionic (it queries localhost:53 instead of Android's resolver), so every
-  # `.chezmoiexternal` fetch fails with "lookup github.com ... connection
-  # refused". Termux packages a bionic-native chezmoi (in
-  # run_onchange_before.sh), so disable the mise one and let PATH fall through
-  # to the pkg build. It tracks Termux's chezmoi release, which may lag the
-  # [tools] pin used elsewhere.
+  # aqua installs the generic linux-arm64 Go binary, which fails network calls
+  # twice over. Finding no /etc/resolv.conf, it sends DNS to localhost:53,
+  # which answers only while Android's Terminal app (the AVF VM) is alive and
+  # running its dnsmasq there. And it looks for
+  # CA roots under /etc, where Android keeps none, so TLS fails with
+  # "certificate signed by unknown authority" and so does every
+  # `.chezmoiexternal` fetch. Termux's chezmoi is built for android with
+  # Termux's Go, which uses bionic's resolver and reads Termux's bundle, so
+  # disable the mise one and let PATH fall through to the pkg build
+  # (run_onchange_before.sh). It tracks Termux's chezmoi release, which may
+  # lag the [tools] pin used elsewhere.
   "chezmoi",
-  # `aqua:dandavison/delta` publishes arm variants but no android asset. Termux
-  # packages it as `git-delta` (run_onchange_before.sh), so let the pager and
-  # its completion generator resolve that from PATH.
+  # aqua installs the aarch64-unknown-linux-gnu build, which needs a glibc
+  # loader bionic lacks. Termux packages it as `git-delta`
+  # (run_onchange_before.sh), so let the pager and its completion generator
+  # resolve that from PATH.
   "delta",
-  # gt (gt.toml) is the case chezmoi above describes: the `forgejo` backend
-  # installs the generic linux-arm64 Go binary, which can't resolve DNS on
-  # bionic. ~/.local/bin/wrappers/gt runs the same release under proot instead
-  # (installed by run_onchange_after_install-gt.sh), so skip the download.
+  # gt (gt.toml): the `forgejo` backend installs the generic linux-arm64 Go
+  # binary, a network client like chezmoi above. ~/.local/bin/wrappers/gt runs
+  # the same release under proot instead, with Termux's resolv.conf and CA
+  # bundle (installed by run_onchange_after_install-gt.sh), so skip the
+  # download.
   "forgejo:gitea/cli",
-  # Unlike its neighbours here, fzf does publish an android_arm64 build, so
-  # aqua may well resolve one. Termux packages it natively either way, and no
-  # host this repo can build on is able to test that resolution -- so it keeps
-  # the `pkg` build (run_onchange_before.sh) until someone can confirm on a
-  # phone. Worth revisiting: this entry is caution, not a missing asset.
+  # aqua installs the static linux_arm64 Go build, which runs on bionic. The
+  # `pkg` build (run_onchange_before.sh) still supplies it, resolved from PATH.
   "fzf",
-  # `aqua:cli/cli` publishes linux_arm64 but nothing for android. Termux
-  # packages gh natively, so it is installed from `pkg`
-  # (run_onchange_before.sh) and resolved from PATH.
+  # aqua installs the linux_arm64 Go binary, a network client that fails the
+  # way chezmoi's does. Termux packages gh
+  # natively, so it is installed from `pkg` (run_onchange_before.sh) and
+  # resolved from PATH.
   "gh",
-  # `packslip:github.com/jdx/hk` finds no artifact for android/aarch64, and the
-  # `aqua:jdx/hk` fallback rejects the env outright ("unsupported env"). hk is a
-  # static musl aarch64 binary that runs unmodified on bionic, so install the
-  # release tarball directly (in run_onchange_after_install-hk.sh).
+  # `packslip:github.com/jdx/hk` picks the aarch64-unknown-linux-gnu build,
+  # which needs glibc. hk also ships a static musl aarch64 binary that runs
+  # unmodified on bionic, so install that release tarball directly (in
+  # run_onchange_after_install-hk.sh).
   "hk",
-  # `github:jdx/jactionlint` has no android asset (only linux_arm64 exists).
-  # It's a static Go binary that runs unmodified on bionic, so the prebuilt
-  # linux_arm64 release is installed directly (in
-  # run_onchange_after_install-jactionlint.sh). hk orchestrates it as a
-  # workflow-lint step.
+  # `packslip:github.com/jdx/jactionlint` installs the linux_arm64 release,
+  # the same static Go binary run_onchange_after_install-jactionlint.sh fetches
+  # and that runs unmodified on bionic. Disabled until the install moves back
+  # to mise. hk orchestrates it as a workflow-lint step.
   "jactionlint",
-  # `aqua:jqlang/jq` publishes linux-arm64 but nothing for android. Termux
-  # packages jq natively (run_onchange_before.sh), so resolve it from PATH.
+  # aqua installs the static jq-linux-arm64, which Android's seccomp filter
+  # kills with SIGSYS before it prints anything. Termux packages jq natively
+  # (run_onchange_before.sh), so resolve it from PATH.
   "jq",
-  # `core:node` has no Android tarball and falls back to building from source,
-  # which doesn't compile cleanly against bionic. Use Termux's `nodejs-lts`
-  # package (installed in run_onchange_before.sh) instead — mise picks up system
-  # node via PATH when needed.
+  # `core:node` installs the official linux-arm64 tarball, which needs glibc.
+  # Use Termux's `nodejs-lts` package (installed in run_onchange_before.sh)
+  # instead — mise picks up system node via PATH when needed.
   "node",
   # The pipx/uv install path has no bionic-compatible wheel. Termux's `clang`
   # package supplies clang-format natively (same source), so take it from PATH
   # instead. clang-format then tracks Termux's clang release, which may lag a
   # downstream project's pin.
   "pipx:clang-format",
-  # `aqua:apple/pkl` has no android asset — it keys off `android` while only
-  # `pkl-linux-aarch64` exists. That binary is glibc-dynamic and needs the
+  # aqua installs `pkl-linux-aarch64`, which is glibc-dynamic and needs the
   # glibc-runner (`grun`) loader shim to run on bionic, so install it and a grun
   # wrapper out of band (same run_onchange_after_install-hk.sh). hk evaluates
   # Pkl in-process; pkl is here for gtbuchanan/tooling, which calls it directly
   # to author the hk-config package.
   "pkl",
-  # `aqua:pnpm/pnpm` omits android from its supported_envs, so mise rejects the
-  # install as an unsupported env before it looks for an asset, even though
-  # pnpm publishes one the entry's template would name. Adding android there
-  # would still leave the entry hard-linking `pnpx` and `pnx` onto the binary,
-  # which Android refuses. Install via `npm i -g pnpm` instead (also in
-  # run_onchange_before.sh).
+  # aqua installs pnpm-linux-arm64, and the entry hard-links `pnpx` and `pnx`
+  # onto the binary, which Android refuses. Install via `npm i -g pnpm` instead
+  # (also in run_onchange_before.sh).
   "pnpm",
-  # `aqua:PowerShell/PowerShell` has no android asset — it keys off `android`
-  # while only `powershell-linux-arm64` (glibc) exists. PowerShell is only
-  # needed by the psscriptanalyzer hk step, which isn't run on Termux, so just
-  # disable it rather than shimming a glibc build with grun.
+  # aqua installs `powershell-linux-arm64`, which needs glibc. PowerShell is
+  # only needed by the psscriptanalyzer hk step, which isn't run on Termux, so
+  # just disable it rather than shimming a glibc build with grun.
   "powershell",
-  # `core:python` has no android build and falls back to compiling CPython from
-  # source, which doesn't compile against bionic. Termux packages python
-  # natively (run_onchange_before.sh), so resolve it from PATH; that build
-  # tracks Termux's release, which may lag a repo's pin. It matters beyond
-  # repos that run Python: one that pins a version otherwise fails `mise x`
-  # outright, which takes every hk hook step with it.
+  # `core:python` has no bionic build. Termux packages python natively
+  # (run_onchange_before.sh), so resolve it from PATH; that build tracks
+  # Termux's release, which may lag a repo's pin. It matters beyond repos that
+  # run Python: one that pins a version otherwise fails `mise x` outright,
+  # which takes every hk hook step with it.
   "python",
-  # `aqua:BurntSushi/ripgrep` publishes armv7 and aarch64 linux targets but no
-  # android one. Termux packages ripgrep natively (run_onchange_before.sh), so
-  # `rg` resolves from PATH.
+  # aqua installs the aarch64-unknown-linux-gnu build, which needs glibc.
+  # Termux packages ripgrep natively (run_onchange_before.sh), so `rg` resolves
+  # from PATH.
   "ripgrep",
-  # `aqua` keys off android/arm64, for which ruff publishes no asset (only
-  # linux/darwin/windows). Termux packages it natively to bionic, so install
-  # from `pkg` (run_onchange_before.sh) and let hk resolve it from PATH.
+  # Same as ripgrep: aqua installs the gnu build. Termux packages ruff natively
+  # to bionic, so install from `pkg` (run_onchange_before.sh) and let hk
+  # resolve it from PATH.
   "ruff",
-  # Same as ruff: no android/arm64 asset upstream, native Termux package
-  # installed from `pkg`, resolved by hk from PATH.
+  # Same as jq: aqua installs the static linux.aarch64 release, which seccomp
+  # kills with SIGSYS. Native Termux package installed from `pkg`, resolved by
+  # hk from PATH.
   "shellcheck",
-  # Same as ruff: no android/arm64 asset upstream, native Termux package
-  # installed from `pkg`, resolved by hk from PATH.
+  # aqua installs the static linux_arm64 Go binary, which runs on bionic. The
+  # native Termux package installed from `pkg` still supplies it, resolved by
+  # hk from PATH.
   "shfmt",
-  # Disabled for the same reason as age, above -- the two are always pinned
-  # together by a repo keeping SOPS-encrypted secrets.
+  # Same as age: aqua installs a static Go build that runs on bionic, though
+  # its key-service calls would fail as chezmoi's do. The `pkg` build
+  # still supplies it; the two are always pinned together by a repo keeping
+  # SOPS-encrypted secrets.
   "sops",
-  # `aqua:starship/starship` supports linux, darwin and windows; android is not
-  # among its envs. Termux packages starship natively, so the prompt resolves
-  # the `pkg` build from PATH (installed in run_onchange_before.sh) instead of
-  # the pin every other host uses.
+  # aqua installs the static aarch64 musl build, which runs on bionic. Termux
+  # packages starship natively, so the prompt resolves the `pkg` build from
+  # PATH (installed in run_onchange_before.sh) instead of the pin every other
+  # host uses.
   "starship",
-  # `aqua:astral-sh/uv` has no android asset, so the uv.toml pin can't install
-  # here. Termux packages uv natively; disabling the mise one lets PATH fall
-  # through to that pkg build (installed in run_onchange_before.sh), which then
-  # serves as the engine mise's pipx backend shells out to.
+  # aqua installs the aarch64-unknown-linux-gnu build, which needs glibc.
+  # Termux packages uv natively; disabling the mise one lets PATH fall through
+  # to that pkg build (installed in run_onchange_before.sh), which then serves
+  # as the engine mise's pipx backend shells out to.
   "uv",
-  # `aqua:max-sixty/worktrunk` supports darwin, windows and amd64; android is
-  # not among its envs. Worktrunk ships a static aarch64 musl binary that runs
-  # unmodified on bionic, so the release is fetched directly (in
-  # run_onchange_after_install-wt.sh) and symlinked into ~/.local/bin.
+  # `packslip:github.com/max-sixty/worktrunk` installs the static aarch64 musl
+  # binary that run_onchange_after_install-wt.sh fetches and that runs
+  # unmodified on bionic. Disabled until the install moves back to mise; the
+  # script also symlinks it into ~/.local/bin.
   "worktrunk",
 ]
+# Locks and installs as linux-arm64, so a project's `lockfile = true` verifies
+# against the checksums every other arm64 host records. As android, `mise
+# install` re-locks for android-arm64 and errors on any pinned tool without an
+# android artifact (hk's packslip release), even one disable_tools excludes.
+# Asset selection follows too: a tool not disabled above gets its linux build,
+# which runs only if it is static and avoids the syscalls Android's seccomp
+# filter blocks. One that doesn't fails when run, not when installed.
+os = "linux"
