@@ -175,18 +175,25 @@ provision() {
   "$prefix/bin/ssh" -O stop avf >/dev/null 2>&1 || true
 }
 
-# Termux's ~/code, mounted in the VM at the same absolute path, so that a bind
-# mount, which the Docker daemon resolves in the VM, names the files it would
-# in Termux. Only ~/code: the rest of home holds keys and credentials the VM
-# has no use for.
-readonly MOUNT_DIR=$HOME/code
+# Termux directories mounted in the VM at the same absolute path, so that a
+# bind mount, which the Docker daemon resolves in the VM, names the files it
+# would in Termux. Only what a container needs: the rest of home holds keys and
+# credentials the VM has no use for.
+readonly MOUNT_DIRS=("$HOME/code")
 readonly STATE_DIR=$HOME/.local/state/avf
 
-# The mount lives exactly as long as the ssh session carrying it, so that
+# Prints the directory holding one mount's state (its session's pid, FIFO and
+# log), named for the mounted path so that no two mounts share a file.
+mount_state() { # $1 = directory
+  local name=${1#"$HOME"/}
+  printf '%s/mounts/%s\n' "$STATE_DIR" "${name//\//_}"
+}
+
+# A mount lives exactly as long as the ssh session carrying it, so that
 # session's process answers for it without a round trip to the VM.
-mount_alive() {
+mount_alive() { # $1 = directory
   local pid
-  pid=$(cat "$STATE_DIR/mount.pid" 2>/dev/null) && kill -0 "$pid" 2>/dev/null
+  pid=$(cat "$(mount_state "$1")/pid" 2>/dev/null) && kill -0 "$pid" 2>/dev/null
 }
 
 # Runs in the VM, with the SFTP session on its stdin and stdout. Passive mode
@@ -209,34 +216,44 @@ mount_command() { # $1 = directory
 # closes its stdin. sftp-server serves the files as the Termux user, so
 # anything written through the mount, by root in a container included, is
 # owned by that user.
-mount_code() {
-  up
-  mount_alive && return 0
+mount_dir() { # $1 = directory
+  local dir=$1
+  mount_alive "$dir" && return 0
 
-  mkdir -p "$STATE_DIR"
-  local fifo=$STATE_DIR/mount.fifo
+  local state
+  state=$(mount_state "$dir")
+  mkdir -p "$state"
+  local fifo=$state/fifo
   rm -f "$fifo"
   mkfifo "$fifo"
   local command
-  command=$(mount_command "$MOUNT_DIR")
+  command=$(mount_command "$dir")
   # shellcheck disable=SC2094 # The file is a FIFO, which closes the loop.
   setsid "$prefix/libexec/sftp-server" <"$fifo" 2>/dev/null |
-    setsid ssh -T avf "$command" >"$fifo" 2>"$STATE_DIR/mount.log" &
-  echo "$!" >"$STATE_DIR/mount.pid"
+    setsid ssh -T avf "$command" >"$fifo" 2>"$state/log" &
+  echo "$!" >"$state/pid"
 
   local timeout=${AVF_MOUNT_TIMEOUT:-30}
   local deadline=$((SECONDS + timeout))
-  until ssh -T avf "mountpoint -q $(printf %q "$MOUNT_DIR")"; do
-    if ! mount_alive; then
-      echo "sshfs stopped before $MOUNT_DIR was mounted in the VM:" >&2
-      cat "$STATE_DIR/mount.log" >&2
+  until ssh -T avf "mountpoint -q $(printf %q "$dir")"; do
+    if ! mount_alive "$dir"; then
+      echo "sshfs stopped before $dir was mounted in the VM:" >&2
+      cat "$state/log" >&2
       return 1
     fi
     if ((SECONDS >= deadline)); then
-      echo "$MOUNT_DIR was not mounted in the VM within ${timeout}s." >&2
+      echo "$dir was not mounted in the VM within ${timeout}s." >&2
       return 1
     fi
     sleep 0.2
+  done
+}
+
+mount_all() {
+  up
+  local dir
+  for dir in "${MOUNT_DIRS[@]}"; do
+    mount_dir "$dir" || return
   done
 }
 
@@ -244,7 +261,7 @@ case "${1:-}" in
 bootstrap) bootstrap ;;
 up) up ;;
 provision) provision ;;
-mount) mount_code ;;
+mount) mount_all ;;
 *)
   usage
   exit 2

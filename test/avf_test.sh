@@ -21,9 +21,11 @@
 #
 # `mount` pipes Termux's `sftp-server` into `ssh avf sshfs` and leaves the
 # pair running in the background. The `sftp-server` stub echoes, and the
-# `sshfs` stub marks the sandbox as mounted and then holds the pipeline open
+# `sshfs` stub marks the directory it mounts and then holds the pipeline open
 # for as long as that mark exists, so removing it is how a test ends a mount,
 # and tearDown's removal of the sandbox ends any mount a test left running.
+# Each directory has a mark of its own (see mount_flag), so one mount coming up
+# says nothing about another.
 #
 # The script reaches Termux only through TERMUX__PREFIX, PATH and HOME, so each
 # test points them at a sandbox. It is run with `bash` rather than through its
@@ -64,9 +66,9 @@ readonly PUBKEY='ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIStubStubStubStubStubStubSt
 #   bin/termux-clipboard-set
 #                        saves stdin to clipboard.txt; exits $STUB_CLIP_EXIT
 #   vmbin/fusermount3    appends its argv to fusermount.log
-#   vmbin/mountpoint     succeeds if mounted exists
+#   vmbin/mountpoint     succeeds if the mark for its directory exists
 #   vmbin/sshfs          appends its argv to sshfs.log; exits $STUB_SSHFS_EXIT
-#                        if set, or else creates mounted after
+#                        if set, or else creates its directory's mark after
 #                        $STUB_SSHFS_DELAY seconds and runs while it exists
 #   vmbin/sudo           appends its argv to sudo.log; runs `tee` and `grep`
 #                        with every /etc path moved under root/, and only
@@ -167,7 +169,8 @@ STUB
 
   cat >"$sandbox/vmbin/mountpoint" <<STUB
 #!$(command -v sh)
-[ -e "$sandbox/mounted" ]
+for dir; do :; done
+[ -e "$sandbox/mounted\$(printf %s "\$dir" | tr / _)" ]
 STUB
 
   cat >"$sandbox/vmbin/sshfs" <<STUB
@@ -175,8 +178,10 @@ STUB
 printf '%s\n' "\$*" >>"$sandbox/sshfs.log"
 [ -z "\${STUB_SSHFS_EXIT:-}" ] || exit "\$STUB_SSHFS_EXIT"
 sleep "\${STUB_SSHFS_DELAY:-0}"
-touch "$sandbox/mounted"
-while [ -e "$sandbox/mounted" ]; do sleep 0.1; done
+for dir; do :; done
+flag="$sandbox/mounted\$(printf %s "\$dir" | tr / _)"
+touch "\$flag"
+while [ -e "\$flag" ]; do sleep 0.1; done
 STUB
 
   chmod +x "$sandbox/prefix/bin/ssh" "$sandbox/prefix/bin/am" \
@@ -592,6 +597,16 @@ run_mount() {
   AVF_MOUNT_TIMEOUT=$MOUNT_TIMEOUT run_script mount 2>/dev/null
 }
 
+# Prints the mark the sshfs stub keeps for a directory while it is mounted.
+mount_flag() { # $1 = directory
+  printf '%s/mounted%s\n' "$SANDBOX" "$(printf %s "$1" | tr / _)"
+}
+
+# Prints how many times sshfs was started for ~/code.
+code_mounts() {
+  grep -c -- ":$SANDBOX/home/code " "$SANDBOX/sshfs.log" 2>/dev/null
+}
+
 test_mount_mounts_code_at_the_same_path_in_the_vm() {
   touch "$SANDBOX/vm.up"
 
@@ -636,7 +651,7 @@ test_mount_waits_until_the_vm_has_mounted() {
 
   STUB_SSHFS_DELAY=1 run_mount
 
-  assertTrue 'returned before the mount' "[ -e '$SANDBOX/mounted' ]"
+  assertTrue 'returned before the mount' "[ -e '$(mount_flag "$SANDBOX/home/code")' ]"
 }
 
 test_mount_leaves_a_live_mount_alone() {
@@ -645,15 +660,15 @@ test_mount_leaves_a_live_mount_alone() {
 
   run_mount
 
-  assertEquals 1 "$(wc -l <"$SANDBOX/sshfs.log" | tr -d ' ')"
+  assertEquals 1 "$(code_mounts)"
 }
 
 # Ends the mount and waits, up to 10s, for the session `mount` recorded to
 # exit, since the stub returning does not mean that process is gone yet.
 end_mount() {
   local pid
-  pid=$(cat "$SANDBOX/home/.local/state/avf/mount.pid")
-  rm "$SANDBOX/mounted"
+  pid=$(cat "$SANDBOX/home/.local/state/avf/mounts/code/pid")
+  rm "$(mount_flag "$SANDBOX/home/code")"
   local tries=100
   while kill -0 "$pid" 2>/dev/null && ((tries-- > 0)); do sleep 0.1; done
 }
@@ -665,7 +680,7 @@ test_mount_mounts_again_once_the_mount_has_ended() {
 
   run_mount
 
-  assertEquals 2 "$(wc -l <"$SANDBOX/sshfs.log" | tr -d ' ')"
+  assertEquals 2 "$(code_mounts)"
 }
 
 test_mount_fails_when_sshfs_fails() {
