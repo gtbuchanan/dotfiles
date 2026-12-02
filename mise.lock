@@ -41,6 +41,7 @@ provenance = "cosign"
 version = "2.12.0"
 backend = "packslip:github.com/jdx/hk"
 specifiers = ["2.12.0"]
+unsupported_platforms = ["macos-x64"]
 
 [tools.hk."platforms.linux-arm64"]
 checksum = "sha256:0f4e44802c3fcf98461b6608281353ae1944b82fd12f4a683f8e2e6683e562f3"
@@ -128,7 +129,7 @@ url = "https://nodejs.org/dist/v26.13.1/node-v26.13.1-win-x64.zip"
 
 [[tools."npm:@gtbuchanan/cli"]]
 version = "2.1.0"
-aube = { path = ".mise/locks/npm-gtbuchanan-cli/2.1.0~49579b74", digest = "sha256:2ac63a031da75d1b001486a5cf7bd9f4d9787b692794b3b86e0ac1e8d8318287" }
+aube = { path = ".mise/locks/npm-gtbuchanan-cli/2.1.0~49579b74", digest = "sha256:daff92dfda199d2262994bc750d1d338e53de01de8d490bae9ea7f9d42e81d26" }
 backend = "npm:@gtbuchanan/cli"
 specifiers = ["2.1.0"]
 
@@ -137,7 +138,7 @@ allow_low_downloads = "true"
 
 [[tools."npm:renovate"]]
 version = "45.11.1"
-aube = { path = ".mise/locks/npm-renovate/45.11.1~aa673d8d", digest = "sha256:345cce9f7613e840b64fe6dab373a1171d0295aa43e1dad6696c68bc0068ad96" }
+aube = { path = ".mise/locks/npm-renovate/45.11.1~aa673d8d", digest = "sha256:4267845b616d1dbbaa22cdf72b196c6e96e4defe01462101a3cfdb8abe5e10a2" }
 backend = "npm:renovate"
 specifiers = ["45.11.1"]
 
