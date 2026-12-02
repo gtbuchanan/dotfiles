@@ -45,11 +45,11 @@ The `docker` wrapper runs `avf mount`, which runs `avf up`:
 1. `avf up` returns at once while the `avf` host's shared connection is open.
    Otherwise it probes sshd with `ssh-keyscan`, launches the Terminal app if
    nothing answers, waits for sshd and brings Termux back to the front.
-1. `avf mount` returns at once while its ssh session is alive. Otherwise it
-   pipes Termux's `sftp-server` into `ssh avf sshfs -o passive`, so sshfs in
-   the VM speaks SFTP over the session Termux opened and needs no way back
-   in. The session runs detached and carries the mount for as long as it
-   lives.
+1. `avf mount` mounts each shared directory over an ssh session of its own,
+   and skips any whose session is still alive. For each one it pipes Termux's
+   `sftp-server` into `ssh avf sshfs -o passive`, so sshfs in the VM speaks
+   SFTP over the session Termux opened and needs no way back in. The session
+   runs detached and carries the mount for as long as it lives.
 1. The wrapper sets `DOCKER_HOST=ssh://avf` and runs Termux's docker, which
    opens an ssh session per command over the shared connection.
 
@@ -58,8 +58,11 @@ wrapper then leaves the VM alone.
 
 ## Bind Mounts Outside ~/code
 
-Only `~/code` is mounted: the rest of home holds keys and credentials the VM
-has no use for. The daemon resolves a bind mount from anywhere else, `$TMPDIR`
+Only `~/code` and `~/.config/agent-sandbox/secrets` are mounted: the rest of
+home holds keys and credentials the VM has no use for. The second is where
+[agentbox](agent-sandbox.md) keeps the tokens its proxy injects, which its
+Compose stack bind-mounts; `avf mount` creates it, readable by its owner alone,
+if it is missing. The daemon resolves a bind mount from anywhere else, `$TMPDIR`
 included, to an empty directory in the VM.
 
 Files written through the mount, by root in a container included, belong to
@@ -108,6 +111,6 @@ script runs in full.
 | ------------------------------------ | ---------------------------------------------------------------------------------------------------- |
 | `avf up` times out                   | The Terminal app stays in front; something there, such as a permission prompt, is holding the VM up  |
 | `avf up` cannot launch the activity  | An app update renamed it. The component name comes from the APK's manifest, not a public interface   |
-| `avf mount` reports sshfs stopped    | It prints the session's stderr, also kept in `~/.local/state/avf/mount.log`                          |
+| `avf mount` reports sshfs stopped    | It prints the session's stderr, also kept in `~/.local/state/avf/mounts/<path>/log`                  |
 | `docker` reports permission denied   | A session that predates the docker group. `ssh -O stop avf` sends the next one through a fresh login |
 | `ssh avf` reports a changed host key | The VM was reset; see [Recovering After a VM Reset](#recovering-after-a-vm-reset)                    |
