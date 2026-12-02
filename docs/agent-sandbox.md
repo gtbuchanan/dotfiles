@@ -1,0 +1,43 @@
+# Coding Agent Sandbox (agentbox)
+
+[agent-sandbox](https://github.com/mattolson/agent-sandbox) runs a coding agent
+(Claude Code, Codex, Gemini and others) in a container that reaches the network
+only through an allowlisting proxy. Its `agentbox` CLI generates a Compose stack
+per project and drives it with the docker CLI. Installed through mise on Linux,
+macOS and Termux; the project publishes no Windows build.
+
+## agentbox File Map
+
+| File                                                                                                  | Role                                                         |
+| ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| [`home/.chezmoidata/agentbox.yaml`](../home/.chezmoidata/agentbox.yaml)                               | The agentbox version for every platform, tracked by Renovate |
+| [`home/dot_config/mise/conf.d/agentbox.toml.tmpl`](../home/dot_config/mise/conf.d/agentbox.toml.tmpl) | Installs it through mise's `github:` backend                 |
+| [`home/dot_config/mise/conf.d/.chezmoiignore`](../home/dot_config/mise/conf.d/.chezmoiignore)         | Skips that fragment on Windows                               |
+
+## Why agent-sandbox Over a Hand-Rolled Firewall
+
+A proxy that filters by hostname checks every connection against the policy, so
+a host that moves to a new address or answers from a different CDN edge stays
+reachable. A firewall that resolves an allowlist into addresses at startup loses
+both. The agent container's own iptables rules admit nothing but the proxy,
+which runs in a separate container the agent cannot reach into.
+
+The design needs no ipset, which the kernel behind Android's Terminal VM lacks
+(see [`avf.md`](avf.md)). Anthropic's reference devcontainer depends on ipset and
+fails there at its first rule; agent-sandbox ran on that VM with its egress
+checks passing.
+
+## Using agentbox on Termux
+
+Termux's mise installs the `linux_arm64` release, which runs on bionic as it
+is. agentbox makes no network calls of its own, since every pull and digest
+lookup goes through the docker CLI, so it needs neither the proot resolver nor
+the CA bundle that other Go binaries here do.
+
+Its Compose stack bind-mounts the project and `~/.config/agent-sandbox/secrets`,
+both resolved in the VM. `avf mount` shares the secrets directory at its own
+path, but projects only under `~/code`, so run agentbox from a repository there
+(see [`avf.md`](avf.md#bind-mounts-outside-code)).
+
+`agentbox up` runs Compose in the foreground and stops the stack on Ctrl+C. Give
+it a pane of its own, or start the stack detached with `agentbox compose up -d`.

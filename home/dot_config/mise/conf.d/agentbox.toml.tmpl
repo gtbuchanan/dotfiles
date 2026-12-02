@@ -1,0 +1,10 @@
+# agentbox, the CLI of mattolson/agent-sandbox (see docs/agent-sandbox.md), on
+# every host with a build: Linux, macOS, and Termux, whose mise resolves the
+# linux asset. The project publishes no Windows build, so conf.d/.chezmoiignore
+# skips this fragment there.
+#
+# Templated like gt.toml.tmpl, so the pin lives in .chezmoidata/agentbox.yaml,
+# where Renovate moves it through github-releases. An exact pin installs even
+# inside the minimum_release_age quarantine.
+[tools]
+"github:mattolson/agent-sandbox" = "{{ .agentbox_version }}"
