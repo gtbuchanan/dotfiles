@@ -1,0 +1,15 @@
+#!/data/data/com.termux/files/usr/bin/sh
+#
+# Launches the static buildx that run_onchange_after_install-buildx.sh
+# installs on Termux, as the docker CLI plugin it stands in for.
+#
+# Docker builds buildx with stock Go, which reads its CA roots from the
+# standard Linux paths under /etc and finds none on Android, so every registry
+# call it makes itself fails to verify. That covers imagetools and the token
+# fetches a BuildKit build sends back to the client. Termux's docker-cli is
+# built with Termux's Go, which reads Termux's bundle already, so the fault is
+# buildx's alone and the fix lives here rather than in the docker wrapper,
+# which Compose bypasses.
+export SSL_CERT_FILE="${SSL_CERT_FILE:-/data/data/com.termux/files/usr/etc/tls/cert.pem}"
+
+exec "$HOME/.local/share/buildx/buildx-{{ .buildx_version }}" "$@"

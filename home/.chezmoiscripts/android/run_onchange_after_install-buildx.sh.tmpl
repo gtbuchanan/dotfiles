@@ -8,6 +8,11 @@
   natively on Termux and build through the daemon in the Terminal app's VM
   (see docs/avf.md).
 
+  The binary lands under a versioned name in ~/.local/share/buildx, and the
+  plugin docker runs is the wrapper at
+  home/dot_docker/cli-plugins/executable_docker-buildx.tmpl, which names
+  Termux's CA bundle for it.
+
   Version pinned in `home/.chezmoidata/buildx.yaml` and tracked by Renovate.
 */}}
 set -euo pipefail
@@ -16,7 +21,7 @@ VERSION='{{ .buildx_version }}'
 ASSET="buildx-v${VERSION}.linux-arm64"
 DL_BASE="https://github.com/docker/buildx/releases/download/v${VERSION}"
 
-PLUGIN="$HOME/.docker/cli-plugins/docker-buildx"
+BINARY="$HOME/.local/share/buildx/buildx-${VERSION}"
 
 echo "Installing buildx $VERSION..."
 # checksums.txt marks each name with sha256sum's binary-mode `*`.
@@ -37,6 +42,6 @@ if [ "$actual" != "$checksum" ]; then
   exit 1
 fi
 
-mkdir -p "$(dirname "$PLUGIN")"
+mkdir -p "$(dirname "$BINARY")"
 chmod +x "$tmp/$ASSET"
-mv "$tmp/$ASSET" "$PLUGIN"
+mv "$tmp/$ASSET" "$BINARY"

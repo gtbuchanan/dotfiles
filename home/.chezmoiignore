@@ -16,6 +16,7 @@ Documents
 
 {{- if ne .chezmoi.os "android" }}
 .chezmoiscripts/android/**
+.docker/cli-plugins/docker-buildx
 .local/bin/avf
 .local/bin/bw-session-termux
 .local/bin/hk
