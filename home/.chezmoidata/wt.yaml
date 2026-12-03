@@ -1,7 +1,0 @@
----
-# The worktrunk skill archive's version, rendered into .chezmoiexternal. The
-# binary comes from the mise pin in dot_config/mise/conf.d/worktrunk.toml,
-# which stays plain TOML for Renovate's mise manager, so the version lives in
-# both. Renovate bumps them independently; move them together.
-# renovate: datasource=github-releases depName=max-sixty/worktrunk
-worktrunk_version: '0.83.0'

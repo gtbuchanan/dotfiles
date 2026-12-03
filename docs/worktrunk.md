@@ -9,19 +9,18 @@ rules live in [`home/dot_config/AGENTS.md.tmpl`](../home/dot_config/AGENTS.md.tm
 
 ## File Map
 
-| File                                                                                                                                | Role                                               |
-| ----------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| [`home/.chezmoidata/wt.yaml`](../home/.chezmoidata/wt.yaml)                                                                         | Pinned skill version (Renovate-tracked)            |
-| [`home/.chezmoiexternal.yaml.tmpl`](../home/.chezmoiexternal.yaml.tmpl)                                                             | Skill archive → `~/.agents/skills/worktrunk/`      |
-| [`home/.chezmoitemplates/worktrunk-config.toml`](../home/.chezmoitemplates/worktrunk-config.toml)                                   | Shared user-config template                        |
-| [`home/AppData/Roaming/worktrunk/config.toml.tmpl`](../home/AppData/Roaming/worktrunk/config.toml.tmpl)                             | Renders shared config on Windows (`%APPDATA%`)     |
-| [`home/dot_bashrc.tmpl`](../home/dot_bashrc.tmpl)                                                                                   | Bash shell integration                             |
-| [`home/dot_config/mise/conf.d/worktrunk.toml`](../home/dot_config/mise/conf.d/worktrunk.toml)                                       | Pinned binary version (Renovate-tracked)           |
-| [`home/dot_config/powershell/profile.d/40-integrations.ps1.tmpl`](../home/dot_config/powershell/profile.d/40-integrations.ps1.tmpl) | PowerShell shell integration                       |
-| [`home/dot_config/worktrunk/config.toml.tmpl`](../home/dot_config/worktrunk/config.toml.tmpl)                                       | Renders shared config on Linux/macOS/Android (XDG) |
-| [`home/dot_local/bin/executable_wt-pre-start`](../home/dot_local/bin/executable_wt-pre-start)                                       | `pre-start` hook script                            |
-| [`home/dot_local/bin/executable_wt-post-start`](../home/dot_local/bin/executable_wt-post-start)                                     | `post-start` hook script                           |
-| [`home/winget.yaml.tmpl`](../home/winget.yaml.tmpl)                                                                                 | App Execution Alias removal                        |
+| File                                                                                                                                | Role                                                |
+| ----------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| [`home/.chezmoiexternal.yaml.tmpl`](../home/.chezmoiexternal.yaml.tmpl)                                                             | Skill archive → `~/.agents/skills/worktrunk/`       |
+| [`home/.chezmoitemplates/worktrunk-config.toml`](../home/.chezmoitemplates/worktrunk-config.toml)                                   | Shared user-config template                         |
+| [`home/AppData/Roaming/worktrunk/config.toml.tmpl`](../home/AppData/Roaming/worktrunk/config.toml.tmpl)                             | Renders shared config on Windows (`%APPDATA%`)      |
+| [`home/dot_bashrc.tmpl`](../home/dot_bashrc.tmpl)                                                                                   | Bash shell integration                              |
+| [`home/dot_config/mise/conf.d/worktrunk.toml`](../home/dot_config/mise/conf.d/worktrunk.toml)                                       | Pinned version, binary and skill (Renovate-tracked) |
+| [`home/dot_config/powershell/profile.d/40-integrations.ps1.tmpl`](../home/dot_config/powershell/profile.d/40-integrations.ps1.tmpl) | PowerShell shell integration                        |
+| [`home/dot_config/worktrunk/config.toml.tmpl`](../home/dot_config/worktrunk/config.toml.tmpl)                                       | Renders shared config on Linux/macOS/Android (XDG)  |
+| [`home/dot_local/bin/executable_wt-pre-start`](../home/dot_local/bin/executable_wt-pre-start)                                       | `pre-start` hook script                             |
+| [`home/dot_local/bin/executable_wt-post-start`](../home/dot_local/bin/executable_wt-post-start)                                     | `post-start` hook script                            |
+| [`home/winget.yaml.tmpl`](../home/winget.yaml.tmpl)                                                                                 | App Execution Alias removal                         |
 
 ## `wt` Resolution Per Platform
 
@@ -88,5 +87,7 @@ run the setup by hand.
 
 ## Skill
 
-The worktrunk skill ships as a chezmoi external archive pinned by
-`worktrunk_version` in `wt.yaml`, kept in sync with the binary's mise pin. Deployed to `~/.agents/skills/worktrunk/`.
+The worktrunk skill ships as a chezmoi external archive whose version the
+template reads from the binary's mise pin in `worktrunk.toml`, so a Renovate
+bump of that pin updates both together. Deployed to
+`~/.agents/skills/worktrunk/`.

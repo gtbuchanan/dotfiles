@@ -1,4 +1,4 @@
-# Worktrunk, which provides both `wt` and `git-wt`, on every host. Kept in sync
-# with .chezmoidata/wt.yaml, which pins the worktrunk skill archive.
+# Worktrunk, which provides both `wt` and `git-wt`, on every host. The worktrunk
+# skill archive in .chezmoiexternal reads its version from this pin too.
 [tools]
 worktrunk = "0.83.0"
