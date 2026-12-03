@@ -15,12 +15,15 @@ $ErrorActionPreference = 'Stop'
 {{-   $globals = append $globals "@bitwarden/cli" }}
 {{-   $globals = append $globals "bitwarden-cli-bio" }}
 {{- end }}
-{{- if eq .hosttype "personal" }}
 
-# @bitwarden/cli depends on core-js, whose install script only prints a funding
-# message. Deny it rather than leave the build pending approval.
-pnpm config set -g globalPackagesConfig.permissions.core-js.build false
-{{- end }}
+# A chezmoi external used to deploy the playwright-cli skill as a real
+# directory, which would push pnpm's link to a fallback name.
+$Skill = Join-Path $HOME '.agents/skills/playwright-cli'
+$Existing = Get-Item -LiteralPath $Skill -ErrorAction SilentlyContinue
+if ($Existing -and -not $Existing.LinkType) {
+  Remove-Item -LiteralPath $Skill -Recurse -Force
+}
+
 {{ template "pnpm-globals" dict "root" "$env:CHEZMOI_WORKING_TREE" "include" $globals }}
 
 # Codex CLI is now installed via winget (OpenAI.Codex). Remove the legacy

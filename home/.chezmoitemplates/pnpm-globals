@@ -13,6 +13,16 @@
   Stable" in AGENTS.md. Pass "$CHEZMOI_WORKING_TREE" from sh and
   "$env:CHEZMOI_WORKING_TREE" from PowerShell; both are quoted below, so a
   working tree containing a space survives.
+
+  A package that needs a global permission brings it along: the template
+  emits the `pnpm config set` lines ahead of the install whenever the package
+  is in `include`. Those lines read the same in sh and PowerShell.
+  - @bitwarden/cli depends on core-js, whose install script only prints a
+    funding message, so its build is denied rather than left pending.
+  - @playwright/cli ships the playwright-cli skill, which pnpm links at the
+    installed CLI's version once approved. ~/.agents/skills is the only
+    target because ~/.claude/skills is a symlink to it, and detecting both
+    would link each skill twice.
 */ -}}
 {{- $catalog := (include "../pnpm-workspace.yaml" | fromYaml).catalogs.globals -}}
 {{- $include := index . "include" -}}
@@ -26,4 +36,11 @@
 {{-     $args = printf "%s %s@%s" $args $name $version -}}
 {{-   end -}}
 {{- end -}}
+{{- if has "@bitwarden/cli" $include -}}
+pnpm config set -g globalPackagesConfig.permissions.core-js.build false
+{{ end -}}
+{{- if has "@playwright/cli" $include -}}
+pnpm config set -g --json globalPackagesConfig.skills.dirs '[".agents/skills"]'
+pnpm config set -g 'globalPackagesConfig.permissions["@playwright/cli"].skills' true
+{{ end -}}
 pnpm add -g{{ $args }}
