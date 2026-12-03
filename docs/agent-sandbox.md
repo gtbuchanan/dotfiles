@@ -8,10 +8,11 @@ platform, from a fork on Windows.
 
 ## agentbox File Map
 
-| File                                                                                                  | Role                                                                      |
-| ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| [`home/.chezmoidata/agentbox.yaml`](../home/.chezmoidata/agentbox.yaml)                               | The upstream version, tracked by Renovate, and the Windows fork's version |
-| [`home/dot_config/mise/conf.d/agentbox.toml.tmpl`](../home/dot_config/mise/conf.d/agentbox.toml.tmpl) | Installs it through mise's `github:` backend, from the fork on Windows    |
+| File                                                                                                                                                                      | Role                                                                         |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| [`home/.chezmoidata/agentbox.yaml`](../home/.chezmoidata/agentbox.yaml)                                                                                                   | The upstream version, tracked by Renovate, and the Windows fork's version    |
+| [`home/dot_config/mise/conf.d/agentbox.toml.tmpl`](../home/dot_config/mise/conf.d/agentbox.toml.tmpl)                                                                     | Installs it through mise's `github:` backend, from the fork on Windows       |
+| [`home/dot_config/agent-sandbox/private_secrets/private_anthropic.oauth-token.tmpl`](../home/dot_config/agent-sandbox/private_secrets/private_anthropic.oauth-token.tmpl) | The Claude Code token the proxy injects, from Dashlane on work Windows hosts |
 
 ## Why agent-sandbox Over a Hand-Rolled Firewall
 
@@ -40,6 +41,48 @@ path, but projects only under `~/code`, so run agentbox from a repository there
 
 `agentbox up` runs Compose in the foreground and stops the stack on Ctrl+C. Give
 it a pane of its own, or start the stack detached with `agentbox compose up -d`.
+
+## Authenticating Claude Code Through the Proxy
+
+Rather than logging in inside each sandbox, the proxy can put a
+`claude setup-token` token on every request to `api.anthropic.com`, so Claude
+Code in the container holds only a placeholder. On work Windows hosts chezmoi
+writes the token to `~/.config/agent-sandbox/secrets/anthropic.oauth-token`
+from the Dashlane entry "Claude Code Token - Agent Sandbox". The proxy reads it
+on every request, so renewing it, about once a year, takes a new
+`claude setup-token`, the Dashlane entry updated, and `chezmoi apply`.
+
+agentbox has no host-wide policy layer, so each project needs two edits. In
+`.agent-sandbox/policy/user.agent.claude.policy.yaml`:
+
+```yaml
+domains:
+  - host: api.anthropic.com
+    transform:
+      request:
+        headers:
+          Authorization:
+            secret: anthropic.oauth-token
+            transform:
+              type: bearer
+        on_existing_header: replace
+    rules:
+      - schemes: [https]
+```
+
+And in `.agent-sandbox/compose/user.agent.claude.override.yml`, a placeholder
+that makes Claude Code send the header the proxy replaces:
+
+```yaml
+services:
+  agent:
+    environment:
+      CLAUDE_CODE_OAUTH_TOKEN: placeholder-replaced-by-proxy
+```
+
+`agentbox proxy reload` applies the policy, and recreating the agent container
+applies the variable. On Windows every injection logs an `unsafe_permissions`
+warning: the NTFS bind mount reports mode 0777 to the proxy.
 
 ## Using agentbox on Windows
 

@@ -1,0 +1,4 @@
+{{- /* The `claude setup-token` token agentbox's proxy puts on requests to
+       api.anthropic.com, so Claude Code in the sandbox never holds it. See
+       docs/agent-sandbox.md. */ -}}
+{{- (index (dashlanePassword "Claude Code Token - Agent Sandbox") 0).password -}}

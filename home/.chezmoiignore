@@ -76,6 +76,12 @@ Library
 .ssh/ewn.pub
 {{- end }}
 
+{{- if not (and (eq .hosttype "ewn") (eq .chezmoi.os "windows")) }}
+# Read from the Dashlane vault, which dcli reaches only on work Windows hosts,
+# the same gate as profile.d/50-ewn.ps1.
+.config/agent-sandbox/secrets/anthropic.oauth-token
+{{- end }}
+
 {{- if ne .hosttype "personal" }}
 # Public halves of the personal SSH keys, deployed so host configs can pin one
 # by path (see the private hosts repo) and so `ssh-keygen -Y sign` has a
