@@ -15,6 +15,12 @@ $ErrorActionPreference = 'Stop'
 {{-   $globals = append $globals "@bitwarden/cli" }}
 {{-   $globals = append $globals "bitwarden-cli-bio" }}
 {{- end }}
+{{- if eq .hosttype "personal" }}
+
+# @bitwarden/cli depends on core-js, whose install script only prints a funding
+# message. Deny it rather than leave the build pending approval.
+pnpm config set -g globalPackagesConfig.permissions.core-js.build false
+{{- end }}
 {{ template "pnpm-globals" dict "root" "$env:CHEZMOI_WORKING_TREE" "include" $globals }}
 
 # Codex CLI is now installed via winget (OpenAI.Codex). Remove the legacy

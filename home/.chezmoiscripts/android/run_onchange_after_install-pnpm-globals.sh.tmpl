@@ -2,4 +2,9 @@
 {{- if eq .hosttype "personal" }}{{ $include = append $include "@bitwarden/cli" }}{{ end -}}
 #!/data/data/com.termux/files/usr/bin/bash
 set -euo pipefail
+{{- if eq .hosttype "personal" }}
+# @bitwarden/cli depends on core-js, whose install script only prints a funding
+# message. Deny it rather than leave the build pending approval.
+pnpm config set -g globalPackagesConfig.permissions.core-js.build false
+{{- end }}
 {{ template "pnpm-globals" dict "root" "$CHEZMOI_WORKING_TREE" "include" $include }}
