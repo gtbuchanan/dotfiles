@@ -41,8 +41,8 @@ Renovate-parseable.
 
 mise's `pipx:` backend prefers `uv tool install` over pipx, so `uv` is pinned
 alongside it. That covers Windows, Linux, and macOS, where mise installs uv
-itself. On Termux it can't: aqua ships no android asset, so the mise-managed uv
-is in `termux.toml`'s `disable_tools` and Termux's own `pkg` build serves from
+itself. On Termux it can't: the linux asset aqua picks needs glibc, so the
+mise-managed uv is in `termux.toml`'s `disable_tools` and Termux's own `pkg` build serves from
 PATH instead. Termux packages a Python new enough for the CLI's floor, so the
 same `pipx:` pin resolves there.
 

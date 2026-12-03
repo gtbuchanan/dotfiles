@@ -8,7 +8,7 @@ tools).
 
 This repo manages mise **installation and activation** on each platform, plus
 a Termux-only workaround layer that stands in for mise's tool backends where
-they have no Android assets. It pins the Termux lint toolchain (`hk`, `pkl`,
+the assets they install don't run on bionic. It pins the Termux lint toolchain (`hk`, `pkl`,
 `jactionlint` — see [hk Toolchain Version Pinning](#hk-toolchain-version-pinning)),
 but does **not** pin downstream projects' tool versions — those live in each
 project's `mise.toml` (the canonical reference here is `gtbuchanan/tooling`'s
@@ -211,18 +211,17 @@ installs rely on the `# renovate:` annotations in
 
 ## Global mise Config Termux Fragment
 
-The Termux fragment exists only because mise's backend OS detection is
-**compile-time**: Termux-native mise always resolves `android/arm64`, for
-which aqua publishes no assets and `core` backends fall back to
-from-source builds that don't compile against bionic. The config therefore
-lists every tool with no usable Android backend in `disable_tools`. Most are
-then supplied from PATH instead — either native `pkg` builds or out-of-band
-release fetches (below). The exception is `powershell`, which gets no
-replacement: its only consumer, the psscriptanalyzer hk step, isn't run on
-Termux. `chezmoi` is a special case in the other direction — aqua _does_ ship
-an Android asset and mise installs it, but the generic Go binary can't resolve
-DNS on bionic (breaking `.chezmoiexternal` fetches), so it too is disabled in
-favor of the `pkg` build.
+Termux-native mise detects `android/arm64`, for which few tools publish an
+asset, and `mise install` re-locks for that platform and fails on any pinned
+tool without one. The fragment sets `os = "linux"`, so mise locks, verifies
+and installs linux-arm64 assets, the entries every other arm64 host records.
+Those assets run on bionic only when static, and even then can fail: Android's
+seccomp filter kills some, and stock Go builds find neither a resolver nor a CA
+bundle under `/etc`. The fragment's `disable_tools` lists the tools whose
+linux asset fails, or that Termux packages natively anyway. Most are then
+supplied from PATH instead, either native `pkg` builds or out-of-band release
+fetches (below). The exception is `powershell`, which gets no replacement: its
+only consumer, the psscriptanalyzer hk step, isn't run on Termux.
 
 Each disabled tool's rationale lives beside its own `disable_tools` entry —
 keep that as the source of truth and update it when a tool's Android story
@@ -231,8 +230,9 @@ changes.
 ## hk Pre-Commit Toolchain on Termux
 
 Downstream repos run hk for pre-commit linting; on normal platforms mise
-installs hk and the linters it drives from their own backends. On Termux that
-path is dead (see above), so the toolchain is reconstructed from two install
+installs hk and the linters it drives from their own backends. On Termux the
+linux assets those backends pick don't all run (see above), so the toolchain
+is reconstructed from two install
 routes, both landing wrappers/symlinks in `~/.local/bin`:
 
 - **Native bionic builds from `pkg`** — tools Termux already packages are
