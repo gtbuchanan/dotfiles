@@ -52,3 +52,10 @@ AppData/Roaming/wt
 # installed. The tea wrapper outranks $PREFIX/bin on PATH and would exec a
 # missing binary, so it has to go rather than merely stop being managed.
 .local/bin/wrappers/tea
+
+# jactionlint comes from each repo's mise pin on Termux now, as it does
+# everywhere else. The retired out-of-band install left a symlink in
+# ~/.local/bin and the binary it points at, which nothing would update again:
+# outside `mise x` the frozen copy would go on answering `jactionlint`.
+.local/bin/jactionlint
+.local/share/jactionlint

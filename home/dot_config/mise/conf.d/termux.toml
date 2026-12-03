@@ -59,11 +59,6 @@ disable_tools = [
   # unmodified on bionic, so install that release tarball directly (in
   # run_onchange_after_install-hk.sh).
   "hk",
-  # `packslip:github.com/jdx/jactionlint` installs the linux_arm64 release,
-  # the same static Go binary run_onchange_after_install-jactionlint.sh fetches
-  # and that runs unmodified on bionic. Disabled until the install moves back
-  # to mise. hk orchestrates it as a workflow-lint step.
-  "jactionlint",
   # aqua installs the static jq-linux-arm64, which Android's seccomp filter
   # kills with SIGSYS before it prints anything. Termux packages jq natively
   # (run_onchange_before.sh), so resolve it from PATH.
