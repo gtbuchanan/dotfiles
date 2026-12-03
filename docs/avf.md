@@ -63,7 +63,9 @@ has no use for. The daemon resolves a bind mount from anywhere else, `$TMPDIR`
 included, to an empty directory in the VM.
 
 Files written through the mount, by root in a container included, belong to
-the Termux user, since `sftp-server` performs every write as that user.
+the Termux user, since `sftp-server` performs every write as that user. New
+files and directories keep the mode the creating process asked for: the server
+runs with `-u 000`, so Termux's 077 umask does not narrow it a second time.
 
 ## Port Forward Prompts
 

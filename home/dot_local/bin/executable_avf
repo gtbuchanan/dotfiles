@@ -216,6 +216,10 @@ mount_command() { # $1 = directory
 # closes its stdin. sftp-server serves the files as the Termux user, so
 # anything written through the mount, by root in a container included, is
 # owned by that user.
+#
+# -u 000 because the VM has applied the creating process's umask before the
+# mode reaches sftp-server, which would otherwise mask it again with the 077
+# it inherits from Termux, so a directory made under umask 022 came out 0700.
 mount_dir() { # $1 = directory
   local dir=$1
   mount_alive "$dir" && return 0
@@ -229,7 +233,7 @@ mount_dir() { # $1 = directory
   local command
   command=$(mount_command "$dir")
   # shellcheck disable=SC2094 # The file is a FIFO, which closes the loop.
-  setsid "$prefix/libexec/sftp-server" <"$fifo" 2>/dev/null |
+  setsid "$prefix/libexec/sftp-server" -u 000 <"$fifo" 2>/dev/null |
     setsid ssh -T avf "$command" >"$fifo" 2>"$state/log" &
   echo "$!" >"$state/pid"
 

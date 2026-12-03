@@ -59,7 +59,8 @@ readonly PUBKEY='ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIStubStubStubStubStubStubSt
 #                        exists, or on the $STUB_BOOT_PROBES-th probe
 #                        (default 1) after vm.booting appeared
 #   prefix/libexec/sftp-server
-#                        copies stdin to stdout
+#                        appends its argv to sftp-server.log, then copies stdin
+#                        to stdout
 #   bin/setsid           runs its arguments, as macOS has no setsid
 #   bin/ssh              runs the command given after `avf` with bash, as
 #                        the VM would, with HOME at vmhome
@@ -154,6 +155,7 @@ STUB
 
   cat >"$sandbox/prefix/libexec/sftp-server" <<STUB
 #!$(command -v sh)
+printf '%s\n' "\$*" >>"$sandbox/sftp-server.log"
 exec cat
 STUB
 
@@ -614,6 +616,17 @@ test_mount_mounts_code_at_the_same_path_in_the_vm() {
 
   assertContains "$(cat "$SANDBOX/sshfs.log" 2>/dev/null)" \
     ":$SANDBOX/home/code $SANDBOX/home/code"
+}
+
+# The VM has already applied the creating process's umask by the time a mode
+# reaches sftp-server, so a mask of the server's own, inherited from Termux,
+# would narrow it a second time.
+test_mount_has_sftp_server_apply_no_umask_of_its_own() {
+  touch "$SANDBOX/vm.up"
+
+  run_mount
+
+  assertContains "$(cat "$SANDBOX/sftp-server.log" 2>/dev/null)" '-u 000'
 }
 
 # The Docker daemon that bind-mounts from it runs as root.
