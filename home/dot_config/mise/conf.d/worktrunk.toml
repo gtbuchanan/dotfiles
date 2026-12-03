@@ -1,5 +1,4 @@
-# Worktrunk, which provides both `wt` and `git-wt`. Kept in sync with the
-# Termux pin in .chezmoidata/wt.yaml, the one platform that installs it out of
-# band.
+# Worktrunk, which provides both `wt` and `git-wt`, on every host. Kept in sync
+# with .chezmoidata/wt.yaml, which pins the worktrunk skill archive.
 [tools]
 worktrunk = "0.83.0"

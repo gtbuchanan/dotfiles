@@ -59,3 +59,11 @@ AppData/Roaming/wt
 # outside `mise x` the frozen copy would go on answering `jactionlint`.
 .local/bin/jactionlint
 .local/share/jactionlint
+
+# worktrunk comes from its mise pin on Termux now, as it does everywhere else.
+# The retired out-of-band install left a symlink in ~/.local/bin and the
+# versioned binaries it points at, which nothing would update again. The glob
+# takes only those, leaving anything else worktrunk keeps under its XDG data
+# directory on other hosts.
+.local/bin/wt
+.local/share/worktrunk/wt-*

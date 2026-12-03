@@ -9,26 +9,25 @@ rules live in [`home/dot_config/AGENTS.md.tmpl`](../home/dot_config/AGENTS.md.tm
 
 ## File Map
 
-| File                                                                                                                                          | Role                                               |
-| --------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| [`home/.chezmoidata/wt.yaml`](../home/.chezmoidata/wt.yaml)                                                                                   | Pinned version for Termux (Renovate-tracked)       |
-| [`home/.chezmoiexternal.yaml.tmpl`](../home/.chezmoiexternal.yaml.tmpl)                                                                       | Skill archive → `~/.agents/skills/worktrunk/`      |
-| [`home/.chezmoiscripts/android/run_onchange_after_install-wt.sh.tmpl`](../home/.chezmoiscripts/android/run_onchange_after_install-wt.sh.tmpl) | Termux manual install                              |
-| [`home/.chezmoitemplates/worktrunk-config.toml`](../home/.chezmoitemplates/worktrunk-config.toml)                                             | Shared user-config template                        |
-| [`home/AppData/Roaming/worktrunk/config.toml.tmpl`](../home/AppData/Roaming/worktrunk/config.toml.tmpl)                                       | Renders shared config on Windows (`%APPDATA%`)     |
-| [`home/dot_bashrc.tmpl`](../home/dot_bashrc.tmpl)                                                                                             | Bash shell integration                             |
-| [`home/dot_config/mise/conf.d/worktrunk.toml`](../home/dot_config/mise/conf.d/worktrunk.toml)                                                 | Pinned version everywhere else (Renovate-tracked)  |
-| [`home/dot_config/powershell/profile.d/40-integrations.ps1.tmpl`](../home/dot_config/powershell/profile.d/40-integrations.ps1.tmpl)           | PowerShell shell integration                       |
-| [`home/dot_config/worktrunk/config.toml.tmpl`](../home/dot_config/worktrunk/config.toml.tmpl)                                                 | Renders shared config on Linux/macOS/Android (XDG) |
-| [`home/dot_local/bin/executable_wt-pre-start`](../home/dot_local/bin/executable_wt-pre-start)                                                 | `pre-start` hook script                            |
-| [`home/dot_local/bin/executable_wt-post-start`](../home/dot_local/bin/executable_wt-post-start)                                               | `post-start` hook script                           |
-| [`home/winget.yaml.tmpl`](../home/winget.yaml.tmpl)                                                                                           | App Execution Alias removal                        |
+| File                                                                                                                                | Role                                               |
+| ----------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| [`home/.chezmoidata/wt.yaml`](../home/.chezmoidata/wt.yaml)                                                                         | Pinned skill version (Renovate-tracked)            |
+| [`home/.chezmoiexternal.yaml.tmpl`](../home/.chezmoiexternal.yaml.tmpl)                                                             | Skill archive → `~/.agents/skills/worktrunk/`      |
+| [`home/.chezmoitemplates/worktrunk-config.toml`](../home/.chezmoitemplates/worktrunk-config.toml)                                   | Shared user-config template                        |
+| [`home/AppData/Roaming/worktrunk/config.toml.tmpl`](../home/AppData/Roaming/worktrunk/config.toml.tmpl)                             | Renders shared config on Windows (`%APPDATA%`)     |
+| [`home/dot_bashrc.tmpl`](../home/dot_bashrc.tmpl)                                                                                   | Bash shell integration                             |
+| [`home/dot_config/mise/conf.d/worktrunk.toml`](../home/dot_config/mise/conf.d/worktrunk.toml)                                       | Pinned binary version (Renovate-tracked)           |
+| [`home/dot_config/powershell/profile.d/40-integrations.ps1.tmpl`](../home/dot_config/powershell/profile.d/40-integrations.ps1.tmpl) | PowerShell shell integration                       |
+| [`home/dot_config/worktrunk/config.toml.tmpl`](../home/dot_config/worktrunk/config.toml.tmpl)                                       | Renders shared config on Linux/macOS/Android (XDG) |
+| [`home/dot_local/bin/executable_wt-pre-start`](../home/dot_local/bin/executable_wt-pre-start)                                       | `pre-start` hook script                            |
+| [`home/dot_local/bin/executable_wt-post-start`](../home/dot_local/bin/executable_wt-post-start)                                     | `post-start` hook script                           |
+| [`home/winget.yaml.tmpl`](../home/winget.yaml.tmpl)                                                                                 | App Execution Alias removal                        |
 
 ## `wt` Resolution Per Platform
 
-Everywhere but Termux, worktrunk is a pin in the
-[global mise config](mise.md#global-mise-config-fragments); aqua declares both
-`wt` and `git-wt`, so mise shims each of them.
+On every platform, worktrunk is a pin in the
+[global mise config](mise.md#global-mise-config-fragments); the release
+declares both `wt` and `git-wt`, so mise shims each of them.
 
 ### Windows
 
@@ -52,11 +51,11 @@ around.
 
 ### Android (Termux)
 
-Neither the Termux registry nor aqua covers android, so worktrunk is in
-`disable_tools` and installed out of band: the script fetches the
-`aarch64-unknown-linux-musl` static binary from GitHub releases (version from
-`wt.yaml`, SHA-256 verified) and symlinks it into `~/.local/bin/wt`. That pin
-and the mise one are bumped separately and should move together.
+The same as Linux and macOS. Termux packages no worktrunk, and mise there
+resolves linux-arm64 assets (see
+[the Termux fragment](mise.md#global-mise-config-termux-fragment)), for which
+worktrunk publishes an `aarch64-unknown-linux-musl` static binary that runs
+unmodified on bionic.
 
 ## User Config
 
@@ -89,6 +88,5 @@ run the setup by hand.
 
 ## Skill
 
-The worktrunk skill ships as a chezmoi external archive pinned to the
-same `worktrunk_version` as the binary, so a Renovate bump updates both
-together. Deployed to `~/.agents/skills/worktrunk/`.
+The worktrunk skill ships as a chezmoi external archive pinned by
+`worktrunk_version` in `wt.yaml`, kept in sync with the binary's mise pin. Deployed to `~/.agents/skills/worktrunk/`.

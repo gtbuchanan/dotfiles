@@ -123,11 +123,6 @@ disable_tools = [
   # to that pkg build (installed in run_onchange_before.sh), which then serves
   # as the engine mise's pipx backend shells out to.
   "uv",
-  # `packslip:github.com/max-sixty/worktrunk` installs the static aarch64 musl
-  # binary that run_onchange_after_install-wt.sh fetches and that runs
-  # unmodified on bionic. Disabled until the install moves back to mise; the
-  # script also symlinks it into ~/.local/bin.
-  "worktrunk",
 ]
 # Locks and installs as linux-arm64, so a project's `lockfile = true` verifies
 # against the checksums every other arm64 host records. As android, `mise
