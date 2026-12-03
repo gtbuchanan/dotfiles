@@ -66,8 +66,12 @@ render() {
 # fresh checkout (CI) and in the android container. Externals don't affect which
 # templates are ignored. Only `ignored` realizes them, so the override is scoped
 # here — every template (including .chezmoiexternal itself) still renders in full.
+#
+# It also sets lintSkipVaults, which .chezmoiignore reads to count the
+# templates that unlock a password vault as ignored. Rendering one would run a
+# real unlock: a master-password prompt locally, and a missing CLI on CI.
 home_dir=$(chezmoi execute-template --config "$chezmoi_config" '{{ .chezmoi.homeDir }}')
-ignored=$(chezmoi ignored --override-data '{"lintSkipExternals":true}' \
+ignored=$(chezmoi ignored --override-data '{"lintSkipExternals":true,"lintSkipVaults":true}' \
   --config "$chezmoi_config" --source "$src_root" |
   sed "s|^|$home_dir/|")
 

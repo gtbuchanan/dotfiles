@@ -8,11 +8,11 @@ platform, from a fork on Windows.
 
 ## agentbox File Map
 
-| File                                                                                                                                                                      | Role                                                                         |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| [`home/.chezmoidata/agentbox.yaml`](../home/.chezmoidata/agentbox.yaml)                                                                                                   | The upstream version, tracked by Renovate, and the Windows fork's version    |
-| [`home/dot_config/mise/conf.d/agentbox.toml.tmpl`](../home/dot_config/mise/conf.d/agentbox.toml.tmpl)                                                                     | Installs it through mise's `github:` backend, from the fork on Windows       |
-| [`home/dot_config/agent-sandbox/private_secrets/private_anthropic.oauth-token.tmpl`](../home/dot_config/agent-sandbox/private_secrets/private_anthropic.oauth-token.tmpl) | The Claude Code token the proxy injects, from Dashlane on work Windows hosts |
+| File                                                                                                                                                                                    | Role                                                                                                                |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| [`home/.chezmoidata/agentbox.yaml`](../home/.chezmoidata/agentbox.yaml)                                                                                                                 | The upstream version, tracked by Renovate, and the Windows fork's version                                           |
+| [`home/dot_config/mise/conf.d/agentbox.toml.tmpl`](../home/dot_config/mise/conf.d/agentbox.toml.tmpl)                                                                                   | Installs it through mise's `github:` backend, from the fork on Windows                                              |
+| [`home/dot_config/agent-sandbox/private_secrets/create_private_anthropic.oauth-token.tmpl`](../home/dot_config/agent-sandbox/private_secrets/create_private_anthropic.oauth-token.tmpl) | The Claude Code token the proxy injects, from Dashlane on work Windows hosts and Bitwarden on personal Termux hosts |
 
 ## Why agent-sandbox Over a Hand-Rolled Firewall
 
@@ -46,11 +46,20 @@ it a pane of its own, or start the stack detached with `agentbox compose up -d`.
 
 Rather than logging in inside each sandbox, the proxy can put a
 `claude setup-token` token on every request to `api.anthropic.com`, so Claude
-Code in the container holds only a placeholder. On work Windows hosts chezmoi
-writes the token to `~/.config/agent-sandbox/secrets/anthropic.oauth-token`
-from the Dashlane entry "Claude Code Token - Agent Sandbox". The proxy reads it
-on every request, so renewing it, about once a year, takes a new
-`claude setup-token`, the Dashlane entry updated, and `chezmoi apply`.
+Code in the container holds only a placeholder. chezmoi writes the token to
+`~/.config/agent-sandbox/secrets/anthropic.oauth-token` from the password of an
+entry named "Claude Code Token - Agent Sandbox": in Dashlane on work Windows
+hosts, and in Bitwarden on personal Termux hosts, where chezmoi's `bw` reaches
+the [`bw` wrapper](bitwarden.md#cli-wrapper-on-termux) and its cached session,
+so the read costs a fingerprint. Personal Windows hosts follow once they have
+the same wrapper. The proxy reads the file on every request.
+
+chezmoi writes the file only while it is missing, so the vault is read once
+rather than on every apply. Renewing the token, about once a year, takes a new
+`claude setup-token`, the vault entry updated, the file deleted, and
+`chezmoi apply --force ~/.config/agent-sandbox/secrets/anthropic.oauth-token`.
+The `--force` answers chezmoi's question about a file it wrote that has since
+gone.
 
 agentbox has no host-wide policy layer, so each project needs two edits. In
 `.agent-sandbox/policy/user.agent.claude.policy.yaml`:

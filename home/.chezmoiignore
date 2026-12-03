@@ -76,9 +76,12 @@ Library
 .ssh/ewn.pub
 {{- end }}
 
-{{- if not (and (eq .hosttype "ewn") (eq .chezmoi.os "windows")) }}
-# Read from the Dashlane vault, which dcli reaches only on work Windows hosts,
-# the same gate as profile.d/50-ewn.ps1.
+{{- if or (get . "lintSkipVaults") (not (or (and (eq .hosttype "ewn") (eq .chezmoi.os "windows")) (and (eq .hosttype "personal") (eq .chezmoi.os "android")))) }}
+# Read from a vault: Dashlane on work Windows hosts, the only ones dcli
+# reaches (the same gate as profile.d/50-ewn.ps1), and Bitwarden on personal
+# Termux hosts, where the bw wrapper hands chezmoi's `bw` the cached session.
+# scripts/lint-templates.sh sets lintSkipVaults so the render lint skips it
+# rather than unlocking a vault.
 .config/agent-sandbox/secrets/anthropic.oauth-token
 {{- end }}
 
