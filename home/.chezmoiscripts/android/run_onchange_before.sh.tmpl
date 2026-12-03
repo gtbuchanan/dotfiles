@@ -3,23 +3,12 @@
 # patchelf-glibc) and toolchain are owned by the claude-code-termux package,
 # installed by run_onchange_after_claude-code-install.sh.tmpl.
 #
-# shellcheck/shfmt/ruff and clang (for clang-format) back the hk lint hooks:
-# mise can't install them on android, so they come from pkg as native bionic
-# builds and hk resolves them from PATH (see dot_config/mise/conf.d/termux.toml).
-# chezmoi is here too: the aqua build installs but can't resolve DNS on bionic,
-# so the pkg build is the working one (same file — see termux.toml disable_tools).
-#
-# age/sops are the same story as the lint tools — no android asset upstream,
-# native bionic builds in pkg — but they back SOPS-encrypted secrets rather
-# than a lint hook, and a repo pinning them fails `mise x` for every hook step
-# until they resolve from PATH.
-#
-# uv likewise: aqua ships no android asset, so the pkg build serves from PATH as
-# the engine mise's pipx backend installs `pipx:` tools with.
-#
-# python is the same story: mise's only android path is compiling CPython from
-# source, which doesn't compile against bionic, so a repo pinning a Python
-# version resolves the pkg build from PATH.
+# Several packages here stand in for tools mise would otherwise install:
+# age, chezmoi, fzf, gh, git-delta, jq, nodejs-lts, python, ripgrep, ruff,
+# shellcheck, shfmt, sops, starship and uv. Each is in disable_tools in
+# dot_config/mise/conf.d/termux.toml, whose entries say why the native bionic
+# build serves better than the linux asset mise would fetch. clang is here for
+# clang-format, the same file's pipx:clang-format entry.
 #
 # chromium is the browser playwright-cli drives here (see
 # ~/.local/bin/wrappers/playwright-cli): Playwright publishes no android build.
