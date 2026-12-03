@@ -3,16 +3,15 @@
 [agent-sandbox](https://github.com/mattolson/agent-sandbox) runs a coding agent
 (Claude Code, Codex, Gemini and others) in a container that reaches the network
 only through an allowlisting proxy. Its `agentbox` CLI generates a Compose stack
-per project and drives it with the docker CLI. Installed through mise on Linux,
-macOS and Termux; the project publishes no Windows build.
+per project and drives it with the docker CLI. Installed through mise on every
+platform, from a fork on Windows.
 
 ## agentbox File Map
 
-| File                                                                                                  | Role                                                         |
-| ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| [`home/.chezmoidata/agentbox.yaml`](../home/.chezmoidata/agentbox.yaml)                               | The agentbox version for every platform, tracked by Renovate |
-| [`home/dot_config/mise/conf.d/agentbox.toml.tmpl`](../home/dot_config/mise/conf.d/agentbox.toml.tmpl) | Installs it through mise's `github:` backend                 |
-| [`home/dot_config/mise/conf.d/.chezmoiignore`](../home/dot_config/mise/conf.d/.chezmoiignore)         | Skips that fragment on Windows                               |
+| File                                                                                                  | Role                                                                      |
+| ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| [`home/.chezmoidata/agentbox.yaml`](../home/.chezmoidata/agentbox.yaml)                               | The upstream version, tracked by Renovate, and the Windows fork's version |
+| [`home/dot_config/mise/conf.d/agentbox.toml.tmpl`](../home/dot_config/mise/conf.d/agentbox.toml.tmpl) | Installs it through mise's `github:` backend, from the fork on Windows    |
 
 ## Why agent-sandbox Over a Hand-Rolled Firewall
 
@@ -41,3 +40,19 @@ path, but projects only under `~/code`, so run agentbox from a repository there
 
 `agentbox up` runs Compose in the foreground and stops the stack on Ctrl+C. Give
 it a pane of its own, or start the stack detached with `agentbox compose up -d`.
+
+## Using agentbox on Windows
+
+Upstream publishes no Windows build, so Windows installs a prerelease of
+[gtbuchanan/agent-sandbox](https://github.com/gtbuchanan/agent-sandbox) until
+[mattolson/agent-sandbox#214](https://github.com/mattolson/agent-sandbox/issues/214)
+lands. Each release is an upstream tag plus two commits: one falls back to the
+user profile when `HOME` is unset, as it is in PowerShell and cmd, and one adds
+the Windows zip archives. It runs against Docker Desktop's Linux engine.
+
+To follow a new upstream release, cherry-pick both commits onto its tag, push a
+`v<version>-windows.<n>` tag to the fork, publish the draft its release workflow
+creates as a prerelease, and bump `agentbox_windows_version` by hand. Renovate
+offers a prerelease only for the same major.minor.patch, so it would never
+carry this pin to the next upstream version. Once upstream ships Windows
+builds, drop the fork from the template and the data file.

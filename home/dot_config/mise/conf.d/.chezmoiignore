@@ -6,12 +6,6 @@
 termux.toml
 {{- end }}
 
-{{- /* agentbox ships Linux and macOS builds only, which Termux's linux-os mise
-       resolves; Windows has none. */}}
-{{- if eq .chezmoi.os "windows" }}
-agentbox.toml
-{{- end }}
-
 {{- /* hass-cli is a personal-host application; work hosts have no use for it. */}}
 {{- if ne .hosttype "personal" }}
 home-assistant.toml
