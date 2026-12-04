@@ -275,6 +275,14 @@ routes, both landing wrappers/symlinks in `~/.local/bin`:
     the command. A config that fails to load runs no steps, so the rerun
     repeats nothing.
 
+    Termux's own `hk` package is built for bionic, so it resolves names and
+    finds the CA bundle without any of this. It can't replace the pinned
+    binary: hk must match the hk version a repo's `hk.pkl` amends and its
+    hk-config import is built against, and the package follows Termux's
+    release cadence rather than each repo's pin. A newer hk rejects an older
+    config with
+    `Expected value of type Config#Step, but got type Config#Step`.
+
 The full per-tool breakdown (which backend fails and why each tool takes the
 route it does) lives beside each entry in
 [`conf.d/termux.toml`](../home/dot_config/mise/conf.d/termux.toml).

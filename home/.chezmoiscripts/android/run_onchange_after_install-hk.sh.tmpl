@@ -25,6 +25,13 @@
        succeeds once those packages are in pklr's cache and fails cold;
        run_onchange_after_seed-hk-pkl-cache.sh, which sorts after this one,
        warms it.
+
+       Termux packages hk too, built for bionic, so it has neither
+       problem. It still can't replace this binary: hk must match the hk
+       version a repo's hk.pkl amends and its hk-config import is built
+       against, and the package follows Termux's release cadence rather
+       than each repo's pin. A newer hk rejects an older config with
+       `Expected value of type Config#Step, but got type Config#Step`.
   pkl: glibc-dynamic `pkl-linux-aarch64`, launched through glibc-runner
        (`grun`, provided by the claude-code-termux package installed in
        run_onchange_after_claude-code-install.sh, which sorts earlier). hk
