@@ -504,6 +504,26 @@ test_a_different_item_query_does_not_serve_the_cached_one() {
     "$out" "matching 'Other'"
 }
 
+# A seal that fails must leave no cache behind. Written anyway, an empty file
+# replaces whatever was cached, and every later call quietly misses and pays a
+# vault round trip. Only the seal fails here: VAULT_CACHE_EXP is set for
+# encryption alone, so decryption still reaches the real node.
+test_a_failed_seal_leaves_no_cache_file() {
+  local real
+  real=$(command -v node)
+  mkdir -p "$SANDBOX/failing-seal"
+  cat >"$SANDBOX/failing-seal/node" <<STUB
+#!/usr/bin/env bash
+[ -z "\${VAULT_CACHE_EXP:-}" ] || exit 1
+exec "$real" "\$@"
+STUB
+  chmod +x "$SANDBOX/failing-seal/node"
+
+  env PATH="$SANDBOX/failing-seal:$PATH" STUB_ITEMS="$(items_ok)" \
+    hass-vault check >/dev/null 2>&1
+  assertFalse 'no cache file written' "[ -e '$CACHE_FILE' ]"
+}
+
 # A query that looks like an option must still be bound as a value. Passed to
 # jq as a positional, `-r` and `-S` are both parsed as flags and drop out of the
 # AAD, so a cache filled for one is served for the other.

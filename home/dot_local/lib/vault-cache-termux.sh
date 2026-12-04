@@ -174,8 +174,11 @@ cache_expiry() {
 # keystore round trip and leaves a diagnosable line when a refresh has already
 # landed. What actually makes the write safe is sealing under that epoch, which
 # a later read will refuse -- see encrypt_cache.
+#
+# A seal that fails or comes back empty is not written: an empty file would
+# replace whatever was cached and turn every later read into a silent miss.
 store_credential() {
-  local plain=$1 epoch=$2 kek exp
+  local plain=$1 epoch=$2 kek exp sealed
 
   if [[ "$(read_epoch)" != "$epoch" ]]; then
     printf '%s: a refresh landed mid-resolve; not caching this result\n' \
@@ -186,8 +189,13 @@ store_credential() {
   ensure_key
   kek=$(derive_kek) || die 'could not sign with the hardware key'
   exp=$((EPOCHSECONDS + VAULT_CACHE_IDLE_TIMEOUT))
-  write_private "$VAULT_CACHE_FILE" \
-    "$(printf '%s' "$plain" | encrypt_cache "$kek" "$exp" "$epoch")"
+  if ! sealed=$(printf '%s' "$plain" | encrypt_cache "$kek" "$exp" "$epoch") ||
+    [[ -z "$sealed" ]]; then
+    printf '%s: could not seal the cache; not caching this result\n' \
+      "${0##*/}" >&2
+    return 0
+  fi
+  write_private "$VAULT_CACHE_FILE" "$sealed"
 }
 
 # This cache only: a reader keeping several (one per instance) loses nothing
