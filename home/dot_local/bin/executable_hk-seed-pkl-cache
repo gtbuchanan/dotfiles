@@ -26,7 +26,12 @@ HK="$HOME/.local/bin/hk"
 TREE="${1:-$PWD}"
 work=$(mktemp -d)
 server_pid=''
-trap '[ -z "$server_pid" ] || kill "$server_pid" 2>/dev/null || true; rm -rf "$work"' EXIT
+
+# Waits for the server after killing it, so it has exited by the time this
+# script does. The server inherits the caller's directory, and a caller that
+# deletes that directory on return -- a test sandbox -- fails on Windows while
+# a live process still sits in it.
+trap '[ -z "$server_pid" ] || { kill "$server_pid"; wait "$server_pid"; } 2>/dev/null || true; rm -rf "$work"' EXIT
 
 mirror="$work/mirror"
 port_file="$work/port"

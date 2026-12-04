@@ -235,6 +235,31 @@ STUB
   assertEquals "seeder arguments$(said)" "$TREE" "$(cat "$SANDBOX/seeder.args" 2>/dev/null)"
 }
 
+# The server runs from the caller's directory, and Windows refuses to delete a
+# directory a live process sits in. A seeder that exits while its server is
+# still shutting down leaves the caller unable to remove that directory, which
+# is how this suite's tearDown failed on the Windows CI leg. The stub stands in
+# for the server alone -- hk's stub uses python3 too, and passes through -- and
+# takes half a second to stop, marking the moment it has.
+test_server_has_stopped_by_the_time_the_seeder_exits() {
+  local real
+  real=$(command -v python3)
+  cat >"$BIN/python3" <<STUB
+#!/usr/bin/env bash
+[ "\$1" = - ] || exec "$real" "\$@"
+trap 'kill "\$child"; wait "\$child"; sleep 0.5; : >"\$HOME/server.stopped"; exit 0' TERM
+exec 3<&0
+"$real" "\$@" <&3 &
+child=\$!
+wait "\$child"
+STUB
+  chmod +x "$BIN/python3"
+  precache "$CONFIG_URL"
+
+  REQUIRES="$CONFIG_URL" run_seeder
+  assertTrue "server stopped before exit$(said)" "[ -e '$SANDBOX/server.stopped' ]"
+}
+
 test_fails_when_a_package_cannot_be_downloaded() {
   REQUIRES="$CONFIG_URL" run_seeder
   rc=$?
