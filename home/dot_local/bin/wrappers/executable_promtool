@@ -1,0 +1,111 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# Runs promtool's queries against the homelab's Prometheus, with a Grafana
+# service-account token handed to promtool alone.
+#
+# Prometheus is read through Grafana's data source proxy, which takes a Viewer
+# token as a bearer credential. grafana-vault resolves Grafana's address and the
+# token, the same ones the logcli wrapper uses, so a warm cache serves both.
+# PATH puts ~/.local/bin/wrappers ahead of mise's shims and install
+# directories, so agents, scripts and interactive shells all reach this rather
+# than the binary. See docs/prometheus.md.
+#
+# promtool reads neither the server nor credentials from the environment, so
+# this rewrites the command line instead:
+#
+#   promtool query instant|range|series|labels ...
+#       the proxy goes in as the positional server, after the subcommand
+#   promtool query analyze ...
+#       the proxy goes in as --server
+#
+# The subcommand must come first (`promtool query instant`, not
+# `promtool --flag query instant`). Everything else promtool does -- check,
+# test, tsdb and the rest -- works on local files and passes through untouched,
+# without asking grafana-vault and so without a prompt.
+
+set -euo pipefail
+
+readonly SHIM="$HOME/.local/share/mise/shims/promtool"
+
+# Below the Grafana address grafana-vault gives. The `prometheus` data source
+# uid is provisioned, so it does not change.
+readonly PROXY_PATH='/api/datasources/proxy/uid/prometheus'
+
+die() {
+  printf 'promtool: %s\n' "$1" >&2
+  exit 1
+}
+
+# Whether this invocation queries Prometheus: a query subcommand, without the
+# help or version flags anywhere, which print and exit before any request.
+is_query() {
+  local arg
+  [[ "${1:-}" == query ]] || return 1
+  case "${2:-}" in
+  instant | range | series | labels | analyze) ;;
+  *) return 1 ;;
+  esac
+  for arg; do
+    case "$arg" in
+    -h | --help | --help-long | --help-man | --version) return 1 ;;
+    esac
+  done
+  return 0
+}
+
+if [[ ! -x "$SHIM" ]]; then
+  printf 'promtool: mise shim not found at %s\n' "$SHIM" >&2
+  printf "promtool: run 'mise install' to install the pinned CLI\n" >&2
+  exit 127
+fi
+
+is_query "$@" || exec "$SHIM" "$@"
+
+# The token is scoped to one Grafana, so nothing the caller passes may send it
+# elsewhere or replace the config that carries it. Refused before the
+# credential is asked for.
+for arg; do
+  case "$arg" in
+  --server | --server=*)
+    die "--server is set by this wrapper from the vault item, the one Grafana the token is for"
+    ;;
+  --http.config.file | --http.config.file=*)
+    die '--http.config.file is set by this wrapper to carry the token'
+    ;;
+  esac
+done
+
+# The stock Go build looks for CA roots under /etc, where Android keeps none,
+# and fails every request with an x509 error without Termux's bundle.
+export SSL_CERT_FILE="${SSL_CERT_FILE:-${PREFIX:-/data/data/com.termux/files/usr}/etc/tls/cert.pem}"
+
+# Read over a pipe rather than through argv or a file, and held only for as
+# long as it takes to exec.
+if ! credential=$(grafana-vault credential); then
+  die "could not resolve credentials; run 'grafana-vault check'"
+fi
+{
+  IFS= read -r grafana
+  IFS= read -r token
+} <<<"$credential"
+unset credential
+proxy="$grafana$PROXY_PATH"
+
+# The token reaches promtool in an HTTP client config read from fd 3, a
+# here-string built by printf -- a builtin, so no process's argv ever holds the
+# token -- and exec hands fd 3 to promtool. Bash 5.1+ backs a here-string this
+# small with a pipe, so nothing touches disk. Not a process substitution: Git
+# Bash's emulation of one does not survive the exec, which the Windows CI leg
+# caught. The token is single-quoted for YAML, which escapes a quote by
+# doubling it.
+printf -v http_config "authorization:\n  type: Bearer\n  credentials: '%s'" \
+  "${token//\'/\'\'}"
+unset token
+exec 3<<<"$http_config"
+unset http_config
+
+subcommand=$2
+shift 2
+if [[ "$subcommand" == analyze ]]; then
+  exec "$SHIM" query --http.config.file=/dev/fd/3 analyze "--server=$proxy" "$@"
+fi
+exec "$SHIM" query --http.config.file=/dev/fd/3 "$subcommand" "$proxy" "$@"

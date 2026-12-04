@@ -1,0 +1,12 @@
+# Personal Termux mise fragment, deployed by the conf.d/.chezmoiignore gate.
+#
+# promtool, Prometheus's CLI, pinned in the global namespace for the reason
+# logcli is: a client for the homelab, not a dev toolchain. Its queries run
+# through ~/.local/bin/wrappers/promtool, which supplies the server and the
+# token; see docs/prometheus.md.
+#
+# The registry resolves it to aqua:prometheus/prometheus. Under termux.toml's
+# `os = "linux"`, that is the linux-arm64 Go build, which the wrapper points at
+# Termux's CA bundle.
+[tools]
+promtool = "3.16.0"

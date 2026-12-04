@@ -24,10 +24,11 @@ hass-cli.ps1
 bw
 {{- end }}
 
-{{- /* The logcli wrapper reads its Grafana token through the Termux vault
-       library, so it goes where that library does: personal Termux hosts. The
-       pin it runs is gated the same way in mise/conf.d/.chezmoiignore. See
-       docs/loki.md. */}}
+{{- /* The logcli and promtool wrappers take their Grafana token from
+       grafana-vault, so they go where it does: personal Termux hosts. The pins
+       they run are gated the same way in mise/conf.d/.chezmoiignore. See
+       docs/loki.md and docs/prometheus.md. */}}
 {{- if or (ne .chezmoi.os "android") (ne .hosttype "personal") }}
 logcli
+promtool
 {{- end }}
