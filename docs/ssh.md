@@ -24,8 +24,8 @@ checked in.
 | [`home/dot_gitconfig.tmpl`](../home/dot_gitconfig.tmpl)                                                                             | Sets `core.sshCommand = ssha` on Android so Git auto-starts ssh-agent                                                  |
 | [`home/dot_local/bin/.chezmoiignore`](../home/dot_local/bin/.chezmoiignore)                                                         | Gates `ssh-agent-pipe` to WSL, the Bitwarden askpass to personal Windows                                               |
 | [`home/dot_local/bin/bw-session-windows.ps1`](../home/dot_local/bin/bw-session-windows.ps1)                                         | Windows: DPAPI-cached vault session, so unlocks are amortized                                                          |
-| [`home/dot_local/bin/executable_bw-session-termux`](../home/dot_local/bin/executable_bw-session-termux)                             | Supplies the Bitwarden vault session the agent hook needs                                                              |
-| [`home/dot_local/bin/wrappers/executable_bw`](../home/dot_local/bin/wrappers/executable_bw)                                         | Termux: runs `bw` with that session in its environment alone                                                           |
+| [`home/dot_local/bin/wrappers/executable_bw`](../home/dot_local/bin/wrappers/executable_bw)                                         | Termux: runs `bw` with the cached session in its environment alone, and serves the cache as `bw session`               |
+| [`home/dot_local/lib/bw-session-termux.sh`](../home/dot_local/lib/bw-session-termux.sh)                                             | Termux: the hardware-keystore session cache behind the wrapper, which the agent hook draws on                          |
 | [`home/dot_local/bin/executable_ssh-agent-pipe`](../home/dot_local/bin/executable_ssh-agent-pipe)                                   | WSL→Windows agent bridge (socat + npiperelay)                                                                          |
 | [`home/dot_local/bin/executable_ssh-askpass-termux`](../home/dot_local/bin/executable_ssh-askpass-termux)                           | Android SSH_ASKPASS via `termux-dialog`                                                                                |
 | [`home/dot_local/bin/ssh-askpass-bw.cmd`](../home/dot_local/bin/ssh-askpass-bw.cmd)                                                 | Windows SSH_ASKPASS entry point; `SSH_ASKPASS` needs an executable                                                     |
@@ -517,8 +517,8 @@ prompt falls through to a master-password prompt that dies on closed
 stdin and still exits `0` — so success is judged by whether stdout holds
 something session-key shaped.
 
-This is deliberately weaker than
-[`bw-session-termux`](../home/dot_local/bin/executable_bw-session-termux),
+This is deliberately weaker than the Termux cache,
+[`bw-session-termux.sh`](../home/dot_local/lib/bw-session-termux.sh),
 which derives its key-encryption key from a signature made inside the
 Android hardware keystore and so demands a fingerprint per read. The
 Windows counterpart is `KeyCredentialManager`, whose key lives in the
@@ -586,8 +586,8 @@ shape rather than assuming each is a secret:
 - **Everything else.** Key passphrases and the like have no host to key
   on and go straight to the masked field.
 
-The vault lookup degrades on its own — it checks for `bw` and
-`bw-session-termux` first — so no host-type gating is needed: a host
+The vault lookup degrades on its own — it checks for `bw` and the `bw`
+wrapper first — so no host-type gating is needed: a host
 without a vault simply gets the dialog.
 
 Separately, Git on Android uses `core.sshCommand = ssha` —
@@ -645,9 +645,9 @@ Consequences worth knowing:
   locked or unreachable, the hook falls back to a plain `ssh-add` so
   behavior degrades to stock rather than breaking `ssh`.
 
-The vault session itself comes from `bw-session-termux`, which wraps the
-session key at rest under a hardware-keystore-derived key and gates reads
-behind a fingerprint prompt.
+The vault session itself comes from `bw session key`, served by the `bw`
+wrapper below, which wraps the session key at rest under a
+hardware-keystore-derived key and gates reads behind a fingerprint prompt.
 
 ### Bitwarden CLI Wrapper on Termux
 

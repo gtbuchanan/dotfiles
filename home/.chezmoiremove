@@ -67,3 +67,9 @@ AppData/Roaming/wt
 # directory on other hosts.
 .local/bin/wt
 .local/share/worktrunk/wt-*
+
+# The Termux session cache moved into the bw wrapper, as `bw session`.
+# Dropping the helper from the source only stops chezmoi managing it, and a
+# host that already has it would keep a second command that prints the session
+# key, under a name nothing calls any more.
+.local/bin/bw-session-termux

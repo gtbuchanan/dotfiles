@@ -18,8 +18,8 @@ hass-cli.cmd
 hass-cli.ps1
 {{- end }}
 
-{{- /* The bw wrapper hands the Bitwarden CLI the session bw-session-termux
-       caches, so it goes where that cache is: Termux. */}}
+{{- /* The bw wrapper holds the Bitwarden session cache, which is bound to the
+       Android hardware keystore, so it goes where that keystore is: Termux. */}}
 {{- if ne .chezmoi.os "android" }}
 bw
 {{- end }}

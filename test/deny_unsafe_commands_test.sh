@@ -164,17 +164,15 @@ test_a_description_mentioning_a_vault_command_does_not_deny() {
 # Fixture: the unexpanded $HOME is the literal text the hook has to cope with.
 # shellcheck disable=SC2016
 test_bw_session_get_is_refused() {
-  assert_denied 'termux, bare, defaults to get' 'bw-session-termux'
-  assert_denied 'termux, explicit' 'bw-session-termux get'
-  assert_denied 'windows, bare' '& $HOME/.local/bin/bw-session-windows.ps1'
-  assert_denied 'windows, explicit' 'bw-session-windows.ps1 get'
+  assert_denied 'bare, defaults to get' '& $HOME/.local/bin/bw-session-windows.ps1'
+  assert_denied 'explicit' 'bw-session-windows.ps1 get'
 }
 
 test_bw_session_diagnostics_are_allowed() {
-  assert_allowed 'check is an exit code, not a key' 'bw-session-termux check'
+  assert_allowed 'check is an exit code, not a key' 'bw-session-windows.ps1 check'
   assert_allowed 'status reports the window' 'bw-session-windows.ps1 status'
-  assert_allowed 'lock removes rather than prints' 'bw-session-termux lock'
-  assert_allowed 'reset removes rather than prints' 'bw-session-termux reset'
+  assert_allowed 'lock removes rather than prints' 'bw-session-windows.ps1 lock'
+  assert_allowed 'reset removes rather than prints' 'bw-session-windows.ps1 reset'
 }
 
 # --- sops-age-key -----------------------------------------------------------

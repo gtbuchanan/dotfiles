@@ -25,10 +25,12 @@
 # one key reached the agent.
 _bw_ssh_add() {
   command -v bw >/dev/null || return 1
-  command -v bw-session-termux >/dev/null || return 1
+  # By path: this runs at login, before PATH is certain to put the wrappers
+  # first.
+  [ -x "$HOME/.local/bin/wrappers/bw" ] || return 1
   command -v jq >/dev/null || return 1
 
-  BW_SESSION=$(bw-session-termux get) || return 1
+  BW_SESSION=$("$HOME/.local/bin/wrappers/bw" session key) || return 1
   export BW_SESSION
 
   # The CLI serves a local copy of the vault and refreshes it only on an

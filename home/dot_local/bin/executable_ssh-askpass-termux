@@ -66,11 +66,14 @@ vault_password() {
   local target=$1 json items count resolved short alt
 
   command -v bw >/dev/null || return 1
-  command -v bw-session-termux >/dev/null || return 1
+  # By path: ssh runs this with whatever PATH it inherited, which need not put
+  # the wrappers first.
+  local wrapper="$HOME/.local/bin/wrappers/bw"
+  [[ -x "$wrapper" ]] || return 1
 
   # Prompts for biometrics only when its idle window has lapsed -- otherwise
   # every connection would cost an unlock.
-  SESSION=$(bw-session-termux get 2>/dev/null) || return 1
+  SESSION=$("$wrapper" session key 2>/dev/null) || return 1
   [[ -n "$SESSION" ]] || return 1
 
   # The prompt may name the host either way -- `ssh sw01` gives the alias while

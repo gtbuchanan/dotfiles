@@ -6,7 +6,8 @@
 # to carry it in BW_SESSION -- so without a cache each lookup means another
 # unlock, and with SSH_ASKPASS that means a prompt per connection.
 #
-# HOW THIS DIFFERS FROM bw-session-termux, deliberately:
+# HOW THIS DIFFERS FROM THE TERMUX CACHE (lib/bw-session-termux.sh, served as
+# `bw session` by the bw wrapper), deliberately:
 #
 # The Termux cache derives its key-encryption key from a signature made inside
 # the Android hardware keystore, so reading it requires a fingerprint and the

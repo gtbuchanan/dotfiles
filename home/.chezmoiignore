@@ -18,7 +18,6 @@ Documents
 .chezmoiscripts/android/**
 .docker/cli-plugins/docker-buildx
 .local/bin/avf
-.local/bin/bw-session-termux
 .local/bin/hk
 .local/bin/hk-seed-pkl-cache
 .local/bin/pinentry-termux

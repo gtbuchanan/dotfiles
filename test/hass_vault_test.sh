@@ -4,8 +4,8 @@
 # the script from the chezmoi source rather than reading the deployed copy, so
 # what is under test is this working tree and not whatever was last applied.
 #
-# `bw` and `bw-session-termux` are stubbed, so no vault is contacted and no
-# prompt is raised. node's AES-256-GCM, jq, the sealed cache and every refusal
+# `bw` and the bw wrapper's `bw session key` are stubbed, so no vault is
+# contacted and no prompt is raised. node's AES-256-GCM, jq, the sealed cache and every refusal
 # run for real wherever this runs.
 #
 # The keystore is the one thing that varies. On a device it is the Android
@@ -116,11 +116,16 @@ seed_cache() { # $@ = extra env assignments
 # offline sync and a mid-resolve refresh, and a stub that outlived its test
 # would silently change the meaning of the next one.
 install_stubs() {
-  cat >"$BIN/bw-session-termux" <<'STUB'
+  # The bw wrapper, reached by path for `bw session key` alone. Anything else
+  # is a call this resolver should not make, so it fails loudly.
+  mkdir -p "$BIN/wrappers"
+  cat >"$BIN/wrappers/bw" <<'STUB'
 #!/usr/bin/env bash
+[ "$1 $2" = 'session key' ] || { echo "stub: unexpected bw $*" >&2; exit 1; }
 [ -n "${STUB_VAULT_LOCKED:-}" ] && { echo "stub: vault locked" >&2; exit 1; }
 printf 'c3R1Yi1zZXNzaW9uLWtleQ=='
 STUB
+  chmod +x "$BIN/wrappers/bw"
 
   # Records each subcommand so a test can assert the vault was refreshed before
   # it was searched, which is invisible from the returned credential alone.

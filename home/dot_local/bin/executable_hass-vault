@@ -6,8 +6,9 @@
 #
 # HOW THIS DIFFERS FROM hass-vault.ps1, deliberately:
 #
-# The cache wraps against the Android hardware keystore, not DPAPI, reusing
-# bw-session-termux's scheme (see it for the full rationale): a KEK from a
+# The cache wraps against the Android hardware keystore, not DPAPI, reusing the
+# bw session cache's scheme (see lib/bw-session-termux.sh for the full
+# rationale): a KEK from a
 # deterministic signature by a non-extractable key, AES-256-GCM, the expiry
 # bound as AAD so editing it breaks decryption rather than extending the window.
 # The cache is therefore inert off-device, which DPAPI's binding to the user
@@ -44,8 +45,8 @@ set -euo pipefail
 
 # Stable identifiers, deliberately independent of this script's filename:
 # changing the alias or the context string orphans the existing hardware key and
-# makes an already-cached credential undecryptable. Distinct from
-# bw-session-termux's pair so that resetting either leaves the other intact.
+# makes an already-cached credential undecryptable. Distinct from the bw session
+# cache's pair so that resetting either leaves the other intact.
 #
 # HASS_VAULT_KEY_ALIAS lets a test run keep off the real key, and is not to be
 # set casually: another alias orphans every cache sealed under the old one, and
@@ -76,8 +77,8 @@ readonly EPOCH="$CACHE_DIR/epoch"
 
 # Sliding idle window, in seconds. A read past the halfway mark pushes the
 # expiry out again; earlier reads leave it alone, since rewriting costs another
-# keystore round trip and an idle timeout need not be exact. It stays under
-# bw-session-termux's, so this cache cannot outlive the session cache beneath
+# keystore round trip and an idle timeout need not be exact. It stays under the
+# bw session cache's, so this cache cannot outlive the session cache beneath
 # it. A lapse costs a vault lookup, not a silent failure.
 readonly IDLE_TIMEOUT="${HASS_VAULT_IDLE_TIMEOUT:-604800}"
 

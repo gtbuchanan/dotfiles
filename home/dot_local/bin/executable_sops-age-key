@@ -4,16 +4,16 @@
 # memory for one run, and never in keys.txt, where anything running as this
 # user could read it without asking.
 #
-# The session comes from bw-session-termux and reaches bw in this process
-# alone. It is never exported: `bwu` puts BW_SESSION in the shell's
-# environment, and every child of that shell -- agent sessions included --
-# then reads the vault without a prompt.
+# The session comes from `bw session key` and reaches bw in this process
+# alone. It is never exported: BW_SESSION in a shell's environment lets every
+# child of that shell -- agent sessions included -- read the vault without a
+# prompt.
 #
 # Each read therefore costs a fingerprint, which is the point: an agent
 # decrypting through sops becomes visible. It is a tripwire rather than a
 # boundary, though. The hardware key has no per-use authentication, so code
 # running as this user can derive the KEK and skip the dialog; see
-# bw-session-termux.
+# lib/bw-session-termux.sh.
 #
 # sops runs this with no arguments and keeps stderr to itself, reporting only
 # an exit status, so nothing written below reaches whoever ran sops. Run

@@ -9,9 +9,10 @@
 # run it, which is affordable because nothing in it is Android-specific once
 # its one Android dependency is stubbed.
 #
-# `bw` and `bw-session-termux` are stubbed, so no vault is contacted and no
-# fingerprint is asked for. The stubs sit beside the script under test, since
-# it finds the session helper by its own directory rather than by PATH.
+# `bw` and the bw wrapper's `bw session key` are stubbed, so no vault is
+# contacted and no fingerprint is asked for. The stubs sit beside the script
+# under test, since it finds the wrapper by its own directory rather than by
+# PATH.
 #
 #   mise run test:shunit2 [-- shUnit2 args, e.g. a test_* name filter]
 #
@@ -61,11 +62,16 @@ items_ok() { items "$(note_item 'SOPS/AGE Key' "$(keys_txt "$IDENTITY")")"; }
 # Rewritten before every test, so a stub one test altered cannot change the
 # meaning of the next.
 install_stubs() {
-  cat >"$BIN/bw-session-termux" <<'STUB'
+  # The bw wrapper, reached by path for `bw session key` alone. Anything else
+  # is a call this script should not make, so it fails loudly.
+  mkdir -p "$BIN/wrappers"
+  cat >"$BIN/wrappers/bw" <<'STUB'
 #!/usr/bin/env bash
+[ "$1 $2" = 'session key' ] || { echo "stub: unexpected bw $*" >&2; exit 1; }
 [ -n "${STUB_VAULT_LOCKED:-}" ] && { echo "stub: vault locked" >&2; exit 1; }
 printf '%s' "$STUB_SESSION"
 STUB
+  chmod +x "$BIN/wrappers/bw"
 
   # Records each invocation's argv, and what BW_SESSION held, so tests can see
   # how the session travelled and whether a sync happened. A sync swaps in the

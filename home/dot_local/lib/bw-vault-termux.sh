@@ -8,8 +8,10 @@
 # credentials. The caller defines die() and SCRIPT_DIR before sourcing it, and
 # finds this at "$SCRIPT_DIR/../lib", so a test sandbox mirrors that layout.
 
-# Prints the session key from bw-session-termux, or fails. Call it as
-# `session=$(vault_session) || exit 1`: die exits only the substitution.
+# Prints the session key from `bw session key`, or fails. Call it as
+# `session=$(vault_session) || exit 1`: die exits only the substitution. One
+# session for every bw call that follows, rather than letting the wrapper fetch
+# one per call, since each fetch costs a fingerprint.
 #
 # May raise a fingerprint dialog, and a master-password one past the session
 # cache's idle window -- native Android dialogs, so they reach the user though
@@ -18,7 +20,7 @@
 vault_session() {
   local session
   command -v bw >/dev/null || die 'bw not found'
-  session=$("$SCRIPT_DIR/bw-session-termux" get) || session=''
+  session=$("$SCRIPT_DIR/wrappers/bw" session key) || session=''
   [[ -n "$session" ]] || die 'could not unlock the vault'
   printf '%s' "$session"
 }

@@ -226,7 +226,7 @@ verdict() { # $1 = binary, $2 = subcommand, $3 = the argument after it
         default.'
     return 0
     ;;
-  bw-session-windows | bw-session-termux)
+  bw-session-windows)
     in_set "$BW_SESSION_SAFE" "$2" && return 1
     reason='Blocked: this prints the Bitwarden session key, which decrypts the
         whole vault and would persist in the transcript. A bare invocation is
