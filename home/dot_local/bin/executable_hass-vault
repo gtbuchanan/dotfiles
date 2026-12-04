@@ -6,13 +6,12 @@
 #
 # HOW THIS DIFFERS FROM hass-vault.ps1, deliberately:
 #
-# The cache wraps against the Android hardware keystore, not DPAPI, reusing the
-# bw session cache's scheme (see lib/bw-session-termux.sh for the full
-# rationale): a KEK from a
-# deterministic signature by a non-extractable key, AES-256-GCM, the expiry
-# bound as AAD so editing it breaks decryption rather than extending the window.
-# The cache is therefore inert off-device, which DPAPI's binding to the user
-# identity does not give.
+# The cache wraps against the Android hardware keystore, not DPAPI, through
+# lib/vault-cache-termux.sh, which reuses the bw session cache's scheme: a KEK
+# from a deterministic signature by a non-extractable key, AES-256-GCM, the
+# expiry bound as AAD so editing it breaks decryption rather than extending the
+# window. The cache is therefore inert off-device, which DPAPI's binding to the
+# user identity does not give.
 #
 # It is called by a wrapper rather than by `[env]`, which is the larger
 # difference and the reason this file is simpler than its Windows counterpart.
@@ -111,213 +110,32 @@ die() {
 # shellcheck source=/dev/null
 . "$SCRIPT_DIR/../lib/bw-vault-termux.sh"
 
-# Writes $2 to $1 through a private temporary file, so a reader never sees a
-# half-written cache and never sees one world-readable.
-write_private() {
-  local path=$1 content=$2 tmp
-  mkdir -p "${path%/*}"
-  chmod 700 "${path%/*}"
-  tmp=$(mktemp "${path}.XXXXXX")
-  chmod 600 "$tmp"
-  printf '%s' "$content" >"$tmp"
-  mv "$tmp" "$path"
-}
-
-# --- hardware key -----------------------------------------------------------
-
-# SHA-256 of the empty string, and why the guard below exists. termux-keystore
-# reports a missing alias by writing nothing and raising a Termux:API error
-# notification -- then exits 0. So a blind sign does not fail; it folds to this
-# constant, which anyone can compute. Unrecognised, it becomes a hardcoded KEK,
-# and since the same constant comes out on write and read the cache round-trips
-# perfectly while bound to nothing.
-readonly EMPTY_SIGNATURE_KEK=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-
-# Signs the context string and folds the signature to a hex key. The signature
-# never lands in a variable or a file -- it is the key material, and bash cannot
-# hold its NUL bytes regardless.
-sign_context() {
-  printf '%s' "$KEK_CONTEXT" |
-    termux-keystore sign "$KEY_ALIAS" SHA256withRSA 2>/dev/null |
-    sha256sum | cut -d' ' -f1
-}
-
-# Derives the KEK as hex, or fails. Deliberately does not create the key --
-# ensure_key does, on the write path only. On a read a missing alias is a miss,
-# not cause to mint a key the existing cache was never sealed with.
-derive_kek() {
-  local kek
-  kek=$(sign_context) || return 1
-  [[ -n "$kek" && "$kek" != "$EMPTY_SIGNATURE_KEK" ]] || return 1
-  printf '%s' "$kek"
-}
-
-# Creates the hardware key if absent, so everything written is sealed under a
-# real one. Probes with `list` rather than letting a sign fail: signing a missing
-# alias costs an error notification and reports nothing, exiting 0 either way.
-#
-# No -u validity window: nothing here gates on presence, and -u expires relative
-# to the last device unlock, stranding the cache mid-session.
-ensure_key() {
-  termux-keystore list 2>/dev/null | jq -e --arg a "$KEY_ALIAS" \
-    'map(select(.alias == $a)) | length > 0' >/dev/null && return
-
-  termux-keystore generate "$KEY_ALIAS" -a RSA -s 2048 >/dev/null ||
-    die 'could not create hardware key'
-}
-
-# --- cache ------------------------------------------------------------------
-
-# The KEK travels to node via the environment rather than argv, which would be
-# visible in any process listing.
-# The AAD binds the expiry, the item query, and the epoch together. The expiry
-# so editing it breaks decryption rather than extending the window. The query so
-# a cache filled for one vault item cannot be served for another -- without it,
+# What the cache binds into its AAD after the expiry. The item query so a cache
+# filled for one vault item cannot be served for another -- without it,
 # HASS_VAULT_ITEM=Other returns the previous item's credentials until the window
-# lapses, since the read consults the cache before reaching the vault.
+# lapses, since the read consults the cache before reaching the vault. The
+# instance already segregates the cache by filename, so binding it as well is
+# belt and braces: a file renamed between instances fails closed rather than
+# hand over a credential the caller did not ask for. The order is part of the
+# sealed format; see vault-cache-termux.sh.
 #
-# The epoch is what makes a `refresh` safe against a resolve already in flight.
-# Checking the epoch before writing narrows that race but cannot close it: the
-# check and the write are separate steps, so a refresh landing between them
-# still gets its cleared cache repopulated with the stale pair. Sealing under
-# the epoch moves the check to read time, where it is inherently atomic -- a
-# cache written under a superseded epoch simply will not open, and is treated
-# as the miss it is. No lock, and nothing held across the vault call.
-#
-# The instance already segregates the cache by filename, so binding it here as
-# well is belt and braces: it makes a file renamed between instances fail closed
-# rather than hand over a credential the caller did not ask for.
-#
-# NUL-separated so no field can be crafted to collide with another.
-encrypt_cache() {
-  local kek=$1 exp=$2 epoch=$3
-  HASS_KEK="$kek" HASS_EXP="$exp" HASS_ITEM_QUERY="$ITEM_QUERY" \
-    HASS_EPOCH="$epoch" HASS_INSTANCE="$INSTANCE" node -e '
-    const crypto = require("crypto");
-    const kek = Buffer.from(process.env.HASS_KEK, "hex");
-    const exp = process.env.HASS_EXP;
-    const iv = crypto.randomBytes(12);
-    const cipher = crypto.createCipheriv("aes-256-gcm", kek, iv);
-    cipher.setAAD(Buffer.from(exp + "\0" + process.env.HASS_ITEM_QUERY
-      + "\0" + process.env.HASS_EPOCH + "\0" + process.env.HASS_INSTANCE));
-    const ct = Buffer.concat([
-      cipher.update(require("fs").readFileSync(0)),
-      cipher.final(),
-    ]);
-    process.stdout.write(JSON.stringify({
-      v: 1,
-      exp: Number(exp),
-      iv: iv.toString("base64"),
-      tag: cipher.getAuthTag().toString("base64"),
-      ct: ct.toString("base64"),
-    }));
-  '
+# Named arguments, not --args: jq parses options among positionals too, so a
+# query such as `-r` would be taken as a flag and silently dropped.
+cache_aad() { # $1 = epoch
+  jq -cn --arg q "$ITEM_QUERY" --arg e "$1" --arg i "$INSTANCE" '[$q, $e, $i]'
 }
 
-decrypt_cache() {
-  local kek=$1 epoch=$2
-  HASS_KEK="$kek" HASS_ITEM_QUERY="$ITEM_QUERY" HASS_EPOCH="$epoch" \
-    HASS_INSTANCE="$INSTANCE" node -e '
-    const crypto = require("crypto");
-    const kek = Buffer.from(process.env.HASS_KEK, "hex");
-    const o = JSON.parse(require("fs").readFileSync(0, "utf8"));
-    const d = crypto.createDecipheriv("aes-256-gcm", kek,
-      Buffer.from(o.iv, "base64"));
-    d.setAAD(Buffer.from(o.exp + "\0" + process.env.HASS_ITEM_QUERY
-      + "\0" + process.env.HASS_EPOCH + "\0" + process.env.HASS_INSTANCE));
-    d.setAuthTag(Buffer.from(o.tag, "base64"));
-    process.stdout.write(Buffer.concat([
-      d.update(Buffer.from(o.ct, "base64")),
-      d.final(),
-    ]).toString());
-  '
-}
-
-# The unauthenticated expiry, read without touching the keystore, so a lapsed or
-# absent cache is rejected before paying for a round trip. Decryption
-# authenticates it properly, so trusting it here only risks work that then fails.
-cache_expiry_of() {
-  local path=$1
-  if [[ -s "$path" ]]; then
-    jq -r '.exp // 0' "$path" 2>/dev/null || printf '0'
-  else
-    printf '0'
-  fi
-}
-
-cache_expiry() {
-  cache_expiry_of "$CACHE"
-}
-
-# The epoch check here is a fast path, not the guarantee: it skips a doomed
-# keystore round trip and leaves a diagnosable line when a refresh has already
-# landed. What actually makes the write safe is sealing under that epoch, which
-# a later read will refuse -- see encrypt_cache.
-store_credential() {
-  local plain=$1 epoch=$2 kek exp
-
-  if [[ "$(read_epoch)" != "$epoch" ]]; then
-    printf '%s: a refresh landed mid-resolve; not caching this result\n' \
-      "${0##*/}" >&2
-    return 0
-  fi
-
-  ensure_key
-  kek=$(derive_kek) || die 'could not sign with the hardware key'
-  exp=$((EPOCHSECONDS + IDLE_TIMEOUT))
-  write_private "$CACHE" \
-    "$(printf '%s' "$plain" | encrypt_cache "$kek" "$exp" "$epoch")"
-}
-
-# This instance only: a failed read says nothing about the other instances'
-# caches, and dropping them would cost each an unrelated vault round trip.
-discard_cache() {
-  rm -f "$CACHE"
-}
+# The keystore-sealed cache: read_cache, store_credential, discard_cache, the
+# epoch and the hardware key. Shared with the other Termux readers that cache.
+# shellcheck source=/dev/null
+. "$SCRIPT_DIR/../lib/vault-cache-termux.sh"
+vault_cache_init "$KEY_ALIAS" "$KEK_CONTEXT" "$CACHE" "$EPOCH" "$IDLE_TIMEOUT"
 
 # Every instance, for `reset`. The hardware key is shared, so deleting it
 # strands them all regardless -- leaving the files behind would only make that
 # state look recoverable.
 discard_all_caches() {
   rm -f "$CACHE_DIR"/cache-*.enc
-}
-
-read_epoch() {
-  [[ -s "$EPOCH" ]] && cat "$EPOCH" || printf ''
-}
-
-bump_epoch() {
-  write_private "$EPOCH" "$EPOCHSECONDS-$RANDOM$RANDOM-$$"
-}
-
-# Prints the cached "server\ntoken" pair, or fails. A wrong device, a rewritten
-# expiry, and a dropped hardware key are indistinguishable here and all equally
-# unusable, so each is treated as a miss.
-read_cache() {
-  local epoch=$1 exp kek plain
-
-  exp=$(cache_expiry)
-  if [[ "$EPOCHSECONDS" -ge "$exp" ]]; then
-    discard_cache
-    return 1
-  fi
-
-  kek=$(derive_kek) || {
-    discard_cache
-    return 1
-  }
-
-  if ! plain=$(decrypt_cache "$kek" "$epoch" <"$CACHE" 2>/dev/null) ||
-    [[ -z "$plain" ]]; then
-    discard_cache
-    return 1
-  fi
-
-  if [[ $((exp - EPOCHSECONDS)) -lt $((IDLE_TIMEOUT / 2)) ]]; then
-    store_credential "$plain" "$epoch"
-  fi
-
-  printf '%s' "$plain"
 }
 
 # --- resolution -------------------------------------------------------------

@@ -39,6 +39,7 @@ readonly ROOT=$PWD
 readonly TARGET="$HOME/.local/bin/hass-vault"
 readonly WRAPPER_TARGET="$HOME/.local/bin/wrappers/hass-cli"
 readonly LIB_TARGET="$HOME/.local/lib/bw-vault-termux.sh"
+readonly CACHE_LIB_TARGET="$HOME/.local/lib/vault-cache-termux.sh"
 readonly TEST_ALIAS=hass-vault-kek-test
 
 # Reasons to skip rather than fail: none of them indicate a defect in the code
@@ -154,6 +155,7 @@ oneTimeSetUp() {
   # Sourced from "$SCRIPT_DIR/../lib", so the sandbox mirrors ~/.local.
   mkdir -p "$SANDBOX/lib"
   chezmoi cat --source "$ROOT" --no-tty "$LIB_TARGET" >"$SANDBOX/lib/bw-vault-termux.sh"
+  chezmoi cat --source "$ROOT" --no-tty "$CACHE_LIB_TARGET" >"$SANDBOX/lib/vault-cache-termux.sh"
   install_stubs
 
   WRAPPER="$SANDBOX/hass-cli"
@@ -500,6 +502,17 @@ test_a_different_item_query_does_not_serve_the_cached_one() {
     "$out" "$ITEM_URI"
   assertContains 'it looks the new item up and reports the miss' \
     "$out" "matching 'Other'"
+}
+
+# A query that looks like an option must still be bound as a value. Passed to
+# jq as a positional, `-r` and `-S` are both parsed as flags and drop out of the
+# AAD, so a cache filled for one is served for the other.
+test_an_option_like_item_query_is_still_bound_into_the_cache() {
+  seed_cache HASS_VAULT_ITEM=-r
+  local out
+  out=$(env HASS_VAULT_ITEM=-S STUB_ITEMS='[]' hass-vault credential 2>&1)
+  assertNotContains 'a cache filled for -r must not answer for -S' \
+    "$out" "$ITEM_TOKEN"
 }
 
 test_a_non_https_server_uri_is_refused() {

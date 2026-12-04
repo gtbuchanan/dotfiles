@@ -30,6 +30,7 @@ Documents
 .local/bin/wrappers/ssh
 .local/lib/avf-provision.sh
 .local/lib/bw-vault-termux.sh
+.local/lib/vault-cache-termux.sh
 .ssh/start_agent.sh
 .termux
 {{- end }}

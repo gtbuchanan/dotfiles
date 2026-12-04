@@ -19,6 +19,7 @@ Windows still keeps its session cache in `bw-session-windows.ps1`, described in
 | [`home/dot_local/bin/wrappers/executable_bw`](../home/dot_local/bin/wrappers/executable_bw) | Termux: runs `bw` with the cached session, and serves the cache as `session` |
 | [`home/dot_local/lib/bw-session-termux.sh`](../home/dot_local/lib/bw-session-termux.sh)     | Termux: the session cache, bound to the Android hardware keystore            |
 | [`home/dot_local/lib/bw-vault-termux.sh`](../home/dot_local/lib/bw-vault-termux.sh)         | Termux: how readers take one session, scope it to `bw`, and search           |
+| [`home/dot_local/lib/vault-cache-termux.sh`](../home/dot_local/lib/vault-cache-termux.sh)   | Termux: a keystore-sealed cache for readers that keep what they resolved     |
 | [`home/dot_claude/deny-unsafe-commands`](../home/dot_claude/deny-unsafe-commands)           | Refuses agents the commands that print a session or vault contents           |
 | [`test/bw_wrapper_termux_test.sh`](../test/bw_wrapper_termux_test.sh)                       | shUnit2 suite for the wrapper, against a stub cache                          |
 

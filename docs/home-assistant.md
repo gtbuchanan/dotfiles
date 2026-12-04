@@ -23,6 +23,7 @@ hosts only**, on every platform this repo supports. Credentials are wired up on 
 | [`home/dot_local/bin/wrappers/hass-cli.cmd`](../home/dot_local/bin/wrappers/hass-cli.cmd)                                 | Scopes credentials to hass-cli's process, Windows                   |
 | [`home/dot_local/bin/wrappers/hass-cli.ps1`](../home/dot_local/bin/wrappers/hass-cli.ps1)                                 | Scopes credentials to hass-cli's process, PowerShell                |
 | [`home/dot_local/lib/bw-vault-termux.sh`](../home/dot_local/lib/bw-vault-termux.sh)                                       | Vault session, scoped `bw` and sync-then-search, shared on Termux   |
+| [`home/dot_local/lib/vault-cache-termux.sh`](../home/dot_local/lib/vault-cache-termux.sh)                                 | Keystore-sealed credential cache, shared on Termux                  |
 | [`home/dot_profile.tmpl`](../home/dot_profile.tmpl)                                                                       | Puts `wrappers/` ahead of the mise shims                            |
 | [`home/winget.yaml.tmpl`](../home/winget.yaml.tmpl)                                                                       | Puts `wrappers/` ahead of the mise shims on the user PATH           |
 | [`test/HassCliWrapper.Tests.ps1`](../test/HassCliWrapper.Tests.ps1)                                                       | Pester suite for the PowerShell wrapper, in CI                      |
@@ -235,7 +236,7 @@ error: HTTPError: 401 Client Error: Unauthorized
 
 ### The Sealed Cache
 
-A vault lookup costs seconds and may prompt, so `hass-vault` caches the resolved pair, wrapped against the Android hardware keystore exactly as the `bw` wrapper's session cache, [`bw-session-termux.sh`](../home/dot_local/lib/bw-session-termux.sh), wraps the vault session key: a KEK derived from a deterministic signature by a non-extractable key, AES-256-GCM, the expiry bound as additional authenticated data so editing it breaks decryption rather than extending the window. The cache is therefore inert on any other device, which DPAPI's binding to the user identity does not give.
+A vault lookup costs seconds and may prompt, so `hass-vault` caches the resolved pair through [`vault-cache-termux.sh`](../home/dot_local/lib/vault-cache-termux.sh), wrapped against the Android hardware keystore exactly as the `bw` wrapper's session cache, [`bw-session-termux.sh`](../home/dot_local/lib/bw-session-termux.sh), wraps the vault session key: a KEK derived from a deterministic signature by a non-extractable key, AES-256-GCM, the expiry bound as additional authenticated data so editing it breaks decryption rather than extending the window. The cache is therefore inert on any other device, which DPAPI's binding to the user identity does not give.
 
 **Both platforms bind the search term as well**, alongside the expiry and the epoch — the AAD on Termux, the DPAPI entropy on Windows. A read consults the cache before it ever reaches the vault, so without it `HASS_VAULT_ITEM` pointed at a second item returns the _first_ item's credentials for the rest of the idle window. That failure is silent: the resolver reports success and hands over a perfectly valid credential for the wrong instance.
 
