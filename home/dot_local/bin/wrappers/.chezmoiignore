@@ -23,3 +23,11 @@ hass-cli.ps1
 {{- if ne .chezmoi.os "android" }}
 bw
 {{- end }}
+
+{{- /* The logcli wrapper reads its Grafana token through the Termux vault
+       library, so it goes where that library does: personal Termux hosts. The
+       pin it runs is gated the same way in mise/conf.d/.chezmoiignore. See
+       docs/loki.md. */}}
+{{- if or (ne .chezmoi.os "android") (ne .hosttype "personal") }}
+logcli
+{{- end }}

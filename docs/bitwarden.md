@@ -6,7 +6,8 @@ CLI, `bw`. This covers the access every reader shares: the wrapper that hands
 follow. What each reader does with an item lives with the reader: SSH
 passwords and agent keys in [`ssh.md`](ssh.md), the age identity in
 [`sops.md`](sops.md), the Home Assistant token in
-[`home-assistant.md`](home-assistant.md).
+[`home-assistant.md`](home-assistant.md), the Grafana token in
+[`loki.md`](loki.md).
 
 Windows still keeps its session cache in `bw-session-windows.ps1`, described in
 [`ssh.md`](ssh.md#bitwarden-session-cache-on-windows).

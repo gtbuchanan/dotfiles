@@ -1,0 +1,123 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# Runs logcli against the homelab's Loki, with a Grafana service-account token
+# in its environment and nowhere else.
+#
+# Loki has no route of its own; it is read through Grafana's data source proxy,
+# which takes a Viewer token as a bearer credential. The token lives in the
+# Bitwarden vault, and this wrapper reads it on each run and hands it to logcli
+# alone, as hass-cli's wrapper does for its token. PATH puts
+# ~/.local/bin/wrappers ahead of mise's shims and install directories, so
+# agents, scripts and interactive shells all reach this rather than the binary.
+# See docs/loki.md.
+#
+# Nothing is cached, so each run costs a fingerprint. That makes an agent
+# querying Loki visible, at the price of a prompt per query; commands that never
+# reach Loki -- help and version -- skip the vault and pay nothing.
+
+set -euo pipefail
+
+readonly SHIM="$HOME/.local/share/mise/shims/logcli"
+
+# Grafana's address comes from the vault item's login URI, keeping the homelab's
+# hostname out of this public repository. The proxy path below it is fixed:
+# the `loki` data source uid is provisioned, so it does not change.
+readonly PROXY_PATH='/api/datasources/proxy/uid/loki'
+
+# Searched by name, not opened by item id, so the item stays renameable and no
+# vault identifier is committed here. bw matches names loosely, so this is a
+# prefilter: the hits are narrowed to items carrying a non-empty token field,
+# and an ambiguous match is refused rather than guessed.
+readonly ITEM_QUERY="${LOGCLI_VAULT_ITEM:-Grafana}"
+readonly TOKEN_FIELD='Loki Token'
+
+# bw-vault-termux.sh takes SCRIPT_DIR to be ~/.local/bin, one level above this
+# wrapper, and finds the bw wrapper and itself relative to it.
+SCRIPT_DIR=${BASH_SOURCE[0]%/*}
+[[ "$SCRIPT_DIR" == "${BASH_SOURCE[0]}" ]] && SCRIPT_DIR=.
+SCRIPT_DIR="$SCRIPT_DIR/.."
+readonly SCRIPT_DIR
+
+die() {
+  printf 'logcli: %s\n' "$1" >&2
+  exit 1
+}
+
+# vault_session and vault_search, shared with the other Termux vault readers so
+# they all sync and scope the session the same way.
+# shellcheck source=/dev/null
+. "$SCRIPT_DIR/../lib/bw-vault-termux.sh"
+
+# Prints the Loki address and the token on two lines, or fails. The token stays
+# in this process: stdout here is a command substitution, never a terminal.
+resolve_credential() {
+  local session items count item name grafana token
+  session=$(vault_session) || exit 1
+  items=$(vault_search "$session" "$ITEM_QUERY" |
+    jq -c --arg f "$TOKEN_FIELD" \
+      '[.[] | select([.fields[]? | select(.name == $f) | .value // ""]
+        | any(. != ""))]' 2>/dev/null) || items='[]'
+  count=$(jq 'length' <<<"$items")
+  [[ "$count" -gt 1 ]] &&
+    die "$count vault items matching '$ITEM_QUERY' carry '$TOKEN_FIELD'; refusing to guess"
+  [[ "$count" -eq 0 ]] &&
+    die "no vault item matching '$ITEM_QUERY' has a non-empty '$TOKEN_FIELD' field; set LOGCLI_VAULT_ITEM to search another name"
+
+  item=$(jq -c '.[0]' <<<"$items")
+  name=$(jq -r '.name // "?"' <<<"$item")
+  grafana=$(jq -r '[.login.uris[]?.uri] | first // empty' <<<"$item")
+  token=$(jq -r --arg f "$TOKEN_FIELD" \
+    '[.fields[] | select(.name == $f) | .value] | first' <<<"$item")
+
+  [[ -n "$grafana" ]] || die "vault item '$name' has no URI to use as Grafana's address"
+  [[ "$grafana" == https://* ]] ||
+    die "vault item '$name' has a non-https URI; refusing to send the token in the clear"
+
+  printf '%s%s\n%s' "${grafana%/}" "$PROXY_PATH" "$token"
+}
+
+# Whether logcli will reach Loki: false for a bare invocation, which prints
+# usage, and for help and version, wherever they appear.
+needs_token() {
+  local arg
+  [[ $# -gt 0 ]] || return 1
+  [[ "$1" == help ]] && return 1
+  for arg; do
+    case "$arg" in
+    -h | --help | --help-long | --help-man | --version) return 1 ;;
+    esac
+  done
+  return 0
+}
+
+if [[ ! -x "$SHIM" ]]; then
+  printf 'logcli: mise shim not found at %s\n' "$SHIM" >&2
+  printf "logcli: run 'mise install' to install the pinned CLI\n" >&2
+  exit 127
+fi
+
+# The token is scoped to one Grafana, so nothing the caller passes may send it
+# elsewhere. LOKI_ADDR is overwritten below; the flag, which logcli would rank
+# above it, is refused outright, and before the vault is asked for anything.
+for arg; do
+  [[ "$arg" == --addr || "$arg" == --addr=* ]] &&
+    die "--addr is set by this wrapper from the vault item, the one Grafana the token is for"
+done
+
+# The stock Go build looks for CA roots under /etc, where Android keeps none,
+# and fails every request with an x509 error without Termux's bundle.
+export SSL_CERT_FILE="${SSL_CERT_FILE:-${PREFIX:-/data/data/com.termux/files/usr}/etc/tls/cert.pem}"
+
+if needs_token "$@"; then
+  command -v jq >/dev/null || die 'jq not found'
+  credential=$(resolve_credential) || exit 1
+  # Exported for logcli alone: exec replaces this process, so nothing outlives
+  # it holding the token.
+  {
+    IFS= read -r LOKI_ADDR
+    IFS= read -r LOKI_BEARER_TOKEN
+  } <<<"$credential"
+  unset credential
+  export LOKI_ADDR LOKI_BEARER_TOKEN
+fi
+
+exec "$SHIM" "$@"

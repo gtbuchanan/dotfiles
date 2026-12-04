@@ -1,0 +1,12 @@
+# Personal Termux mise fragment, deployed by the conf.d/.chezmoiignore gate.
+#
+# logcli, Loki's query CLI, is pinned in the global namespace for the reason
+# hass-cli is: it is a client for the homelab, not a dev toolchain, so no
+# project would pin it. It runs through ~/.local/bin/wrappers/logcli, which
+# supplies the address and the token; see docs/loki.md.
+#
+# The registry resolves it to aqua:grafana/loki/logcli. Under termux.toml's
+# `os = "linux"`, that is the static linux-arm64 Go build, which runs on bionic
+# once the wrapper points it at Termux's CA bundle.
+[tools]
+loki-logcli = "3.7.11"

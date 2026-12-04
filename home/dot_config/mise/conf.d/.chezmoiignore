@@ -11,6 +11,13 @@ termux.toml
 home-assistant.toml
 {{- end }}
 
+{{- /* logcli runs only through a wrapper that reads its token from the vault,
+       and that wrapper exists only on personal Termux hosts. A pin without it
+       would put a logcli on PATH with no way to authenticate. */}}
+{{- if or (ne .chezmoi.os "android") (ne .hosttype "personal") }}
+loki.toml
+{{- end }}
+
 {{- /* Macs are the only hosts serving SSH logins, the same gate as
        .ssh/authorized_keys. */}}
 {{- if ne .chezmoi.os "darwin" }}
