@@ -190,22 +190,22 @@ test_sops_age_key_check_is_allowed() {
   assert_allowed 'check reports a count, not a key' 'sops-age-key check'
 }
 
-# --- logcli-vault -----------------------------------------------------------
+# --- grafana-vault -----------------------------------------------------------
 
-test_logcli_vault_credential_is_refused() {
-  assert_denied 'credential prints the Grafana token' 'logcli-vault credential'
+test_grafana_vault_credential_is_refused() {
+  assert_denied 'credential prints the Grafana token' 'grafana-vault credential'
 }
 
-test_logcli_vault_bare_is_refused() {
+test_grafana_vault_bare_is_refused() {
   # It prints usage today, but an allowlist refuses what it has not vetted.
-  assert_denied 'an empty subcommand is not on the allowlist' 'logcli-vault'
+  assert_denied 'an empty subcommand is not on the allowlist' 'grafana-vault'
 }
 
-test_logcli_vault_diagnostics_are_allowed() {
-  assert_allowed 'check reports shape, not the token' 'logcli-vault check'
-  assert_allowed 'status reads only the expiry' 'logcli-vault status'
-  assert_allowed 'refresh reports shape, not the token' 'logcli-vault refresh'
-  assert_allowed 'reset removes rather than prints' 'logcli-vault reset'
+test_grafana_vault_diagnostics_are_allowed() {
+  assert_allowed 'check reports shape, not the token' 'grafana-vault check'
+  assert_allowed 'status reads only the expiry' 'grafana-vault status'
+  assert_allowed 'refresh reports shape, not the token' 'grafana-vault refresh'
+  assert_allowed 'reset removes rather than prints' 'grafana-vault reset'
 }
 
 # --- always-secret helpers --------------------------------------------------

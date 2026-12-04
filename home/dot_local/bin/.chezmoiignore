@@ -36,7 +36,7 @@ sops-age-key
 {{- /* Resolves and caches the logcli wrapper's Grafana token, so it is gated
        with that wrapper in wrappers/.chezmoiignore: personal Termux hosts. */}}
 {{- if or (ne .chezmoi.os "android") (ne .hosttype "personal") }}
-logcli-vault
+grafana-vault
 {{- end }}
 
 {{- /* The hass-cli pin's postinstall names this on every personal host, so both

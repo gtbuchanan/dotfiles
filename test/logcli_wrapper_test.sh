@@ -2,8 +2,8 @@
 #
 # Tests for the Termux logcli wrapper
 # (home/dot_local/bin/wrappers/executable_logcli), which takes Loki's address
-# and a Grafana token from logcli-vault and hands them to logcli alone. How
-# logcli-vault resolves and caches them is test/logcli_vault_test.sh's subject.
+# and a Grafana token from grafana-vault and hands them to logcli alone. How
+# grafana-vault resolves and caches them is test/grafana_vault_test.sh's subject.
 #
 # Read straight from home/ rather than rendered: it is a plain file, so every
 # CI leg can run it once its dependencies are stubbed. Each test builds its own
@@ -11,7 +11,7 @@
 #   home/.local/share/mise/shims/logcli
 #                        writes its argv to logcli.args, one per line, and the
 #                        environment it saw to logcli.env
-#   bin/logcli-vault     on PATH: logs its argv to vault.log and, for
+#   bin/grafana-vault     on PATH: logs its argv to vault.log and, for
 #                        `credential`, prints the address and token, or fails
 #                        when $STUB_VAULT_FAILS is set
 #
@@ -48,10 +48,10 @@ make_sandbox() {
   sh=$(command -v sh)
   mkdir -p "$sb/home/.local/share/mise/shims" "$sb/bin"
 
-  cat >"$sb/bin/logcli-vault" <<STUB
+  cat >"$sb/bin/grafana-vault" <<STUB
 #!$sh
 printf '%s\n' "\$*" >>"$sb/vault.log"
-[ "\$1" = credential ] || { echo "stub: unexpected logcli-vault \$*" >&2; exit 1; }
+[ "\$1" = credential ] || { echo "stub: unexpected grafana-vault \$*" >&2; exit 1; }
 [ -z "\${STUB_VAULT_FAILS:-}" ] || { echo "stub: no credential" >&2; exit 1; }
 printf '%s\n%s\n' '$PROXY' '$TOKEN'
 STUB
@@ -62,7 +62,7 @@ for arg in "\$@"; do printf '%s\n' "\$arg"; done >"$sb/logcli.args"
 env >"$sb/logcli.env"
 STUB
 
-  chmod +x "$sb/bin/logcli-vault" "$sb/home/.local/share/mise/shims/logcli"
+  chmod +x "$sb/bin/grafana-vault" "$sb/home/.local/share/mise/shims/logcli"
   printf '%s\n' "$sb"
 }
 
@@ -122,7 +122,7 @@ test_fails_when_logcli_is_not_installed() {
 
 # --- the credential ---------------------------------------------------------
 
-test_asks_logcli_vault_for_the_credential() {
+test_asks_grafana_vault_for_the_credential() {
   local sb
   sb=$(make_sandbox)
   run_wrapper "$sb" labels
@@ -130,7 +130,7 @@ test_asks_logcli_vault_for_the_credential() {
   assertEquals credential "$(vault_log "$sb")"
 }
 
-test_points_logcli_at_the_address_logcli_vault_gives() {
+test_points_logcli_at_the_address_grafana_vault_gives() {
   local sb
   sb=$(make_sandbox)
   run_wrapper "$sb" labels
@@ -173,7 +173,7 @@ test_keeps_the_token_off_stdout() {
   assertNotContains "$out" "$TOKEN"
 }
 
-test_fails_when_logcli_vault_does() {
+test_fails_when_grafana_vault_does() {
   local sb
   sb=$(make_sandbox)
   run_wrapper "$sb" STUB_VAULT_FAILS=1 labels
@@ -182,10 +182,10 @@ test_fails_when_logcli_vault_does() {
   assertFalse 'logcli never runs' "logcli_ran '$sb'"
 }
 
-test_fails_when_logcli_vault_is_missing() {
+test_fails_when_grafana_vault_is_missing() {
   local sb
   sb=$(make_sandbox)
-  rm "$sb/bin/logcli-vault"
+  rm "$sb/bin/grafana-vault"
   run_wrapper "$sb" labels
 
   assertNotEquals 'exits non-zero' 0 $?
@@ -216,7 +216,7 @@ test_refuses_an_addr_flag_before_asking_for_the_credential() {
   sb=$(make_sandbox)
   run_wrapper "$sb" --addr=https://elsewhere.example labels
 
-  assertEquals 'logcli-vault never asked' '' "$(vault_log "$sb")"
+  assertEquals 'grafana-vault never asked' '' "$(vault_log "$sb")"
 }
 
 # The stock Go build finds no CA roots on Android without it.
@@ -245,7 +245,7 @@ test_leaves_help_without_the_credential() {
   sb=$(make_sandbox)
   run_wrapper "$sb" query --help
 
-  assertEquals 'logcli-vault never asked' '' "$(vault_log "$sb")"
+  assertEquals 'grafana-vault never asked' '' "$(vault_log "$sb")"
 }
 
 test_leaves_version_without_the_credential() {
@@ -253,7 +253,7 @@ test_leaves_version_without_the_credential() {
   sb=$(make_sandbox)
   run_wrapper "$sb" --version
 
-  assertEquals 'logcli-vault never asked' '' "$(vault_log "$sb")"
+  assertEquals 'grafana-vault never asked' '' "$(vault_log "$sb")"
 }
 
 test_leaves_a_bare_invocation_without_the_credential() {
@@ -261,7 +261,7 @@ test_leaves_a_bare_invocation_without_the_credential() {
   sb=$(make_sandbox)
   run_wrapper "$sb"
 
-  assertEquals 'logcli-vault never asked' '' "$(vault_log "$sb")"
+  assertEquals 'grafana-vault never asked' '' "$(vault_log "$sb")"
 }
 
 test_still_runs_logcli_for_help() {

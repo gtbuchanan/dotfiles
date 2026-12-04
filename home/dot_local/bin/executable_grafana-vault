@@ -24,18 +24,18 @@ set -euo pipefail
 # Distinct from hass-vault's and the bw session cache's, so resetting one leaves
 # the others intact.
 #
-# LOGCLI_VAULT_KEY_ALIAS lets a test run keep off the real key. The keystore is
+# GRAFANA_VAULT_KEY_ALIAS lets a test run keep off the real key. The keystore is
 # device-wide, so isolating XDG_STATE_HOME does not cover it.
-readonly KEY_ALIAS="${LOGCLI_VAULT_KEY_ALIAS:-logcli-vault-kek}"
+readonly KEY_ALIAS="${GRAFANA_VAULT_KEY_ALIAS:-grafana-vault-kek}"
 readonly KEK_CONTEXT="$KEY_ALIAS/v1"
 
-readonly CACHE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/logcli-vault"
+readonly CACHE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/grafana-vault"
 readonly CACHE="$CACHE_DIR/cache.enc"
 readonly EPOCH="$CACHE_DIR/epoch"
 
 # Sliding idle window, in seconds, kept under the bw session cache's so this
 # cache cannot outlive the session cache beneath it.
-readonly IDLE_TIMEOUT="${LOGCLI_VAULT_IDLE_TIMEOUT:-604800}"
+readonly IDLE_TIMEOUT="${GRAFANA_VAULT_IDLE_TIMEOUT:-604800}"
 
 # Grafana's address comes from the vault item's login URI, keeping the homelab's
 # hostname out of this public repository. The proxy path below it is fixed:
@@ -46,7 +46,7 @@ readonly PROXY_PATH='/api/datasources/proxy/uid/loki'
 # vault identifier is committed here. bw matches names loosely, so this is a
 # prefilter: the hits are narrowed to items carrying a non-empty token field,
 # and an ambiguous match is refused rather than guessed.
-readonly ITEM_QUERY="${LOGCLI_VAULT_ITEM:-Grafana}"
+readonly ITEM_QUERY="${GRAFANA_VAULT_ITEM:-Grafana}"
 readonly TOKEN_FIELD='Loki Token'
 
 SCRIPT_DIR=${BASH_SOURCE[0]%/*}
@@ -94,7 +94,7 @@ resolve_from_vault() {
   [[ "$count" -gt 1 ]] &&
     die "$count vault items matching '$ITEM_QUERY' carry '$TOKEN_FIELD'; refusing to guess"
   [[ "$count" -eq 0 ]] &&
-    die "no vault item matching '$ITEM_QUERY' has a non-empty '$TOKEN_FIELD' field; set LOGCLI_VAULT_ITEM to search another name"
+    die "no vault item matching '$ITEM_QUERY' has a non-empty '$TOKEN_FIELD' field; set GRAFANA_VAULT_ITEM to search another name"
 
   item=$(jq -c '.[0]' <<<"$items")
   name=$(jq -r '.name // "?"' <<<"$item")
@@ -192,7 +192,7 @@ refresh) cmd_refresh ;;
 reset) cmd_reset ;;
 status) cmd_status ;;
 *)
-  printf 'usage: logcli-vault credential|check|status|refresh|reset\n' >&2
+  printf 'usage: grafana-vault credential|check|status|refresh|reset\n' >&2
   exit 2
   ;;
 esac

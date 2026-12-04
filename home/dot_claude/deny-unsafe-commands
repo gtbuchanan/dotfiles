@@ -71,7 +71,7 @@ IFS= read -r -d '' payload
 HASS_VAULT_SAFE=' check status refresh reset '
 BW_SESSION_SAFE=' check lock reset status '
 SOPS_AGE_KEY_SAFE=' check '
-LOGCLI_VAULT_SAFE=' check refresh reset status '
+GRAFANA_VAULT_SAFE=' check refresh reset status '
 BW_EMITS=' get list export unlock login serve '
 
 # Interpreters whose arguments are themselves a command. Without this,
@@ -245,12 +245,12 @@ verdict() { # $1 = binary, $2 = subcommand, $3 = the argument after it
         subcommand: it is the default.'
     return 0
     ;;
-  logcli-vault)
-    in_set "$LOGCLI_VAULT_SAFE" "$2" && return 1
+  grafana-vault)
+    in_set "$GRAFANA_VAULT_SAFE" "$2" && return 1
     reason='Blocked: this prints the Grafana service-account token that reads
         Loki, which would persist in the transcript. It exists for the logcli
-        wrapper to read: run logcli itself, or diagnose with logcli-vault check
-        (does it resolve) and logcli-vault status (is anything cached), neither
+        wrapper to read: run logcli itself, or diagnose with grafana-vault check
+        (does it resolve) and grafana-vault status (is anything cached), neither
         of which emits the token.'
     return 0
     ;;

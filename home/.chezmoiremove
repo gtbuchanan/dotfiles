@@ -73,3 +73,11 @@ AppData/Roaming/wt
 # host that already has it would keep a second command that prints the session
 # key, under a name nothing calls any more.
 .local/bin/bw-session-termux
+
+# logcli-vault became grafana-vault, which serves every Grafana-backed CLI.
+# Dropping it from the source only stops chezmoi managing it, and a host that
+# already has it would keep a second command that prints the token, along with
+# the cache it sealed. Its hardware key is in the keystore, out of chezmoi's
+# reach: run the old helper's `reset` before applying to delete it.
+.local/bin/logcli-vault
+.local/state/logcli-vault

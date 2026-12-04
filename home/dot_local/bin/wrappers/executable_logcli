@@ -3,14 +3,14 @@
 # in its environment and nowhere else.
 #
 # Loki has no route of its own; it is read through Grafana's data source proxy,
-# which takes a Viewer token as a bearer credential. logcli-vault resolves the
+# which takes a Viewer token as a bearer credential. grafana-vault resolves the
 # address and the token from the Bitwarden vault and caches them sealed to the
 # hardware keystore; this wrapper hands them to logcli alone, as hass-cli's
 # wrapper does with hass-vault. PATH puts ~/.local/bin/wrappers ahead of mise's
 # shims and install directories, so agents, scripts and interactive shells all
 # reach this rather than the binary. See docs/loki.md.
 #
-# Commands that never reach Loki -- help and version -- skip logcli-vault, so
+# Commands that never reach Loki -- help and version -- skip grafana-vault, so
 # they never raise a prompt on a cold cache.
 
 set -euo pipefail
@@ -57,8 +57,8 @@ export SSL_CERT_FILE="${SSL_CERT_FILE:-${PREFIX:-/data/data/com.termux/files/usr
 if needs_token "$@"; then
   # Read over a pipe rather than through argv or a file, and held only for as
   # long as it takes to exec.
-  if ! credential=$(logcli-vault credential); then
-    die "could not resolve credentials; run 'logcli-vault check'"
+  if ! credential=$(grafana-vault credential); then
+    die "could not resolve credentials; run 'grafana-vault check'"
   fi
   {
     IFS= read -r LOKI_ADDR

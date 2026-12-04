@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Tests for logcli-vault (home/dot_local/bin/executable_logcli-vault), which
+# Tests for grafana-vault (home/dot_local/bin/executable_grafana-vault), which
 # resolves Loki's address and a Grafana token from the Bitwarden vault for the
 # logcli wrapper, and keeps them in a cache sealed to the Android hardware
 # keystore so a query costs no fingerprint while the cache is warm.
@@ -14,7 +14,7 @@
 # hass_vault_test.sh for what that model reproduces). Off Termux the suite
 # skips.
 #
-# LOGCLI_VAULT_KEY_ALIAS is the load-bearing isolation. The keystore is
+# GRAFANA_VAULT_KEY_ALIAS is the load-bearing isolation. The keystore is
 # device-wide, so without a test alias the `reset` coverage below would delete
 # the real hardware key.
 #
@@ -27,11 +27,11 @@
 cd "$(dirname "$0")/.." || exit 1
 
 readonly ROOT=$PWD
-readonly SOURCE="$ROOT/home/dot_local/bin/executable_logcli-vault"
-readonly TEST_ALIAS=logcli-vault-kek-test
+readonly SOURCE="$ROOT/home/dot_local/bin/executable_grafana-vault"
+readonly TEST_ALIAS=grafana-vault-kek-test
 
 if [ "$(uname -o 2>/dev/null)" != "Android" ]; then
-  echo "SKIP: logcli-vault is Termux-only (this is not Android)"
+  echo "SKIP: grafana-vault is Termux-only (this is not Android)"
   exit 0
 fi
 for tool in termux-keystore jq node; do
@@ -73,21 +73,21 @@ items_ok() { items "$(login_item Grafana "$TOKEN")"; }
 oneTimeSetUp() {
   # Inherited from the developer's shell, these would point every test at
   # another item, key or window.
-  unset LOGCLI_VAULT_ITEM LOGCLI_VAULT_IDLE_TIMEOUT
+  unset GRAFANA_VAULT_ITEM GRAFANA_VAULT_IDLE_TIMEOUT
 
   SANDBOX=$(mktemp -d)
   BIN="$SANDBOX/bin"
   mkdir -p "$BIN/wrappers" "$SANDBOX/lib"
-  cp "$SOURCE" "$BIN/logcli-vault"
+  cp "$SOURCE" "$BIN/grafana-vault"
   # Sourced from "$SCRIPT_DIR/../lib", so the sandbox mirrors ~/.local.
   cp "$ROOT/home/dot_local/lib/bw-vault-termux.sh" \
     "$ROOT/home/dot_local/lib/vault-cache-termux.sh" "$SANDBOX/lib/"
 
   export PATH="$BIN:$PATH"
   export XDG_STATE_HOME="$SANDBOX/state"
-  export LOGCLI_VAULT_KEY_ALIAS="$TEST_ALIAS"
+  export GRAFANA_VAULT_KEY_ALIAS="$TEST_ALIAS"
   export STUB_BW_LOG="$SANDBOX/bw.log"
-  CACHE_FILE="$XDG_STATE_HOME/logcli-vault/cache.enc"
+  CACHE_FILE="$XDG_STATE_HOME/grafana-vault/cache.enc"
 }
 
 # Rewritten, and the cache and hardware key dropped, before every test, so no
@@ -108,7 +108,7 @@ printf '%s' "${STUB_ITEMS:-[]}"
 STUB
   chmod +x "$BIN/bw" "$BIN/wrappers/bw"
   : >"$STUB_BW_LOG"
-  rm -rf "$XDG_STATE_HOME/logcli-vault"
+  rm -rf "$XDG_STATE_HOME/grafana-vault"
   termux-keystore delete "$TEST_ALIAS" 2>/dev/null
   return 0
 }
@@ -119,7 +119,7 @@ oneTimeTearDown() {
   return 0
 }
 
-# Runs logcli-vault with `bash` rather than its Termux shebang, taking leading
+# Runs grafana-vault with `bash` rather than its Termux shebang, taking leading
 # NAME=value words as its environment.
 run() { # env assignments, then args
   local -a envs=()
@@ -127,7 +127,7 @@ run() { # env assignments, then args
     envs+=("$1")
     shift
   done
-  env ${envs[@]+"${envs[@]}"} bash "$BIN/logcli-vault" "$@"
+  env ${envs[@]+"${envs[@]}"} bash "$BIN/grafana-vault" "$@"
 }
 
 seed_cache() { # $@ = extra env assignments
@@ -162,27 +162,27 @@ test_credential_serves_a_warm_cache_without_the_vault() {
 }
 
 test_credential_resolves_again_once_the_idle_window_lapses() {
-  seed_cache LOGCLI_VAULT_IDLE_TIMEOUT=0
+  seed_cache GRAFANA_VAULT_IDLE_TIMEOUT=0
 
   run STUB_ITEMS='[]' credential >/dev/null 2>&1
   assertNotEquals 'a lapsed cache is a miss' 0 $?
 }
 
-# Without the item query in the AAD, pointing LOGCLI_VAULT_ITEM at another item
+# Without the item query in the AAD, pointing GRAFANA_VAULT_ITEM at another item
 # would keep serving the first item's token for the rest of the window.
 test_credential_misses_when_the_item_query_changes() {
   seed_cache
 
-  run LOGCLI_VAULT_ITEM='Grafana Lab' STUB_ITEMS='[]' credential >/dev/null 2>&1
+  run GRAFANA_VAULT_ITEM='Grafana Lab' STUB_ITEMS='[]' credential >/dev/null 2>&1
   assertNotEquals 'another item is a miss' 0 $?
 }
 
 # A query that looks like an option must still be bound as a value: passed to
 # jq as a positional, `-r` and `-S` are both parsed as flags and drop out.
 test_credential_misses_when_an_option_like_query_changes() {
-  seed_cache LOGCLI_VAULT_ITEM=-r
+  seed_cache GRAFANA_VAULT_ITEM=-r
 
-  run LOGCLI_VAULT_ITEM=-S STUB_ITEMS='[]' credential >/dev/null 2>&1
+  run GRAFANA_VAULT_ITEM=-S STUB_ITEMS='[]' credential >/dev/null 2>&1
   assertNotEquals 'a cache filled for -r is a miss for -S' 0 $?
 }
 
@@ -232,7 +232,7 @@ test_credential_searches_the_default_item_name() {
 }
 
 test_credential_searches_the_item_name_override() {
-  run LOGCLI_VAULT_ITEM='Grafana Lab' STUB_ITEMS="$(items_ok)" credential >/dev/null 2>&1
+  run GRAFANA_VAULT_ITEM='Grafana Lab' STUB_ITEMS="$(items_ok)" credential >/dev/null 2>&1
   assertContains "$(cat "$STUB_BW_LOG")" 'argv=list items --search Grafana Lab '
 }
 
