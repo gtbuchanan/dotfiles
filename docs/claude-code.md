@@ -174,7 +174,8 @@ branches below remain the single source for those keys.
 
 The `settings.json` template carries the matching Android branches:
 
-- `LD_PRELOAD` in `env` so subprocesses get termux-exec.
+- `LD_PRELOAD` in `env` so subprocesses get termux-exec, behind
+  `libc++_shared.so`, which unrs-resolver 1.13's android binding needs.
 - `autoUpdates: false` so the in-session updater doesn't clobber the
   ELF-patched binary the package installs.
 - `statusLine.command` invokes `bash ~/.claude/statusline` explicitly

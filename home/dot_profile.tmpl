@@ -21,6 +21,17 @@ export SOPS_AGE_KEY_CMD="$HOME/.local/bin/sops-age-key"
 # https://github.com/gtbuchanan/tooling/issues/51
 export UV_LIBC=none
 
+# unrs-resolver 1.13's android-arm64 binding (import-x, so eslint) needs
+# __emutls_get_address, which bionic's libc doesn't export; libc++_shared
+# does. Prepended to termux-exec's preload, and only once, since a nested login
+# shell sources this again. dot_claude/settings.json.tmpl repeats it because
+# Claude replaces LD_PRELOAD for its subprocesses.
+# https://github.com/unrs/unrs-resolver/issues/236
+case ":${LD_PRELOAD-}:" in
+  *":$PREFIX/lib/libc++_shared.so:"*) ;;
+  *) export LD_PRELOAD="$PREFIX/lib/libc++_shared.so${LD_PRELOAD:+:$LD_PRELOAD}" ;;
+esac
+
 # Packages whose `os` allowlist omits android (libsql and onnxruntime-node in
 # promptfoo's tree) fail pnpm's platform check, a hard error in projects with
 # engineStrict. Accepting linux lets them install. Set here rather than in a

@@ -38,8 +38,12 @@
   forwards every other exec to termux-exec behind it. This mirrors the
   value the package's postinst writes, which CLAUDE_CODE_SKIP_SETTINGS
   turns off here.
+
+  libc++_shared goes in front of both for unrs-resolver 1.13's binding,
+  which needs __emutls_get_address from it; this value replaces the shell's,
+  so it repeats the one in dot_profile.tmpl. See that file for the rationale.
 */}}
-    "LD_PRELOAD": "/data/data/com.termux/files/usr/lib/claude-code-termux/launcher-redirect.so:/data/data/com.termux/files/usr/lib/libtermux-exec-ld-preload.so"
+    "LD_PRELOAD": "/data/data/com.termux/files/usr/lib/libc++_shared.so:/data/data/com.termux/files/usr/lib/claude-code-termux/launcher-redirect.so:/data/data/com.termux/files/usr/lib/libtermux-exec-ld-preload.so"
 {{- end }}
   },
 {{- /*
