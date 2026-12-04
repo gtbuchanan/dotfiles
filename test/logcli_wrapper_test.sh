@@ -27,7 +27,8 @@ readonly ROOT=$PWD
 readonly WRAPPER="$ROOT/home/dot_local/bin/wrappers/executable_logcli"
 
 readonly TOKEN='glsa_stubTokenValue_0123456789'
-readonly PROXY='https://grafana.example/api/datasources/proxy/uid/loki'
+readonly GRAFANA='https://grafana.example'
+readonly PROXY="$GRAFANA/api/datasources/proxy/uid/loki"
 
 # --- harness ----------------------------------------------------------------
 
@@ -53,7 +54,7 @@ make_sandbox() {
 printf '%s\n' "\$*" >>"$sb/vault.log"
 [ "\$1" = credential ] || { echo "stub: unexpected grafana-vault \$*" >&2; exit 1; }
 [ -z "\${STUB_VAULT_FAILS:-}" ] || { echo "stub: no credential" >&2; exit 1; }
-printf '%s\n%s\n' '$PROXY' '$TOKEN'
+printf '%s\n%s\n' '$GRAFANA' '$TOKEN'
 STUB
 
   cat >"$sb/home/.local/share/mise/shims/logcli" <<STUB
@@ -130,7 +131,7 @@ test_asks_grafana_vault_for_the_credential() {
   assertEquals credential "$(vault_log "$sb")"
 }
 
-test_points_logcli_at_the_address_grafana_vault_gives() {
+test_points_logcli_at_the_loki_proxy_under_the_grafana_address() {
   local sb
   sb=$(make_sandbox)
   run_wrapper "$sb" labels

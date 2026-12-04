@@ -43,7 +43,6 @@ done
 
 readonly SESSION='c3R1Yi1zZXNzaW9uLWtleQ=='
 readonly GRAFANA='https://grafana.example'
-readonly PROXY="$GRAFANA/api/datasources/proxy/uid/loki"
 readonly TOKEN='glsa_stubTokenValue_0123456789'
 readonly OTHER_TOKEN='glsa_otherTokenValue_9876543210'
 
@@ -141,13 +140,13 @@ key_exists() {
 
 # --- credential -------------------------------------------------------------
 
-test_credential_prints_the_proxy_address_then_the_token() {
-  assertEquals "$PROXY"$'\n'"$TOKEN" \
+test_credential_prints_the_grafana_address_then_the_token() {
+  assertEquals "$GRAFANA"$'\n'"$TOKEN" \
     "$(run STUB_ITEMS="$(items_ok)" credential 2>/dev/null)"
 }
 
 test_credential_drops_a_trailing_slash_from_the_item_uri() {
-  assertEquals "$PROXY"$'\n'"$TOKEN" \
+  assertEquals "$GRAFANA"$'\n'"$TOKEN" \
     "$(run STUB_ITEMS="$(items "$(login_item Grafana "$TOKEN" "$GRAFANA/")")" \
       credential 2>/dev/null)"
 }
@@ -157,7 +156,7 @@ test_credential_serves_a_warm_cache_without_the_vault() {
   seed_cache
   : >"$STUB_BW_LOG"
 
-  assertEquals "$PROXY"$'\n'"$TOKEN" "$(run STUB_ITEMS='[]' credential 2>/dev/null)"
+  assertEquals "$GRAFANA"$'\n'"$TOKEN" "$(run STUB_ITEMS='[]' credential 2>/dev/null)"
   assertEquals 'no bw call' '' "$(cat "$STUB_BW_LOG")"
 }
 

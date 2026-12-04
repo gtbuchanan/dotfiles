@@ -1,13 +1,14 @@
 #!/data/data/com.termux/files/usr/bin/bash
-# Resolves Loki's address and a Grafana service-account token from the
-# Bitwarden vault, for the logcli wrapper in ~/.local/bin/wrappers to put in
-# that one process's environment.
+# Resolves Grafana's address and a service-account token from the Bitwarden
+# vault, for the wrappers in ~/.local/bin/wrappers that query a data source
+# through Grafana's proxy to put in that one process's environment. Each wrapper
+# appends its own data source's proxy path; one Viewer token reads them all.
 #
 # What it resolves is cached, sealed to the Android hardware keystore by
 # lib/vault-cache-termux.sh, so a query costs no fingerprint while the cache is
 # warm. A miss reaches the vault and may prompt, which is acceptable because it
-# runs only when someone ran logcli. The idle window slides, so an agent
-# querying Loki through a session pays for the first query alone.
+# runs only when someone ran one of those CLIs. The idle window slides, so an
+# agent querying through a session pays for the first query alone.
 #
 # `credential` exists for the wrapper, not for a human: it prints the token to
 # stdout, so running it to "see if it works" persists it in a terminal, a log,
@@ -38,14 +39,14 @@ readonly EPOCH="$CACHE_DIR/epoch"
 readonly IDLE_TIMEOUT="${GRAFANA_VAULT_IDLE_TIMEOUT:-604800}"
 
 # Grafana's address comes from the vault item's login URI, keeping the homelab's
-# hostname out of this public repository. The proxy path below it is fixed:
-# the `loki` data source uid is provisioned, so it does not change.
-readonly PROXY_PATH='/api/datasources/proxy/uid/loki'
-
+# hostname out of this public repository.
+#
 # Searched by name, not opened by item id, so the item stays renameable and no
 # vault identifier is committed here. bw matches names loosely, so this is a
 # prefilter: the hits are narrowed to items carrying a non-empty token field,
-# and an ambiguous match is refused rather than guessed.
+# and an ambiguous match is refused rather than guessed. The field keeps the
+# name it had when Loki was its only reader, since renaming it means editing
+# the vault item.
 readonly ITEM_QUERY="${GRAFANA_VAULT_ITEM:-Grafana}"
 readonly TOKEN_FIELD='Loki Token'
 
@@ -81,7 +82,7 @@ vault_cache_init "$KEY_ALIAS" "$KEK_CONTEXT" "$CACHE" "$EPOCH" "$IDLE_TIMEOUT"
 
 # --- resolution -------------------------------------------------------------
 
-# Prints the Loki address and the token on two lines, or fails. The vault search
+# Prints Grafana's address and the token on two lines, or fails. The vault search
 # syncs first, so a rotated token is found once the cache has been discarded.
 resolve_from_vault() {
   local epoch=$1 session items count item name grafana token addr
@@ -106,7 +107,7 @@ resolve_from_vault() {
   [[ "$grafana" == https://* ]] ||
     die "vault item '$name' has a non-https URI; refusing to send the token in the clear"
 
-  addr="${grafana%/}$PROXY_PATH"
+  addr="${grafana%/}"
   store_credential "$addr"$'\n'"$token" "$epoch"
   printf '%s\n%s' "$addr" "$token"
 }
@@ -174,9 +175,9 @@ cmd_status() {
   if [[ "$remaining" -gt 0 ]]; then
     printf 'cached credentials valid for %ds\n' "$remaining"
   elif [[ "$exp" -gt 0 ]]; then
-    printf 'cached credentials expired; logcli will resolve them again\n'
+    printf 'cached credentials expired; the next query will resolve them again\n'
   else
-    printf 'no cached credentials; logcli will resolve them on next use\n'
+    printf 'no cached credentials; the next query will resolve them\n'
   fi
 }
 

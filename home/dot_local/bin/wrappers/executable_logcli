@@ -17,6 +17,10 @@ set -euo pipefail
 
 readonly SHIM="$HOME/.local/share/mise/shims/logcli"
 
+# Below the Grafana address grafana-vault gives. The `loki` data source uid is
+# provisioned, so it does not change.
+readonly PROXY_PATH='/api/datasources/proxy/uid/loki'
+
 die() {
   printf 'logcli: %s\n' "$1" >&2
   exit 1
@@ -61,10 +65,11 @@ if needs_token "$@"; then
     die "could not resolve credentials; run 'grafana-vault check'"
   fi
   {
-    IFS= read -r LOKI_ADDR
+    IFS= read -r grafana
     IFS= read -r LOKI_BEARER_TOKEN
   } <<<"$credential"
   unset credential
+  LOKI_ADDR="$grafana$PROXY_PATH"
   # Exported for logcli alone: exec replaces this process, so nothing outlives
   # it holding the token.
   export LOKI_ADDR LOKI_BEARER_TOKEN

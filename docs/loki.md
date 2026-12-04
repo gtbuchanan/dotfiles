@@ -32,7 +32,7 @@ address it named.
 
 A login item whose name matches `Grafana`, carrying the token in a hidden
 custom field named `Loki Token` and Grafana's base URL as its first URI.
-`grafana-vault` appends the proxy path to that URL. The address lives in the
+The wrapper appends the Loki proxy path to that URL. The address lives in the
 vault because this repository is public and the homelab's hostname is not.
 `grafana-vault` refuses a URI that is not `https://`. `GRAFANA_VAULT_ITEM`
 searches another name.
