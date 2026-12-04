@@ -1,0 +1,49 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# Runs the Bitwarden CLI with the cached session in its environment and nowhere
+# else, so a caller can run `bw get ...` without carrying BW_SESSION itself.
+# chezmoi's bitwarden template functions run `bw` by name, and reach this.
+#
+# It works because PATH puts ~/.local/bin/wrappers ahead of the pnpm global it
+# wraps, as for hass-cli; see docs/home-assistant.md.
+#
+# The session comes from bw-session-termux, which costs a fingerprint per read,
+# so only subcommands that use it fetch it. The rest -- status, lock, login and
+# the like -- pass straight through without a prompt. A caller that already
+# holds a session, in BW_SESSION or as --session, keeps it and pays no second
+# prompt.
+
+set -euo pipefail
+
+readonly BW="${PNPM_HOME:-$HOME/.local/share/pnpm}/bin/bw"
+
+# Subcommands that never decrypt the vault. Everything else asks for the
+# session, so a subcommand added upstream works rather than failing locked.
+readonly SESSION_FREE=' status lock unlock login logout config generate encode update completion help '
+
+needs_session() {
+  local arg
+  [[ -z "${BW_SESSION:-}" ]] || return 1
+  for arg; do
+    [[ "$arg" == --session || "$arg" == --session=* ]] && return 1
+  done
+  for arg; do
+    case "$arg" in
+    -*) continue ;;
+    *) [[ "$SESSION_FREE" != *" $arg "* ]] && return 0 || return 1 ;;
+    esac
+  done
+  # No subcommand at all: help or version flags.
+  return 1
+}
+
+if needs_session "$@"; then
+  if ! session=$("$HOME/.local/bin/bw-session-termux" get); then
+    printf "bw: could not unlock the vault; run 'bw-session-termux check'\n" >&2
+    exit 1
+  fi
+  # Exported for bw alone: exec replaces this process, so nothing outlives it.
+  export BW_SESSION=$session
+  unset session
+fi
+
+exec "$BW" "$@"
