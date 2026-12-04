@@ -24,8 +24,6 @@ checked in.
 | [`home/dot_gitconfig.tmpl`](../home/dot_gitconfig.tmpl)                                                                             | Sets `core.sshCommand = ssha` on Android so Git auto-starts ssh-agent                                                  |
 | [`home/dot_local/bin/.chezmoiignore`](../home/dot_local/bin/.chezmoiignore)                                                         | Gates `ssh-agent-pipe` to WSL, the Bitwarden askpass to personal Windows                                               |
 | [`home/dot_local/bin/bw-session-windows.ps1`](../home/dot_local/bin/bw-session-windows.ps1)                                         | Windows: DPAPI-cached vault session, so unlocks are amortized                                                          |
-| [`home/dot_local/bin/wrappers/executable_bw`](../home/dot_local/bin/wrappers/executable_bw)                                         | Termux: runs `bw` with the cached session in its environment alone, and serves the cache as `bw session`               |
-| [`home/dot_local/lib/bw-session-termux.sh`](../home/dot_local/lib/bw-session-termux.sh)                                             | Termux: the hardware-keystore session cache behind the wrapper, which the agent hook draws on                          |
 | [`home/dot_local/bin/executable_ssh-agent-pipe`](../home/dot_local/bin/executable_ssh-agent-pipe)                                   | WSL→Windows agent bridge (socat + npiperelay)                                                                          |
 | [`home/dot_local/bin/executable_ssh-askpass-termux`](../home/dot_local/bin/executable_ssh-askpass-termux)                           | Android SSH_ASKPASS via `termux-dialog`                                                                                |
 | [`home/dot_local/bin/ssh-askpass-bw.cmd`](../home/dot_local/bin/ssh-askpass-bw.cmd)                                                 | Windows SSH_ASKPASS entry point; `SSH_ASKPASS` needs an executable                                                     |
@@ -646,37 +644,8 @@ Consequences worth knowing:
   behavior degrades to stock rather than breaking `ssh`.
 
 The vault session itself comes from `bw session key`, served by the `bw`
-wrapper below, which wraps the session key at rest under a
-hardware-keystore-derived key and gates reads behind a fingerprint prompt.
-
-### Bitwarden CLI Wrapper on Termux
-
-`~/.local/bin/wrappers/bw` runs the Bitwarden CLI with that session in its
-environment and nowhere else, so a caller can run `bw get` without carrying
-`BW_SESSION`. chezmoi's `bitwarden` template functions run `bw` by name and
-reach it the same way. `wrappers/` sits ahead of the pnpm global on PATH, as
-for `hass-cli`.
-
-Only subcommands that decrypt the vault fetch the session, since each fetch
-costs a fingerprint: `bw status`, `bw lock`, `bw login` and the like pass
-through without one. A caller that already holds a session, in `BW_SESSION` or
-as `--session`, keeps it.
-
-The wrapper also holds the session cache, in
-[`bw-session-termux.sh`](../home/dot_local/lib/bw-session-termux.sh), and
-manages it as `bw session`, a subcommand the CLI itself does not have:
-
-| Command             | Does                                                                 |
-| ------------------- | -------------------------------------------------------------------- |
-| `bw session key`    | Prints the session key, for a caller running bw several times        |
-| `bw session check`  | Reports whether the cached session still unlocks the vault           |
-| `bw session status` | Shows the vault's state and the time left on the cache               |
-| `bw session lock`   | Locks the vault and drops the cache                                  |
-| `bw session reset`  | Locks, then deletes the hardware key, so no surviving cache decrypts |
-
-A bare `bw session` has no default, since the old `get` default printed the
-key. Agents are refused `bw session key`, along with `bw get`, `list` and the
-other subcommands that print vault contents.
+wrapper from its fingerprint-gated cache; see
+[`bitwarden.md`](bitwarden.md#session-cache-on-termux).
 
 ## WezTerm
 
