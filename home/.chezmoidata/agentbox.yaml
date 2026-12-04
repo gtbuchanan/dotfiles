@@ -1,0 +1,13 @@
+# The agentbox version for every platform. agentbox is the CLI of
+# mattolson/agent-sandbox, which runs a coding agent in a container that can
+# reach the network only through an allowlisting proxy (docs/agent-sandbox.md).
+# Read by dot_config/mise/conf.d/agentbox.toml.tmpl.
+#
+---
+# renovate: datasource=github-releases depName=mattolson/agent-sandbox
+agentbox_version: '0.17.1'
+# Windows installs a prerelease of gtbuchanan/agent-sandbox, a fork carrying
+# Windows support until upstream ships it (mattolson/agent-sandbox#214).
+# Renovate leaves it alone: it offers a prerelease only for the same
+# major.minor.patch, so it would never move this to the next upstream version.
+agentbox_windows_version: '0.17.1-windows.1'

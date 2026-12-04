@@ -7,8 +7,8 @@
 #   avf up          start the VM if sshd does not answer, and wait until it does
 #   avf provision   start the VM, then install Docker and sshfs in it if the
 #                   provisioning script changed since it last ran
-#   avf mount       start the VM, then mount ~/code in it at the same path if
-#                   it is not mounted already
+#   avf mount       start the VM, then mount ~/code and agentbox's secrets in
+#                   it at the same paths, each if it is not mounted already
 #
 # The VM shares no filesystem or process space with Termux. Its only way in is
 # sshd on a port the Terminal app forwards to Android's localhost, so getting
@@ -179,7 +179,11 @@ provision() {
 # bind mount, which the Docker daemon resolves in the VM, names the files it
 # would in Termux. Only what a container needs: the rest of home holds keys and
 # credentials the VM has no use for.
-readonly MOUNT_DIRS=("$HOME/code")
+#
+# agentbox (docs/agent-sandbox.md) bind-mounts its secrets from the second
+# path, the tokens its proxy injects into the requests it lets through, so the
+# VM has a use for those.
+readonly MOUNT_DIRS=("$HOME/code" "$HOME/.config/agent-sandbox/secrets")
 readonly STATE_DIR=$HOME/.local/state/avf
 
 # Prints the directory holding one mount's state (its session's pid, FIFO and
@@ -223,6 +227,10 @@ mount_command() { # $1 = directory
 mount_dir() { # $1 = directory
   local dir=$1
   mount_alive "$dir" && return 0
+
+  # sshfs cannot mount a path Termux lacks. One created here may come to hold
+  # secrets, so only its owner can read it.
+  [ -d "$dir" ] || (umask 077 && mkdir -p "$dir")
 
   local state
   state=$(mount_state "$dir")

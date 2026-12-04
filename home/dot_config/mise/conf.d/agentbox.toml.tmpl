@@ -1,0 +1,13 @@
+# agentbox, the CLI of mattolson/agent-sandbox (see docs/agent-sandbox.md), on
+# every host. Termux's mise resolves the linux asset. Upstream publishes no
+# Windows build, so Windows installs one from the gtbuchanan fork instead.
+#
+# Templated like gt.toml.tmpl, so the pins live in .chezmoidata/agentbox.yaml,
+# where Renovate moves the upstream one through github-releases. An exact pin
+# installs even inside the minimum_release_age quarantine.
+[tools]
+{{- if eq .chezmoi.os "windows" }}
+"github:gtbuchanan/agent-sandbox" = "{{ .agentbox_windows_version }}"
+{{- else }}
+"github:mattolson/agent-sandbox" = "{{ .agentbox_version }}"
+{{- end }}

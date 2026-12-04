@@ -629,6 +629,40 @@ test_mount_has_sftp_server_apply_no_umask_of_its_own() {
   assertContains "$(cat "$SANDBOX/sftp-server.log" 2>/dev/null)" '-u 000'
 }
 
+# agentbox's Compose stack bind-mounts its secrets from this path, with no
+# fallback when the VM cannot resolve it.
+test_mount_mounts_the_agentbox_secrets_at_the_same_path_in_the_vm() {
+  touch "$SANDBOX/vm.up"
+
+  run_mount
+
+  local dir=$SANDBOX/home/.config/agent-sandbox/secrets
+  assertContains "$(cat "$SANDBOX/sshfs.log" 2>/dev/null)" ":$dir $dir"
+}
+
+# sshfs cannot mount a path that Termux does not have.
+test_mount_creates_the_agentbox_secrets_dir_in_termux() {
+  touch "$SANDBOX/vm.up"
+
+  run_mount
+
+  assertTrue 'no secrets dir' \
+    "[ -d '$SANDBOX/home/.config/agent-sandbox/secrets' ]"
+}
+
+test_mount_creates_the_agentbox_secrets_dir_readable_by_its_owner_alone() {
+  # Git Bash on NTFS accepts chmod and changes nothing, so there is no mode
+  # to assert.
+  mkdir "$SANDBOX/probe" && chmod 700 "$SANDBOX/probe"
+  has_mode "$SANDBOX/probe" 700 || startSkipping
+  touch "$SANDBOX/vm.up"
+
+  (umask 022 && run_mount)
+
+  assertTrue 'mode is not 700' \
+    "has_mode '$SANDBOX/home/.config/agent-sandbox/secrets' 700"
+}
+
 # The Docker daemon that bind-mounts from it runs as root.
 test_mount_lets_other_users_through() {
   touch "$SANDBOX/vm.up"

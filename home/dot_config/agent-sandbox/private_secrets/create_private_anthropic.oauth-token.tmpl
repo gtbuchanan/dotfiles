@@ -1,0 +1,14 @@
+{{- /* The `claude setup-token` token agentbox's proxy puts on requests to
+       api.anthropic.com, so Claude Code in the sandbox never holds it. See
+       docs/agent-sandbox.md.
+
+       create_ so the template renders, and the vault is read, only while the
+       file is missing: on personal hosts chezmoi's `bw` reaches the bw wrapper,
+       whose session costs a fingerprint, which would otherwise be paid on every
+       apply. Work hosts read Dashlane, personal hosts Bitwarden, the same entry
+       name in each. */ -}}
+{{- if eq .hosttype "ewn" -}}
+{{-   (index (dashlanePassword "Claude Code Token - Agent Sandbox") 0).password -}}
+{{- else -}}
+{{-   (bitwarden "item" "Claude Code Token - Agent Sandbox").login.password -}}
+{{- end -}}
