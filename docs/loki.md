@@ -6,12 +6,16 @@ without SSH. Wired up on **Termux, personal hosts**.
 
 ## File Map
 
-| File                                                                                                | Role                                                              |
-| --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| [`home/dot_config/mise/conf.d/loki.toml`](../home/dot_config/mise/conf.d/loki.toml)                 | The `loki-logcli` pin                                             |
-| [`home/dot_local/bin/wrappers/executable_logcli`](../home/dot_local/bin/wrappers/executable_logcli) | Supplies the address, the CA bundle and the token to logcli alone |
-| [`home/dot_local/lib/bw-vault-termux.sh`](../home/dot_local/lib/bw-vault-termux.sh)                 | Vault session and sync-then-search, shared on Termux              |
-| [`test/logcli_wrapper_test.sh`](../test/logcli_wrapper_test.sh)                                     | shUnit2 suite, every CI leg (`mise run test:shunit2`)             |
+| File                                                                                                | Role                                                               |
+| --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| [`home/dot_claude/deny-unsafe-commands`](../home/dot_claude/deny-unsafe-commands)                   | Refuses an agent `logcli-vault credential`                         |
+| [`home/dot_config/mise/conf.d/loki.toml`](../home/dot_config/mise/conf.d/loki.toml)                 | The `loki-logcli` pin                                              |
+| [`home/dot_local/bin/executable_logcli-vault`](../home/dot_local/bin/executable_logcli-vault)       | Resolves the address and the token from the vault, and caches them |
+| [`home/dot_local/bin/wrappers/executable_logcli`](../home/dot_local/bin/wrappers/executable_logcli) | Supplies the address, the CA bundle and the token to logcli alone  |
+| [`home/dot_local/lib/bw-vault-termux.sh`](../home/dot_local/lib/bw-vault-termux.sh)                 | Vault session and sync-then-search, shared on Termux               |
+| [`home/dot_local/lib/vault-cache-termux.sh`](../home/dot_local/lib/vault-cache-termux.sh)           | Keystore-sealed credential cache, shared on Termux                 |
+| [`test/logcli_vault_test.sh`](../test/logcli_vault_test.sh)                                         | shUnit2 suite, Termux (`mise run test:shunit2`)                    |
+| [`test/logcli_wrapper_test.sh`](../test/logcli_wrapper_test.sh)                                     | shUnit2 suite, every CI leg (`mise run test:shunit2`)              |
 
 ## Grafana Proxy Address
 
@@ -27,17 +31,16 @@ address it named.
 ## Token Vault Item
 
 A login item whose name matches `Grafana`, carrying the token in a hidden
-custom field named `Loki Token` and Grafana's base URL as its first URI. The
-wrapper appends the proxy path to that URL. The address lives in the vault
-because this repository is public and the homelab's hostname is not. The
-wrapper refuses a URI that is not `https://`. `LOGCLI_VAULT_ITEM` searches
-another name.
+custom field named `Loki Token` and Grafana's base URL as its first URI.
+`logcli-vault` appends the proxy path to that URL. The address lives in the
+vault because this repository is public and the homelab's hostname is not.
+`logcli-vault` refuses a URI that is not `https://`. `LOGCLI_VAULT_ITEM`
+searches another name.
 
-The search is loose, so the wrapper narrows its hits to items with a non-empty
-`Loki Token` and refuses to guess between two. The wrapper takes the session
-once per run and syncs before searching, following the
-[rules for vault readers](bitwarden.md#rules-for-vault-readers), so a rotated
-token is picked up on the next query.
+The search is loose, so `logcli-vault` narrows its hits to items with a
+non-empty `Loki Token` and refuses to guess between two. It takes the session
+once per resolve and syncs before searching, following the
+[rules for vault readers](bitwarden.md#rules-for-vault-readers).
 
 ## Token Scope and Prompts
 
@@ -45,10 +48,26 @@ The token reaches logcli as `LOKI_BEARER_TOKEN` in its environment, never in
 argv, where any process listing shows it. The wrapper `exec`s logcli, so no
 parent process outlives it holding the token.
 
-Nothing is cached, so every query costs a fingerprint. That keeps an agent's
-Loki queries visible, as [sops](sops.md#sops-session-scope) does for
-decryption. A bare `logcli`, `help`, `--help` and `--version` never reach Loki,
-so they skip the vault.
+`logcli-vault` caches the address and the token sealed to the Android hardware
+keystore, as `hass-vault` does for Home Assistant (see
+[the sealed cache](home-assistant.md#the-sealed-cache)). A query costs a
+fingerprint only on a cold cache. The idle window slides, so a session of
+queries pays once; `LOGCLI_VAULT_IDLE_TIMEOUT` overrides it. A bare `logcli`,
+`help`, `--help` and `--version` never reach Loki, so they skip the cache and
+the vault entirely.
+
+## Token Cache Commands
+
+| Command                | Does                                                                |
+| ---------------------- | ------------------------------------------------------------------- |
+| `logcli-vault check`   | Resolves, from the cache or the vault, and reports the token length |
+| `logcli-vault status`  | Shows the time left on the cache, touching neither key nor vault    |
+| `logcli-vault refresh` | Discards the cache and resolves again: the answer to a rotation     |
+| `logcli-vault reset`   | Drops the cache and its hardware key                                |
+
+`logcli-vault credential` prints the token for the wrapper to read, and
+`deny-unsafe-commands` refuses it to agents. A bare `logcli-vault` prints usage
+rather than defaulting to it.
 
 ## Android TLS and DNS
 

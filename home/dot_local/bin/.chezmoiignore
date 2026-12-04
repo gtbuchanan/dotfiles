@@ -33,6 +33,12 @@ hass-vault
 sops-age-key
 {{- end }}
 
+{{- /* Resolves and caches the logcli wrapper's Grafana token, so it is gated
+       with that wrapper in wrappers/.chezmoiignore: personal Termux hosts. */}}
+{{- if or (ne .chezmoi.os "android") (ne .hosttype "personal") }}
+logcli-vault
+{{- end }}
+
 {{- /* The hass-cli pin's postinstall names this on every personal host, so both
        halves are gated only by OS: the shell script everywhere but Windows, the
        .cmd there. A missing one would fail `mise install`. */}}
