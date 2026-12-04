@@ -660,9 +660,23 @@ for `hass-cli`.
 Only subcommands that decrypt the vault fetch the session, since each fetch
 costs a fingerprint: `bw status`, `bw lock`, `bw login` and the like pass
 through without one. A caller that already holds a session, in `BW_SESSION` or
-as `--session`, keeps it. Agents are still refused `bw get`, `list` and the
-other subcommands that print vault contents, by the same
-`deny-unsafe-commands` rule as before.
+as `--session`, keeps it.
+
+The wrapper also holds the session cache, in
+[`bw-session-termux.sh`](../home/dot_local/lib/bw-session-termux.sh), and
+manages it as `bw session`, a subcommand the CLI itself does not have:
+
+| Command             | Does                                                                 |
+| ------------------- | -------------------------------------------------------------------- |
+| `bw session key`    | Prints the session key, for a caller running bw several times        |
+| `bw session check`  | Reports whether the cached session still unlocks the vault           |
+| `bw session status` | Shows the vault's state and the time left on the cache               |
+| `bw session lock`   | Locks the vault and drops the cache                                  |
+| `bw session reset`  | Locks, then deletes the hardware key, so no surviving cache decrypts |
+
+A bare `bw session` has no default, since the old `get` default printed the
+key. Agents are refused `bw session key`, along with `bw get`, `list` and the
+other subcommands that print vault contents.
 
 ## WezTerm
 

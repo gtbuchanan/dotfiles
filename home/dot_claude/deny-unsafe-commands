@@ -199,7 +199,7 @@ TERMINATION_REASON='Blocked: this ends PowerShell processes by name rather than
     Stop-Process -Id <pid>, or taskkill /PID <pid>.'
 
 # Sets $reason and returns 0 when this binary/subcommand pair emits a secret.
-verdict() { # $1 = binary, $2 = subcommand
+verdict() { # $1 = binary, $2 = subcommand, $3 = the argument after it
   case $1 in
   stop-process | spps | kill | taskkill | pkill | killall)
     # The verb alone is not the offence -- reaping a pid is fine -- so this
@@ -259,6 +259,18 @@ verdict() { # $1 = binary, $2 = subcommand
     return 0
     ;;
   bw)
+    # `bw session` is the wrapper's own subcommand, which manages the cached
+    # session. Beneath it the rule is an allowlist, as for the bw-session-*
+    # helpers: `key` prints the session, and a bare or unknown one is refused
+    # too, since a later default could print it.
+    if [ "$2" = session ]; then
+      in_set "$BW_SESSION_SAFE" "$3" && return 1
+      reason='Blocked: bw session key prints the Bitwarden session key, which
+        decrypts the whole vault and would persist in the transcript. Run bw
+        itself -- the wrapper hands it the session in its own process -- or use
+        bw session check, status, lock or reset, none of which emits a value.'
+      return 0
+    fi
     in_set "$BW_EMITS" "$2" || return 1
     reason='Blocked: this bw subcommand writes vault contents to stdout -- an
         item password, item JSON carrying custom fields, a full export, or a
@@ -315,19 +327,30 @@ evaluate() { # $1 = fragment, $2 = interpreter recursion depth
   fi
 
   # The subcommand is the first argument that is not a flag, which also reads
-  # the PowerShell named-parameter form (-Command credential) correctly.
-  local subcommand=''
+  # the PowerShell named-parameter form (-Command credential) correctly. The
+  # next one is read too, for the commands that nest a level deeper.
+  local subcommand='' action=''
   while [ $# -gt 0 ]; do
     case $1 in
     -*) shift ;;
     *)
       subcommand=$1
+      shift
+      break
+      ;;
+    esac
+  done
+  while [ $# -gt 0 ]; do
+    case $1 in
+    -*) shift ;;
+    *)
+      action=$1
       break
       ;;
     esac
   done
 
-  verdict "$binary" "$subcommand"
+  verdict "$binary" "$subcommand" "$action"
 }
 
 # --- payload -----------------------------------------------------------------

@@ -224,6 +224,22 @@ test_bw_subcommands_that_do_not_emit_secrets_are_allowed() {
   assert_allowed 'bare bw prints help' 'bw'
 }
 
+# `bw session` is the wrapper's own subcommand, managing the cached session: an
+# allowlist beneath it, like the bw-session-* helpers it replaces.
+test_bw_session_key_is_refused() {
+  assert_denied 'key prints the session key' 'bw session key'
+  assert_denied 'bare has no default, but refuse it anyway' 'bw session'
+  assert_denied 'after a global flag' 'bw --raw session key'
+  assert_denied 'an unknown session command' 'bw session frobnicate'
+}
+
+test_bw_session_cache_commands_are_allowed() {
+  assert_allowed 'check is an exit code, not a key' 'bw session check'
+  assert_allowed 'status reports the window' 'bw session status'
+  assert_allowed 'lock removes rather than prints' 'bw session lock'
+  assert_allowed 'reset removes rather than prints' 'bw session reset'
+}
+
 test_a_binary_is_matched_whole_not_by_prefix() {
   # `bw` and `bwbio` differ by a suffix and by their entire decision table, so
   # a prefix match would either free bwbio or trap every bw subcommand.
