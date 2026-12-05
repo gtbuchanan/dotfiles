@@ -30,29 +30,39 @@ _bw_ssh_add() {
   [ -x "$HOME/.local/bin/wrappers/bw" ] || return 1
   command -v jq >/dev/null || return 1
 
-  BW_SESSION=$("$HOME/.local/bin/wrappers/bw" session key) || return 1
-  export BW_SESSION
+  # Held in a shell variable and handed to each bw call alone, never exported:
+  # this file is sourced into the shell of every ssh and gt wrapper, so an
+  # export would carry the vault key into ssh, its ProxyCommand, and whatever
+  # gt runs.
+  # The assignment lands even when the wrapper fails, so clear it there too.
+  _bw_session=$("$HOME/.local/bin/wrappers/bw" session key) || {
+    unset _bw_session
+    return 1
+  }
 
   # The CLI serves a local copy of the vault and refreshes it only on an
   # explicit sync -- not on unlock, and not on list. Without this, a key added
   # from another device stays invisible here indefinitely. Best-effort, so an
   # offline cold start still proceeds against the cached copy.
-  bw sync >/dev/null 2>&1 || true
+  BW_SESSION="$_bw_session" bw sync >/dev/null 2>&1 || true
 
-  # Ids rather than names: item names are neither unique nor shell-safe.
-  _bw_ids=$(bw list items |
-    jq -r '.[] | select((.sshKey.privateKey // "") != "") | .id') || return 1
-
+  # Ids rather than names: item names are neither unique nor shell-safe. A
+  # failed listing falls through rather than returning, so the session is
+  # unset on every path.
   _bw_added=0
-  for _bw_id in $_bw_ids; do
-    if bw get item "$_bw_id" | jq -r '.sshKey.privateKey' | ssh-add -; then
-      _bw_added=$((_bw_added + 1))
-    fi
-  done
+  if _bw_ids=$(BW_SESSION="$_bw_session" bw list items |
+    jq -r '.[] | select((.sshKey.privateKey // "") != "") | .id'); then
+    for _bw_id in $_bw_ids; do
+      if BW_SESSION="$_bw_session" bw get item "$_bw_id" |
+        jq -r '.sshKey.privateKey' | ssh-add -; then
+        _bw_added=$((_bw_added + 1))
+      fi
+    done
+  fi
 
   _bw_rc=1
   [ "$_bw_added" -gt 0 ] && _bw_rc=0
-  unset _bw_ids _bw_id _bw_added
+  unset _bw_session _bw_ids _bw_id _bw_added
   return "$_bw_rc"
 }
 
