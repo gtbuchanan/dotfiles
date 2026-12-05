@@ -87,3 +87,9 @@ AppData/Roaming/wt
 # name beside it, which nothing would update or run again. The glob takes only
 # those, not the external's own unversioned target.
 .local/share/hk/hk-*
+
+# buildx comes from a chezmoi external now, at a fixed path the docker-buildx
+# wrapper runs. The retired install script left the binary under a versioned
+# name beside it, which nothing would update or run again. The glob takes only
+# those, not the external's own unversioned target.
+.local/share/buildx/buildx-*

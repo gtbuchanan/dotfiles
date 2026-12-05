@@ -1,5 +1,0 @@
----
-# Termux only: the buildx CLI plugin that Termux's docker-cli package lacks.
-# See home/.chezmoiscripts/android/run_onchange_after_install-buildx.sh.tmpl.
-# renovate: datasource=github-releases depName=docker/buildx
-buildx_version: '0.39.1'

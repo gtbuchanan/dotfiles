@@ -95,6 +95,19 @@
   url: https://raw.githubusercontent.com/wezterm/wezterm/b65608c35ff43c8cc746945b48f1f6d96472e116/assets/shell-integration/wezterm.sh
 {{- end }}
 
+{{- if eq .chezmoi.os "android" }}
+# Termux's docker-cli ships without buildx, so builds fall back to the
+# deprecated legacy builder. Docker's static linux-arm64 build runs natively
+# here; the docker CLI reaches it through the docker-buildx plugin wrapper,
+# which names Termux's CA bundle. See docs/avf.md.
+'.local/share/buildx/buildx':
+  executable: true
+  type: file
+  url: https://github.com/docker/buildx/releases/download/v0.39.1/buildx-v0.39.1.linux-arm64
+  checksum:
+    sha256: "05c88e0f9152825e609a1cdb391faf14d5f94d23d071eaecb87bae69d98da8b8"
+{{- end }}
+
 {{- if eq .chezmoi.os "windows" }}
 'Documents/PowerShell/Modules/PowerShellEditorServices':
   exact: true

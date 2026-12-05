@@ -1,7 +1,7 @@
 #!/data/data/com.termux/files/usr/bin/sh
 #
-# Launches the static buildx that run_onchange_after_install-buildx.sh
-# installs on Termux, as the docker CLI plugin it stands in for.
+# Launches the static buildx that a chezmoi external fetches on Termux (see
+# home/.chezmoiexternal.yaml.tmpl), as the docker CLI plugin it stands in for.
 #
 # Docker builds buildx with stock Go, which reads its CA roots from the
 # standard Linux paths under /etc and finds none on Android, so every registry
@@ -12,4 +12,4 @@
 # which Compose bypasses.
 export SSL_CERT_FILE="${SSL_CERT_FILE:-/data/data/com.termux/files/usr/etc/tls/cert.pem}"
 
-exec "$HOME/.local/share/buildx/buildx-{{ .buildx_version }}" "$@"
+exec "$HOME/.local/share/buildx/buildx" "$@"

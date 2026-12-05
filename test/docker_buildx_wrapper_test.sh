@@ -1,15 +1,13 @@
 #!/usr/bin/env bash
 #
 # Tests for the Termux buildx plugin wrapper
-# (home/dot_docker/cli-plugins/executable_docker-buildx.tmpl), which launches
-# the static buildx that run_onchange_after_install-buildx.sh installs out of
-# band, naming Termux's CA bundle for it.
+# (home/dot_docker/cli-plugins/executable_docker-buildx), which launches the
+# static buildx a chezmoi external fetches, naming Termux's CA bundle for it.
 #
-# Rendered with `chezmoi execute-template`, which consults no .chezmoiignore,
-# so the suite runs on any host with chezmoi. The wrapper finds buildx under
-# $HOME, so each test points HOME at a sandbox whose buildx stub records its
-# arguments and the SSL_CERT_FILE it was given. The wrapper is run with `sh`
-# rather than through its shebang, which names Termux's sh.
+# The wrapper finds buildx under $HOME, so each test points HOME at a sandbox
+# whose buildx stub records its arguments and the SSL_CERT_FILE it was given.
+# The wrapper is run with `sh` rather than through its shebang, which names
+# Termux's sh.
 #
 #   mise run test:shunit2 [-- shUnit2 args, e.g. a test_* name filter]
 #
@@ -20,40 +18,21 @@
 cd "$(dirname "$0")/.." || exit 1
 
 readonly ROOT="$PWD"
-readonly SOURCE="$ROOT/home/dot_docker/cli-plugins/executable_docker-buildx.tmpl"
+readonly WRAPPER="$ROOT/home/dot_docker/cli-plugins/executable_docker-buildx"
 readonly TERMUX_BUNDLE=/data/data/com.termux/files/usr/etc/tls/cert.pem
 
-if ! command -v chezmoi >/dev/null 2>&1; then
-  echo "SKIP: chezmoi not available"
-  exit 0
-fi
-
 # --- harness ----------------------------------------------------------------
-
-oneTimeSetUp() {
-  RENDERED=$(mktemp)
-  if ! chezmoi execute-template --source "$ROOT/home" --no-tty \
-    <"$SOURCE" >"$RENDERED" 2>/dev/null; then
-    fail "could not render $SOURCE"
-  fi
-  BUILDX_VERSION=$(chezmoi execute-template --source "$ROOT/home" --no-tty \
-    '{{ .buildx_version }}')
-}
-
-oneTimeTearDown() {
-  [ -n "${RENDERED:-}" ] && rm -f "$RENDERED"
-}
 
 setUp() {
   SANDBOX=$(mktemp -d)
   mkdir -p "$SANDBOX/.local/share/buildx"
-  cat >"$SANDBOX/.local/share/buildx/buildx-$BUILDX_VERSION" <<'STUB'
+  cat >"$SANDBOX/.local/share/buildx/buildx" <<'STUB'
 #!/usr/bin/env sh
 for arg in "$@"; do printf '%s\n' "$arg"; done >"$HOME/buildx.args"
 printf '%s\n' "${SSL_CERT_FILE-<unset>}" >"$HOME/buildx.cert"
 exit "${STUB_EXIT:-0}"
 STUB
-  chmod +x "$SANDBOX/.local/share/buildx/buildx-$BUILDX_VERSION"
+  chmod +x "$SANDBOX/.local/share/buildx/buildx"
 }
 
 tearDown() {
@@ -61,7 +40,7 @@ tearDown() {
 }
 
 run_wrapper() {
-  HOME="$SANDBOX" sh "$RENDERED" "$@"
+  HOME="$SANDBOX" sh "$WRAPPER" "$@"
 }
 
 # --- tests ------------------------------------------------------------------
