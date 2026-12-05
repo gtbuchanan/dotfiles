@@ -84,7 +84,13 @@ prompt_master_password() {
   jq -r '.text // empty' <<<"$result" 2>/dev/null || true
 }
 
-# Derives the KEK as hex, creating the hardware key on first use.
+# SHA-256 of the empty string. termux-keystore reports a failed sign by writing
+# nothing and exiting 0, so an unchecked sign folds to this public constant --
+# on write and read alike, so a session sealed under it round-trips while bound
+# to nothing, and opens off-device.
+readonly EMPTY_SIGNATURE_KEK=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+
+# Derives the KEK as hex, creating the hardware key on first use, or fails.
 #
 # No -u validity window is set: the fingerprint gate below already supplies
 # per-use consent, and -u expires relative to the last *device* unlock, which
@@ -100,9 +106,13 @@ derive_kek() {
       die 'could not create hardware key'
   fi
 
-  printf '%s' "$KEK_CONTEXT" |
+  local kek
+  kek=$(printf '%s' "$KEK_CONTEXT" |
     termux-keystore sign "$KEY_ALIAS" SHA256withRSA |
-    sha256sum | cut -d' ' -f1
+    sha256sum | cut -d' ' -f1)
+  [[ -n "$kek" && "$kek" != "$EMPTY_SIGNATURE_KEK" ]] ||
+    die 'could not sign with the hardware key'
+  printf '%s' "$kek"
 }
 
 # Requires a fingerprint touch. Fails closed -- set BW_SESSION_NO_BIOMETRIC=1
@@ -198,7 +208,7 @@ fresh_unlock() {
 cmd_get() {
   require_session_tools
   local kek
-  kek=$(derive_kek)
+  kek=$(derive_kek) || exit 1
 
   if [[ ! -s "$CACHE" ]]; then
     fresh_unlock "$kek"
