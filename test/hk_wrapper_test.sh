@@ -1,15 +1,13 @@
 #!/usr/bin/env bash
 #
-# Tests for the Termux hk wrapper (home/dot_local/bin/executable_hk.tmpl),
-# which launches the static musl hk that
-# run_onchange_after_install-hk.sh installs out of band, and seeds pklr's
+# Tests for the Termux hk wrapper (home/dot_local/bin/executable_hk), which
+# launches the static musl hk a chezmoi external fetches, and seeds pklr's
 # package cache when hk.pkl imports a package hk can't fetch.
 #
-# Rendered with `chezmoi execute-template`, which consults no .chezmoiignore,
-# so the suite runs on any host with chezmoi. The wrapper finds hk and
-# hk-seed-pkl-cache under $HOME, so each test points HOME at a sandbox holding
-# stubs of both that record what they were given. The hk stub fails the way
-# a cold pklr fetch does while STUB_UNCACHED is set and nothing has seeded.
+# The wrapper finds hk and hk-seed-pkl-cache under $HOME, so each test points
+# HOME at a sandbox holding stubs of both that record what they were given.
+# The hk stub fails the way a cold pklr fetch does while STUB_UNCACHED is set
+# and nothing has seeded.
 #
 #   mise run test:shunit2 [-- shUnit2 args, e.g. a test_* name filter]
 #
@@ -20,33 +18,14 @@
 cd "$(dirname "$0")/.." || exit 1
 
 readonly ROOT="$PWD"
-readonly SOURCE="$ROOT/home/dot_local/bin/executable_hk.tmpl"
-
-if ! command -v chezmoi >/dev/null 2>&1; then
-  echo "SKIP: chezmoi not available"
-  exit 0
-fi
+readonly WRAPPER="$ROOT/home/dot_local/bin/executable_hk"
 
 # --- harness ----------------------------------------------------------------
-
-oneTimeSetUp() {
-  RENDERED=$(mktemp)
-  if ! chezmoi execute-template --source "$ROOT/home" --no-tty \
-    <"$SOURCE" >"$RENDERED" 2>/dev/null; then
-    fail "could not render $SOURCE"
-  fi
-  HK_VERSION=$(chezmoi execute-template --source "$ROOT/home" --no-tty \
-    '{{ .hk_version }}')
-}
-
-oneTimeTearDown() {
-  [ -n "${RENDERED:-}" ] && rm -f "$RENDERED"
-}
 
 setUp() {
   SANDBOX=$(mktemp -d)
   mkdir -p "$SANDBOX/.local/share/hk"
-  cat >"$SANDBOX/.local/share/hk/hk-$HK_VERSION" <<'STUB'
+  cat >"$SANDBOX/.local/share/hk/hk" <<'STUB'
 #!/usr/bin/env bash
 printf '%s\n' "$*" >>"$HOME/hk.args"
 printf '%s\n' "$SSL_CERT_FILE" >"$HOME/hk.cert"
@@ -64,7 +43,7 @@ printf '%s\n' "$*" >>"$HOME/seeder.args"
 [ -z "${STUB_SEED_FAILS:-}" ] || exit 1
 touch "$HOME/seeded"
 STUB
-  chmod +x "$SANDBOX/.local/share/hk/hk-$HK_VERSION" "$SANDBOX/.local/bin/hk-seed-pkl-cache"
+  chmod +x "$SANDBOX/.local/share/hk/hk" "$SANDBOX/.local/bin/hk-seed-pkl-cache"
 }
 
 tearDown() {
@@ -74,7 +53,7 @@ tearDown() {
 # Runs the wrapper from the sandbox's work directory.
 run_wrapper() {
   mkdir -p "$SANDBOX/work"
-  (cd "$SANDBOX/work" && HOME="$SANDBOX" bash "$RENDERED" "$@") >"$SANDBOX/wrapper.out" 2>&1
+  (cd "$SANDBOX/work" && HOME="$SANDBOX" bash "$WRAPPER" "$@") >"$SANDBOX/wrapper.out" 2>&1
 }
 
 # What the wrapper printed, for an assertion message to carry when it fails.

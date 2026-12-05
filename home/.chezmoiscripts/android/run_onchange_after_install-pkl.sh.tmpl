@@ -1,0 +1,67 @@
+#!/data/data/com.termux/files/usr/bin/bash
+{{/*
+  pkl for Termux/Android.
+
+  mise on Termux resolves linux-arm64 assets, and the one it picks for pkl
+  needs glibc (see dot_config/mise/conf.d/termux.toml's disable_tools and the
+  rationale there), so this installs it out of band. hk evaluates Pkl
+  in-process with its embedded pklr and never invokes the CLI; pkl serves
+  gtbuchanan/tooling alone, which runs `pkl eval` and `pkl project package` to
+  author the hk-config package.
+
+  `pkl-linux-aarch64` is a single glibc-dynamic binary. `grun -c` patches its
+  ELF interpreter to Termux's glibc loader, and a wrapper launches it through
+  grun, since direct exec still fails on bionic's libc.so. grun comes from
+  glibc-runner, which the claude-code-termux package installed in
+  run_onchange_after_claude-code-install.sh, sorting earlier, depends on.
+  That post-download patch is why this is a script rather than a chezmoi
+  external like hk.
+
+  Version pinned in `home/.chezmoidata/pkl.yaml` (Renovate-tracked) and kept
+  in sync with gtbuchanan/tooling's mise.toml so local runs match CI.
+*/}}
+set -euo pipefail
+
+PKL_VERSION='{{ .pkl_version }}'
+
+BIN_DIR="$HOME/.local/bin"
+mkdir -p "$BIN_DIR"
+
+# The download is not verified against a checksum. The release is immutable
+# instead: the tag cannot move and its assets cannot be replaced, so pinning
+# the version pins the bytes. Immutability is per release, so a bump onto one
+# published without it would lose that silently; this refuses it instead.
+require_immutable_release() { # $1 = owner/repo, $2 = tag
+  local immutable
+  immutable=$(curl -fsSL "https://api.github.com/repos/$1/releases/tags/$2" |
+    jq -r '.immutable')
+  if [ "$immutable" != true ]; then
+    echo "$1 $2 is not an immutable release; refusing to install" >&2
+    exit 1
+  fi
+}
+
+PKL_URL="https://github.com/apple/pkl/releases/download/${PKL_VERSION}/pkl-linux-aarch64"
+PKL_DIR="$HOME/.local/share/pkl"
+PKL_BINARY="$PKL_DIR/pkl-$PKL_VERSION"
+
+mkdir -p "$PKL_DIR"
+if [ ! -x "$PKL_BINARY" ]; then
+  require_immutable_release apple/pkl "$PKL_VERSION"
+  echo "Installing pkl $PKL_VERSION..."
+  tmp=$(mktemp -d)
+  trap 'rm -rf "$tmp"' EXIT
+  curl -fsSL "$PKL_URL" -o "$tmp/pkl"
+  chmod +x "$tmp/pkl"
+  grun -c "$tmp/pkl"
+  mv "$tmp/pkl" "$PKL_BINARY"
+  rm -rf "$tmp"
+  trap - EXIT
+fi
+
+cat > "$BIN_DIR/pkl" <<EOF
+#!/data/data/com.termux/files/usr/bin/bash
+exec grun "$PKL_BINARY" "\$@"
+EOF
+chmod +x "$BIN_DIR/pkl"
+find "$PKL_DIR" -mindepth 1 -maxdepth 1 -type f -name 'pkl-*' ! -name "pkl-$PKL_VERSION" -delete

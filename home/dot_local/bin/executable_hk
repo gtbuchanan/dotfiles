@@ -1,13 +1,13 @@
 #!/data/data/com.termux/files/usr/bin/bash
 #
-# Launches the static musl hk that run_onchange_after_install-hk.sh installs
-# on Termux, where mise can't install hk itself.
+# Launches the static musl hk that a chezmoi external fetches on Termux (see
+# home/.chezmoiexternal.yaml.tmpl), where mise can't install hk itself.
 #
 # hk evaluates hk.pkl with its embedded pklr, which reads its CA roots from
 # the system store and finds none on Android, so name Termux's bundle.
 export SSL_CERT_FILE="${SSL_CERT_FILE:-/data/data/com.termux/files/usr/etc/tls/cert.pem}"
 
-hk="$HOME/.local/share/hk/hk-{{ .hk_version }}"
+hk="$HOME/.local/share/hk/hk"
 
 # hk-seed-pkl-cache sets HK_PKL_HTTP_REWRITE to point pklr's fetches at its
 # loopback mirror and reads the failures itself, so seeding from inside it
@@ -28,8 +28,8 @@ dir=$PWD
 args=("$@")
 for ((i = 0; i < ${#args[@]}; i++)); do
   case ${args[i]} in
-    --cd) dir=${args[i + 1]:-$dir} ;;
-    --cd=*) dir=${args[i]#--cd=} ;;
+  --cd) dir=${args[i + 1]:-$dir} ;;
+  --cd=*) dir=${args[i]#--cd=} ;;
   esac
 done
 

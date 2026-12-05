@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 #
-# Tests for the Termux hk and pkl installer
-# (home/.chezmoiscripts/android/run_onchange_after_install-hk.sh.tmpl), which
-# installs both at the versions pinned in home/.chezmoidata/hk.yaml.
+# Tests for the Termux pkl installer
+# (home/.chezmoiscripts/android/run_onchange_after_install-pkl.sh.tmpl), which
+# installs pkl at the version pinned in home/.chezmoidata/pkl.yaml.
 #
-# Neither release publishes a checksum the script can verify, so it relies on
-# each being immutable: the pinned tag cannot move and its assets cannot be
+# The release publishes no checksum the script can verify, so it relies on the
+# release being immutable: the pinned tag cannot move and its assets cannot be
 # replaced. What is asserted is that it checks that property before installing.
 #
 # Rendered with `chezmoi execute-template`, which consults no .chezmoiignore,
@@ -13,9 +13,8 @@
 # only on Termux.
 #
 # Nothing real is reached. A `curl` stub serves each URL's last segment from a
-# fixture directory: the release API's JSON lands under the tag name (hk's
-# carries a `v`, pkl's does not, so the two never collide), beside the hk
-# tarball and the pkl binary. `grun` is a no-op.
+# fixture directory: the release API's JSON lands under the tag name, beside
+# the pkl binary. `grun` is a no-op.
 #
 #   mise run test:shunit2 [-- shUnit2 args, e.g. a test_* name filter]
 #
@@ -26,7 +25,7 @@
 cd "$(dirname "$0")/.." || exit 1
 
 readonly ROOT="$PWD"
-readonly SOURCE="$ROOT/home/.chezmoiscripts/android/run_onchange_after_install-hk.sh.tmpl"
+readonly SOURCE="$ROOT/home/.chezmoiscripts/android/run_onchange_after_install-pkl.sh.tmpl"
 
 if ! command -v chezmoi >/dev/null 2>&1; then
   echo "SKIP: chezmoi not available"
@@ -41,8 +40,6 @@ oneTimeSetUp() {
     <"$SOURCE" >"$RENDERED" 2>/dev/null; then
     fail "could not render $SOURCE"
   fi
-  HK_VERSION=$(chezmoi execute-template --source "$ROOT/home" --no-tty \
-    '{{ .hk_version }}')
   PKL_VERSION=$(chezmoi execute-template --source "$ROOT/home" --no-tty \
     '{{ .pkl_version }}')
 }
@@ -77,9 +74,6 @@ STUB
   printf '#!/usr/bin/env bash\nexit 0\n' >"$BIN/grun"
   chmod +x "$BIN/"*
 
-  mkdir "$SANDBOX/tarball"
-  printf 'hk\n' >"$SANDBOX/tarball/hk"
-  tar -czf "$RELEASE/hk-aarch64-unknown-linux-musl.tar.gz" -C "$SANDBOX/tarball" hk
   printf 'pkl\n' >"$RELEASE/pkl-linux-aarch64"
 }
 
@@ -99,39 +93,11 @@ run_installer() {
     bash "$RENDERED" >/dev/null 2>&1
 }
 
-hk_installed() { [ -e "$SANDBOX/.local/share/hk/hk-$HK_VERSION" ]; }
 pkl_installed() { [ -e "$SANDBOX/.local/share/pkl/pkl-$PKL_VERSION" ]; }
 
-# --- behavior: hk -----------------------------------------------------------
-
-test_installs_an_immutable_hk_release() {
-  publish_release "v$HK_VERSION" true
-  publish_release "$PKL_VERSION" true
-
-  run_installer
-  assertTrue 'hk installed' hk_installed
-}
-
-test_fails_on_a_mutable_hk_release() {
-  publish_release "v$HK_VERSION" false
-  publish_release "$PKL_VERSION" true
-
-  run_installer
-  assertNotEquals 'exit status' 0 $?
-}
-
-test_does_not_install_a_mutable_hk_release() {
-  publish_release "v$HK_VERSION" false
-  publish_release "$PKL_VERSION" true
-
-  run_installer
-  assertFalse 'hk installed' hk_installed
-}
-
-# --- behavior: pkl ----------------------------------------------------------
+# --- behavior ---------------------------------------------------------------
 
 test_installs_an_immutable_pkl_release() {
-  publish_release "v$HK_VERSION" true
   publish_release "$PKL_VERSION" true
 
   run_installer
@@ -139,7 +105,6 @@ test_installs_an_immutable_pkl_release() {
 }
 
 test_fails_on_a_mutable_pkl_release() {
-  publish_release "v$HK_VERSION" true
   publish_release "$PKL_VERSION" false
 
   run_installer
@@ -147,7 +112,6 @@ test_fails_on_a_mutable_pkl_release() {
 }
 
 test_does_not_install_a_mutable_pkl_release() {
-  publish_release "v$HK_VERSION" true
   publish_release "$PKL_VERSION" false
 
   run_installer

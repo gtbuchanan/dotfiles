@@ -56,8 +56,8 @@ disable_tools = [
   "gh",
   # `packslip:github.com/jdx/hk` picks the aarch64-unknown-linux-gnu build,
   # which needs glibc. hk also ships a static musl aarch64 binary that runs
-  # unmodified on bionic, so install that release tarball directly (in
-  # run_onchange_after_install-hk.sh).
+  # unmodified on bionic, so a chezmoi external fetches that release tarball
+  # directly (see .chezmoiexternal.yaml.tmpl).
   "hk",
   # aqua installs the static jq-linux-arm64, which Android's seccomp filter
   # kills with SIGSYS before it prints anything. Termux packages jq natively
@@ -74,7 +74,7 @@ disable_tools = [
   "pipx:clang-format",
   # aqua installs `pkl-linux-aarch64`, which is glibc-dynamic and needs the
   # glibc-runner (`grun`) loader shim to run on bionic, so install it and a grun
-  # wrapper out of band (same run_onchange_after_install-hk.sh). hk evaluates
+  # wrapper out of band (run_onchange_after_install-pkl.sh). hk evaluates
   # Pkl in-process; pkl is here for gtbuchanan/tooling, which calls it directly
   # to author the hk-config package.
   "pkl",

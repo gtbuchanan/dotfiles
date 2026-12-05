@@ -1,0 +1,8 @@
+# Version for the Termux out-of-band pkl install, by
+# .chezmoiscripts/android/run_onchange_after_install-pkl.sh.tmpl. Kept in sync
+# with gtbuchanan/tooling's mise.toml so local runs match CI. hk, its
+# companion, is a chezmoi external pinned in home/.chezmoiexternal.yaml.tmpl.
+#
+---
+# renovate: datasource=github-releases depName=apple/pkl
+pkl_version: '0.33.1'

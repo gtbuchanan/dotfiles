@@ -6,10 +6,10 @@
 #   hk-seed-pkl-cache [dir]
 #
 # hk evaluates hk.pkl with its embedded pklr, which fetches each `package://`
-# import over HTTPS on first use. The static musl hk that
-# run_onchange_after_install-hk.sh installs can't do that on bionic: musl
-# resolves names through /etc/resolv.conf, which Android has no equivalent
-# of, so every cold fetch fails with "error sending request". Evaluation
+# import over HTTPS on first use. The static musl hk that a chezmoi external
+# fetches on Termux can't do that on bionic: musl resolves names through
+# /etc/resolv.conf, which Android has no equivalent of, so every cold fetch
+# fails with "error sending request". Evaluation
 # works only from a warm cache, and each repo pinning an hk or hk-config
 # version not yet cached fails until this runs there.
 #

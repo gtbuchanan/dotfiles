@@ -81,3 +81,9 @@ AppData/Roaming/wt
 # reach: run the old helper's `reset` before applying to delete it.
 .local/bin/logcli-vault
 .local/state/logcli-vault
+
+# hk comes from a chezmoi external now, at a fixed path the ~/.local/bin/hk
+# wrapper runs. The retired install script left the binary under a versioned
+# name beside it, which nothing would update or run again. The glob takes only
+# those, not the external's own unversioned target.
+.local/share/hk/hk-*

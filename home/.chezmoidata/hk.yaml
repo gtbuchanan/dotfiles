@@ -1,9 +1,0 @@
-# Versions for the Termux out-of-band hk pre-commit toolchain, installed by
-# .chezmoiscripts/android/run_onchange_after_install-hk.sh.tmpl. Kept in sync
-# with gtbuchanan/tooling's mise.toml so local hk runs match CI.
-#
----
-# renovate: datasource=github-releases depName=jdx/hk
-hk_version: '2.12.0'
-# renovate: datasource=github-releases depName=apple/pkl
-pkl_version: '0.33.1'
