@@ -51,9 +51,23 @@ PKL_VERSION='{{ .pkl_version }}'
 BIN_DIR="$HOME/.local/bin"
 mkdir -p "$BIN_DIR"
 
+# Neither download is verified against a checksum. Both releases are immutable
+# instead: the tag cannot move and its assets cannot be replaced, so pinning
+# the version pins the bytes. Immutability is per release, so a bump onto one
+# published without it would lose that silently; this refuses it instead.
+require_immutable_release() { # $1 = owner/repo, $2 = tag
+  local immutable
+  immutable=$(curl -fsSL "https://api.github.com/repos/$1/releases/tags/$2" |
+    jq -r '.immutable')
+  if [ "$immutable" != true ]; then
+    echo "$1 $2 is not an immutable release; refusing to install" >&2
+    exit 1
+  fi
+}
+
 # --- hk -------------------------------------------------------------------
 # jdx/hk publishes no per-asset .sha256 (its release-level checksum doesn't
-# cover the platform tarballs), so we pin by version rather than verify.
+# cover the platform tarballs), so the release's immutability stands in.
 HK_ARCHIVE="hk-aarch64-unknown-linux-musl.tar.gz"
 HK_URL="https://github.com/jdx/hk/releases/download/v${HK_VERSION}/${HK_ARCHIVE}"
 HK_DIR="$HOME/.local/share/hk"
@@ -61,6 +75,7 @@ HK_BINARY="$HK_DIR/hk-$HK_VERSION"
 
 mkdir -p "$HK_DIR"
 if [ ! -x "$HK_BINARY" ]; then
+  require_immutable_release jdx/hk "v$HK_VERSION"
   echo "Installing hk $HK_VERSION..."
   tmp=$(mktemp -d)
   trap 'rm -rf "$tmp"' EXIT
@@ -84,6 +99,7 @@ PKL_BINARY="$PKL_DIR/pkl-$PKL_VERSION"
 
 mkdir -p "$PKL_DIR"
 if [ ! -x "$PKL_BINARY" ]; then
+  require_immutable_release apple/pkl "$PKL_VERSION"
   echo "Installing pkl $PKL_VERSION..."
   tmp=$(mktemp -d)
   trap 'rm -rf "$tmp"' EXIT
