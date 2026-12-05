@@ -116,6 +116,7 @@ run_installer() {
     PATH="$BIN:$PATH" \
     CURL_LOG="$CURL_LOG" \
     RELEASE_DIR="$RELEASE" \
+    CHEZMOI_WORKING_TREE="$ROOT" \
     bash "$RENDERED" >/dev/null 2>&1
 }
 

@@ -17,26 +17,17 @@ NERD_FONT_DIR="$HOME/Library/Fonts"
 # directory and can be replaced wholesale on a version bump.
 NERD_FONT_DIR="$HOME/.local/share/fonts/$NERD_FONT_PACK"
 {{ end }}
+. "${CHEZMOI_WORKING_TREE:?}/lib/release-download.sh"
+
 nerd_font_tmp=$(mktemp -d)
 trap 'rm -rf "$nerd_font_tmp"' EXIT
 
-curl -fsSL "$NERD_FONT_BASE/$NERD_FONT_ARCHIVE" -o "$nerd_font_tmp/$NERD_FONT_ARCHIVE"
-
-# The checksum file covers every asset in the release; take the one line for
-# this archive. An empty result means the asset was renamed upstream, which
-# must fail loudly rather than skip the check.
+# The checksum file covers every asset in the release; the lookup fails loudly
+# when this archive has no line, as it would if the asset were renamed upstream.
 nerd_font_expected=$(curl -fsSL "$NERD_FONT_BASE/SHA-256.txt" |
-  awk -v archive="$NERD_FONT_ARCHIVE" '$2 == archive { print $1 }')
-if [ -z "$nerd_font_expected" ]; then
-  echo "No SHA-256 entry for $NERD_FONT_ARCHIVE in the v$NERD_FONT_VERSION release" >&2
-  exit 1
-fi
-
-nerd_font_actual=$(sha256sum "$nerd_font_tmp/$NERD_FONT_ARCHIVE" | cut -d' ' -f1)
-if [ "$nerd_font_actual" != "$nerd_font_expected" ]; then
-  echo "Checksum mismatch for $NERD_FONT_ARCHIVE: expected $nerd_font_expected, got $nerd_font_actual" >&2
-  exit 1
-fi
+  release_sums_lookup "$NERD_FONT_ARCHIVE")
+release_fetch_verified "$NERD_FONT_BASE/$NERD_FONT_ARCHIVE" \
+  "$nerd_font_tmp/$NERD_FONT_ARCHIVE" "$nerd_font_expected"
 
 {{ if ne .chezmoi.os "darwin" }}rm -rf "$NERD_FONT_DIR"
 {{ end }}mkdir -p "$NERD_FONT_DIR"

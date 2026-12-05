@@ -90,6 +90,7 @@ run_installer() {
   HOME="$SANDBOX" \
     PATH="$BIN:$PATH" \
     RELEASE_DIR="$RELEASE" \
+    CHEZMOI_WORKING_TREE="$ROOT" \
     bash "$RENDERED" >/dev/null 2>&1
 }
 

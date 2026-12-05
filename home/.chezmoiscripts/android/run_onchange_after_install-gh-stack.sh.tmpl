@@ -16,6 +16,7 @@
   is pinned in home/.chezmoidata/gh-stack.yaml (Renovate-tracked).
 */}}
 set -euo pipefail
+. "${CHEZMOI_WORKING_TREE:?}/lib/release-download.sh"
 
 VERSION='{{ .gh_stack_version }}'
 TAG="v${VERSION}"
@@ -42,21 +43,7 @@ if [ "$installed_tag" != "$TAG" ] || [ ! -x "$BINARY" ]; then
     | jq -er --arg n "$ASSET" '.assets[] | select(.name == $n)')
   checksum=$(jq -er '.digest | ltrimstr("sha256:")' <<< "$asset_json")
   url=$(jq -er '.browser_download_url' <<< "$asset_json")
-
-  tmp=$(mktemp -d)
-  trap 'rm -rf "$tmp"' EXIT
-  curl -fsSL "$url" -o "$tmp/$ASSET"
-
-  actual=$(sha256sum "$tmp/$ASSET" | cut -d' ' -f1)
-  if [ "$actual" != "$checksum" ]; then
-    echo "Checksum mismatch for $ASSET: expected $checksum, got $actual" >&2
-    exit 1
-  fi
-
-  chmod +x "$tmp/$ASSET"
-  mv "$tmp/$ASSET" "$BINARY"
-  rm -rf "$tmp"
-  trap - EXIT
+  release_fetch_verified "$url" "$BINARY" "$checksum" 755
 fi
 
 cat > "$WRAPPER" << 'WRAPPER_EOF'

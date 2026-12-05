@@ -23,6 +23,7 @@
   autoUpdates:false keys, so the package must not merge them.
 */}}
 set -euo pipefail
+. "${CHEZMOI_WORKING_TREE:?}/lib/release-download.sh"
 
 REPO='gtbuchanan/claude-code-termux'
 LAUNCHER_VERSION='{{ .claude_code_termux_version }}'
@@ -35,19 +36,12 @@ export CLAUDE_CODE_SKIP_SETTINGS=1
 # glibc-runner/patchelf-glibc/jq/python3 as dependencies; its postinst then
 # downloads + patches the CLAUDE_CODE_VERSION-pinned Claude Code binary.
 #
-# Nothing here verifies a checksum. The release is immutable instead: its tag
-# cannot move and its assets cannot be replaced, so pinning the version pins
-# the bytes of both the .deb and install.sh. Immutability is per release, so a
-# bump to one published without it would lose that silently -- hence the check
-# before anything is fetched. install.sh is fetched by refs/tags/ because a
-# bare name in a raw URL resolves to a same-named branch as readily as the tag.
+# Nothing here verifies a checksum: the release's immutability, checked before
+# anything is fetched, pins the bytes of both the .deb and install.sh.
+# install.sh is fetched by refs/tags/ because a bare name in a raw URL resolves
+# to a same-named branch as readily as to the tag.
 if [ "$(dpkg-query -W -f='${Version}' claude-code-termux 2>/dev/null || true)" != "$LAUNCHER_VERSION" ]; then
-  immutable=$(curl -fsSL "https://api.github.com/repos/$REPO/releases/tags/v$LAUNCHER_VERSION" |
-    jq -r '.immutable')
-  if [ "$immutable" != true ]; then
-    echo "claude-code-termux v$LAUNCHER_VERSION is not an immutable release; refusing to install" >&2
-    exit 1
-  fi
+  release_require_immutable "$REPO" "v$LAUNCHER_VERSION"
 
   deb=$(mktemp --suffix=.deb)
   trap 'rm -f "$deb"' EXIT

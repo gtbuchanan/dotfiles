@@ -55,7 +55,7 @@ setUp() {
   mkdir -p "$BIN" "$RELEASE"
 
   # Serves the file named by the URL's last segment from the fixture release,
-  # writing it wherever -o says, and fails like `curl -f` when it is absent.
+  # to wherever -o says or else stdout, and fails like `curl -f` when absent.
   cat >"$BIN/curl" <<'STUB'
 #!/usr/bin/env bash
 out='' url=''
@@ -69,7 +69,7 @@ done
 echo "$url" >>"$CURL_LOG"
 src="$RELEASE_DIR/${url##*/}"
 [ -f "$src" ] || exit 22
-cp "$src" "$out"
+if [ -n "$out" ]; then cp "$src" "$out"; else cat "$src"; fi
 STUB
 
   cat >"$BIN/uname" <<'STUB'
@@ -110,6 +110,7 @@ run_installer() {
     PATH="$BIN:$PATH" \
     CURL_LOG="$CURL_LOG" \
     RELEASE_DIR="$RELEASE" \
+    CHEZMOI_WORKING_TREE="$ROOT" \
     STUB_MACHINE="${MACHINE:-x86_64}" \
     bash "$RENDERED" >/dev/null 2>&1
 }

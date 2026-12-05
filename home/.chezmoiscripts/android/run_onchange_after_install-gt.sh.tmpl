@@ -13,6 +13,7 @@
 */ -}}
 #!/data/data/com.termux/files/usr/bin/bash
 set -euo pipefail
+. "${CHEZMOI_WORKING_TREE:?}/lib/release-download.sh"
 
 VERSION='{{ .gt_version }}'
 ASSET="gitea-cli-${VERSION}-linux-arm64"
@@ -27,29 +28,9 @@ mkdir -p "$INSTALL_DIR"
 
 if [ ! -x "$BINARY" ]; then
   echo "Installing gt $VERSION..."
-  checksum=$(curl -fsSL "$DL_BASE/checksums.txt" |
-    awk -v f="$ASSET" '$2 == f { print $1 }')
-  if [ -z "$checksum" ]; then
-    echo "Could not find checksum for $ASSET" >&2
-    exit 1
-  fi
-
-  tmp=$(mktemp -d)
-  trap 'rm -rf "$tmp"' EXIT
-  curl -fsSL "$DL_BASE/$ASSET" -o "$tmp/$ASSET"
-
-  actual=$(sha256sum "$tmp/$ASSET" | cut -d' ' -f1)
-  if [ "$actual" != "$checksum" ]; then
-    echo "Checksum mismatch for $ASSET: expected $checksum, got $actual" >&2
-    exit 1
-  fi
-
-  chmod +x "$tmp/$ASSET"
-  mv "$tmp/$ASSET" "$BINARY"
-  rm -rf "$tmp"
-  trap - EXIT
+  checksum=$(curl -fsSL "$DL_BASE/checksums.txt" | release_sums_lookup "$ASSET")
+  release_fetch_verified "$DL_BASE/$ASSET" "$BINARY" "$checksum" 755
 fi
 
 ln -sf "$BINARY" "$LINK"
-
-find "$INSTALL_DIR" -mindepth 1 -maxdepth 1 -type f -name 'gt-*' ! -name "gt-$VERSION" -delete
+release_prune "$INSTALL_DIR" 'gt-*' "gt-$VERSION"
