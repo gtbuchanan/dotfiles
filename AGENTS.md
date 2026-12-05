@@ -139,6 +139,7 @@ Key variables available in `.tmpl` files:
 ```text
 package.json                       # Dev-tooling devDependencies; Renovate-managed
 pnpm-workspace.yaml                # pnpm catalogs: dev toolchain + globals (pnpm add -g)
+lib/                               # Shell libraries chezmoi scripts source at run time (not deployed)
 scripts/                           # Repo-local dev/lint scripts wired into hk (not deployed)
 test/                              # shUnit2 suites, run via `mise run test:*` (not deployed)
 vendor/                            # Vendored dev dependencies (shUnit2); excluded from lint
