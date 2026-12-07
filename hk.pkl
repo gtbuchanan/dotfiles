@@ -19,8 +19,8 @@ local shellExclude: Regex = Regex("\(Exclude.defaultExclude.pattern)|\\.tmpl$")
 // version.
 local baseSteps = new Mapping<String, Step> {
   ...Defaults.recommended
-  // gtb comes from mise's npm: backend, so it resolves on PATH
-  ...Defaults.gtbCliSteps(null)
+  // gtb is a root devDependency
+  ...Defaults.gtbCliSteps("pnpm exec")
 }
 
 local allSteps = (baseSteps) {

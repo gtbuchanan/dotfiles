@@ -10,5 +10,8 @@ dist/
 # Node.js
 node_modules/
 
+# Turborepo's local cache
+.turbo/
+
 # PowerShell Gallery modules provisioned by scripts/provision-psmodules.ps1
 .psmodules/

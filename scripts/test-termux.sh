@@ -10,8 +10,8 @@
 # the leaves itself, or parsed them out of the task file, would be a second
 # copy of the membership free to drift from the first.
 #
-# Three things differ from a device, and each is restored rather than worked
-# around:
+# Where a container differs from a device, the difference is restored rather
+# than worked around:
 #
 #   - mise is not installed. It is packaged by Termux, so the container gets the
 #     real thing rather than a stand-in.
@@ -23,6 +23,9 @@
 #     keep the portable shebang every other platform needs.
 #   - mise's config is not trusted. The bind mount is read-only and outside any
 #     path mise trusts by default.
+#   - The checkout is not writable. test:turbo needs node_modules, and turbo
+#     and eslint write their caches into the tree, so a read-only mount gets a
+#     writable copy. A device's checkout is writable, and it runs in place.
 #
 # --skip-tools because the checks want Termux's own binaries, not mise's: most
 # of what mise.toml pins has no Android target at all (which is what
@@ -44,7 +47,7 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 # git is a plain Termux package that mise never manages, here for the
 # statusline suite's throwaway repositories.
 missing=
-for tool in chezmoi git jq mise node; do
+for tool in chezmoi git jq mise node npm; do
   command -v "$tool" >/dev/null || missing="$missing $tool"
 done
 if [ -n "$missing" ]; then
@@ -62,7 +65,8 @@ if [ -n "$missing" ]; then
   # clears once the cache catches up, so the update and install are retried
   # together; retrying only the install would reuse the stale index.
   #
-  # `node` is the binary; `nodejs` is the package that provides it.
+  # `node` is the binary; `nodejs` is the package that provides it. npm is
+  # only a recommendation of nodejs, so it is named here.
   #
   # Without recommends because git recommends openssh, which nothing here
   # needs, and a package pulled in that way can fail the whole install: the
@@ -70,7 +74,7 @@ if [ -n "$missing" ]; then
   # with a 404.
   install_packages() {
     pkg update -y &&
-      pkg install -y --no-install-recommends chezmoi git jq mise nodejs
+      pkg install -y --no-install-recommends chezmoi git jq mise nodejs npm
   }
   attempt=1
   until install_packages >/dev/null; do
@@ -82,6 +86,14 @@ if [ -n "$missing" ]; then
     sleep $((attempt * 30))
     attempt=$((attempt + 1))
   done
+fi
+
+# pnpm installs the workspace test:turbo runs from. It comes from npm, as the
+# device bootstrap installs it, rather than Termux's pnpm package: turbo spawns
+# pnpm through gtb's pnpm-termux-shim, which runs the copy under
+# $PREFIX/lib/node_modules. The version is package.json's devEngines pin.
+if [ ! -d "$PREFIX/lib/node_modules/pnpm" ]; then
+  npm install -g "pnpm@$(jq -r .devEngines.packageManager.version "$root/package.json")"
 fi
 
 export LD_PRELOAD="${LD_PRELOAD:-$PREFIX/lib/libtermux-exec.so}"
@@ -139,5 +151,16 @@ if [ ! -s "$HOME/.config/chezmoi/chezmoi.yaml" ]; then
   mv "$config_tmp" "$HOME/.config/chezmoi/chezmoi.yaml"
 fi
 
+# The copy leaves out .git, whose gitdir may be an unmounted host path, and the
+# host's node_modules, which hold the host platform's binaries.
+if [ ! -w "$root" ]; then
+  work=$(mktemp -d)
+  tar -C "$root" --exclude=./.git --exclude=./node_modules --exclude=./.turbo \
+    -cf - . | tar -C "$work" -xf -
+  root=$work
+  export MISE_TRUSTED_CONFIG_PATHS=$root
+fi
+
 cd "$root"
+pnpm install --frozen-lockfile
 exec mise run --skip-tools test:fast

@@ -22,6 +22,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: gtbuchanan/tooling/.github/actions/mise-setup@f14ddec6415434649f8d6b9b038002aeaef9c08f # v2.0.0
+      # test:turbo runs gtb and turbo out of node_modules.
+      - uses: gtbuchanan/tooling/.github/actions/pnpm-tasks@f14ddec6415434649f8d6b9b038002aeaef9c08f # v2.0.0
       - run: mise run test:fast
     strategy:
       fail-fast: false

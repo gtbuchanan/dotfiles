@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+#MISE description="Run the turbo check pipeline gtb sync generates (no Docker)"
+#
+# Named for the runner, as test:shunit2 is: a workspace package earns its
+# typecheck, lint and test tasks from `gtb sync`, and this picks them up with
+# no task and no CI job. Through `gtb turbo` rather than a bare turbo, which
+# makes PATH entries absolute and finds a pnpm turbo can spawn on Termux.
+#
+#   mise run test:turbo [-- turbo args, e.g. --filter=<package>]
+set -euo pipefail
+
+cd "$MISE_PROJECT_ROOT"
+exec pnpm exec gtb turbo run check "$@"

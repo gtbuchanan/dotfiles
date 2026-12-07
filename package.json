@@ -1,16 +1,30 @@
 {
   "private": true,
   "type": "module",
+  "scripts": {
+    "lint:eslint": "gtb task lint:eslint",
+    "prepare": "gtb prepare",
+    "typecheck:ts": "gtb task typecheck:ts",
+    "verify": "gtb verify"
+  },
   "devDependencies": {
+    "@gtbuchanan/cli": "catalog:",
     "@gtbuchanan/eslint-config": "catalog:",
     "@gtbuchanan/tsconfig": "catalog:",
     "@pnpm/types": "catalog:",
     "@types/node": "catalog:",
     "eslint": "catalog:",
+    "turbo": "catalog:",
     "typescript": "catalog:"
   },
   "engines": {
     "node": ">=24.0.0",
     "pnpm": ">=11.0.0"
+  },
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "12.26.0"
+    }
   }
 }

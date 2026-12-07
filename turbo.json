@@ -1,0 +1,93 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "agentGuidance": false,
+  "globalDependencies": [
+    ".config/mise.lock",
+    ".config/mise.toml"
+  ],
+  "tasks": {
+    "build": {
+      "dependsOn": [
+        "check"
+      ]
+    },
+    "build:ci": {
+      "dependsOn": [
+        "check"
+      ]
+    },
+    "check": {
+      "dependsOn": [
+        "typecheck",
+        "lint"
+      ]
+    },
+    "lint": {
+      "dependsOn": [
+        "lint:eslint"
+      ]
+    },
+    "lint:eslint": {
+      "dependsOn": [
+        "typecheck:ts",
+        "transit"
+      ],
+      "inputs": [
+        "$TURBO_ROOT$/eslint.config.*",
+        "bin/**",
+        "src/**",
+        "test/**",
+        "e2e/**",
+        "scripts/**",
+        "skills/**",
+        "eslint.config.*"
+      ],
+      "outputs": [
+        "dist/.eslintcache",
+        "dist/findings/eslint.sarif"
+      ]
+    },
+    "transit": {
+      "dependsOn": [
+        "^transit"
+      ]
+    },
+    "typecheck": {
+      "dependsOn": [
+        "typecheck:ts"
+      ]
+    },
+    "typecheck:ts": {
+      "dependsOn": [
+        "transit"
+      ],
+      "inputs": [
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "bin/**",
+        "scripts/**",
+        "src/**",
+        "test/**",
+        "e2e/**",
+        "*.cjs",
+        "*.cts",
+        "*.js",
+        "*.jsx",
+        "*.mjs",
+        "*.mts",
+        "*.ts",
+        "*.tsx",
+        ".*.cjs",
+        ".*.cts",
+        ".*.js",
+        ".*.jsx",
+        ".*.mjs",
+        ".*.mts",
+        ".*.ts",
+        ".*.tsx",
+        "tsconfig.json",
+        "tsconfig.*.json"
+      ],
+      "outputs": []
+    }
+  }
+}

@@ -34,8 +34,8 @@ minimum_release_age_excludes = ["github:gtbuchanan/*", "npm:@gtbuchanan/*"]
 
 [tasks."hk:all"]
 description = "Run hk across all files (fixes locally, checks in CI)"
-run = "gtb hk all"
+run = "pnpm exec gtb hk all"
 
 [tasks."hk:base"]
 description = "Run hk on files changed from a base ref (fixes locally, checks in CI)"
-run = "gtb hk base"
+run = "pnpm exec gtb hk base"

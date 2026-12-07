@@ -1,0 +1,9 @@
+{
+  "compilerOptions": {
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true
+  },
+  "extends": [
+    "@gtbuchanan/tsconfig/node.json"
+  ]
+}

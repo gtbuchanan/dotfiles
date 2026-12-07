@@ -2,11 +2,14 @@
   "compilerOptions": {
     "noEmit": true
   },
-  "extends": [
-    "@gtbuchanan/tsconfig/node.json"
-  ],
+  "extends": "./tsconfig.base.json",
   "include": [
-    "eslint.config.mjs",
-    "global-pnpmfile.cjs"
+    "bin",
+    "scripts",
+    "src",
+    "test",
+    "e2e",
+    "*",
+    ".*"
   ]
 }
