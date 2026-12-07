@@ -1,19 +1,10 @@
-import type { PackageManifest } from '@pnpm/types';
+import type { Patch } from './read-package.ts';
 
 /* Dependency fixups for globals whose published manifests don't survive
- * pnpm's isolated node_modules. Each entry pins one dependency onto one
- * package; `when` says whether the fixup applies to a dep the manifest
- * already declares ('declared', to repoint it) or omits ('missing', to add
- * it). Adding a case is a new entry here, never a new branch below.
+ * pnpm's isolated node_modules. Adding a case is a new entry here, never a
+ * new branch in the hook.
  */
-interface Patch {
-  readonly dependency: string;
-  readonly package: string;
-  readonly spec: string;
-  readonly when: 'declared' | 'missing';
-}
-
-const patches: readonly Patch[] = [
+export const patches: readonly Patch[] = [
   /* @bitwarden/cli's webpack bundle requires the `buffer` shim (note the
    * trailing slash in `require("buffer/")` — not the node builtin) without
    * declaring it; npm's hoisted layout supplies it, so upstream never notices.
@@ -64,24 +55,3 @@ const patches: readonly Patch[] = [
     when: 'declared',
   },
 ];
-
-/**
- * Applies the first patch matching the manifest's package and dependency
- * state, or returns the manifest unchanged.
- */
-const readPackage = (pkg: PackageManifest): PackageManifest => {
-  const patch = patches.find(
-    candidate =>
-      candidate.package === pkg.name &&
-      (candidate.when === 'declared') ===
-      Object.hasOwn(pkg.dependencies ?? {}, candidate.dependency),
-  );
-  return patch
-    ? {
-        ...pkg,
-        dependencies: { ...pkg.dependencies, [patch.dependency]: patch.spec },
-      }
-    : pkg;
-};
-
-module.exports = { hooks: { readPackage } };

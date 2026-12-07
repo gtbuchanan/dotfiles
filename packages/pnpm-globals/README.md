@@ -35,7 +35,8 @@ with `--ignore-pnpmfile` and omits the key, so CI's `pnpm install
 --frozen-lockfile` would reject every lockfile-touching Renovate PR with
 `ERR_PNPM_LOCKFILE_CONFIG_MISMATCH`.
 
-pnpm accepts only a `.cjs` or `.mjs` pnpmfile, so `pnpmfile.cjs` is a
-one-line entry that loads the TypeScript source,
-[`src/pnpmfile.cts`](src/pnpmfile.cts), whose types Node strips. Its comments
-carry each patch's full mechanism and upstream-issue trail.
+pnpm accepts only a `.cjs` or `.mjs` pnpmfile, so `pnpmfile.cjs` only wires
+together TypeScript modules, whose types Node strips:
+[`src/read-package.ts`](src/read-package.ts) builds the hook from a patch list,
+and [`src/patches.ts`](src/patches.ts) holds the list, its comments carrying
+each patch's full mechanism and upstream-issue trail.

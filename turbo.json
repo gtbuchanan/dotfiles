@@ -21,7 +21,8 @@
     },
     "build": {
       "dependsOn": [
-        "check"
+        "check",
+        "test:slow"
       ]
     },
     "build:ci": {
@@ -32,7 +33,32 @@
     "check": {
       "dependsOn": [
         "typecheck",
-        "lint"
+        "lint",
+        "test:vitest:fast"
+      ]
+    },
+    "coverage:codecov:upload": {
+      "cache": false,
+      "env": [
+        "CI",
+        "CODECOV_TOKEN"
+      ]
+    },
+    "coverage:merge": {
+      "dependsOn": [
+        "coverage:vitest:merge"
+      ]
+    },
+    "coverage:vitest:merge": {
+      "dependsOn": [
+        "test:vitest:fast",
+        "test:vitest:slow"
+      ],
+      "inputs": [
+        "dist/test-results/vitest/merge/blob-*.json"
+      ],
+      "outputs": [
+        "dist/coverage/vitest/merged/**"
       ]
     },
     "lint": {
@@ -59,6 +85,45 @@
       "outputs": [
         "dist/.eslintcache",
         "dist/findings/eslint.sarif"
+      ]
+    },
+    "test:slow": {
+      "dependsOn": [
+        "test:vitest:slow"
+      ]
+    },
+    "test:vitest:fast": {
+      "dependsOn": [
+        "transit"
+      ],
+      "inputs": [
+        "bin/**",
+        "src/**",
+        "test/**",
+        "scripts/**",
+        "vitest.config.*",
+        "!vitest.config.e2e.*"
+      ],
+      "outputs": [
+        "dist/coverage/vitest/fast/**",
+        "dist/test-results/vitest/merge/blob-fast.json"
+      ]
+    },
+    "test:vitest:slow": {
+      "dependsOn": [
+        "transit"
+      ],
+      "inputs": [
+        "bin/**",
+        "src/**",
+        "test/**",
+        "scripts/**",
+        "vitest.config.*",
+        "!vitest.config.e2e.*"
+      ],
+      "outputs": [
+        "dist/coverage/vitest/slow/**",
+        "dist/test-results/vitest/merge/blob-slow.json"
       ]
     },
     "transit": {

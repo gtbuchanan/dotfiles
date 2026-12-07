@@ -5,8 +5,10 @@
     "build": "gtb turbo run build",
     "build:ci": "gtb turbo run build:ci",
     "check": "gtb turbo run check",
+    "coverage:merge": "gtb turbo run coverage:merge",
     "lint:eslint": "gtb task lint:eslint",
     "prepare": "gtb prepare",
+    "test:slow": "gtb turbo run test:slow",
     "verify": "gtb verify"
   },
   "devDependencies": {

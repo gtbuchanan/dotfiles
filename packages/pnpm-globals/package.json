@@ -2,15 +2,23 @@
   "name": "@gtbuchanan/dotfiles-pnpm-globals",
   "version": "0.0.0",
   "private": true,
+  "type": "module",
   "scripts": {
+    "coverage:codecov:upload": "gtb task coverage:codecov:upload",
+    "coverage:vitest:merge": "gtb task coverage:vitest:merge",
     "lint:eslint": "gtb task lint:eslint",
+    "test:vitest:fast": "gtb task test:vitest:fast",
+    "test:vitest:slow": "gtb task test:vitest:slow",
     "typecheck:ts": "gtb task typecheck:ts"
   },
   "devDependencies": {
     "@gtbuchanan/eslint-config": "catalog:",
     "@gtbuchanan/tsconfig": "catalog:",
+    "@gtbuchanan/vitest-config": "catalog:",
     "@pnpm/types": "catalog:",
-    "@types/node": "catalog:"
+    "@types/node": "catalog:",
+    "@vitest/coverage-v8": "catalog:",
+    "vitest": "catalog:"
   },
   "engines": {
     "node": ">=24.0.0"
