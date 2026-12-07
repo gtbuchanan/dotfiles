@@ -4,12 +4,14 @@
 amends "package://github.com/jdx/hk/releases/download/v2.15.0/hk@2.15.0#/Config.pkl"
 
 import "package://github.com/gtbuchanan/tooling/releases/download/hk-config@0.8.0/hk-config@0.8.0#/Defaults.pkl"
+import "package://github.com/gtbuchanan/tooling/releases/download/hk-config@0.8.0/hk-config@0.8.0#/Exclude.pkl"
+import "package://github.com/gtbuchanan/tooling/releases/download/hk-config@0.8.0/hk-config@0.8.0#/Shell.pkl"
 
 // chezmoi source templates embed Go template syntax ({{ ... }}) that shfmt and
 // shellcheck can't parse as shell, so drop .tmpl from the shell steps (hk types
 // them as shell via their shebang). Plain scripts stay covered; linting the
 // rendered output is deferred to a future render-first step.
-local shellExclude: Regex = Regex("\(Defaults.defaultExclude.pattern)|\\.tmpl$")
+local shellExclude: Regex = Regex("\(Exclude.defaultExclude.pattern)|\\.tmpl$")
 
 // Spread the preset into a base mapping, then amend. Overriding a spread-in
 // member in the same object body is a duplicate-definition error under stricter
@@ -22,8 +24,8 @@ local baseSteps = new Mapping<String, Step> {
 }
 
 local allSteps = (baseSteps) {
-  ["shellcheck"] = (Defaults.shellcheck) { exclude = shellExclude }
-  ["shfmt"] = (Defaults.shfmt) { exclude = shellExclude }
+  ["shellcheck"] = (Shell.shellcheck) { exclude = shellExclude }
+  ["shfmt"] = (Shell.shfmt) { exclude = shellExclude }
 
   ["eslint"] {
     check = "pnpm exec eslint --max-warnings=0 --no-warn-ignored {{files}}"
@@ -47,7 +49,7 @@ local allSteps = (baseSteps) {
   // so no fix command is wired; formatting is left to the editor.
   ["psscriptanalyzer"] {
     glob = List("**/*.ps1")
-    exclude = Defaults.defaultExclude
+    exclude = Exclude.defaultExclude
     check = "pwsh -NoProfile -File scripts/lint-powershell.ps1 {{files}}"
   }
 }
