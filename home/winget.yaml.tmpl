@@ -1026,6 +1026,28 @@ properties:
 {{- end }}
         source: winget
         # It's better to use Visual Studio Installer
+    # rustc's MSVC target links with link.exe from the C++ tools and with the
+    # Windows SDK's import libraries; the repo's .config/mise.toml pins Rust.
+    # VSComponents only ever adds, and its test checks just the IDs listed,
+    # so list each component the build needs rather than leaning on a
+    # workload's recommended set.
+    - resource: Microsoft.VisualStudio.DSC/VSComponents
+      dependsOn: [visualStudio]
+      directives:
+        allowPrerelease: true
+        description: Install Visual Studio C++ build tools
+        securityContext: elevated
+      id: visualStudioComponents
+      settings:
+        channelId: VisualStudio.18.Release
+        components:
+          - Microsoft.VisualStudio.Component.VC.Tools.x86.x64
+          - Microsoft.VisualStudio.Component.Windows11SDK.26100
+{{- if eq .hosttype "ewn" }}
+        productId: Microsoft.VisualStudio.Product.Professional
+{{- else }}
+        productId: Microsoft.VisualStudio.Product.Community
+{{- end }}
     - resource: xPSDesiredStateConfiguration/xEnvironment
       dependsOn: [visualStudio]
       directives:
