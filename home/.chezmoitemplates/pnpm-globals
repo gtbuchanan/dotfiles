@@ -14,9 +14,13 @@
   "$env:CHEZMOI_WORKING_TREE" from PowerShell; both are quoted below, so a
   working tree containing a space survives.
 
-  A package that needs a global permission brings it along: the template
-  emits the `pnpm config set` lines ahead of the install whenever the package
-  is in `include`. Those lines read the same in sh and PowerShell.
+  A package that needs a global permission brings it along: whenever the
+  package is in `include`, the template adds its settings to
+  globalPackagesConfig and sets that object ahead of the install. The command
+  reads the same in sh and PowerShell. pnpm 12 refuses a dotted key path in
+  `config set` (ERR_PNPM_CONFIG_SET_DEEP_KEY), so the object goes whole, as
+  JSON, and replaces whatever was there: every package with settings belongs
+  in the same caller's `include`, or one caller's set erases another's.
   - @bitwarden/cli depends on core-js, whose install script only prints a
     funding message, so its build is denied rather than left pending.
   - @playwright/cli ships the playwright-cli skill, which pnpm links at the
@@ -36,11 +40,19 @@
 {{-     $args = printf "%s %s@%s" $args $name $version -}}
 {{-   end -}}
 {{- end -}}
+{{- $config := dict -}}
+{{- $permissions := dict -}}
 {{- if has "@bitwarden/cli" $include -}}
-pnpm config set -g globalPackagesConfig.permissions.core-js.build false
-{{ end -}}
+{{-   $_ := set $permissions "core-js" (dict "build" false) -}}
+{{- end -}}
 {{- if has "@playwright/cli" $include -}}
-pnpm config set -g --json globalPackagesConfig.skills.dirs '[".agents/skills"]'
-pnpm config set -g 'globalPackagesConfig.permissions["@playwright/cli"].skills' true
+{{-   $_ := set $permissions "@playwright/cli" (dict "skills" true) -}}
+{{-   $_ := set $config "skills" (dict "dirs" (list ".agents/skills")) -}}
+{{- end -}}
+{{- if $permissions -}}
+{{-   $_ := set $config "permissions" $permissions -}}
+{{- end -}}
+{{- if $config -}}
+pnpm config set -g --json globalPackagesConfig '{{ toJson $config }}'
 {{ end -}}
 pnpm add -g{{ $args }}
