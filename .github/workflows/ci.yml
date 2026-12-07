@@ -29,11 +29,15 @@ jobs:
         os: [macos-latest, ubuntu-latest, windows-latest]
 
   # android has no hosted runner, so borrow a Termux userland from
-  # termux/termux-docker (native x86_64 image on the x64 runner — no QEMU).
-  # The same leaves as the matrix above, with the android branches active.
+  # termux/termux-docker. The same leaves as the matrix above, with the
+  # android branches active.
+  #
+  # On the arm64 runner, so the native aarch64 image runs without QEMU and
+  # matches the devices. Native npm packages publish android builds for arm64
+  # alone: on x86_64, unrs-resolver has no binding and ESLint cannot load.
   test-termux:
     name: Test (android)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
