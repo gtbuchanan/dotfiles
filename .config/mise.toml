@@ -35,5 +35,9 @@ pnpm = "12.26.0"
 # it re-runs cheaply on reinstall. Bumping a module version in the manifest
 # needs a `mise install --force powershell` (or a manual run) to re-provision.
 powershell = { version = "7.7.0", postinstall = "pwsh -NoProfile -File scripts/provision-psmodules.ps1" }
+# Keep rust out of the global mise config, whose entry would set
+# RUSTUP_TOOLCHAIN over this pin. Termux disables it in favor of its `rust`
+# package (see conf.d/termux.toml).
+rust = { components = "clippy,rustfmt", profile = "minimal", version = "1.100.1" }
 shellcheck = "0.11.0"
 shfmt = "3.14.1"

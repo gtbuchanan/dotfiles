@@ -100,6 +100,11 @@ disable_tools = [
   # to bionic, so install from `pkg` (run_onchange_before.sh) and let hk
   # resolve it from PATH.
   "ruff",
+  # The repo's .config/mise.toml pins it for the crates. mise installs it
+  # through rustup, which publishes no host toolchain for Android. Termux
+  # packages rustc and cargo for bionic (run_onchange_before.sh), resolved
+  # from PATH; that build tracks Termux's release, not the pin.
+  "rust",
   # Same as jq: aqua installs the static linux.aarch64 release, which seccomp
   # kills with SIGSYS. Native Termux package installed from `pkg`, resolved by
   # hk from PATH.

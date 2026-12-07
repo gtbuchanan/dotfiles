@@ -5,7 +5,7 @@
 #
 # Several packages here stand in for tools mise would otherwise install:
 # age, chezmoi, fzf, gh, git-delta, jq, nodejs-lts, python, ripgrep, ruff,
-# shellcheck, shfmt, sops, starship and uv. Each is in disable_tools in
+# rust, shellcheck, shfmt, sops, starship and uv. Each is in disable_tools in
 # dot_config/mise/conf.d/termux.toml, whose entries say why the native bionic
 # build serves better than the linux asset mise would fetch. clang is here for
 # clang-format, the same file's pipx:clang-format entry.
@@ -37,6 +37,7 @@ PKG_PACKAGES=(
   "python"
   "ripgrep"
   "ruff"
+  "rust"
   "shellcheck"
   "shfmt"
   "sops"
