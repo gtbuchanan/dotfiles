@@ -696,6 +696,21 @@ test_mount_mounts_again_once_the_mount_has_ended() {
   assertEquals 2 "$(code_mounts)"
 }
 
+# Android hands a dead session's pid to the next process, which `kill -0`
+# then answers for though nothing is mounted.
+test_mount_mounts_over_a_recorded_pid_another_process_now_holds() {
+  touch "$SANDBOX/vm.up"
+  sleep 30 &
+  local other=$!
+  mkdir -p "$SANDBOX/home/.local/state/avf/mounts/code"
+  echo "$other" >"$SANDBOX/home/.local/state/avf/mounts/code/pid"
+
+  run_mount
+  kill "$other"
+
+  assertEquals 1 "$(code_mounts)"
+}
+
 test_mount_fails_when_sshfs_fails() {
   touch "$SANDBOX/vm.up"
 

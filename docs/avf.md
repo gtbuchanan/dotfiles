@@ -44,11 +44,11 @@ The `docker` wrapper runs `avf mount`, which runs `avf up`:
 1. `avf up` returns at once while the `avf` host's shared connection is open.
    Otherwise it probes sshd with `ssh-keyscan`, launches the Terminal app if
    nothing answers, waits for sshd and brings Termux back to the front.
-1. `avf mount` returns at once while its ssh session is alive. Otherwise it
-   pipes Termux's `sftp-server` into `ssh avf sshfs -o passive`, so sshfs in
-   the VM speaks SFTP over the session Termux opened and needs no way back
-   in. The session runs detached and carries the mount for as long as it
-   lives.
+1. `avf mount` returns at once while its ssh session is alive and the VM
+   reports the mount. Otherwise it pipes Termux's `sftp-server` into
+   `ssh avf sshfs -o passive`, so sshfs in the VM speaks SFTP over the session
+   Termux opened and needs no way back in. The session runs detached and
+   carries the mount for as long as it lives.
 1. The wrapper sets `DOCKER_HOST=ssh://avf` and runs Termux's docker, which
    opens an ssh session per command over the shared connection.
 

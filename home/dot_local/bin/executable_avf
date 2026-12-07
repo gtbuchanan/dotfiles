@@ -189,11 +189,18 @@ mount_state() { # $1 = directory
   printf '%s/mounts/%s\n' "$STATE_DIR" "${name//\//_}"
 }
 
-# A mount lives exactly as long as the ssh session carrying it, so that
-# session's process answers for it without a round trip to the VM.
-mount_alive() { # $1 = directory
+# Whether the ssh session recorded for a mount is still running.
+session_alive() { # $1 = directory
   local pid
   pid=$(cat "$(mount_state "$1")/pid" 2>/dev/null) && kill -0 "$pid" 2>/dev/null
+}
+
+# A mount lives as long as the ssh session carrying it, but a live pid alone
+# does not prove the session is: Android hands a dead session's pid to the
+# next process, and `kill -0` answers for that one. So the VM confirms the
+# mount too, over the shared connection.
+mount_alive() { # $1 = directory
+  session_alive "$1" && ssh -T avf "mountpoint -q $(printf %q "$1")"
 }
 
 # Runs in the VM, with the SFTP session on its stdin and stdout. Passive mode
@@ -240,7 +247,7 @@ mount_dir() { # $1 = directory
   local timeout=${AVF_MOUNT_TIMEOUT:-30}
   local deadline=$((SECONDS + timeout))
   until ssh -T avf "mountpoint -q $(printf %q "$dir")"; do
-    if ! mount_alive "$dir"; then
+    if ! session_alive "$dir"; then
       echo "sshfs stopped before $dir was mounted in the VM:" >&2
       cat "$state/log" >&2
       return 1
