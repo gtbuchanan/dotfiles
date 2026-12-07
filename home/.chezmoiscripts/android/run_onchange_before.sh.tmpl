@@ -16,6 +16,11 @@
 #
 # docker-cli and docker-compose are clients only: the daemon they drive runs in
 # the Terminal app's VM (see ~/.local/bin/wrappers/docker and `avf provision`).
+#
+# rust's standard library is a package of its own, which rust depends on at any
+# version, so installing rust upgrades the compiler and leaves the library
+# behind; the two then refuse to work together. Naming it upgrades both.
+{{- $rustStd := dict "386" "i686-linux-android" "amd64" "x86-64-linux-android" "arm" "armv7-linux-androideabi" "arm64" "aarch64-linux-android" }}
 PKG_PACKAGES=(
   "age"
   "bash-completion"
@@ -38,6 +43,7 @@ PKG_PACKAGES=(
   "ripgrep"
   "ruff"
   "rust"
+  "rust-std-{{ index $rustStd .chezmoi.arch }}"
   "shellcheck"
   "shfmt"
   "sops"
