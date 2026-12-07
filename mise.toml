@@ -45,7 +45,7 @@ includes = ["mise-tasks", "mise.tasks.toml"]
 chezmoi = "2.74.2"
 hk = "2.12.0"
 jactionlint = "v2.7.0"
-node = "26.13.1"
+node = "26.14.0"
 # aube refuses a package under its weekly-download floor when it resolves one,
 # which a locked install skips but `mise lock` does not. Our own CLI sits under
 # that floor.
