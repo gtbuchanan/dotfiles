@@ -4,14 +4,11 @@
 # pre-commit runs match that repo's shared hk preset.
 
 # min_version, the hk hook, the lockfile and the release-age quarantine come
-# from `gtb sync`'s .config/mise/conf.d/gtb.toml, which mise loads with no
-# include. Keep mise.lock at `lockfile_version = 3` until every pinned mise
-# reads version 4 (2026.11.0): `mise lock --upgrade` writes the newest format,
-# so regenerate with a mise older than that.
-
-# Hand-authored file tasks (e.g. test:templates).
-[task_config]
-includes = ["mise-tasks"]
+# from `gtb sync`'s mise/conf.d/gtb.toml beside this file, and the file tasks
+# (test:templates and the like) from mise/tasks/, both of which mise loads
+# with no include. Keep mise.lock at `lockfile_version = 3` until every pinned
+# mise reads version 4 (2026.11.0): `mise lock --upgrade` writes the newest
+# format, so regenerate with a mise older than that.
 
 [tools]
 # Backs the hk render-templates step; also lets CI render templates without a

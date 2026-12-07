@@ -129,7 +129,7 @@ url = "https://nodejs.org/dist/v26.14.0/node-v26.14.0-win-x64.zip"
 
 [[tools."npm:@gtbuchanan/cli"]]
 version = "3.0.0"
-aube = { path = ".mise/locks/npm-gtbuchanan-cli/3.0.0~49579b74", digest = "sha256:e63fddfae41128b32e4004a4d7fbebf2464a043fe42fba2df391866af9207646" }
+aube = { path = "mise/locks/npm-gtbuchanan-cli/3.0.0~49579b74", digest = "sha256:e63fddfae41128b32e4004a4d7fbebf2464a043fe42fba2df391866af9207646" }
 backend = "npm:@gtbuchanan/cli"
 specifiers = ["3.0.0"]
 
@@ -138,7 +138,7 @@ allow_low_downloads = "true"
 
 [[tools."npm:renovate"]]
 version = "45.11.1"
-aube = { path = ".mise/locks/npm-renovate/45.11.1~aa673d8d", digest = "sha256:345cce9f7613e840b64fe6dab373a1171d0295aa43e1dad6696c68bc0068ad96" }
+aube = { path = "mise/locks/npm-renovate/45.11.1~aa673d8d", digest = "sha256:345cce9f7613e840b64fe6dab373a1171d0295aa43e1dad6696c68bc0068ad96" }
 backend = "npm:renovate"
 specifiers = ["45.11.1"]
 
