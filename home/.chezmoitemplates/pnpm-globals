@@ -14,19 +14,35 @@
   "$env:CHEZMOI_WORKING_TREE" from PowerShell; both are quoted below, so a
   working tree containing a space survives.
 
-  A package that needs a global permission brings it along: whenever the
-  package is in `include`, the template adds its settings to
-  globalPackagesConfig and sets that object ahead of the install. The command
-  reads the same in sh and PowerShell. pnpm 12 refuses a dotted key path in
-  `config set` (ERR_PNPM_CONFIG_SET_DEEP_KEY), so the object goes whole, as
-  JSON, and replaces whatever was there: every package with settings belongs
-  in the same caller's `include`, or one caller's set erases another's.
-  - @bitwarden/cli depends on core-js, whose install script only prints a
-    funding message, so its build is denied rather than left pending.
-  - @playwright/cli ships the playwright-cli skill, which pnpm links at the
-    installed CLI's version once approved. ~/.agents/skills is the only
-    target because ~/.claude/skills is a symlink to it, and detecting both
-    would link each skill twice.
+  Every caller also sets globalPackagesConfig, ahead of the install, to the
+  same object holding every global's permissions. pnpm 12 refuses a dotted
+  key path in `config set` (ERR_PNPM_CONFIG_SET_DEEP_KEY), so the object goes
+  whole, as JSON, replacing whatever was there. An object built from one
+  caller's `include` would erase the settings of packages another caller
+  installs; one that names every package makes each set identical. A
+  permission for a package a host never installs does nothing. The command
+  reads the same in sh and PowerShell.
+
+  Each build denial below names a dependency whose install script does
+  nothing the package needs. pnpm 12 fails an install that leaves any build
+  undecided (ERR_PNPM_IGNORED_BUILDS), so each needs a decision, and a host
+  type's globals bring their own: @pnp/cli-microsoft365 is ewn-only, while
+  @bitwarden/cli and bitwarden-cli-bio are personal-only and need only the
+  core-js denial.
+  - @azure/msal-node-extensions (from @pnp/cli-microsoft365): its install
+    script is `exit 0`, and it ships its DPAPI binaries prebuilt.
+  - core-js (from @bitwarden/cli and vscode-langservers-extracted): its
+    install script only prints a funding message.
+  - keytar (from @azure/msal-node-extensions): its install script fetches a
+    native binary that msal-node-extensions loads only on macOS and Linux,
+    and @pnp/cli-microsoft365 is installed only on Windows, where it uses
+    DPAPI instead.
+  - node-lief (from tweakcc): its install script only echoes, and it ships
+    prebuilt binaries for every platform it supports.
+  @playwright/cli ships the playwright-cli skill, which pnpm links at the
+  installed CLI's version once approved. ~/.agents/skills is the only target
+  because ~/.claude/skills is a symlink to it, and detecting both would link
+  each skill twice.
 */ -}}
 {{- $catalog := (include "../pnpm-workspace.yaml" | fromYaml).catalogs.globals -}}
 {{- $include := index . "include" -}}
@@ -40,19 +56,13 @@
 {{-     $args = printf "%s %s@%s" $args $name $version -}}
 {{-   end -}}
 {{- end -}}
-{{- $config := dict -}}
-{{- $permissions := dict -}}
-{{- if has "@bitwarden/cli" $include -}}
-{{-   $_ := set $permissions "core-js" (dict "build" false) -}}
-{{- end -}}
-{{- if has "@playwright/cli" $include -}}
-{{-   $_ := set $permissions "@playwright/cli" (dict "skills" true) -}}
-{{-   $_ := set $config "skills" (dict "dirs" (list ".agents/skills")) -}}
-{{- end -}}
-{{- if $permissions -}}
-{{-   $_ := set $config "permissions" $permissions -}}
-{{- end -}}
-{{- if $config -}}
+{{- $config := dict
+      "permissions" (dict
+        "@azure/msal-node-extensions" (dict "build" false)
+        "@playwright/cli" (dict "skills" true)
+        "core-js" (dict "build" false)
+        "keytar" (dict "build" false)
+        "node-lief" (dict "build" false))
+      "skills" (dict "dirs" (list ".agents/skills")) -}}
 pnpm config set -g --json globalPackagesConfig '{{ toJson $config }}'
-{{ end -}}
 pnpm add -g{{ $args }}
