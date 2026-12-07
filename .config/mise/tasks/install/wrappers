@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+#MISE description="Build the Rust wrappers and install them into ~/.local/bin/wrappers"
+#
+# Each OS's chezmoi run_after_ script calls this on every apply, and it runs by
+# hand too after a crate changes. turbo's check gates the install: a change
+# whose clippy or tests fail installs nothing, and an unchanged tree is a cache
+# hit. The binaries then come from a release build, which turbo's Cargo build
+# task can't produce: it runs plain `cargo build` (gtbuchanan/tooling#871).
+# Cargo's own incremental build makes an unchanged tree a no-op there too.
+#
+# Each binary goes in under a temporary name beside its destination, then is
+# renamed into place, so a failed build or copy leaves the previous binary
+# where it was.
+set -euo pipefail
+
+# Each entry is the crate to build and the binary it installs, per OS: the
+# wrappers each one deploys differ, as its .chezmoiignore does.
+crates=()
+if [ "$(uname -o 2>/dev/null)" = Android ]; then
+  crates=(
+    "dotfiles-docker docker"
+  )
+fi
+if [ "${#crates[@]}" -eq 0 ]; then
+  exit 0
+fi
+
+cd "$MISE_PROJECT_ROOT"
+pnpm install --frozen-lockfile --silent
+
+filters=()
+packages=()
+for entry in "${crates[@]}"; do
+  filters+=("--filter=${entry%% *}")
+  packages+=("--package=${entry%% *}")
+done
+pnpm exec gtb turbo run check --output-logs=errors-only "${filters[@]}"
+cargo build --release --locked --quiet "${packages[@]}"
+
+dest_dir="$HOME/.local/bin/wrappers"
+mkdir -p "$dest_dir"
+for entry in "${crates[@]}"; do
+  bin=${entry#* }
+  install -m 755 "dist/target/release/$bin" "$dest_dir/.$bin.new"
+  mv -f "$dest_dir/.$bin.new" "$dest_dir/$bin"
+done
