@@ -1,6 +1,10 @@
 {
   "$schema": "https://turbo.build/schema.json",
   "agentGuidance": false,
+  "futureFlags": {
+    "experimentalCargoWorkspaces": true,
+    "experimentalTaskCommand": true
+  },
   "globalDependencies": [
     ".config/mise.lock",
     ".config/mise.toml"
@@ -31,10 +35,12 @@
       ]
     },
     "check": {
+      "cache": true,
       "dependsOn": [
         "typecheck",
         "lint",
-        "test:vitest:fast"
+        "test:vitest:fast",
+        "test"
       ]
     },
     "coverage:codecov:upload": {
@@ -61,7 +67,25 @@
         "dist/coverage/vitest/merged/**"
       ]
     },
+    "dotfiles-crates#lint": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "clippy",
+        "--workspace",
+        "--locked",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "dependsOn": [
+        "//#lint:eslint",
+        "lint:eslint"
+      ]
+    },
     "lint": {
+      "cache": true,
       "dependsOn": [
         "//#lint:eslint",
         "lint:eslint"
@@ -86,6 +110,9 @@
         "dist/.eslintcache",
         "dist/findings/eslint.sarif"
       ]
+    },
+    "test": {
+      "cache": true
     },
     "test:slow": {
       "dependsOn": [
