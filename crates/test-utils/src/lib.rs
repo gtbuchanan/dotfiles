@@ -71,16 +71,19 @@ impl Sandbox {
     }
 
     /// Runs `command` to completion and collects its output, spawning it
-    /// under the lock that keeps forks clear of stub writes.
+    /// under the lock that keeps forks clear of stub writes. The command, and
+    /// every stub it runs, sees the sandbox's root as `SANDBOX`, so a stub
+    /// writes under `"$SANDBOX"` with no path pasted into its script.
     ///
     /// # Panics
     ///
     /// When the command can't be spawned or waited on.
     #[must_use]
-    pub fn output(command: &mut Command) -> Output {
+    pub fn output(&self, command: &mut Command) -> Output {
         let child = {
             let _lock = spawn_lock();
             command
+                .env("SANDBOX", &self.root)
                 .stdin(Stdio::null())
                 .stdout(Stdio::piped())
                 .stderr(Stdio::piped())
