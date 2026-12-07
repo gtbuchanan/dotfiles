@@ -45,9 +45,10 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 # chezmoi renders the sources under test; jq and node back the shell suites'
 # resolver. Those are disable_tools entries on a device, resolved from PATH.
 # git is a plain Termux package that mise never manages, here for the
-# statusline suite's throwaway repositories.
+# statusline suite's throwaway repositories. cargo builds, lints and tests the
+# crates under test:turbo; the `rust` package provides it, as on a device.
 missing=
-for tool in chezmoi git jq mise node npm; do
+for tool in cargo chezmoi git jq mise node npm; do
   command -v "$tool" >/dev/null || missing="$missing $tool"
 done
 if [ -n "$missing" ]; then
@@ -66,15 +67,27 @@ if [ -n "$missing" ]; then
   # together; retrying only the install would reuse the stale index.
   #
   # `node` is the binary; `nodejs` is the package that provides it. npm is
-  # only a recommendation of nodejs, so it is named here.
+  # only a recommendation of nodejs, so it is named here. `cargo` comes from
+  # `rust`, whose standard library is named too: rust depends on it at any
+  # version, so a stale one would survive the install (see the bootstrap's
+  # run_onchange_before.sh.tmpl).
   #
   # Without recommends because git recommends openssh, which nothing here
   # needs, and a package pulled in that way can fail the whole install: the
   # index once listed an openssh build that two mirrors in a row answered
   # with a 404.
+  case "$(uname -m)" in
+  aarch64) rust_std=rust-std-aarch64-linux-android ;;
+  x86_64) rust_std=rust-std-x86-64-linux-android ;;
+  *)
+    echo "==> no rust-std package known for $(uname -m)" >&2
+    exit 1
+    ;;
+  esac
   install_packages() {
     pkg update -y &&
-      pkg install -y --no-install-recommends chezmoi git jq mise nodejs npm
+      pkg install -y --no-install-recommends chezmoi git jq mise nodejs npm rust \
+        "$rust_std"
   }
   attempt=1
   until install_packages >/dev/null; do
@@ -152,11 +165,11 @@ if [ ! -s "$HOME/.config/chezmoi/chezmoi.yaml" ]; then
 fi
 
 # The copy leaves out .git, whose gitdir may be an unmounted host path, and the
-# host's node_modules, which hold the host platform's binaries.
+# host's node_modules and dist, which hold the host platform's binaries.
 if [ ! -w "$root" ]; then
   work=$(mktemp -d)
   tar -C "$root" --exclude=./.git --exclude=./node_modules --exclude=./.turbo \
-    -cf - . | tar -C "$work" -xf -
+    --exclude=./dist -cf - . | tar -C "$work" -xf -
   root=$work
   export MISE_TRUSTED_CONFIG_PATHS=$root
 fi

@@ -3,6 +3,8 @@
 /// keeps mise's generated tasks in sync. Tool versions come from .config/mise.toml.
 amends "package://github.com/jdx/hk/releases/download/v2.15.0/hk@2.15.0#/Config.pkl"
 
+import "package://github.com/jdx/hk/releases/download/v2.15.0/hk@2.15.0#/Builtins.pkl"
+
 import "package://github.com/gtbuchanan/tooling/releases/download/hk-config@0.8.0/hk-config@0.8.0#/Defaults.pkl"
 import "package://github.com/gtbuchanan/tooling/releases/download/hk-config@0.8.0/hk-config@0.8.0#/Exclude.pkl"
 import "package://github.com/gtbuchanan/tooling/releases/download/hk-config@0.8.0/hk-config@0.8.0#/Shell.pkl"
@@ -26,6 +28,9 @@ local baseSteps = new Mapping<String, Step> {
 local allSteps = (baseSteps) {
   ["shellcheck"] = (Shell.shellcheck) { exclude = shellExclude }
   ["shfmt"] = (Shell.shfmt) { exclude = shellExclude }
+
+  // Clippy needs the whole workspace, so it runs under turbo's check instead.
+  ["cargo-fmt"] = Builtins.cargo_fmt
 
   ["eslint"] {
     check = "pnpm exec eslint --max-warnings=0 --no-warn-ignored {{files}}"

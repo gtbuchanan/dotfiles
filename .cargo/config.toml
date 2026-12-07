@@ -1,0 +1,4 @@
+# Keeps Cargo's output beside the other build output, under the already
+# ignored dist/.
+[build]
+target-dir = "dist/target"
