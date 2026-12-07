@@ -6,6 +6,19 @@
     ".config/mise.toml"
   ],
   "tasks": {
+    "//#lint:eslint": {
+      "dependsOn": [
+        "^transit"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!packages/*/**"
+      ],
+      "outputs": [
+        "dist/.eslintcache",
+        "dist/findings/eslint.sarif"
+      ]
+    },
     "build": {
       "dependsOn": [
         "check"
@@ -24,6 +37,7 @@
     },
     "lint": {
       "dependsOn": [
+        "//#lint:eslint",
         "lint:eslint"
       ]
     },

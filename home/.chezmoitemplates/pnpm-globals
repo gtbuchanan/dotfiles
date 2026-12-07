@@ -1,11 +1,11 @@
 {{- /*
   Renders a `pnpm add -g` command for the packages named in the caller's
   `include` list. Versions come from the `globals` catalog in the repo-root
-  pnpm-workspace.yaml (single source of truth, Renovate-managed). The root
-  global-pnpmfile.cjs is always wired via --config.global-pnpmfile (its
-  readPackage patches are name-guarded no-ops for packages that don't need
-  them), so the caller only passes its `root` and `include` list. The file is
-  deliberately not named .pnpmfile.cjs — see its header comment.
+  pnpm-workspace.yaml (single source of truth, Renovate-managed). The
+  pnpm-globals package's pnpmfile.cjs is always wired via
+  --config.global-pnpmfile (its readPackage patches are name-guarded no-ops
+  for packages that don't need them), so the caller only passes its `root`
+  and `include` list.
 
   `root` is the caller's own shell expression for the working tree, not a
   path: every caller is a `run_onchange_` script, and rendering the path
@@ -47,7 +47,7 @@
 {{- $catalog := (include "../pnpm-workspace.yaml" | fromYaml).catalogs.globals -}}
 {{- $include := index . "include" -}}
 {{- $root := index . "root" -}}
-{{- $args := printf " --config.global-pnpmfile=\"%s/global-pnpmfile.cjs\"" $root -}}
+{{- $args := printf " --config.global-pnpmfile=\"%s/packages/pnpm-globals/pnpmfile.cjs\"" $root -}}
 {{- range $i, $name := $include -}}
 {{-   $version := index $catalog $name -}}
 {{-   if hasPrefix "github:" $version -}}
