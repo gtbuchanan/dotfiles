@@ -6,7 +6,7 @@ jobs:
 
   pre-commit:
     name: Pre-Commit
-    uses: gtbuchanan/tooling/.github/workflows/pre-commit.yml@0f6d2cedc85218b1e98c0b796576a64d10373883 # v1.1.0
+    uses: gtbuchanan/tooling/.github/workflows/pre-commit.yml@f14ddec6415434649f8d6b9b038002aeaef9c08f # v2.0.0
     with:
       use-pnpm: true
 
