@@ -167,7 +167,7 @@ pin the Termux install reads too.
 The manager needs one nudge to find them: its built-in patterns key on a literal
 `.config/mise/conf.d`, which the chezmoi `dot_config` source path doesn't match,
 so [`renovate.json`](../.github/renovate.json) adds a pattern for this
-directory. `managerFilePatterns` is additive, so the repo-root `mise.toml` keeps
+directory. `managerFilePatterns` is additive, so the repo's own `.config/mise.toml` keeps
 matching by default.
 
 ## Installing the Global mise Tools
