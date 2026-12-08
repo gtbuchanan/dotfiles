@@ -1,0 +1,19 @@
+[package]
+name = "dotfiles-command-guard"
+version = "0.0.0"
+edition.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "deny-unsafe-commands"
+path = "src/main.rs"
+
+[dependencies]
+serde_json = "1.0.154"
+
+[dev-dependencies]
+dotfiles-test-utils = { path = "../test-utils" }
+
+[lints]
+workspace = true
