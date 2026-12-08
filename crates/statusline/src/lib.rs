@@ -1,0 +1,15 @@
+//! The bar a coding agent renders under its prompt: the agent's session
+//! payload on stdin, one line of ANSI on stdout. Each agent has an adapter
+//! that reads its payload into a [`session::Session`]; the git segment, the
+//! cache and the rendering are the same for all of them.
+//!
+//! Claude Code runs it on every update of every open session, so what a
+//! render costs is paid many times a minute; on Windows under endpoint
+//! protection every process start costs up to a second. A render therefore
+//! starts no process but git, and git at most twice, on a cache miss.
+
+pub mod cache;
+pub mod claude;
+pub mod git;
+pub mod render;
+pub mod session;
