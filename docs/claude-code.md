@@ -7,17 +7,17 @@ chain that lets desktop toasts switch focus into the right psmux pane.
 
 ## File Map
 
-| File                                                                                                                                                            | Role                                                                                                                                                                                                                          |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`home/.chezmoiscripts/android/run_onchange_after_claude-code-install.sh.tmpl`](../home/.chezmoiscripts/android/run_onchange_after_claude-code-install.sh.tmpl) | Termux install via the [`claude-code-termux`](https://github.com/gtbuchanan/claude-code-termux) apt package (Renovate-pinned launcher + Claude Code versions; `CLAUDE_CODE_SKIP_SETTINGS=1` so chezmoi keeps `settings.json`) |
-| [`home/.chezmoiscripts/windows/run_onchange_after_claude-configure.ps1.tmpl`](../home/.chezmoiscripts/windows/run_onchange_after_claude-configure.ps1.tmpl)     | Plugin install, LSP `.cmd`-shim rewriting, tweakcc patching, `claude-pane://` URL-protocol registration                                                                                                                       |
-| [`home/dot_claude/CLAUDE.md.tmpl`](../home/dot_claude/CLAUDE.md.tmpl)                                                                                           | Wrapper that includes shared user instructions + Claude-only sections                                                                                                                                                         |
-| [`home/dot_claude/executable_statusline`](../home/dot_claude/executable_statusline)                                                                             | Powerline-style status bar (model, dir, worktree, git state, context %, session cost) — see [Claude Code Statusline Cost Segment](#claude-code-statusline-cost-segment)                                                       |
-| [`home/dot_claude/focus-pane.ps1.tmpl`](../home/dot_claude/focus-pane.ps1.tmpl)                                                                                 | `claude-pane://` URL handler — switches psmux pane and brings WezTerm to front                                                                                                                                                |
-| [`home/dot_claude/notify-input.ps1.tmpl`](../home/dot_claude/notify-input.ps1.tmpl)                                                                             | Notification hook handler — emits a BurntToast with a `Focus` button                                                                                                                                                          |
-| [`home/dot_claude/pane-session`](../home/dot_claude/pane-session)                                                                                               | SessionStart/SessionEnd hooks and `ccr` lookup — pairs a pane with the session started in it — see [Pane Session Resume](#pane-session-resume)                                                                                |
-| [`home/dot_claude/settings.json.tmpl`](../home/dot_claude/settings.json.tmpl)                                                                                   | Claude config (auto-allow MCP tools, plugin enablement, hooks, env, statusLine)                                                                                                                                               |
-| [`home/dot_claude/symlink_skills`](../home/dot_claude/symlink_skills)                                                                                           | `~/.claude/skills` → `~/.agents/skills` (see [`agent-config.md`](agent-config.md))                                                                                                                                            |
+| File                                                                                                                                                            | Role                                                                                                                                                                                                                                                          |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`crates/statusline/`](../crates/statusline/)                                                                                                                   | Powerline-style status bar (model, dir, worktree, git state, context %, session cost), built and installed as `~/.local/bin/statusline` by the `install:binaries` mise task — see [Claude Code Statusline Cost Segment](#claude-code-statusline-cost-segment) |
+| [`home/.chezmoiscripts/android/run_onchange_after_claude-code-install.sh.tmpl`](../home/.chezmoiscripts/android/run_onchange_after_claude-code-install.sh.tmpl) | Termux install via the [`claude-code-termux`](https://github.com/gtbuchanan/claude-code-termux) apt package (Renovate-pinned launcher + Claude Code versions; `CLAUDE_CODE_SKIP_SETTINGS=1` so chezmoi keeps `settings.json`)                                 |
+| [`home/.chezmoiscripts/windows/run_onchange_after_claude-configure.ps1.tmpl`](../home/.chezmoiscripts/windows/run_onchange_after_claude-configure.ps1.tmpl)     | Plugin install, LSP `.cmd`-shim rewriting, tweakcc patching, `claude-pane://` URL-protocol registration                                                                                                                                                       |
+| [`home/dot_claude/CLAUDE.md.tmpl`](../home/dot_claude/CLAUDE.md.tmpl)                                                                                           | Wrapper that includes shared user instructions + Claude-only sections                                                                                                                                                                                         |
+| [`home/dot_claude/focus-pane.ps1.tmpl`](../home/dot_claude/focus-pane.ps1.tmpl)                                                                                 | `claude-pane://` URL handler — switches psmux pane and brings WezTerm to front                                                                                                                                                                                |
+| [`home/dot_claude/notify-input.ps1.tmpl`](../home/dot_claude/notify-input.ps1.tmpl)                                                                             | Notification hook handler — emits a BurntToast with a `Focus` button                                                                                                                                                                                          |
+| [`home/dot_claude/pane-session`](../home/dot_claude/pane-session)                                                                                               | SessionStart/SessionEnd hooks and `ccr` lookup — pairs a pane with the session started in it — see [Pane Session Resume](#pane-session-resume)                                                                                                                |
+| [`home/dot_claude/settings.json.tmpl`](../home/dot_claude/settings.json.tmpl)                                                                                   | Claude config (auto-allow MCP tools, plugin enablement, hooks, env, statusLine)                                                                                                                                                                               |
+| [`home/dot_claude/symlink_skills`](../home/dot_claude/symlink_skills)                                                                                           | `~/.claude/skills` → `~/.agents/skills` (see [`agent-config.md`](agent-config.md))                                                                                                                                                                            |
 
 ## Settings Drift
 
@@ -40,20 +40,13 @@ figure is money. `ewn` is billed by usage; a `personal` host is on a
 subscription, where the same number is a notional API-equivalent price
 and would read as spend that never happens.
 
-The gate is a `--cost` argument the script takes, and
-`settings.json.tmpl` decides whether to pass it — not a
-`{{ if eq .hosttype "ewn" }}` inside the script. Two things follow from
-that:
-
-- `executable_statusline` stays a plain file rather than becoming a
-  template, so it is not re-parsed as Go template syntax and not subject
-  to the render lint.
-- Both branches are reachable from the one deployed script, so
-  [`test/claude_statusline_test.sh`](../test/claude_statusline_test.sh)
-  exercises them by argument. Rendering through `chezmoi cat` would pin
-  the suite to the host's own hosttype and pull in the
-  config-and-hosttype dance CI would otherwise need — the same trade the
-  `deny-unsafe-commands` suite documents.
+The gate is a `--cost` argument the binary takes, and
+`settings.json.tmpl` decides whether to pass it, rather than the binary
+reading the hosttype itself. Both branches are then reachable from the
+one build, so the crate's tests
+([`tests/statusline/cost.rs`](../crates/statusline/tests/statusline/cost.rs))
+exercise them by argument, without rendering the template for a
+hosttype.
 
 ## Windows: Plugins and LSP
 
@@ -178,6 +171,3 @@ The `settings.json` template carries the matching Android branches:
   `libc++_shared.so`, which unrs-resolver 1.13's android binding needs.
 - `autoUpdates: false` so the in-session updater doesn't clobber the
   ELF-patched binary the package installs.
-- `statusLine.command` invokes `bash ~/.claude/statusline` explicitly
-  so the kernel never resolves the `/usr/bin/env` shebang (no
-  termux-exec preload inside glibc claude).

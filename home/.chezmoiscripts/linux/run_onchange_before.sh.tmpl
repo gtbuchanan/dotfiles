@@ -2,6 +2,8 @@
 APT_REPOS=()
 APT_PACKAGES=(
   "bash-completion"
+  # cc, which Cargo links through when install:binaries builds the Rust crates.
+  "build-essential"
   "eza"
   "htop"
   "pipx"

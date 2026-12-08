@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+#MISE description="Build the Rust binaries and install them under ~"
+#
+# Each OS's chezmoi run_after_ script calls this on every apply, and it runs by
+# hand too after a crate changes. turbo's check gates the install: a change
+# whose clippy or tests fail installs nothing, and an unchanged tree is a cache
+# hit. The binaries then come from a release build, which turbo's Cargo build
+# task can't produce: it runs plain `cargo build` (gtbuchanan/tooling#871).
+# Cargo's own incremental build makes an unchanged tree a no-op there too.
+#
+# Each binary goes in under a temporary name beside its destination, then is
+# renamed into place, so a failed build or copy leaves the previous binary
+# where it was. Windows won't replace an executable that is running, which the
+# statusline usually is, but will rename one: there the old binary moves aside
+# first. Git Bash deletes with POSIX semantics, which Windows allows on a
+# running executable, so the copy set aside normally goes at once; one the
+# delete refuses is swept up by the next run.
+set -euo pipefail
+
+exe=
+windows=
+case "$(uname -s)" in
+MINGW* | MSYS* | CYGWIN*)
+  exe=.exe
+  windows=1
+  ;;
+esac
+
+# Each entry is the crate to build, the binary it installs, and the directory
+# under ~ it installs into, per OS: the binaries each one deploys differ, as
+# its .chezmoiignore does.
+crates=(
+  "dotfiles-statusline statusline .local/bin"
+)
+if [ "$(uname -o 2>/dev/null)" = Android ]; then
+  crates+=(
+    "dotfiles-docker docker .local/bin/wrappers"
+  )
+fi
+
+cd "$MISE_PROJECT_ROOT"
+pnpm install --frozen-lockfile --silent
+
+filters=()
+packages=()
+for entry in "${crates[@]}"; do
+  read -r crate _ _ <<<"$entry"
+  filters+=("--filter=$crate")
+  packages+=("--package=$crate")
+done
+pnpm exec gtb turbo run check --output-logs=errors-only "${filters[@]}"
+cargo build --release --locked --quiet "${packages[@]}"
+
+for entry in "${crates[@]}"; do
+  read -r _ bin dir <<<"$entry"
+  dest="$HOME/$dir/$bin$exe"
+  mkdir -p "$HOME/$dir"
+  rm -f "$dest".old-* 2>/dev/null || true
+  install -m 755 "dist/target/release/$bin$exe" "$dest.new"
+  if [ -n "$windows" ] && [ -e "$dest" ]; then
+    mv -f "$dest" "$dest.old-$$"
+  fi
+  mv -f "$dest.new" "$dest"
+  rm -f "$dest.old-$$" 2>/dev/null || true
+done

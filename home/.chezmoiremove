@@ -93,3 +93,9 @@ AppData/Roaming/wt
 # name beside it, which nothing would update or run again. The glob takes only
 # those, not the external's own unversioned target.
 .local/share/buildx/buildx-*
+
+# The statusline is a native binary in ~/.local/bin now, installed by
+# install:binaries rather than deployed, and serving any agent. Dropping the
+# bash script from the source only stops chezmoi managing it, so the copy left
+# in ~/.claude goes.
+.claude/statusline
