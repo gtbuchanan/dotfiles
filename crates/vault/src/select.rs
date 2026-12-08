@@ -1,7 +1,8 @@
 //! Choosing the vault item a profile names, out of what a search returned.
 
-use crate::profile::Profile;
-use serde::Deserialize;
+use crate::instance::Instance;
+use crate::profile::{self, Profile};
+use serde::{Deserialize, Serialize};
 
 /// A vault item as `bw list items` prints it, reduced to what selection reads.
 #[derive(Clone, Debug, Default, Deserialize)]
@@ -32,7 +33,7 @@ pub struct Field {
 }
 
 /// A service's address and the token it accepts.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
 pub struct Credential {
     pub address: String,
     pub token: String,
@@ -64,12 +65,61 @@ pub enum Refusal {
     },
 }
 
+impl Refusal {
+    /// What to tell the user, naming what to fix.
+    #[must_use]
+    pub fn explain(&self, profile: &Profile, instance: &Instance) -> String {
+        let query = &profile.query;
+        match self {
+            Self::NoCandidates => format!(
+                "no vault item matching '{query}' has a '{}' field; set {} to search another name",
+                profile.token_field,
+                profile::query_env(profile.name).unwrap_or("the search override"),
+            ),
+            Self::NoInstance { available } => {
+                let field = profile
+                    .instances
+                    .as_ref()
+                    .map_or("", |instances| instances.field);
+                let available = if available.is_empty() {
+                    "none".into()
+                } else {
+                    available.join(", ")
+                };
+                format!(
+                    "no vault item matching '{query}' has '{field}' = '{}' (available: {available}); pass --instance, or add the field to the item",
+                    instance.bound()
+                )
+            }
+            Self::Ambiguous { count } => {
+                format!("{count} vault items matching '{query}' fit; refusing to guess")
+            }
+            Self::NoAddress { item } => {
+                format!("vault item '{item}' has no URI to use as the address")
+            }
+            Self::EmptyToken { item } => {
+                format!(
+                    "vault item '{item}' has an empty '{}' field",
+                    profile.token_field
+                )
+            }
+            Self::NotHttps { item } => format!(
+                "vault item '{item}' has a non-https URI; refusing to send the token in the clear"
+            ),
+        }
+    }
+}
+
 /// The credential in the one item that fits `profile` and `instance`.
 ///
 /// # Errors
 ///
 /// The [`Refusal`] saying why no single item fits.
-pub fn select(items: &[Item], profile: &Profile, instance: &str) -> Result<Credential, Refusal> {
+pub fn select(
+    items: &[Item],
+    profile: &Profile,
+    instance: &Instance,
+) -> Result<Credential, Refusal> {
     let candidates: Vec<&Item> = items
         .iter()
         .filter(|item| field(item, profile.token_field).is_some())
@@ -77,13 +127,16 @@ pub fn select(items: &[Item], profile: &Profile, instance: &str) -> Result<Crede
     if candidates.is_empty() {
         return Err(Refusal::NoCandidates);
     }
-    let chosen: Vec<&Item> = match profile.instance_field {
+    let chosen: Vec<&Item> = match &profile.instances {
         None => candidates,
-        Some(instance_field) => {
+        Some(instances) => {
+            let instance_field = instances.field;
             let matching: Vec<&Item> = candidates
                 .iter()
                 .copied()
-                .filter(|item| field(item, instance_field).map(normalized) == Some(instance.into()))
+                .filter(|item| {
+                    field(item, instance_field).map(normalized) == Some(instance.bound().into())
+                })
                 .collect();
             if matching.is_empty() {
                 return Err(Refusal::NoInstance {
@@ -153,14 +206,15 @@ fn available(candidates: &[&Item], instance_field: &str) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::{Credential, Item, Refusal, select};
-    use crate::profile::Profile;
+    use crate::instance::Instance;
+    use crate::profile::{Instances, Profile};
 
     fn grafana() -> Profile {
         Profile {
             name: "grafana",
             query: "Grafana".into(),
             token_field: "Loki Token",
-            instance_field: None,
+            instances: None,
         }
     }
 
@@ -169,7 +223,11 @@ mod tests {
             name: "hass",
             query: "Home Assistant".into(),
             token_field: "CLI Token",
-            instance_field: Some("CLI ID"),
+            instances: Some(Instances {
+                field: "CLI ID",
+                env: "HASS_VAULT_INSTANCE",
+                default: "home",
+            }),
         }
     }
 
@@ -191,7 +249,7 @@ mod tests {
                 "fields":[{"name":"Loki Token","value":"t0k"}]}]"#,
         );
         assert_eq!(
-            select(&found, &grafana(), ""),
+            select(&found, &grafana(), &Instance::Single),
             Ok(credential("https://grafana.example", "t0k"))
         );
     }
@@ -203,7 +261,7 @@ mod tests {
                 "fields":[{"name":"Loki Token","value":"t"}]}]"#,
         );
         assert_eq!(
-            select(&found, &grafana(), "").map(|found| found.address),
+            select(&found, &grafana(), &Instance::Single).map(|found| found.address),
             Ok("https://grafana.example".into())
         );
     }
@@ -216,7 +274,7 @@ mod tests {
                  "fields":[{"name":"Loki Token","value":"t"}]}]"#,
         );
         assert_eq!(
-            select(&found, &grafana(), "").map(|found| found.address),
+            select(&found, &grafana(), &Instance::Single).map(|found| found.address),
             Ok("https://b.example".into())
         );
     }
@@ -224,7 +282,10 @@ mod tests {
     #[test]
     fn refuses_when_no_item_has_the_token_field() {
         let found = items(r#"[{"name":"Grafana admin","fields":[{"name":"Password"}]}]"#);
-        assert_eq!(select(&found, &grafana(), ""), Err(Refusal::NoCandidates));
+        assert_eq!(
+            select(&found, &grafana(), &Instance::Single),
+            Err(Refusal::NoCandidates)
+        );
     }
 
     #[test]
@@ -233,7 +294,7 @@ mod tests {
                       "fields":[{"name":"Loki Token","value":"t"}]}"#;
         let found = items(&format!("[{one},{one}]"));
         assert_eq!(
-            select(&found, &grafana(), ""),
+            select(&found, &grafana(), &Instance::Single),
             Err(Refusal::Ambiguous { count: 2 })
         );
     }
@@ -247,7 +308,7 @@ mod tests {
                  "fields":[{"name":"CLI Token","value":"p"},{"name":"CLI ID","value":"parents"}]}]"#,
         );
         assert_eq!(
-            select(&found, &hass(), "parents"),
+            select(&found, &hass(), &Instance::Named("parents".into())),
             Ok(credential("https://parents.example", "p"))
         );
     }
@@ -259,7 +320,7 @@ mod tests {
                  "fields":[{"name":"CLI Token","value":"p"},{"name":"CLI ID","value":" Parents "}]}]"#,
         );
         assert_eq!(
-            select(&found, &hass(), "parents").map(|found| found.token),
+            select(&found, &hass(), &Instance::Named("parents".into())).map(|found| found.token),
             Ok("p".into())
         );
     }
@@ -274,7 +335,7 @@ mod tests {
                 {"fields":[{"name":"CLI Token","value":"x"}]}]"#,
         );
         assert_eq!(
-            select(&found, &hass(), "parents"),
+            select(&found, &hass(), &Instance::Named("parents".into())),
             Err(Refusal::NoInstance {
                 available: vec!["cabin".into(), "home".into()]
             })
@@ -285,7 +346,7 @@ mod tests {
     fn refuses_an_item_without_an_address() {
         let found = items(r#"[{"name":"Grafana","fields":[{"name":"Loki Token","value":"t"}]}]"#);
         assert_eq!(
-            select(&found, &grafana(), ""),
+            select(&found, &grafana(), &Instance::Single),
             Err(Refusal::NoAddress {
                 item: "Grafana".into()
             })
@@ -299,11 +360,36 @@ mod tests {
                 "fields":[{"name":"Loki Token","value":""}]}]"#,
         );
         assert_eq!(
-            select(&found, &grafana(), ""),
+            select(&found, &grafana(), &Instance::Single),
             Err(Refusal::EmptyToken {
                 item: "Grafana".into()
             })
         );
+    }
+
+    #[test]
+    fn explains_a_wrong_search_term_with_its_override() {
+        let explained = Refusal::NoCandidates.explain(&hass(), &Instance::Named("home".into()));
+        assert!(explained.contains("set HASS_VAULT_ITEM"), "{explained}");
+    }
+
+    #[test]
+    fn explains_a_missing_instance_with_the_available_ones() {
+        let refusal = Refusal::NoInstance {
+            available: vec!["cabin".into(), "home".into()],
+        };
+        let explained = refusal.explain(&hass(), &Instance::Named("lake".into()));
+        assert!(
+            explained.contains("'CLI ID' = 'lake' (available: cabin, home)"),
+            "{explained}"
+        );
+    }
+
+    #[test]
+    fn explains_a_missing_instance_when_none_is_available() {
+        let refusal = Refusal::NoInstance { available: vec![] };
+        let explained = refusal.explain(&hass(), &Instance::Named("lake".into()));
+        assert!(explained.contains("(available: none)"), "{explained}");
     }
 
     #[test]
@@ -313,7 +399,7 @@ mod tests {
                 "fields":[{"name":"Loki Token","value":"t"}]}]"#,
         );
         assert_eq!(
-            select(&found, &grafana(), ""),
+            select(&found, &grafana(), &Instance::Single),
             Err(Refusal::NotHttps {
                 item: "Grafana".into()
             })

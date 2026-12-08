@@ -38,6 +38,7 @@ if [ "$(uname -o 2>/dev/null)" = Android ]; then
   crates+=(
     "dotfiles-docker docker .local/bin/wrappers"
     "dotfiles-gt gt .local/bin/wrappers"
+    "dotfiles-vault vault .local/bin"
   )
 fi
 

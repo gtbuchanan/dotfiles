@@ -24,7 +24,11 @@ pub trait Store {
 
     /// Deletes the store's key, leaving every cache sealed under it
     /// permanently unreadable.
-    fn delete_key(&self);
+    ///
+    /// # Errors
+    ///
+    /// When the key exists and can't be deleted.
+    fn delete_key(&self) -> Result<(), String>;
 }
 
 /// The Android hardware keystore, through Termux:API's `termux-keystore`.
@@ -107,8 +111,88 @@ impl Store for TermuxKeystore {
             .ok_or_else(|| "could not create the hardware key".into())
     }
 
-    fn delete_key(&self) {
-        let _ = self.run(&["delete", &self.alias]).status();
+    fn delete_key(&self) -> Result<(), String> {
+        self.run(&["delete", &self.alias])
+            .stdout(Stdio::null())
+            .status()
+            .ok()
+            .filter(ExitStatus::success)
+            .map(|_| ())
+            .ok_or_else(|| "could not delete the hardware key".into())
+    }
+}
+
+/// The store on an OS with none built yet: nothing derives a key, so every
+/// read misses and every keep fails with the reason.
+pub struct Unsupported;
+
+impl Store for Unsupported {
+    fn kek(&self) -> Option<Kek> {
+        None
+    }
+
+    fn ensure_key(&self) -> Result<(), String> {
+        Err("this OS has no credential store yet".into())
+    }
+
+    fn delete_key(&self) -> Result<(), String> {
+        Ok(())
+    }
+}
+
+/// A store held in memory, for tests of what uses one.
+#[cfg(test)]
+pub mod fake {
+    use super::Store;
+    use crate::seal::Kek;
+    use std::cell::Cell;
+    use std::rc::Rc;
+
+    /// Clones share what they record, so a test can hand one to code that
+    /// takes ownership and still read what happened.
+    #[derive(Clone)]
+    pub struct FakeStore {
+        pub kek: Option<Kek>,
+        pub creatable: bool,
+        pub deletable: bool,
+        pub ensured: Rc<Cell<u32>>,
+        pub deleted: Rc<Cell<bool>>,
+    }
+
+    impl Store for FakeStore {
+        fn kek(&self) -> Option<Kek> {
+            self.kek
+        }
+
+        fn ensure_key(&self) -> Result<(), String> {
+            self.ensured.set(self.ensured.get() + 1);
+            if self.creatable {
+                Ok(())
+            } else {
+                Err("no key".into())
+            }
+        }
+
+        fn delete_key(&self) -> Result<(), String> {
+            if self.deletable {
+                self.deleted.set(true);
+                Ok(())
+            } else {
+                Err("could not delete the key".into())
+            }
+        }
+    }
+
+    /// A store whose key derives to `kek` and can always be created.
+    #[must_use]
+    pub fn store(kek: Option<Kek>) -> FakeStore {
+        FakeStore {
+            kek,
+            creatable: true,
+            deletable: true,
+            ensured: Rc::new(Cell::new(0)),
+            deleted: Rc::new(Cell::new(false)),
+        }
     }
 }
 
@@ -215,11 +299,18 @@ exit "${{STUB_EXIT:-0}}"
     }
 
     #[test]
+    fn fails_when_the_key_cannot_be_deleted() {
+        let sandbox = Sandbox::new();
+        let store = keystore(&sandbox, "STUB_EXIT=1");
+        assert!(sandbox.spawning(|| store.delete_key()).is_err());
+    }
+
+    #[test]
     fn deletes_the_key_by_alias() {
         let sandbox = Sandbox::new();
         let store = keystore(&sandbox, "");
 
-        sandbox.spawning(|| store.delete_key());
+        let _ = sandbox.spawning(|| store.delete_key());
 
         assert_eq!(
             sandbox.read("calls").as_deref(),

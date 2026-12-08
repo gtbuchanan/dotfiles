@@ -7,6 +7,7 @@
 //! open. That moves the check to read time, where it's atomic, with no lock
 //! held across the vault call.
 
+use crate::instance::Instance;
 use crate::seal;
 use crate::store::Store;
 use std::path::{Path, PathBuf};
@@ -35,16 +36,20 @@ pub enum Kept {
 
 impl Cache<'_> {
     /// The value cached under `epoch` at `now`, or `None` on a miss. A lapsed
-    /// window, a missing key and a cache that won't open are all misses, and
-    /// each discards the file.
+    /// window and a cache that won't open discard the file; a key the store
+    /// can't derive leaves it.
     #[must_use]
     pub fn read(&self, now: u64, epoch: &str) -> Option<String> {
         let sealed = std::fs::read_to_string(&self.file).ok()?;
         let expiry = seal::expiry(&sealed);
-        let value = (now < expiry)
-            .then(|| self.store.kek())
-            .flatten()
-            .and_then(|kek| seal::open(&kek, &self.bound_with(epoch), &sealed))
+        if now >= expiry {
+            self.discard();
+            return None;
+        }
+        /* A key the store can't derive this time is a miss, not a reason to
+         * drop a cache that would still open. */
+        let kek = self.store.kek()?;
+        let value = seal::open(&kek, &self.bound_with(epoch), &sealed)
             .and_then(|plain| String::from_utf8(plain).ok());
         let Some(value) = value else {
             self.discard();
@@ -115,6 +120,22 @@ impl Cache<'_> {
     }
 }
 
+/// Every cache file in a profile's `dir`, with its instance, in order.
+#[must_use]
+pub fn files(dir: &Path) -> Vec<(Instance, PathBuf)> {
+    let mut files: Vec<(Instance, PathBuf)> = std::fs::read_dir(dir)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter_map(|entry| {
+            let instance = Instance::from_file_name(entry.file_name().to_str()?)?;
+            Some((instance, entry.path()))
+        })
+        .collect();
+    files.sort();
+    files
+}
+
 /// The expiry the cache at `path` claims, unauthenticated, or 0 when there's
 /// none, so `status` answers without the store or the vault.
 #[must_use]
@@ -152,43 +173,13 @@ fn write_private(path: &Path, contents: &str) -> std::io::Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use super::{Cache, Kept, expiry_of};
-    use crate::seal::Kek;
-    use crate::store::Store;
+    use super::{Cache, Kept, expiry_of, files};
+    use crate::instance::Instance;
+    use crate::store::fake::{FakeStore, store};
     use dotfiles_test_utils::Sandbox;
-    use std::cell::Cell;
 
     const NOW: u64 = 1_900_000_000;
     const IDLE: u64 = 1000;
-
-    struct FakeStore {
-        kek: Option<Kek>,
-        creatable: bool,
-        ensured: Cell<u32>,
-    }
-
-    impl Store for FakeStore {
-        fn kek(&self) -> Option<Kek> {
-            self.kek
-        }
-        fn ensure_key(&self) -> Result<(), String> {
-            self.ensured.set(self.ensured.get() + 1);
-            if self.creatable {
-                Ok(())
-            } else {
-                Err("no key".into())
-            }
-        }
-        fn delete_key(&self) {}
-    }
-
-    fn store(kek: Option<Kek>) -> FakeStore {
-        FakeStore {
-            kek,
-            creatable: true,
-            ensured: Cell::new(0),
-        }
-    }
 
     fn cache<'s>(sandbox: &Sandbox, store: &'s FakeStore, instance: &str) -> Cache<'s> {
         Cache {
@@ -241,13 +232,42 @@ mod tests {
     }
 
     #[test]
-    fn misses_when_the_key_is_gone() {
+    fn misses_when_the_key_cannot_be_derived() {
         let sandbox = Sandbox::new();
         let sealing = store(Some([1; 32]));
         cache(&sandbox, &sealing, "home")
             .keep("pair", "", NOW)
             .unwrap();
         let reading = store(None);
+
+        assert_eq!(cache(&sandbox, &reading, "home").read(NOW + 1, ""), None);
+    }
+
+    #[test]
+    fn keeps_the_cache_when_the_key_cannot_be_derived() {
+        /* A store that fails to answer once, such as Termux:API timing out,
+         * is no reason to throw away a cache that still opens. */
+        let sandbox = Sandbox::new();
+        let sealing = store(Some([1; 32]));
+        cache(&sandbox, &sealing, "home")
+            .keep("pair", "", NOW)
+            .unwrap();
+        let reading = store(None);
+        let cache = cache(&sandbox, &reading, "home");
+
+        let _ = cache.read(NOW + 1, "");
+
+        assert!(cache.file.exists());
+    }
+
+    #[test]
+    fn discards_a_cache_that_does_not_open() {
+        let sandbox = Sandbox::new();
+        let sealing = store(Some([1; 32]));
+        cache(&sandbox, &sealing, "home")
+            .keep("pair", "", NOW)
+            .unwrap();
+        let reading = store(Some([2; 32]));
         let cache = cache(&sandbox, &reading, "home");
 
         assert_eq!(cache.read(NOW + 1, ""), None);
@@ -399,6 +419,34 @@ mod tests {
         cache.discard();
 
         assert!(!cache.file.exists());
+    }
+
+    #[test]
+    fn lists_the_cache_files_in_order_with_their_instances() {
+        let sandbox = Sandbox::new();
+        let dir = sandbox.root().join("state");
+        std::fs::create_dir_all(&dir).unwrap();
+        for name in [
+            "cache-parents.json",
+            "epoch",
+            "cache-cabin.json",
+            "cache-x.json.1.tmp",
+        ] {
+            std::fs::write(dir.join(name), "").unwrap();
+        }
+
+        let found: Vec<Instance> = files(&dir)
+            .into_iter()
+            .map(|(instance, _)| instance)
+            .collect();
+
+        assert_eq!(
+            found,
+            [
+                Instance::Named("cabin".into()),
+                Instance::Named("parents".into())
+            ]
+        );
     }
 
     #[test]
