@@ -87,18 +87,17 @@
   concern. Matching hooks run in parallel, so a second entry here would not add
   to the wall clock -- but it would cost another interpreter startup, and pwsh
   spends well over a second on that before running a line. Folding the
-  PowerShell guard's rules into this script removed that from the front of every
+  PowerShell guard's rules into this one removed that from the front of every
   Bash and PowerShell call.
 
   Unconditional because the commands it guards are: hass-vault and bw-session-*
   ship on Windows and Termux both, and a resolver built for linux or darwin
   later is then already covered rather than quietly unguarded. The termination
-  rules are inert where pwsh is not installed. Invoked through `bash` explicitly
-  rather than relying on the hook shell default -- Git Bash supplies it on
-  Windows.
+  rules are inert where pwsh is not installed. The native binary install:binaries
+  builds from crates/command-guard, before this file is written.
 */}}
           {
-            "command": "bash ~/.claude/deny-unsafe-commands",
+            "command": "~/.local/bin/deny-unsafe-commands claude",
             "type": "command"
           }
         ]
@@ -112,9 +111,8 @@
 
   Unconditional, and bash rather than PowerShell, because tmux and psmux both
   export TMUX_PANE: one hook covers the tmux hosts and the Windows ones alike.
-  Invoked through `bash` explicitly, matching the guard above -- Git Bash
-  supplies it on Windows -- which also keeps pwsh's second of startup off the
-  front of every session.
+  Invoked through `bash` explicitly -- Git Bash supplies it on Windows -- which
+  also keeps pwsh's second of startup off the front of every session.
 */}}
     "SessionEnd": [
       {

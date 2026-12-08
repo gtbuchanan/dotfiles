@@ -10,7 +10,7 @@ exists in memory for one sops invocation and never on disk. Wired up on
 
 | File                                                                                          | Role                                                                                  |
 | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| [`home/dot_claude/deny-unsafe-commands`](../home/dot_claude/deny-unsafe-commands)             | Refuses an agent running the helper's `identity` command                              |
+| [`crates/command-guard/src/vault.rs`](../crates/command-guard/src/vault.rs)                   | Refuses an agent running the helper's `identity` command                              |
 | [`home/dot_local/bin/.chezmoiignore`](../home/dot_local/bin/.chezmoiignore)                   | Deploys the helper on personal Termux hosts only                                      |
 | [`home/dot_local/bin/executable_sops-age-key`](../home/dot_local/bin/executable_sops-age-key) | The helper: session from `bw session key`, key from `bw`                              |
 | [`home/dot_local/lib/bw-vault-termux.sh`](../home/dot_local/lib/bw-vault-termux.sh)           | Vault access shared with `hass-vault`: session, scoped `bw`, sync before every search |

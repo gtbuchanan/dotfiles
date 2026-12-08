@@ -97,5 +97,6 @@ AppData/Roaming/wt
 # The statusline is a native binary in ~/.local/bin now, installed by
 # install:binaries rather than deployed, and serving any agent. Dropping the
 # bash script from the source only stops chezmoi managing it, so the copy left
-# in ~/.claude goes.
+# in ~/.claude goes. The command guard moved the same way.
+.claude/deny-unsafe-commands
 .claude/statusline

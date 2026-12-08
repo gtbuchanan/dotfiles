@@ -30,6 +30,7 @@ esac
 # under ~ it installs into, per OS: the binaries each one deploys differ, as
 # its .chezmoiignore does.
 crates=(
+  "dotfiles-command-guard deny-unsafe-commands .local/bin"
   "dotfiles-statusline statusline .local/bin"
 )
 if [ "$(uname -o 2>/dev/null)" = Android ]; then
