@@ -3,6 +3,14 @@
 version = 4
 
 [[package]]
+name = "dotfiles-command-guard"
+version = "0.0.0"
+dependencies = [
+ "dotfiles-test-utils",
+ "serde_json",
+]
+
+[[package]]
 name = "dotfiles-docker"
 version = "0.0.0"
 dependencies = [
