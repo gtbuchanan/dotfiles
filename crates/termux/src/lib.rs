@@ -75,3 +75,72 @@ pub fn exec(command: &mut std::process::Command, name: &str) -> ! {
         126
     });
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn prefers_termux_prefix() {
+        assert_eq!(
+            prefix_from(Some("/termux".into()), Some("/plain".into())),
+            PathBuf::from("/termux"),
+        );
+    }
+
+    #[test]
+    fn falls_back_to_prefix() {
+        assert_eq!(
+            prefix_from(None, Some("/plain".into())),
+            PathBuf::from("/plain")
+        );
+    }
+
+    #[test]
+    fn falls_back_to_termux_default_path() {
+        assert_eq!(prefix_from(None, None), PathBuf::from(DEFAULT_PREFIX));
+    }
+
+    #[test]
+    fn skips_an_empty_termux_prefix() {
+        assert_eq!(
+            prefix_from(Some("".into()), Some("/plain".into())),
+            PathBuf::from("/plain"),
+        );
+    }
+
+    #[test]
+    fn names_an_executable_in_the_prefix_bin() {
+        assert_eq!(
+            bin(&PathBuf::from("/termux"), "docker"),
+            PathBuf::from("/termux/bin/docker"),
+        );
+    }
+
+    #[cfg(unix)]
+    fn sh(script: &str) -> ExitStatus {
+        std::process::Command::new("sh")
+            .args(["-c", script])
+            .status()
+            .unwrap()
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn reports_the_code_a_child_exited_with() {
+        assert_eq!(exit_code(sh("exit 3")), 3);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn reports_zero_for_a_child_that_succeeded() {
+        assert_eq!(exit_code(sh("exit 0")), 0);
+    }
+
+    // A shell reports 128 plus the signal for a child a signal ended.
+    #[cfg(unix)]
+    #[test]
+    fn reports_128_plus_the_signal_that_ended_a_child() {
+        assert_eq!(exit_code(sh("kill -TERM $$")), 128 + 15);
+    }
+}
