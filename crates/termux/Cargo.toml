@@ -5,5 +5,8 @@ edition.workspace = true
 publish.workspace = true
 rust-version.workspace = true
 
+[dev-dependencies]
+dotfiles-test-utils = { path = "../test-utils" }
+
 [lints]
 workspace = true

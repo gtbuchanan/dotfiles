@@ -1,6 +1,8 @@
 //! What every Termux wrapper does around the command it wraps: find Termux's
 //! prefix, run a step whose failure ends the wrapper, and hand the process
-//! over to the wrapped command.
+//! over to the wrapped command. Also what a static Linux build needs to run
+//! here, where Android has no `/etc/resolv.conf` or standard CA paths, and the
+//! ssh-agent Termux starts only inside its own wrappers.
 
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -33,6 +35,54 @@ pub fn prefix() -> PathBuf {
 #[must_use]
 pub fn bin(prefix: &Path, name: &str) -> PathBuf {
     prefix.join("bin").join(name)
+}
+
+/// The CA bundle for `SSL_CERT_FILE`: the caller's when set, else Termux's.
+/// Static Linux builds look for roots at the standard paths, which Android
+/// doesn't have.
+#[cfg(unix)]
+#[must_use]
+pub fn ssl_cert_file(current: Option<OsString>, prefix: &Path) -> OsString {
+    current
+        .filter(|value| !value.is_empty())
+        .unwrap_or_else(|| prefix.join("etc/tls/cert.pem").into_os_string())
+}
+
+/// `program` run under proot with Termux's `resolv.conf` bound to
+/// `/etc/resolv.conf`, where a static Linux build looks for its resolver.
+#[cfg(unix)]
+#[must_use]
+pub fn resolv_bound(prefix: &Path, program: &Path) -> std::process::Command {
+    let mut binding = prefix.join("etc/resolv.conf").into_os_string();
+    binding.push(":/etc/resolv.conf");
+    let mut command = std::process::Command::new(bin(prefix, "proot"));
+    command.arg("-b").arg(binding).arg(program);
+    command
+}
+
+/// The ssh-agent socket after Termux's `source-ssh-agent.sh` has started and
+/// seeded the agent, or `None` when the script can't run. The script is
+/// sourced rather than reimplemented, so Termux's `start_agent.sh` override
+/// keeps deciding how the agent is seeded.
+#[cfg(unix)]
+#[must_use]
+pub fn ssh_agent_socket(prefix: &Path) -> Option<OsString> {
+    /* Only the printf writes to the captured stdout; the script's own prompts
+     * and messages keep the caller's stdin and stderr. */
+    let output = std::process::Command::new("sh")
+        .args(["-c", r#". "$1" && printf %s "$SSH_AUTH_SOCK""#, "sh"])
+        .arg(prefix.join("libexec/source-ssh-agent.sh"))
+        .stdin(std::process::Stdio::inherit())
+        .stderr(std::process::Stdio::inherit())
+        .output()
+        .ok()?;
+    (!output.stdout.is_empty()).then(|| bytes_to_os_string(output.stdout))
+}
+
+#[cfg(unix)]
+fn bytes_to_os_string(bytes: Vec<u8>) -> OsString {
+    use std::os::unix::ffi::OsStringExt;
+    OsString::from_vec(bytes)
 }
 
 /// The exit code a shell would report for a child that ended with `status`:
@@ -115,6 +165,65 @@ mod tests {
             bin(&PathBuf::from("/termux"), "docker"),
             PathBuf::from("/termux/bin/docker"),
         );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn keeps_the_callers_ssl_cert_file() {
+        assert_eq!(
+            ssl_cert_file(Some("/custom/ca.pem".into()), Path::new("/termux")),
+            OsString::from("/custom/ca.pem"),
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn defaults_ssl_cert_file_to_the_termux_bundle() {
+        assert_eq!(
+            ssl_cert_file(None, Path::new("/termux")),
+            OsString::from("/termux/etc/tls/cert.pem"),
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn replaces_an_empty_ssl_cert_file() {
+        assert_eq!(
+            ssl_cert_file(Some("".into()), Path::new("/termux")),
+            OsString::from("/termux/etc/tls/cert.pem"),
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn runs_a_program_under_proot_with_the_resolver_bound() {
+        let command = resolv_bound(Path::new("/termux"), Path::new("/home/gt"));
+        assert_eq!(command.get_program(), "/termux/bin/proot");
+        assert_eq!(
+            command.get_args().collect::<Vec<_>>(),
+            ["-b", "/termux/etc/resolv.conf:/etc/resolv.conf", "/home/gt"],
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn reads_the_socket_the_agent_script_exports() {
+        let sandbox = dotfiles_test_utils::Sandbox::new();
+        let script = sandbox.root().join("prefix/libexec/source-ssh-agent.sh");
+        std::fs::create_dir_all(script.parent().unwrap()).unwrap();
+        std::fs::write(&script, "export SSH_AUTH_SOCK=/run/agent.socket\n").unwrap();
+
+        assert_eq!(
+            ssh_agent_socket(&sandbox.root().join("prefix")),
+            Some(OsString::from("/run/agent.socket")),
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn has_no_socket_without_the_agent_script() {
+        let sandbox = dotfiles_test_utils::Sandbox::new();
+        assert_eq!(ssh_agent_socket(&sandbox.root().join("prefix")), None);
     }
 
     #[cfg(unix)]

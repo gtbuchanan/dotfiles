@@ -30,6 +30,9 @@ dependencies = [
 [[package]]
 name = "dotfiles-termux"
 version = "0.0.0"
+dependencies = [
+ "dotfiles-test-utils",
+]
 
 [[package]]
 name = "dotfiles-test-utils"
