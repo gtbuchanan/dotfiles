@@ -8,14 +8,17 @@ use crate::parse::Invocation;
  * subcommand added upstream is refused until someone has looked at it. An
  * empty subcommand is on none of them: hass-vault, bw-session-windows and
  * sops-age-key all default to the one that prints. bw is a denylist instead,
- * since an allowlist would refuse `bw edit`, `bw create` and the rest for no
- * secrecy gain, and friction with no payoff teaches an agent to route around
- * a guard. */
+ * since an allowlist would refuse `bw sync`, `bw generate` and the rest for
+ * no secrecy gain, and friction with no payoff teaches an agent to route
+ * around a guard. create and edit print the item they wrote, and receive
+ * prints a Send's contents. */
 const HASS_VAULT_SAFE: &[&str] = &["check", "refresh", "reset", "status"];
 const BW_SESSION_SAFE: &[&str] = &["check", "lock", "reset", "status"];
 const SOPS_AGE_KEY_SAFE: &[&str] = &["check"];
 const GRAFANA_VAULT_SAFE: &[&str] = &["check", "refresh", "reset", "status"];
-const BW_EMITS: &[&str] = &["export", "get", "list", "login", "serve", "unlock"];
+const BW_EMITS: &[&str] = &[
+    "create", "edit", "export", "get", "list", "login", "receive", "serve", "unlock",
+];
 
 /// The reason to refuse `invocation` for the secret it would print.
 #[must_use]
@@ -171,6 +174,9 @@ mod tests {
             "bw unlock --raw",
             "bw login --apikey",
             "bw serve",
+            "bw create item eyj",
+            "bw edit item 1 eyj",
+            "bw receive https://send.example/x",
         ] {
             assert_eq!(decide(command), Some(Denial::BwEmits), "{command}");
         }
@@ -178,7 +184,7 @@ mod tests {
 
     #[test]
     fn bw_subcommands_that_do_not_emit_secrets_are_allowed() {
-        for command in ["bw status", "bw sync", "bw lock", "bw edit item 1", "bw"] {
+        for command in ["bw status", "bw sync", "bw lock", "bw generate", "bw"] {
             assert_allowed(command);
         }
     }

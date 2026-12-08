@@ -89,6 +89,7 @@ carry.
 Agents never run a command whose output is a credential, and
 `deny-unsafe-commands` refuses them before the process starts: `bw session key`
 and a bare `bw session`, and the `bw` subcommands that print vault contents
-(`get`, `list`, `export`, `unlock`, `login`, `serve`). The cache commands,
+(`create`, `edit`, `export`, `get`, `list`, `login`, `receive`, `serve`,
+`unlock`). The cache commands,
 `check`, `status`, `lock` and `reset`, report shape rather than value and stay
 allowed.
