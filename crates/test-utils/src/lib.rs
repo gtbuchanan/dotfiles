@@ -1,9 +1,8 @@
-//! Fixtures for testing a built wrapper against stub commands.
-#![cfg(unix)]
+//! Fixtures for testing a built wrapper in a temporary directory, against
+//! stub commands where the platform can run them.
 
 use std::ffi::OsString;
 use std::fs;
-use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -20,7 +19,7 @@ fn spawn_lock() -> MutexGuard<'static, ()> {
     SPAWN.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-/// A temporary directory of stub commands, removed when dropped.
+/// A temporary directory, removed when dropped.
 pub struct Sandbox {
     root: PathBuf,
 }
@@ -58,7 +57,10 @@ impl Sandbox {
     /// # Panics
     ///
     /// When PATH holds no sh, or the script can't be written.
+    #[cfg(unix)]
     pub fn stub(&self, relative: &str, body: &str) {
+        use std::os::unix::fs::PermissionsExt;
+
         let sh = std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default())
             .map(|dir| dir.join("sh"))
             .find(|candidate| candidate.is_file())
@@ -80,16 +82,33 @@ impl Sandbox {
     /// When the command can't be spawned or waited on.
     #[must_use]
     pub fn output(&self, command: &mut Command) -> Output {
-        let child = {
+        self.output_with_stdin(command, &[])
+    }
+
+    /// As [`Sandbox::output`], with `stdin` written to the command's
+    /// standard input once it has started.
+    ///
+    /// # Panics
+    ///
+    /// When the command can't be spawned, written to, or waited on.
+    #[must_use]
+    pub fn output_with_stdin(&self, command: &mut Command, stdin: &[u8]) -> Output {
+        use std::io::Write;
+        let mut child = {
             let _lock = spawn_lock();
             command
                 .env("SANDBOX", &self.root)
-                .stdin(Stdio::null())
+                .stdin(Stdio::piped())
                 .stdout(Stdio::piped())
                 .stderr(Stdio::piped())
                 .spawn()
                 .unwrap()
         };
+        /* A child that exits before reading its input breaks the pipe, and
+         * panicking on that would hide its own exit status and stderr. */
+        if let Err(error) = child.stdin.take().unwrap().write_all(stdin) {
+            assert_eq!(error.kind(), std::io::ErrorKind::BrokenPipe, "{error}");
+        }
         child.wait_with_output().unwrap()
     }
 
