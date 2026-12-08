@@ -14,6 +14,9 @@ const SEPARATORS: &[char] = &[
 /// Words that put a command after them without being one.
 const PREFIXES: &[&str] = &["builtin", "command", "env", "exec", "nohup", "sudo", "time"];
 
+/// Shell keywords a command can follow within one fragment.
+const KEYWORDS: &[&str] = &["!", "do", "elif", "else", "if", "then", "until", "while"];
+
 /// Interpreters whose arguments are a command in their own right.
 const SHELLS: &[&str] = &[
     "bash",
@@ -52,9 +55,9 @@ fn invocation<'a>(words: &[&'a str], depth: usize) -> Option<Invocation<'a>> {
     if depth > MAX_DEPTH {
         return None;
     }
-    let start = words
-        .iter()
-        .position(|word| !word.contains('=') && !PREFIXES.contains(word))?;
+    let start = words.iter().position(|word| {
+        !word.contains('=') && !PREFIXES.contains(word) && !KEYWORDS.contains(word)
+    })?;
     let binary = basename(words[start]);
     let rest = &words[start + 1..];
     if SHELLS.contains(&binary) {
@@ -147,6 +150,22 @@ mod tests {
             binaries("hass_vault_instance=parents sudo env nohup hass-vault"),
             ["hass-vault"]
         );
+    }
+
+    #[test]
+    fn a_control_keyword_is_not_a_command() {
+        for command in [
+            "if hass-vault; then :; fi",
+            "if true; then hass-vault; fi",
+            "if false; then :; elif hass-vault; then :; fi",
+            "if false; then :; else hass-vault; fi",
+            "while hass-vault; do :; done",
+            "until hass-vault; do :; done",
+            "for x in 1; do hass-vault; done",
+            "! hass-vault",
+        ] {
+            assert!(binaries(command).contains(&"hass-vault"), "{command}");
+        }
     }
 
     #[test]
