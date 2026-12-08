@@ -77,17 +77,17 @@ impl Refusal {
                 profile::query_env(profile.name).unwrap_or("the search override"),
             ),
             Self::NoInstance { available } => {
-                let field = profile
+                let (field, env) = profile
                     .instances
                     .as_ref()
-                    .map_or("", |instances| instances.field);
+                    .map_or(("", ""), |instances| (instances.field, instances.env));
                 let available = if available.is_empty() {
                     "none".into()
                 } else {
                     available.join(", ")
                 };
                 format!(
-                    "no vault item matching '{query}' has '{field}' = '{}' (available: {available}); pass --instance, or add the field to the item",
+                    "no vault item matching '{query}' has '{field}' = '{}' (available: {available}); set {env}, or add the field to the item",
                     instance.bound()
                 )
             }
@@ -381,6 +381,18 @@ mod tests {
         let explained = refusal.explain(&hass(), &Instance::Named("lake".into()));
         assert!(
             explained.contains("'CLI ID' = 'lake' (available: cabin, home)"),
+            "{explained}"
+        );
+    }
+
+    #[test]
+    fn explains_how_to_pick_another_instance() {
+        /* The environment variable is what a wrapper reads; --instance belongs
+         * to the vault CLI alone, and a wrapper hands it to the tool. */
+        let refusal = Refusal::NoInstance { available: vec![] };
+        let explained = refusal.explain(&hass(), &Instance::Named("lake".into()));
+        assert!(
+            explained.contains("; set HASS_VAULT_INSTANCE, or add the field"),
             "{explained}"
         );
     }

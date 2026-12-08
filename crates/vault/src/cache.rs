@@ -8,6 +8,7 @@
 //! held across the vault call.
 
 use crate::instance::Instance;
+use crate::profile::Profile;
 use crate::seal;
 use crate::store::Store;
 use std::path::{Path, PathBuf};
@@ -32,6 +33,33 @@ pub enum Kept {
     /// A refresh landed while the value was being resolved, so keeping it
     /// would restore what the refresh discarded.
     Superseded,
+}
+
+impl<'s> Cache<'s> {
+    /// The cache for `profile`'s `instance` under `state`, in the profile's
+    /// own directory, binding the profile, its search and the instance so
+    /// a cache never answers for another.
+    #[must_use]
+    pub fn for_instance(
+        store: &'s dyn Store,
+        state: &Path,
+        profile: &Profile,
+        instance: &Instance,
+        idle: u64,
+    ) -> Self {
+        let dir = state.join(profile.name);
+        Self {
+            store,
+            file: dir.join(instance.file_name()),
+            epoch_file: dir.join("epoch"),
+            idle,
+            bound: vec![
+                profile.name.into(),
+                profile.query.clone(),
+                instance.bound().into(),
+            ],
+        }
+    }
 }
 
 impl Cache<'_> {
@@ -447,6 +475,44 @@ mod tests {
                 Instance::Named("parents".into())
             ]
         );
+    }
+
+    #[test]
+    fn keeps_an_instances_cache_in_its_profiles_directory() {
+        let store = store(Some([1; 32]));
+        let profile = crate::profile::named("hass", None).unwrap();
+
+        let cache = Cache::for_instance(
+            &store,
+            std::path::Path::new("/state"),
+            &profile,
+            &Instance::Named("home".into()),
+            IDLE,
+        );
+
+        assert_eq!(
+            (cache.file.as_path(), cache.epoch_file.as_path()),
+            (
+                std::path::Path::new("/state/hass/cache-home.json"),
+                std::path::Path::new("/state/hass/epoch")
+            )
+        );
+    }
+
+    #[test]
+    fn binds_the_profile_its_search_and_the_instance() {
+        let store = store(Some([1; 32]));
+        let profile = crate::profile::named("hass", Some("Other".into())).unwrap();
+
+        let cache = Cache::for_instance(
+            &store,
+            std::path::Path::new("/state"),
+            &profile,
+            &Instance::Named("home".into()),
+            IDLE,
+        );
+
+        assert_eq!(cache.bound, ["hass", "Other", "home"]);
     }
 
     #[test]

@@ -49,17 +49,7 @@ pub fn run(args: &[String], world: &World, out: &mut dyn Write, err: &mut dyn Wr
         Ok(instance) => instance,
         Err(problem) => return usage(err, &problem),
     };
-    let cache = Cache {
-        store: store.as_ref(),
-        file: dir.join(instance.file_name()),
-        epoch_file: dir.join("epoch"),
-        idle: world.idle,
-        bound: vec![
-            profile.name.into(),
-            profile.query.clone(),
-            instance.bound().into(),
-        ],
-    };
+    let cache = Cache::for_instance(store.as_ref(), &world.state, profile, &instance, world.idle);
     if invocation.command == Command::Status {
         /* From the unauthenticated expiries alone, so it needs neither the
          * store nor the vault. */
