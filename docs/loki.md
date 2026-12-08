@@ -6,16 +6,15 @@ without SSH. Wired up on **Termux, personal hosts**.
 
 ## File Map
 
-| File                                                                                                | Role                                                               |
-| --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| [`crates/command-guard/src/vault.rs`](../crates/command-guard/src/vault.rs)                         | Refuses an agent `grafana-vault credential`                        |
-| [`home/dot_config/mise/conf.d/loki.toml`](../home/dot_config/mise/conf.d/loki.toml)                 | The `loki-logcli` pin                                              |
-| [`home/dot_local/bin/executable_grafana-vault`](../home/dot_local/bin/executable_grafana-vault)     | Resolves the address and the token from the vault, and caches them |
-| [`home/dot_local/bin/wrappers/executable_logcli`](../home/dot_local/bin/wrappers/executable_logcli) | Supplies the address, the CA bundle and the token to logcli alone  |
-| [`home/dot_local/lib/bw-vault-termux.sh`](../home/dot_local/lib/bw-vault-termux.sh)                 | Vault session and sync-then-search, shared on Termux               |
-| [`home/dot_local/lib/vault-cache-termux.sh`](../home/dot_local/lib/vault-cache-termux.sh)           | Keystore-sealed credential cache, shared on Termux                 |
-| [`test/grafana_vault_test.sh`](../test/grafana_vault_test.sh)                                       | shUnit2 suite, Termux (`mise run test:shunit2`)                    |
-| [`test/logcli_wrapper_test.sh`](../test/logcli_wrapper_test.sh)                                     | shUnit2 suite, every CI leg (`mise run test:shunit2`)              |
+| File                                                                                            | Role                                                                                            |
+| ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| [`crates/command-guard/src/vault.rs`](../crates/command-guard/src/vault.rs)                     | Refuses an agent `grafana-vault credential`                                                     |
+| [`crates/logcli/`](../crates/logcli/)                                                           | Supplies the address, the CA bundle and the token to logcli alone; `install:binaries` builds it |
+| [`home/dot_config/mise/conf.d/loki.toml`](../home/dot_config/mise/conf.d/loki.toml)             | The `loki-logcli` pin                                                                           |
+| [`home/dot_local/bin/executable_grafana-vault`](../home/dot_local/bin/executable_grafana-vault) | Resolves the address and the token from the vault, and caches them                              |
+| [`home/dot_local/lib/bw-vault-termux.sh`](../home/dot_local/lib/bw-vault-termux.sh)             | Vault session and sync-then-search, shared on Termux                                            |
+| [`home/dot_local/lib/vault-cache-termux.sh`](../home/dot_local/lib/vault-cache-termux.sh)       | Keystore-sealed credential cache, shared on Termux                                              |
+| [`test/grafana_vault_test.sh`](../test/grafana_vault_test.sh)                                   | shUnit2 suite, Termux (`mise run test:shunit2`)                                                 |
 
 ## Grafana Proxy Address
 

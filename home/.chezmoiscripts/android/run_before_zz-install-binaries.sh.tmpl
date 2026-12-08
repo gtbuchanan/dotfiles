@@ -9,7 +9,11 @@
 #
 # A before script, so a failed build aborts the apply before settings.json
 # runs a missing binary. zz- sorts it after the bootstraps it needs.
+#
+# The host type decides which wrappers the task installs. It goes in from here
+# because the task can't ask chezmoi while an apply holds its state.
 
 set -euo pipefail
 
-exec mise -C "$CHEZMOI_WORKING_TREE" run --quiet install:binaries
+DOTFILES_HOSTTYPE={{ .hosttype | quote }} \
+  exec mise -C "$CHEZMOI_WORKING_TREE" run --quiet install:binaries

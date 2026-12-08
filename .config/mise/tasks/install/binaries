@@ -40,6 +40,18 @@ if [ "$(uname -o 2>/dev/null)" = Android ]; then
     "dotfiles-gt gt .local/bin/wrappers"
     "dotfiles-vault vault .local/bin"
   )
+  # The wrappers that read a credential from the vault go where their pins
+  # do, personal hosts, as their .chezmoiignore gates them. An apply passes
+  # the host type; a run by hand asks chezmoi.
+  hosttype=${DOTFILES_HOSTTYPE:-$(chezmoi execute-template '{{ .hosttype }}' 2>/dev/null || true)}
+  if [ -z "$hosttype" ]; then
+    echo "install:binaries: could not read the host type from chezmoi; skipping the vault wrappers" >&2
+  fi
+  if [ "$hosttype" = personal ]; then
+    crates+=(
+      "dotfiles-logcli logcli .local/bin/wrappers"
+    )
+  fi
 fi
 
 cd "$MISE_PROJECT_ROOT"

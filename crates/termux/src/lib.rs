@@ -37,6 +37,18 @@ pub fn bin(prefix: &Path, name: &str) -> PathBuf {
     prefix.join("bin").join(name)
 }
 
+/// mise's shim for `tool` under `home`, when it's installed and executable.
+/// A wrapper that outranks the shim on PATH runs the tool through it.
+#[cfg(unix)]
+#[must_use]
+pub fn mise_shim(home: &Path, tool: &str) -> Option<PathBuf> {
+    use std::os::unix::fs::PermissionsExt;
+    let shim = home.join(".local/share/mise/shims").join(tool);
+    let executable = std::fs::metadata(&shim)
+        .is_ok_and(|metadata| metadata.is_file() && metadata.permissions().mode() & 0o111 != 0);
+    executable.then_some(shim)
+}
+
 /// The CA bundle for `SSL_CERT_FILE`: the caller's when set, else Termux's.
 /// Static Linux builds look for roots at the standard paths, which Android
 /// doesn't have.
@@ -165,6 +177,34 @@ mod tests {
             bin(&PathBuf::from("/termux"), "docker"),
             PathBuf::from("/termux/bin/docker"),
         );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn finds_an_installed_mise_shim() {
+        let sandbox = dotfiles_test_utils::Sandbox::new();
+        sandbox.stub("home/.local/share/mise/shims/logcli", "exit 0\n");
+        assert_eq!(
+            mise_shim(&sandbox.root().join("home"), "logcli"),
+            Some(sandbox.root().join("home/.local/share/mise/shims/logcli"))
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn has_no_shim_for_a_tool_mise_has_not_installed() {
+        let sandbox = dotfiles_test_utils::Sandbox::new();
+        assert_eq!(mise_shim(&sandbox.root().join("home"), "logcli"), None);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn has_no_shim_that_is_not_executable() {
+        let sandbox = dotfiles_test_utils::Sandbox::new();
+        let shim = sandbox.root().join("home/.local/share/mise/shims/logcli");
+        std::fs::create_dir_all(shim.parent().unwrap()).unwrap();
+        std::fs::write(&shim, "").unwrap();
+        assert_eq!(mise_shim(&sandbox.root().join("home"), "logcli"), None);
     }
 
     #[cfg(unix)]

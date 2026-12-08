@@ -42,9 +42,10 @@ pub struct Credential {
 /// Why no item could be chosen, each calling for a different fix.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Refusal {
-    /// No item the search found has the token field: the search term is wrong.
+    /// No item the search found has a token in its token field: the search
+    /// term is wrong.
     NoCandidates,
-    /// Items have the token field, but none names this instance.
+    /// Items have a token, but none names this instance.
     NoInstance {
         available: Vec<String>,
     },
@@ -54,9 +55,6 @@ pub enum Refusal {
         count: usize,
     },
     NoAddress {
-        item: String,
-    },
-    EmptyToken {
         item: String,
     },
     /// A long-lived token over cleartext is refused rather than sent.
@@ -97,12 +95,6 @@ impl Refusal {
             Self::NoAddress { item } => {
                 format!("vault item '{item}' has no URI to use as the address")
             }
-            Self::EmptyToken { item } => {
-                format!(
-                    "vault item '{item}' has an empty '{}' field",
-                    profile.token_field
-                )
-            }
             Self::NotHttps { item } => format!(
                 "vault item '{item}' has a non-https URI; refusing to send the token in the clear"
             ),
@@ -122,7 +114,10 @@ pub fn select(
 ) -> Result<Credential, Refusal> {
     let candidates: Vec<&Item> = items
         .iter()
-        .filter(|item| field(item, profile.token_field).is_some())
+        /* A stale item with the field left blank isn't a second answer. */
+        .filter(|item| {
+            field(item, profile.token_field).is_some_and(|token| !token.trim().is_empty())
+        })
         .collect();
     if candidates.is_empty() {
         return Err(Refusal::NoCandidates);
@@ -164,9 +159,6 @@ fn credential(item: &Item, token_field: &str) -> Result<Credential, Refusal> {
         .find_map(|uri| uri.uri.as_deref())
         .ok_or_else(|| Refusal::NoAddress { item: name.clone() })?;
     let token = field(item, token_field).unwrap_or_default();
-    if token.is_empty() {
-        return Err(Refusal::EmptyToken { item: name });
-    }
     if !address.starts_with("https://") {
         return Err(Refusal::NotHttps { item: name });
     }
@@ -354,16 +346,29 @@ mod tests {
     }
 
     #[test]
-    fn refuses_an_empty_token() {
+    fn ignores_an_item_whose_token_is_empty() {
+        /* A stale item with the field left blank isn't a second answer. */
         let found = items(
-            r#"[{"name":"Grafana","login":{"uris":[{"uri":"https://a.example"}]},
-                "fields":[{"name":"Loki Token","value":""}]}]"#,
+            r#"[{"name":"Stale","login":{"uris":[{"uri":"https://a.example"}]},
+                 "fields":[{"name":"Loki Token","value":""}]},
+                {"name":"Grafana","login":{"uris":[{"uri":"https://b.example"}]},
+                 "fields":[{"name":"Loki Token","value":"t"}]}]"#,
         );
         assert_eq!(
             select(&found, &grafana(), &Instance::Single),
-            Err(Refusal::EmptyToken {
-                item: "Grafana".into()
-            })
+            Ok(credential("https://b.example", "t"))
+        );
+    }
+
+    #[test]
+    fn refuses_when_the_only_token_is_empty() {
+        let found = items(
+            r#"[{"name":"Grafana","login":{"uris":[{"uri":"https://a.example"}]},
+                "fields":[{"name":"Loki Token","value":"  "}]}]"#,
+        );
+        assert_eq!(
+            select(&found, &grafana(), &Instance::Single),
+            Err(Refusal::NoCandidates)
         );
     }
 
