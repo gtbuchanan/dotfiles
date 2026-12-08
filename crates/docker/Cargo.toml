@@ -9,7 +9,8 @@ rust-version.workspace = true
 name = "docker"
 path = "src/main.rs"
 
-[dependencies]
+# Only the Unix main wraps docker; elsewhere it reports that it can't.
+[target."cfg(unix)".dependencies]
 dotfiles-termux = { path = "../termux" }
 
 [dev-dependencies]
