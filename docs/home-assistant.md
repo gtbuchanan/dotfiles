@@ -6,31 +6,32 @@ hosts only**, on every platform this repo supports. Credentials are wired up on 
 
 ## File Map
 
-| File                                                                                                                      | Role                                                                |
-| ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| [`home/.chezmoiremove`](../home/.chezmoiremove)                                                                           | Deletes the retired `[env]` fragment from hosts that already had it |
-| [`home/.chezmoiscripts/android/run_onchange_before.sh.tmpl`](../home/.chezmoiscripts/android/run_onchange_before.sh.tmpl) | Installs Termux's native `uv`, the install engine on Android        |
-| [`home/.chezmoitemplates/hass-cli-gitbash`](../home/.chezmoitemplates/hass-cli-gitbash)                                   | The Git Bash wrapper body, kept as plain shell                      |
-| [`home/dot_config/mise/conf.d/home-assistant.toml`](../home/dot_config/mise/conf.d/home-assistant.toml)                   | The version pin, personal hosts                                     |
-| [`home/dot_config/mise/conf.d/uv.toml`](../home/dot_config/mise/conf.d/uv.toml)                                           | uv, the engine mise's `pipx:` backend installs through              |
-| [`home/dot_config/mise/conf.d/wrappers.toml`](../home/dot_config/mise/conf.d/wrappers.toml)                               | Puts `wrappers/` ahead of mise's install directories                |
-| [`home/dot_local/bin/executable_hass-cli-postinstall`](../home/dot_local/bin/executable_hass-cli-postinstall)             | Event-loop shim for Python 3.14 venvs, run by the pin's postinstall |
-| [`home/dot_local/bin/executable_hass-vault`](../home/dot_local/bin/executable_hass-vault)                                 | Vault resolver + keystore-sealed cache, Termux                      |
-| [`home/dot_local/bin/hass-cli-postinstall.cmd`](../home/dot_local/bin/hass-cli-postinstall.cmd)                           | Windows no-op, so the shared pin's postinstall resolves there       |
-| [`home/dot_local/bin/hass-vault.cmd`](../home/dot_local/bin/hass-vault.cmd)                                               | Shim, so the wrapper can name `hass-vault` as a bare command        |
-| [`home/dot_local/bin/hass-vault.ps1`](../home/dot_local/bin/hass-vault.ps1)                                               | Vault resolver + DPAPI-wrapped cache, Windows                       |
-| [`home/dot_local/bin/wrappers/executable_hass-cli.tmpl`](../home/dot_local/bin/wrappers/executable_hass-cli.tmpl)         | Scopes credentials to hass-cli's process, Termux and Git Bash       |
-| [`home/dot_local/bin/wrappers/hass-cli.cmd`](../home/dot_local/bin/wrappers/hass-cli.cmd)                                 | Scopes credentials to hass-cli's process, Windows                   |
-| [`home/dot_local/bin/wrappers/hass-cli.ps1`](../home/dot_local/bin/wrappers/hass-cli.ps1)                                 | Scopes credentials to hass-cli's process, PowerShell                |
-| [`home/dot_local/lib/bw-vault-termux.sh`](../home/dot_local/lib/bw-vault-termux.sh)                                       | Vault session, scoped `bw` and sync-then-search, shared on Termux   |
-| [`home/dot_local/lib/vault-cache-termux.sh`](../home/dot_local/lib/vault-cache-termux.sh)                                 | Keystore-sealed credential cache, shared on Termux                  |
-| [`home/dot_profile.tmpl`](../home/dot_profile.tmpl)                                                                       | Puts `wrappers/` ahead of the mise shims                            |
-| [`home/winget.yaml.tmpl`](../home/winget.yaml.tmpl)                                                                       | Puts `wrappers/` ahead of the mise shims on the user PATH           |
-| [`test/HassCliWrapper.Tests.ps1`](../test/HassCliWrapper.Tests.ps1)                                                       | Pester suite for the PowerShell wrapper, in CI                      |
-| [`test/HassVault.Tests.ps1`](../test/HassVault.Tests.ps1)                                                                 | Pester suite, Windows (`mise run test:pester`), in CI               |
-| [`test/hass_cli_gitbash_test.sh`](../test/hass_cli_gitbash_test.sh)                                                       | shUnit2 suite for the Git Bash wrapper, in CI                       |
-| [`test/hass_vault_test.sh`](../test/hass_vault_test.sh)                                                                   | shUnit2 suite, Termux (`mise run test:shunit2`), in CI              |
-| [`test/stubs/termux-keystore`](../test/stubs/termux-keystore)                                                             | Model of the keystore, so that suite can run off a device           |
+| File                                                                                                                      | Role                                                                             |
+| ------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| [`crates/hass-cli/`](../crates/hass-cli/)                                                                                 | Scopes credentials to hass-cli's process on Termux; `install:binaries` builds it |
+| [`home/.chezmoiremove`](../home/.chezmoiremove)                                                                           | Deletes the retired `[env]` fragment from hosts that already had it              |
+| [`home/.chezmoiscripts/android/run_onchange_before.sh.tmpl`](../home/.chezmoiscripts/android/run_onchange_before.sh.tmpl) | Installs Termux's native `uv`, the install engine on Android                     |
+| [`home/.chezmoitemplates/hass-cli-gitbash`](../home/.chezmoitemplates/hass-cli-gitbash)                                   | The Git Bash wrapper body, kept as plain shell                                   |
+| [`home/dot_config/mise/conf.d/home-assistant.toml`](../home/dot_config/mise/conf.d/home-assistant.toml)                   | The version pin, personal hosts                                                  |
+| [`home/dot_config/mise/conf.d/uv.toml`](../home/dot_config/mise/conf.d/uv.toml)                                           | uv, the engine mise's `pipx:` backend installs through                           |
+| [`home/dot_config/mise/conf.d/wrappers.toml`](../home/dot_config/mise/conf.d/wrappers.toml)                               | Puts `wrappers/` ahead of mise's install directories                             |
+| [`home/dot_local/bin/executable_hass-cli-postinstall`](../home/dot_local/bin/executable_hass-cli-postinstall)             | Event-loop shim for Python 3.14 venvs, run by the pin's postinstall              |
+| [`home/dot_local/bin/executable_hass-vault`](../home/dot_local/bin/executable_hass-vault)                                 | Vault resolver + keystore-sealed cache, Termux                                   |
+| [`home/dot_local/bin/hass-cli-postinstall.cmd`](../home/dot_local/bin/hass-cli-postinstall.cmd)                           | Windows no-op, so the shared pin's postinstall resolves there                    |
+| [`home/dot_local/bin/hass-vault.cmd`](../home/dot_local/bin/hass-vault.cmd)                                               | Shim, so the wrapper can name `hass-vault` as a bare command                     |
+| [`home/dot_local/bin/hass-vault.ps1`](../home/dot_local/bin/hass-vault.ps1)                                               | Vault resolver + DPAPI-wrapped cache, Windows                                    |
+| [`home/dot_local/bin/wrappers/executable_hass-cli.tmpl`](../home/dot_local/bin/wrappers/executable_hass-cli.tmpl)         | Scopes credentials to hass-cli's process in Git Bash                             |
+| [`home/dot_local/bin/wrappers/hass-cli.cmd`](../home/dot_local/bin/wrappers/hass-cli.cmd)                                 | Scopes credentials to hass-cli's process, Windows                                |
+| [`home/dot_local/bin/wrappers/hass-cli.ps1`](../home/dot_local/bin/wrappers/hass-cli.ps1)                                 | Scopes credentials to hass-cli's process, PowerShell                             |
+| [`home/dot_local/lib/bw-vault-termux.sh`](../home/dot_local/lib/bw-vault-termux.sh)                                       | Vault session, scoped `bw` and sync-then-search, shared on Termux                |
+| [`home/dot_local/lib/vault-cache-termux.sh`](../home/dot_local/lib/vault-cache-termux.sh)                                 | Keystore-sealed credential cache, shared on Termux                               |
+| [`home/dot_profile.tmpl`](../home/dot_profile.tmpl)                                                                       | Puts `wrappers/` ahead of the mise shims                                         |
+| [`home/winget.yaml.tmpl`](../home/winget.yaml.tmpl)                                                                       | Puts `wrappers/` ahead of the mise shims on the user PATH                        |
+| [`test/HassCliWrapper.Tests.ps1`](../test/HassCliWrapper.Tests.ps1)                                                       | Pester suite for the PowerShell wrapper, in CI                                   |
+| [`test/HassVault.Tests.ps1`](../test/HassVault.Tests.ps1)                                                                 | Pester suite, Windows (`mise run test:pester`), in CI                            |
+| [`test/hass_cli_gitbash_test.sh`](../test/hass_cli_gitbash_test.sh)                                                       | shUnit2 suite for the Git Bash wrapper, in CI                                    |
+| [`test/hass_vault_test.sh`](../test/hass_vault_test.sh)                                                                   | shUnit2 suite, Termux (`mise run test:shunit2`), in CI                           |
+| [`test/stubs/termux-keystore`](../test/stubs/termux-keystore)                                                             | Model of the keystore, so that suite can run off a device                        |
 
 ## Installation
 
