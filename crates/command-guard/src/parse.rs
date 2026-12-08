@@ -12,7 +12,9 @@ const SEPARATORS: &[char] = &[
 ];
 
 /// Words that put a command after them without being one.
-const PREFIXES: &[&str] = &["builtin", "command", "env", "exec", "nohup", "sudo", "time"];
+const PREFIXES: &[&str] = &[
+    ".", "builtin", "command", "env", "exec", "nohup", "source", "sudo", "time",
+];
 
 /// Shell keywords a command can follow within one fragment.
 const KEYWORDS: &[&str] = &["!", "do", "elif", "else", "if", "then", "until", "while"];
@@ -150,6 +152,13 @@ mod tests {
             binaries("hass_vault_instance=parents sudo env nohup hass-vault"),
             ["hass-vault"]
         );
+    }
+
+    #[test]
+    fn a_sourced_script_is_the_command() {
+        for command in [". ~/.local/bin/hass-vault.ps1", "source hass-vault.sh"] {
+            assert_eq!(binaries(command), ["hass-vault"], "{command}");
+        }
     }
 
     #[test]
