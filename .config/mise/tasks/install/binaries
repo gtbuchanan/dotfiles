@@ -4,9 +4,10 @@
 # Each OS's chezmoi run_before_ script calls this on every apply, and it runs
 # by hand too after a crate changes. turbo's check gates the install: a change
 # whose clippy or tests fail installs nothing, and an unchanged tree is a cache
-# hit. The binaries then come from a release build, which turbo's Cargo build
-# task can't produce: it runs plain `cargo build` (gtbuchanan/tooling#871).
-# Cargo's own incremental build makes an unchanged tree a no-op there too.
+# hit. It is the workspace's check, the one CI runs. The binaries then come
+# from a release build, which turbo's Cargo build task can't produce: it runs
+# plain `cargo build` (gtbuchanan/tooling#871). Cargo's own incremental build
+# makes an unchanged tree a no-op there too.
 #
 # Each binary goes in under a temporary name beside its destination, then is
 # renamed into place, so a failed build or copy leaves the previous binary
@@ -42,14 +43,12 @@ fi
 cd "$MISE_PROJECT_ROOT"
 pnpm install --frozen-lockfile --silent
 
-filters=()
 packages=()
 for entry in "${crates[@]}"; do
   read -r crate _ _ <<<"$entry"
-  filters+=("--filter=$crate")
   packages+=("--package=$crate")
 done
-pnpm exec gtb turbo run check --output-logs=errors-only "${filters[@]}"
+pnpm exec gtb turbo run check --output-logs=errors-only --filter=dotfiles-crates
 cargo build --release --locked --quiet "${packages[@]}"
 
 for entry in "${crates[@]}"; do
