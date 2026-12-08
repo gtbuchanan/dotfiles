@@ -48,7 +48,7 @@ AppData/Roaming/wt
 # a wrapper that downgrades a genuine version disagreement to a warning.
 .local/bin/pnpm
 
-# gt replaced tea on Termux (see wrappers/executable_gt), and tea is no longer
+# gt replaced tea on Termux (see crates/gt), and tea is no longer
 # installed. The tea wrapper outranks $PREFIX/bin on PATH and would exec a
 # missing binary, so it has to go rather than merely stop being managed.
 .local/bin/wrappers/tea

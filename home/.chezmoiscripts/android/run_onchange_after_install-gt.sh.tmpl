@@ -2,10 +2,9 @@
   gt install for Termux/Android.
   gt, Gitea's official CLI, is not in the Termux registry. Its static
   linux-arm64 release runs on bionic but can neither resolve names nor verify
-  TLS there; ~/.local/bin/wrappers/gt (dot_local/bin/wrappers/executable_gt)
-  runs it under proot and is what PATH finds. This script places the
-  checksum-verified binary where the wrapper expects it, and the proot the
-  wrapper needs.
+  TLS there; ~/.local/bin/wrappers/gt (crates/gt) runs it under proot and is
+  what PATH finds. This script places the checksum-verified binary where the
+  wrapper expects it, and the proot the wrapper needs.
   Building from source with Termux's golang would avoid proot, but
   `go install gitea.dev/cli/cmd/gt@v2.0.0` fails: the v2 tag kept the
   unsuffixed module path.
