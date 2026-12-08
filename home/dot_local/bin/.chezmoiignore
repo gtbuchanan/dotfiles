@@ -8,21 +8,17 @@ tsgolint
 {{- end }}
 
 {{- /* Resolves the Home Assistant CLI's server and token from the Bitwarden
-       vault. One resolver per platform, since the at-rest wrapping is bound to
-       a platform API -- DPAPI on Windows, the Android keystore on Termux -- so
-       each is its own implementation rather than a port. Personal because
-       hass-cli is only deployed there; Linux and macOS have neither yet.
+       vault on Windows, wrapped with DPAPI; Termux resolves it in the Rust
+       hass-cli wrapper instead. Personal because hass-cli is only deployed
+       there.
 
-       The Windows half is a pair because a .ps1 is not executable: the wrapper
-       invokes `hass-vault` as a bare command and the .cmd shim is how a .ps1
-       becomes one. Both halves live here rather than in wrappers/, which holds
-       only commands that must outrank a mise shim of the same name. */}}
+       A pair because a .ps1 is not executable: the wrapper invokes
+       `hass-vault` as a bare command and the .cmd shim is how a .ps1 becomes
+       one. Both live here rather than in wrappers/, which holds only commands
+       that must outrank a mise shim of the same name. */}}
 {{- if or (ne .chezmoi.os "windows") (ne .hosttype "personal") }}
 hass-vault.cmd
 hass-vault.ps1
-{{- end }}
-{{- if or (ne .chezmoi.os "android") (ne .hosttype "personal") }}
-hass-vault
 {{- end }}
 
 {{- /* Serves the SOPS age identity from the Bitwarden vault via
@@ -33,11 +29,6 @@ hass-vault
 sops-age-key
 {{- end }}
 
-{{- /* Resolves and caches the logcli wrapper's Grafana token, so it is gated
-       with that wrapper in wrappers/.chezmoiignore: personal Termux hosts. */}}
-{{- if or (ne .chezmoi.os "android") (ne .hosttype "personal") }}
-grafana-vault
-{{- end }}
 
 {{- /* The hass-cli pin's postinstall names this on every personal host, so both
        halves are gated only by OS: the shell script everywhere but Windows, the

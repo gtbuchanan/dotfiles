@@ -8,14 +8,14 @@ exists in memory for one sops invocation and never on disk. Wired up on
 
 ## SOPS File Map
 
-| File                                                                                          | Role                                                                                  |
-| --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| [`crates/command-guard/src/vault.rs`](../crates/command-guard/src/vault.rs)                   | Refuses an agent running the helper's `identity` command                              |
-| [`home/dot_local/bin/.chezmoiignore`](../home/dot_local/bin/.chezmoiignore)                   | Deploys the helper on personal Termux hosts only                                      |
-| [`home/dot_local/bin/executable_sops-age-key`](../home/dot_local/bin/executable_sops-age-key) | The helper: session from `bw session key`, key from `bw`                              |
-| [`home/dot_local/lib/bw-vault-termux.sh`](../home/dot_local/lib/bw-vault-termux.sh)           | Vault access shared with `hass-vault`: session, scoped `bw`, sync before every search |
-| [`home/dot_profile.tmpl`](../home/dot_profile.tmpl)                                           | Exports `SOPS_AGE_KEY_CMD`, under the same gate                                       |
-| [`test/sops_age_key_test.sh`](../test/sops_age_key_test.sh)                                   | shUnit2 suite, every CI leg (`mise run test:shunit2`)                                 |
+| File                                                                                          | Role                                                                   |
+| --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| [`crates/command-guard/src/vault.rs`](../crates/command-guard/src/vault.rs)                   | Refuses an agent running the helper's `identity` command               |
+| [`home/dot_local/bin/.chezmoiignore`](../home/dot_local/bin/.chezmoiignore)                   | Deploys the helper on personal Termux hosts only                       |
+| [`home/dot_local/bin/executable_sops-age-key`](../home/dot_local/bin/executable_sops-age-key) | The helper: session from `bw session key`, key from `bw`               |
+| [`home/dot_local/lib/bw-vault-termux.sh`](../home/dot_local/lib/bw-vault-termux.sh)           | Vault access: one session, `bw` scoped to it, sync before every search |
+| [`home/dot_profile.tmpl`](../home/dot_profile.tmpl)                                           | Exports `SOPS_AGE_KEY_CMD`, under the same gate                        |
+| [`test/sops_age_key_test.sh`](../test/sops_age_key_test.sh)                                   | shUnit2 suite, every CI leg (`mise run test:shunit2`)                  |
 
 ## SOPS Vault Item Format
 

@@ -100,3 +100,13 @@ AppData/Roaming/wt
 # in ~/.claude goes. The command guard moved the same way.
 .claude/deny-unsafe-commands
 .claude/statusline
+
+# The Termux vault resolvers moved into the Rust wrappers, which resolve in
+# their own process, and the vault CLI. The scripts, their shared cache library
+# and their caches go; the keystore keys they sealed under stay until removed
+# by hand with termux-keystore delete.
+.local/bin/grafana-vault
+.local/bin/hass-vault
+.local/lib/vault-cache-termux.sh
+.local/state/grafana-vault
+.local/state/hass-vault

@@ -4,8 +4,8 @@
 # project setup: a mise `prepare` task where one exists, otherwise a
 # package-manager install.
 #
-# The hook is read straight from home/, not rendered through `chezmoi cat` as
-# the hass-vault suite does: it is a plain file rather than a template, so the
+# The hook is read straight from home/, not rendered through `chezmoi cat`: it
+# is a plain file rather than a template, so the
 # rendered output would be byte-identical, and reading it directly keeps this
 # suite free of the config-and-hosttype dance CI would otherwise need.
 #

@@ -52,20 +52,21 @@ impl Denial {
                  status subcommand to inspect the cache instead."
             }
             Self::GrafanaVault => {
-                "Blocked: this prints the Grafana service-account token that reads Loki, \
-                 which would persist in the transcript. It exists for the logcli wrapper to \
-                 read: run logcli itself, or diagnose with grafana-vault check (does it \
-                 resolve) and grafana-vault status (is anything cached), neither of which \
-                 emits the token."
+                "Blocked: this would print the Grafana service-account token that reads \
+                 Loki, which would persist in the transcript. The logcli and promtool \
+                 wrappers resolve it in their own process: run them directly, or diagnose \
+                 with vault grafana check (does it resolve) and vault grafana status (is \
+                 anything cached), neither of which emits the token."
             }
             Self::HassVault => {
                 "Blocked: this prints the Home Assistant long-lived token in full, putting a \
                  credential into the transcript permanently. It exists for the hass-cli \
                  wrapper to read, not for a human or an agent. Run hass-cli directly (the \
                  wrapper supplies the credential inside its own process) or diagnose with \
-                 hass-vault check (do credentials resolve) and hass-vault status (is anything \
-                 cached), neither of which emits a value. Note that a bare hass-vault is the \
-                 credential subcommand: it is the default."
+                 vault hass check (do credentials resolve) and vault hass status (is anything \
+                 cached) on Termux, or hass-vault check and hass-vault status on Windows, none \
+                 of which emits a value. Note that a bare hass-vault is the credential \
+                 subcommand: it is the default."
             }
             Self::SopsAgeKey => {
                 "Blocked: this prints the SOPS age identity, which decrypts every secret \
@@ -100,10 +101,24 @@ mod tests {
     use super::Denial;
 
     #[test]
-    fn a_hass_vault_deny_names_the_diagnostics_to_use_instead() {
+    fn a_hass_vault_deny_names_the_windows_diagnostics() {
         let reason = Denial::HassVault.reason();
         assert!(reason.contains("hass-vault check"), "{reason}");
         assert!(reason.contains("hass-vault status"), "{reason}");
+    }
+
+    #[test]
+    fn a_hass_vault_deny_names_the_termux_diagnostics() {
+        let reason = Denial::HassVault.reason();
+        assert!(reason.contains("vault hass check"), "{reason}");
+        assert!(reason.contains("vault hass status"), "{reason}");
+    }
+
+    #[test]
+    fn a_grafana_vault_deny_names_the_vault_diagnostics() {
+        let reason = Denial::GrafanaVault.reason();
+        assert!(reason.contains("vault grafana check"), "{reason}");
+        assert!(reason.contains("vault grafana status"), "{reason}");
     }
 
     #[test]

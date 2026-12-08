@@ -8,8 +8,8 @@
 # session, `claude --continue` takes the newest one in the directory, and only
 # `--resume <id>` reaches the conversation this pane was holding.
 #
-# Rendered with `chezmoi execute-template` rather than `chezmoi cat`, which the
-# hass-vault suite uses: .bash_aliases is unmanaged on Windows, so `cat` would
+# Rendered with `chezmoi execute-template` rather than `chezmoi cat`:
+# .bash_aliases is unmanaged on Windows, so `cat` would
 # skip the suite on the platform where psmux runs. execute-template consults no
 # .chezmoiignore, so the same assertions run everywhere chezmoi is installed.
 #

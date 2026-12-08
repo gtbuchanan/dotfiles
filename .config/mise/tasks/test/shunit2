@@ -4,9 +4,9 @@
 # Named for the runner, not for what it tests: adding a suite is dropping a
 # *_test.sh into test/, which this picks up with no task and no CI job.
 #
-# Suites self-skip where they cannot apply -- the hass-vault one is Termux-only
-# -- so this is safe to run on any host, and reports what it skipped rather than
-# staying silent about it.
+# Suites self-skip where they cannot apply -- the Git Bash hass-cli one is
+# Windows-only -- so this is safe to run on any host, and reports what it
+# skipped rather than staying silent about it.
 #
 #   mise run test:shunit2 [-- shUnit2 args, e.g. a test_* name filter]
 set -euo pipefail

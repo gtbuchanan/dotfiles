@@ -15,7 +15,7 @@ read metrics without SSH. Wired up on **Termux, personal hosts**.
 
 Prometheus is read through Grafana's data source proxy for the provisioned
 `prometheus` uid, with the same Viewer token and vault item the logcli wrapper
-uses. `grafana-vault` resolves and caches both, so a warm cache serves either
+uses. The vault crate's `grafana` profile resolves and caches both, so a warm cache serves either
 CLI; [`loki.md`](loki.md#token-vault-item) covers the item and
 [the cache commands](loki.md#token-cache-commands).
 
@@ -27,7 +27,7 @@ A caller-supplied `--server` or `--http.config.file` is refused, since either
 would send the token elsewhere or replace the config carrying it.
 
 Everything else promtool does works on local files and passes through
-untouched, without asking `grafana-vault`, so it never raises a prompt.
+untouched, without asking the vault, so it never raises a prompt.
 
 ## Token Handoff
 
