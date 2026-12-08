@@ -14,6 +14,10 @@ aes-gcm = "0.11.1"
 getrandom = "0.4.3"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
+sha2 = "0.11.3"
+
+[dev-dependencies]
+dotfiles-test-utils = { path = "../test-utils" }
 
 [lints]
 workspace = true

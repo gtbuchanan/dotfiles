@@ -112,6 +112,15 @@ impl Sandbox {
         child.wait_with_output().unwrap()
     }
 
+    /// Runs `spawning`, code under test that starts processes itself, under
+    /// the lock that keeps forks clear of stub writes. Without it, a fork
+    /// there can hold another test's stub open for writing, and that test's
+    /// exec of it fails with ETXTBSY.
+    pub fn spawning<T>(&self, spawning: impl FnOnce() -> T) -> T {
+        let _lock = spawn_lock();
+        spawning()
+    }
+
     /// PATH with the sandbox's `relative` directory searched first.
     ///
     /// # Panics
