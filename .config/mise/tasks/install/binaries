@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 #MISE description="Build the Rust binaries and install them under ~"
 #
-# Each OS's chezmoi run_after_ script calls this on every apply, and it runs by
-# hand too after a crate changes. turbo's check gates the install: a change
+# Each OS's chezmoi run_before_ script calls this on every apply, and it runs
+# by hand too after a crate changes. turbo's check gates the install: a change
 # whose clippy or tests fail installs nothing, and an unchanged tree is a cache
 # hit. The binaries then come from a release build, which turbo's Cargo build
 # task can't produce: it runs plain `cargo build` (gtbuchanan/tooling#871).

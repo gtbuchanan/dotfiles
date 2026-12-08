@@ -6,6 +6,9 @@
 #
 # The working tree comes from $CHEZMOI_WORKING_TREE rather than a rendered
 # path, so applying from another checkout builds that checkout.
+#
+# A before script, so a failed build aborts the apply before settings.json
+# runs a missing binary. zz- sorts it after the bootstraps it needs.
 
 set -euo pipefail
 
