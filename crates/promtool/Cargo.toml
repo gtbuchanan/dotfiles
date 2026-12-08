@@ -1,0 +1,24 @@
+[package]
+name = "dotfiles-promtool"
+version = "0.0.0"
+edition.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "promtool"
+path = "src/main.rs"
+
+[dependencies]
+dotfiles-vault = { path = "../vault" }
+
+# Only the Unix main wraps promtool; elsewhere it reports that it can't.
+[target."cfg(unix)".dependencies]
+dotfiles-termux = { path = "../termux" }
+libc = "0.2.191"
+
+[dev-dependencies]
+dotfiles-test-utils = { path = "../test-utils" }
+
+[lints]
+workspace = true

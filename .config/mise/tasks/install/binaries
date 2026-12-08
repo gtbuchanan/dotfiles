@@ -50,6 +50,7 @@ if [ "$(uname -o 2>/dev/null)" = Android ]; then
   if [ "$hosttype" = personal ]; then
     crates+=(
       "dotfiles-logcli logcli .local/bin/wrappers"
+      "dotfiles-promtool promtool .local/bin/wrappers"
     )
   fi
 fi

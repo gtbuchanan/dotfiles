@@ -23,10 +23,3 @@ hass-cli.ps1
 {{- if ne .chezmoi.os "android" }}
 bw
 {{- end }}
-
-{{- /* The promtool wrapper takes its Grafana token from grafana-vault, so it
-       goes where that does: personal Termux hosts. The pin it runs is gated
-       the same way in mise/conf.d/.chezmoiignore. See docs/prometheus.md. */}}
-{{- if or (ne .chezmoi.os "android") (ne .hosttype "personal") }}
-promtool
-{{- end }}

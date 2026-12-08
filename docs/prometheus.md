@@ -6,11 +6,10 @@ read metrics without SSH. Wired up on **Termux, personal hosts**.
 
 ## File Map
 
-| File                                                                                                    | Role                                                                 |
-| ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| [`home/dot_config/mise/conf.d/prometheus.toml`](../home/dot_config/mise/conf.d/prometheus.toml)         | The `promtool` pin                                                   |
-| [`home/dot_local/bin/wrappers/executable_promtool`](../home/dot_local/bin/wrappers/executable_promtool) | Inserts the server and hands promtool the token on a file descriptor |
-| [`test/promtool_wrapper_test.sh`](../test/promtool_wrapper_test.sh)                                     | shUnit2 suite, every CI leg (`mise run test:shunit2`)                |
+| File                                                                                            | Role                                                                                               |
+| ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| [`crates/promtool/`](../crates/promtool/)                                                       | Inserts the server and hands promtool the token on a file descriptor; `install:binaries` builds it |
+| [`home/dot_config/mise/conf.d/prometheus.toml`](../home/dot_config/mise/conf.d/prometheus.toml) | The `promtool` pin                                                                                 |
 
 ## Grafana Proxy Server
 
