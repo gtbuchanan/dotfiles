@@ -63,17 +63,24 @@ fn invocation<'a>(words: &[&'a str], depth: usize) -> Option<Invocation<'a>> {
     let binary = basename(words[start]);
     let rest = &words[start + 1..];
     if SHELLS.contains(&binary) {
-        let command = rest.iter().position(|word| !word.starts_with('-'))?;
+        let command = rest.iter().position(|word| !is_flag(binary, word))?;
         return invocation(&rest[command..], depth + 1);
     }
     /* The first argument that is not a flag, which also reads PowerShell's
      * named-parameter form (`-Command credential`) correctly. */
-    let mut arguments = rest.iter().copied().filter(|word| !word.starts_with('-'));
+    let mut arguments = rest.iter().copied().filter(|word| !is_flag(binary, word));
     Some(Invocation {
         binary,
         subcommand: arguments.next().unwrap_or_default(),
         action: arguments.next().unwrap_or_default(),
     })
+}
+
+/// Whether `word` is one of `binary`'s flags. PowerShell takes an en or em
+/// dash for the hyphen, and cmd's switches start with a slash, which
+/// elsewhere starts a path.
+fn is_flag(binary: &str, word: &str) -> bool {
+    word.starts_with(['-', '\u{2013}', '\u{2014}']) || (binary == "cmd" && word.starts_with('/'))
 }
 
 /// The name `word` resolves to: its last path component, without a Windows
@@ -152,6 +159,29 @@ mod tests {
             binaries("hass_vault_instance=parents sudo env nohup hass-vault"),
             ["hass-vault"]
         );
+    }
+
+    #[test]
+    fn cmd_reads_a_slash_switch_as_an_option() {
+        for command in ["cmd /c hass-vault", "cmd.exe /d /c hass-vault"] {
+            assert_eq!(binaries(command), ["hass-vault"], "{command}");
+        }
+    }
+
+    #[test]
+    fn a_slash_elsewhere_starts_a_path() {
+        assert_eq!(binaries("sudo /usr/bin/hass-vault"), ["hass-vault"]);
+        assert_eq!(binaries("pwsh /home/me/hass-vault.ps1"), ["hass-vault"]);
+    }
+
+    #[test]
+    fn a_dash_like_powershell_reads_starts_an_option() {
+        for command in [
+            "pwsh \u{2013}c hass-vault",
+            "pwsh \u{2014}command hass-vault",
+        ] {
+            assert_eq!(binaries(command), ["hass-vault"], "{command}");
+        }
     }
 
     #[test]
