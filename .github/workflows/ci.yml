@@ -24,6 +24,11 @@ jobs:
       - uses: gtbuchanan/tooling/.github/actions/mise-setup@f14ddec6415434649f8d6b9b038002aeaef9c08f # v2.0.0
       # test:turbo runs gtb and turbo out of node_modules.
       - uses: gtbuchanan/tooling/.github/actions/pnpm-tasks@f14ddec6415434649f8d6b9b038002aeaef9c08f # v2.0.0
+      # Serves turbo's remote cache from the Actions cache, as the tooling
+      # repo's turbo-run does, so an unchanged package is a hit rather than a
+      # rerun on a fresh runner. The termux leg's container reaches neither
+      # its environment nor its localhost, so it goes without.
+      - uses: rharkor/caching-for-turbo@74fd4fd6e8e7771af315fea79708a924fa9107f5 # v2.5.4
       - run: mise run test:fast
     strategy:
       fail-fast: false
