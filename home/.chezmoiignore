@@ -18,8 +18,6 @@ Documents
 .chezmoiscripts/android/**
 .docker/cli-plugins/docker-buildx
 .local/bin/avf
-.local/bin/hk
-.local/bin/hk-seed-pkl-cache
 .local/bin/pinentry-termux
 .local/bin/pnpm
 .local/bin/ssh-askpass-termux

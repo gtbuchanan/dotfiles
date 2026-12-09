@@ -25,7 +25,7 @@ project's `mise.toml` (the canonical reference here is `gtbuchanan/tooling`'s
 | [`home/.chezmoiexternal.yaml.tmpl`](../home/.chezmoiexternal.yaml.tmpl)                                                                                     | `mise-guide` skill archive → `~/.agents/skills/mise-guide/`; Termux `hk` binary, checksum-pinned |
 | [`home/.chezmoiignore`](../home/.chezmoiignore)                                                                                                             | Gates the android scripts to Termux only                                                         |
 | [`home/.chezmoiscripts/android/run_onchange_after_install-pkl.sh.tmpl`](../home/.chezmoiscripts/android/run_onchange_after_install-pkl.sh.tmpl)             | Termux out-of-band `pkl` install                                                                 |
-| [`home/.chezmoiscripts/android/run_onchange_after_seed-hk-pkl-cache.sh.tmpl`](../home/.chezmoiscripts/android/run_onchange_after_seed-hk-pkl-cache.sh.tmpl) | Runs the pklr cache seed on this repo's `hk.pkl`                                                 |
+| [`home/.chezmoiscripts/android/run_onchange_after_seed-hk-pkl-cache.sh.tmpl`](../home/.chezmoiscripts/android/run_onchange_after_seed-hk-pkl-cache.sh.tmpl) | Fills pklr's cache for this repo's `hk.pkl` through the launcher                                 |
 | [`home/.chezmoiscripts/android/run_onchange_before.sh.tmpl`](../home/.chezmoiscripts/android/run_onchange_before.sh.tmpl)                                   | Termux mise + native-bionic linters (`pkg`)                                                      |
 | [`home/.chezmoiscripts/darwin/run_onchange_before.sh.tmpl`](../home/.chezmoiscripts/darwin/run_onchange_before.sh.tmpl)                                     | macOS mise install (Homebrew formula)                                                            |
 | [`home/.chezmoiscripts/linux/run_onchange_before_install-mise.sh.tmpl`](../home/.chezmoiscripts/linux/run_onchange_before_install-mise.sh.tmpl)             | Linux pinned mise install (download + SHA256 verify)                                             |
@@ -34,8 +34,7 @@ project's `mise.toml` (the canonical reference here is `gtbuchanan/tooling`'s
 | [`home/dot_bashrc.tmpl`](../home/dot_bashrc.tmpl)                                                                                                           | `mise activate bash` (interactive)                                                               |
 | [`home/dot_config/mise/conf.d/`](../home/dot_config/mise/conf.d)                                                                                            | Global mise config fragments, gated per-platform by their own ignore                             |
 | [`home/dot_config/powershell/profile.d/15-mise.ps1`](../home/dot_config/powershell/profile.d/15-mise.ps1)                                                   | `mise activate pwsh`                                                                             |
-| [`home/dot_local/bin/executable_hk`](../home/dot_local/bin/executable_hk)                                                                                   | Termux `hk` wrapper: pinned binary, CA bundle, seed                                              |
-| [`home/dot_local/bin/executable_hk-seed-pkl-cache`](../home/dot_local/bin/executable_hk-seed-pkl-cache)                                                     | Termux pklr package-cache seed for any repo's `hk.pkl`                                           |
+| [`crates/hk`](../crates/hk)                                                                                                                                 | Termux `hk` launcher: pinned binary, CA bundle, pklr cache fill                                  |
 | [`home/dot_profile.tmpl`](../home/dot_profile.tmpl)                                                                                                         | Shims dir on PATH (non-interactive)                                                              |
 | [`home/winget.yaml.tmpl`](../home/winget.yaml.tmpl)                                                                                                         | Shims-dir PATH entry; removes the superseded winget mise package                                 |
 
@@ -261,24 +260,23 @@ routes, both landing wrappers/symlinks in `~/.local/bin`:
     author the hk-config package.
 
     That evaluator fetches each `package://` import over HTTPS the first time
-    it evaluates a config, which the musl binary can't do on bionic — it
+    it evaluates a config, which the musl binary can't do on bionic: it
     resolves names through `/etc/resolv.conf`, which Android has no equivalent
-    of. Evaluation succeeds against pklr's package cache and fails cold.
-    [`hk-seed-pkl-cache`](../home/dot_local/bin/executable_hk-seed-pkl-cache)
-    warms the cache for the `hk.pkl` in a given directory: curl downloads each
-    package into a mirror served on `127.0.0.1`, which needs no lookup, and
-    `HK_PKL_HTTP_REWRITE` points hk's fetches there. pklr caches each package
-    under its original URL, so later evaluations work without the rewrite.
+    of. Evaluation succeeds against pklr's package cache and fails cold, so
+    when hk exits nonzero and `hk validate` names a package fetch, the
+    [`hk` launcher](../crates/hk) validates once more under proot, with the
+    package's host and each host curl follows its redirects to in a hosts
+    file, then reruns the command. A config that fails to load runs no steps,
+    so the rerun repeats nothing. pklr names one missing package per
+    evaluation, so the launcher repeats this for a few rounds, and gives each
+    validation two minutes before failing rather than hanging a commit.
+    proot slows each process it runs, which on a commit is every step, so
+    only those validations run under it.
     [`seed-hk-pkl-cache.sh`](../home/.chezmoiscripts/android/run_onchange_after_seed-hk-pkl-cache.sh.tmpl)
-    runs it on this repo. It renders `hk.pkl`'s `package://` imports into
-    itself as its `run_onchange` trigger, so bumping hk or hk-config there
-    re-runs it with no second copy of either version. Any other repo whose
-    `hk.pkl` imports a version not yet cached would fail `hk install --mise`,
-    so the [`hk` wrapper](../home/dot_local/bin/executable_hk) seeds on
-    demand: when hk exits nonzero and `hk validate` names an `https://`
-    package fetch, it runs `hk-seed-pkl-cache` on that directory and reruns
-    the command. A config that fails to load runs no steps, so the rerun
-    repeats nothing.
+    validates this repo through the launcher at apply time, so the next
+    commit doesn't wait on the fetch. It renders `hk.pkl`'s `package://`
+    imports into itself as its `run_onchange` trigger, so bumping hk or
+    hk-config there re-runs it with no second copy of either version.
 
     Termux's own `hk` package is built for bionic, so it resolves names and
     finds the CA bundle without any of this. It can't replace the pinned

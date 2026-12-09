@@ -83,10 +83,14 @@ AppData/Roaming/wt
 .local/state/logcli-vault
 
 # hk comes from a chezmoi external now, at a fixed path the ~/.local/bin/hk
-# wrapper runs. The retired install script left the binary under a versioned
+# launcher (crates/hk) runs. The retired install script left the binary under a versioned
 # name beside it, which nothing would update or run again. The glob takes only
 # those, not the external's own unversioned target.
 .local/share/hk/hk-*
+
+# The hk launcher (crates/hk) fetches a package pklr hasn't cached itself, so
+# the seeder it used to run is gone.
+.local/bin/hk-seed-pkl-cache
 
 # buildx comes from a chezmoi external now, at a fixed path the docker-buildx
 # wrapper runs. The retired install script left the binary under a versioned

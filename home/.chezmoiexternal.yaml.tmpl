@@ -137,7 +137,7 @@
 {{- if eq .chezmoi.os "android" }}
 # hk for the pre-commit toolchain on Termux, where mise picks hk's glibc build.
 # The static musl aarch64 binary runs unmodified on bionic; the ~/.local/bin/hk
-# wrapper names Termux's CA bundle and seeds pklr's cache. Keep it native
+# launcher (crates/hk) names Termux's CA bundle and fills pklr's cache. Keep it native
 # rather than shimming the glibc build through grun: grun unsets LD_PRELOAD,
 # and losing termux-exec's shebang rewriting breaks every step hk spawns that
 # runs a `#!/usr/bin/env` script.

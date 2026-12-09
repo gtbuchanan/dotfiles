@@ -1,15 +1,16 @@
 #!/data/data/com.termux/files/usr/bin/bash
 {{/*
-  Seeds pklr's package cache for this repo's hk.pkl on Termux/Android, by
-  running ~/.local/bin/hk-seed-pkl-cache on the working tree. That script
-  explains why hk needs it; other repos run it by hand.
+  Fills pklr's package cache for this repo's hk.pkl on Termux/Android, so the
+  next commit doesn't wait on the fetch. Validating through the ~/.local/bin/hk
+  launcher (crates/hk) fetches any package pklr hasn't cached; it explains why
+  hk needs that, and does it on demand in any other repo.
 
   The import list below is rendered from hk.pkl so that bumping hk or
   hk-config there re-fires this script without a second copy of either
   version here. The working tree is read from CHEZMOI_WORKING_TREE at run
   time rather than rendered, to keep the hash independent of --source (see
-  AGENTS.md). chezmoi runs `after` scripts once files are applied, so the
-  seeder is already deployed.
+  AGENTS.md). install:binaries runs before chezmoi applies any file, so the
+  launcher is already installed.
 */}}
 set -euo pipefail
 
@@ -18,4 +19,4 @@ set -euo pipefail
 #   {{ . }}
 {{- end }}
 
-exec "$HOME/.local/bin/hk-seed-pkl-cache" "${CHEZMOI_WORKING_TREE:?CHEZMOI_WORKING_TREE is unset}"
+exec "$HOME/.local/bin/hk" --cd "${CHEZMOI_WORKING_TREE:?CHEZMOI_WORKING_TREE is unset}" validate
