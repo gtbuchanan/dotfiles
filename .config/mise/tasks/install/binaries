@@ -39,6 +39,7 @@ if [ "$(uname -o 2>/dev/null)" = Android ]; then
     "dotfiles-docker docker .local/bin/wrappers"
     "dotfiles-gh-stack gh-stack .local/share/gh/extensions/gh-stack"
     "dotfiles-gt gt .local/bin/wrappers"
+    "dotfiles-pwsh pwsh .local/bin"
     "dotfiles-vault vault .local/bin"
   )
   # The wrappers that read a credential from the vault go where their pins

@@ -7,15 +7,10 @@
   aarch64's only option is the glibc linux-arm64 tarball. It runs under
   glibc-runner: 'grun -c' rewrites the ELF interpreter to the Termux glibc
   loader ($PREFIX/glibc/lib/ld-linux-aarch64.so.1) and bakes in an RPATH to
-  $PREFIX/glibc/lib, where its deps (libstdc++, libssl, ICU, etc.) live. The
-  wrapper unsets LD_PRELOAD so the bionic termux-exec shim doesn't leak into
-  the glibc process and break the loader.
-
-  The interactive REPL is the one case that needs more: PSReadLine's named
-  mutex makes CoreCLR create a shared-memory dir under /tmp, a path it
-  hardcodes with no env override, and Termux's /tmp is unwritable. The
-  wrapper overlays a writable dir onto /tmp via proot for that case only;
-  scripts (-c/-File, or piped stdin) run proot-free at native speed.
+  $PREFIX/glibc/lib, where its deps (libstdc++, libssl, ICU, etc.) live.
+  ~/.local/bin/pwsh (crates/pwsh, installed by install:binaries) launches the
+  version `current` points at, and gives the interactive REPL the writable
+  /tmp it needs through proot.
 
   grun/patchelf come from glibc-runner + patchelf-glibc, owned by the
   claude-code-termux package (see run_onchange_after_claude-code-install.sh);
@@ -33,7 +28,6 @@ DL_BASE="https://github.com/PowerShell/PowerShell/releases/download/v${VERSION}"
 INSTALL_DIR="$HOME/.local/share/powershell"
 VERSION_DIR="$INSTALL_DIR/$VERSION"
 BINARY="$VERSION_DIR/pwsh"
-WRAPPER="$HOME/.local/bin/pwsh"
 
 if ! command -v grun > /dev/null 2>&1; then
   echo "grun (glibc-runner) not found; expected from claude-code-termux" >&2
@@ -41,10 +35,10 @@ if ! command -v grun > /dev/null 2>&1; then
 fi
 
 # libicu-glibc backs .NET globalization (else pwsh aborts unless invariant);
-# proot gives the interactive REPL a writable /tmp (see wrapper below).
+# proot gives the interactive REPL a writable /tmp.
 pkg install -y libicu-glibc proot
 
-mkdir -p "$VERSION_DIR" "$(dirname "$WRAPPER")"
+mkdir -p "$VERSION_DIR"
 
 if [ ! -x "$BINARY" ]; then
   echo "Installing PowerShell $VERSION..."
@@ -65,43 +59,8 @@ if [ ! -x "$BINARY" ]; then
   grun -c "$BINARY"
 fi
 
-# Generate the wrapper. The binary path is injected (expanded) via printf %q;
-# the rest is a quoted heredoc so $@/$a/$TMPDIR stay literal in the wrapper.
-{
-  echo '#!/data/data/com.termux/files/usr/bin/bash'
-  printf 'BINARY=%q\n' "$BINARY"
-  cat << 'WRAPPER_EOF'
-# Native PowerShell on Termux via glibc-runner. LD_PRELOAD is unset so the
-# bionic termux-exec shim doesn't leak into the glibc process (it breaks the
-# glibc loader). The interpreter/RPATH were baked in by 'grun -c' at install.
-#
-# The interactive REPL initializes PSReadLine, whose named mutex makes
-# CoreCLR create a shared-memory dir under /tmp — a path it hardcodes and no
-# env var overrides. Termux's /tmp is unwritable, so overlay a writable dir
-# onto it via proot, but only for that case (~4x startup cost): a terminal on
-# stdin with no run-and-exit flag. Scripts (-c/-File, piped stdin) run direct.
-#
-# .NET reads the terminfo DB from glibc paths (/usr/share/terminfo, ...) that
-# don't exist on Android, so Console can't tell the terminal supports cursor
-# addressing and PSReadLine repaints without repositioning — the line renders
-# duplicated (exitexitexit). Point it at Termux's copy to restore redraws.
-export TERMINFO="${PREFIX:-/data/data/com.termux/files/usr}/share/terminfo"
+# The launcher runs whichever version this names, so it needs no rebuild when
+# the pin moves.
+ln -sfn "$VERSION" "$INSTALL_DIR/current"
 
-run_flag=
-noexit=
-for a in "$@"; do
-  case "$a" in
-    -c | -[Cc]ommand | -f | -[Ff]ile | -e | -ec | -[Ee]ncoded*) run_flag=1 ;;
-    -[Nn]o[Ee]xit) noexit=1 ;;
-  esac
-done
-if [ -t 0 ] && { [ -z "$run_flag" ] || [ -n "$noexit" ]; }; then
-  exec proot -b "${TMPDIR:-/data/data/com.termux/files/usr/tmp}:/tmp" \
-    env -u LD_PRELOAD "$BINARY" "$@"
-fi
-exec env -u LD_PRELOAD "$BINARY" "$@"
-WRAPPER_EOF
-} > "$WRAPPER"
-chmod +x "$WRAPPER"
-
-release_prune "$INSTALL_DIR" '*' "$VERSION"
+release_prune "$INSTALL_DIR" '[0-9]*' "$VERSION"
