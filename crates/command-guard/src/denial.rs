@@ -10,6 +10,7 @@ pub enum Denial {
     Bwbio,
     GrafanaVault,
     HassVault,
+    PatternTermination,
     SopsAgeKey,
     Termination,
     UnreadablePayload,
@@ -68,6 +69,14 @@ impl Denial {
                  of which emits a value. Note that a bare hass-vault is the credential \
                  subcommand: it is the default."
             }
+            Self::PatternTermination => {
+                "Blocked: this ends processes matching a pattern, which can reach PowerShell \
+                 processes without naming them (the pwsh hosts of other agent sessions, \
+                 terminals the user has open, and the harness's own shell host). Kill by an \
+                 exact pid instead: find the one you started (from the job you launched, or \
+                 by filtering the process list on its command line) and target it with \
+                 kill <pid>, Stop-Process -Id <pid>, or taskkill /PID <pid>."
+            }
             Self::SopsAgeKey => {
                 "Blocked: this prints the SOPS age identity, which decrypts every secret \
                  encrypted to it and would persist in the transcript. It exists for sops to \
@@ -119,6 +128,12 @@ mod tests {
         let reason = Denial::GrafanaVault.reason();
         assert!(reason.contains("vault grafana check"), "{reason}");
         assert!(reason.contains("vault grafana status"), "{reason}");
+    }
+
+    #[test]
+    fn a_pattern_termination_deny_names_the_pid_form() {
+        let reason = Denial::PatternTermination.reason();
+        assert!(reason.contains("Stop-Process -Id"), "{reason}");
     }
 
     #[test]

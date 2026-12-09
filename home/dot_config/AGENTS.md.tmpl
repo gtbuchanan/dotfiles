@@ -248,7 +248,8 @@
   by name/image when I explicitly ask you to (e.g. "kill all node
   processes") — then it's the intended blast radius.
 - The same `PreToolUse` hook that guards vault secrets enforces the rule above
-  for PowerShell targets, so naming one in a kill is refused while a
+  for PowerShell targets, so naming one in a kill is refused, as is a kill by
+  wildcard or regex pattern, which can reach one unnamed, while a
   PID-targeted kill is not. It decides on the command you are about to run, so
   reading, grepping or writing about these commands is unaffected.
 {{- if eq .chezmoi.os "windows" }}

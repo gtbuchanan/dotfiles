@@ -1,9 +1,10 @@
 //! Commands that end PowerShell processes by name, which reaches every pwsh
 //! on the machine: other agent sessions, the user's terminals, the harness's
-//! own shell host. Reaping one by pid stays allowed.
+//! own shell host. So do commands that end processes matching a pattern,
+//! which reaches pwsh without naming it. Reaping one by pid stays allowed.
 
 use crate::denial::Denial;
-use crate::parse::Invocation;
+use crate::parse::{Invocation, words};
 
 const KILLERS: &[&str] = &[
     "kill",
@@ -15,6 +16,13 @@ const KILLERS: &[&str] = &[
 ];
 const METHOD_INVOKERS: &[&str] = &["invoke-cimmethod", "invoke-wmimethod"];
 
+/// The commands whose name argument is a regex: killall's only with `-r`,
+/// but reading it as one regardless refuses more, never less.
+const REGEX_MATCHERS: &[&str] = &["killall", "pgrep", "pkill"];
+const GLOB: &[char] = &['*', '?', '['];
+/// What a regex adds to a glob's wildcards.
+const REGEX: &[char] = &['.', '+', '^', '$', '\\'];
+
 /// The reason to refuse `command`, which runs `invocations`, for the
 /// PowerShell processes it would end.
 ///
@@ -23,6 +31,10 @@ const METHOD_INVOKERS: &[&str] = &["invoke-cimmethod", "invoke-wmimethod"];
 /// (`Get-Process pwsh | Stop-Process`). A method call never puts a verb in
 /// command position, so `.Kill(` matches anywhere; `Terminate` is an
 /// ordinary word, so it counts only when a method invoker runs.
+///
+/// A pattern anywhere in a terminating command refuses it too, read as a
+/// glob unless a regex matcher runs. A word that starts with `$` is a
+/// variable, so `$pids[0]` is no pattern.
 #[must_use]
 pub fn verdict(command: &str, invocations: &[Invocation]) -> Option<Denial> {
     let names_powershell = command.contains("pwsh") || command.contains("powershell");
@@ -35,7 +47,15 @@ pub fn verdict(command: &str, invocations: &[Invocation]) -> Option<Denial> {
         || command.contains(".kill(")
         || command.contains(".kill (")
         || (runs(METHOD_INVOKERS) && command.contains("terminate"));
-    (names_powershell && terminates).then_some(Denial::Termination)
+    let regex = runs(REGEX_MATCHERS);
+    let names_a_pattern = words(command)
+        .filter(|word| !word.starts_with('$'))
+        .any(|word| word.contains(GLOB) || (regex && word.contains(REGEX)));
+    match (terminates, names_powershell, names_a_pattern) {
+        (true, true, _) => Some(Denial::Termination),
+        (true, false, true) => Some(Denial::PatternTermination),
+        _ => None,
+    }
 }
 
 #[cfg(test)]
@@ -109,6 +129,56 @@ mod tests {
     #[test]
     fn killing_something_other_than_powershell_is_allowed() {
         assert_allowed("pkill -f node");
+        assert_allowed("taskkill /im chrome.exe");
+    }
+
+    #[test]
+    fn a_kill_by_glob_is_refused() {
+        for command in [
+            "stop-process -name pw*",
+            "taskkill /im pw*.exe /f",
+            "get-process pw? | stop-process",
+            "spps -name pws[h]",
+            "(get-process p*).kill()",
+        ] {
+            assert_eq!(
+                decide(command),
+                Some(Denial::PatternTermination),
+                "{command}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_kill_by_regex_is_refused() {
+        for command in [
+            "pkill -f 'pw.h'",
+            "kill $(pgrep '^pw')",
+            "killall -r 'pws+'",
+            "pkill 'pws$'",
+            r"pkill 'pw\wh'",
+        ] {
+            assert_eq!(
+                decide(command),
+                Some(Denial::PatternTermination),
+                "{command}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_pattern_that_kills_nothing_is_allowed() {
+        assert_allowed("get-process pw*");
+        assert_allowed("pgrep -f 'pw.h'");
+    }
+
+    #[test]
+    fn a_kill_by_an_indexed_variable_is_allowed() {
+        assert_allowed("stop-process -id $pids[0]");
+    }
+
+    #[test]
+    fn a_dot_in_an_exact_name_is_allowed_outside_a_regex() {
         assert_allowed("taskkill /im chrome.exe");
     }
 

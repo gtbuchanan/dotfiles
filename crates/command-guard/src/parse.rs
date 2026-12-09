@@ -51,6 +51,14 @@ pub fn invocations(command: &str) -> Vec<Invocation<'_>> {
         .collect()
 }
 
+/// Every word in `command`, cut wherever a command can end as well as at
+/// whitespace, so a quoted argument is a word of its own.
+pub fn words(command: &str) -> impl Iterator<Item = &str> {
+    command
+        .split(|c: char| c.is_whitespace() || SEPARATORS.contains(&c))
+        .filter(|word| !word.is_empty())
+}
+
 /// The command `words` runs, past any environment assignment, prefix word or
 /// interpreter in front of it.
 fn invocation<'a>(words: &[&'a str], depth: usize) -> Option<Invocation<'a>> {
