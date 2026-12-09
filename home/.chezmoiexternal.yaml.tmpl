@@ -98,8 +98,8 @@
 {{- if eq .chezmoi.os "android" }}
 # Termux's docker-cli ships without buildx, so builds fall back to the
 # deprecated legacy builder. Docker's static linux-arm64 build runs natively
-# here; the docker CLI reaches it through the docker-buildx plugin wrapper,
-# which names Termux's CA bundle. See docs/avf.md.
+# here; the docker CLI reaches it through the docker-buildx plugin launcher
+# (crates/docker-buildx), which names Termux's CA bundle. See docs/avf.md.
 '.local/share/buildx/buildx':
   executable: true
   type: file
