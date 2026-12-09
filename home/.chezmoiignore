@@ -16,7 +16,6 @@ Documents
 
 {{- if ne .chezmoi.os "android" }}
 .chezmoiscripts/android/**
-.local/bin/avf
 .local/bin/pinentry-termux
 .local/bin/pnpm
 .local/bin/ssh-askpass-termux

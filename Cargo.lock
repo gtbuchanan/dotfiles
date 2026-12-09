@@ -131,6 +131,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "dotfiles-avf"
+version = "0.0.0"
+dependencies = [
+ "dotfiles-termux",
+ "dotfiles-test-utils",
+]
+
+[[package]]
 name = "dotfiles-command-guard"
 version = "0.0.0"
 dependencies = [

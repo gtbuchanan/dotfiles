@@ -1,0 +1,20 @@
+[package]
+name = "dotfiles-avf"
+version = "0.0.0"
+edition.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "avf"
+path = "src/main.rs"
+
+# Only the Unix main drives the VM; elsewhere it reports that it can't.
+[target."cfg(unix)".dependencies]
+dotfiles-termux = { path = "../termux" }
+
+[dev-dependencies]
+dotfiles-test-utils = { path = "../test-utils" }
+
+[lints]
+workspace = true
