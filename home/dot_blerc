@@ -1,6 +1,14 @@
 # Enable Vi mode
 set -o vi
 
+# Run a multiline command with Enter from normal mode. ble.sh binds C-j to
+# run one, but tmux's vim navigator takes C-j for pane switching before the
+# shell sees it, and normal-mode Enter only runs single-line commands.
+blehook/eval-after-load keymap_vi '
+  ble-bind -m vi_nmap -f C-m accept-line
+  ble-bind -m vi_nmap -f RET accept-line
+'
+
 bleopt keymap_vi_mode_show:=
 
 function ble/prompt/backslash:blerc/vim-mode-debug {
