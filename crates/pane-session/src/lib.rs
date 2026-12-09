@@ -75,10 +75,13 @@ pub fn key(namespace: &str, pane: &str) -> String {
         .collect()
 }
 
-/// The record for `session` in `pane`, written at `now` from `cwd`.
+/// The record for `session` in `pane`, written at `now` from `cwd`, as one
+/// line. psmux-snapshot reads every record through a single `jq -R`, which
+/// joins a file's unterminated last line onto the next file's first, so a
+/// record without its newline loses both.
 #[must_use]
 pub fn record(cwd: &str, namespace: &str, pane: &str, now: u64, session: &str) -> String {
-    json!({
+    let record = json!({
         "cwd": cwd,
         "namespace": namespace,
         "paneId": pane,
@@ -86,8 +89,8 @@ pub fn record(cwd: &str, namespace: &str, pane: &str, now: u64, session: &str) -
             .to_string(),
         "recordedEpoch": now,
         "sessionId": session,
-    })
-    .to_string()
+    });
+    format!("{record}\n")
 }
 
 fn field<'a>(record: &'a Value, name: &str) -> Option<&'a str> {
@@ -193,6 +196,11 @@ mod tests {
         let text = record("/repo", "default", "%3", 1_796_840_265, "abc");
         let record: serde_json::Value = serde_json::from_str(&text).unwrap();
         assert_eq!(record["recorded"], "2026-12-09T18:17:45Z");
+    }
+
+    #[test]
+    fn a_record_ends_its_line() {
+        assert!(record("/repo", "default", "%3", 0, "abc").ends_with('\n'));
     }
 
     #[test]
