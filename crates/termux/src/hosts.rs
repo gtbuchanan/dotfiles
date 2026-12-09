@@ -103,6 +103,24 @@ pub fn launch(prefix: &Path, program: &Path, name: &str, hosts: &[&str]) -> std:
     )
 }
 
+/// `program` with `hosts` resolved through Android as [`hosts_bound`] does,
+/// or under proot with only Termux's resolv.conf when that can't be had: a
+/// static Go build that reaches more than the hosts it names needs a resolver
+/// either way, and the public DNS there reaches public names at least.
+#[cfg(unix)]
+#[must_use]
+pub fn hosts_or_resolv_bound(
+    prefix: &Path,
+    program: &Path,
+    name: &str,
+    hosts: &[&str],
+) -> std::process::Command {
+    hosts_bound(prefix, program, name, hosts)
+        .ok()
+        .flatten()
+        .unwrap_or_else(|| crate::resolv_bound(prefix, program))
+}
+
 /// [`launch`] with the hosts file in `dir`.
 #[cfg(unix)]
 #[must_use]

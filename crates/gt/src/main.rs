@@ -7,8 +7,8 @@
 
 #[cfg(unix)]
 fn main() {
-    use dotfiles_termux::hosts::{host_of, hosts_bound};
-    use dotfiles_termux::{exec, prefix, resolv_bound, ssh_agent_socket, ssl_cert_file};
+    use dotfiles_termux::hosts::{host_of, hosts_or_resolv_bound};
+    use dotfiles_termux::{exec, prefix, ssh_agent_socket, ssl_cert_file};
 
     let prefix = prefix();
     let home = std::env::home_dir().unwrap_or_default();
@@ -23,12 +23,7 @@ fn main() {
         .iter()
         .filter_map(|server| host_of(server))
         .collect();
-    /* Termux's resolv.conf when nothing resolves, as before: it reaches
-     * public servers, at least. */
-    let mut gt = hosts_bound(&prefix, &program, "gt", &hosts)
-        .ok()
-        .flatten()
-        .unwrap_or_else(|| resolv_bound(&prefix, &program));
+    let mut gt = hosts_or_resolv_bound(&prefix, &program, "gt", &hosts);
     gt.args(std::env::args_os().skip(1)).env(
         "SSL_CERT_FILE",
         ssl_cert_file(std::env::var_os("SSL_CERT_FILE"), &prefix),
