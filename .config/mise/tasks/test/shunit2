@@ -8,24 +8,55 @@
 # Windows-only -- so this is safe to run on any host, and reports what it
 # skipped rather than staying silent about it.
 #
+# The suites run in parallel, one per core, since each builds its own sandbox
+# and Git Bash starts every stub slowly enough that one after another took
+# minutes on Windows. Each line is labeled with its suite and printed as it
+# arrives, so `grep '\[<suite>\]'` recovers one suite's output in order. Run
+# a suite directly (bash test/<suite>_test.sh) for its output alone.
+#
 #   mise run test:shunit2 [-- shUnit2 args, e.g. a test_* name filter]
 set -euo pipefail
 
 cd "$MISE_PROJECT_ROOT"
 
-status=0
-found=0
+suites=()
 for suite in test/*_test.sh; do
-  [ -e "$suite" ] || continue
-  found=1
-  printf '==> %s\n' "$suite"
-  # Every suite runs even if an earlier one fails, so one red suite does not
-  # hide another; the exit code still reflects the worst outcome.
-  bash "$suite" "$@" || status=$?
+  [ -e "$suite" ] && suites+=("$suite")
 done
 
 # A repo with no suites of this kind is a legitimate state, so say so rather
 # than failing -- but say it, because silence would read as a passing run.
-[ "$found" -eq 1 ] || echo 'SKIP: no shUnit2 suites under test/'
+if [ "${#suites[@]}" -eq 0 ]; then
+  echo 'SKIP: no shUnit2 suites under test/'
+  exit 0
+fi
 
-exit "$status"
+failed=$(mktemp -d)
+trap 'rm -rf "$failed"' EXIT
+export failed
+
+# Runs one suite, labeling each line of its output with the suite's name and
+# flushing it at once. A failing suite leaves its name in $failed, so the
+# summary can name every one; the rest still run, so one red suite does not
+# hide another.
+run_suite() { # $1 = suite, then the shUnit2 arguments
+  local suite=$1 name
+  shift
+  name=${suite##*/}
+  name=${name%_test.sh}
+  if ! bash "$suite" "$@" 2>&1 | awk -v label="[$name] " '{ print label $0; fflush() }'; then
+    : >"$failed/$name"
+  fi
+}
+export -f run_suite
+
+jobs=$(nproc 2>/dev/null || getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)
+printf '%s\0' "${suites[@]}" |
+  xargs -0 -P "$jobs" -I '{}' bash -o pipefail -c 'run_suite "$@"' _ '{}' "$@"
+
+shopt -s nullglob
+reds=("$failed"/*)
+if [ "${#reds[@]}" -gt 0 ]; then
+  echo "FAILED: ${reds[*]##*/}" >&2
+  exit 1
+fi
