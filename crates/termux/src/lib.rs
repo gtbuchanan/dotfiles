@@ -4,6 +4,8 @@
 //! here, where Android has no `/etc/resolv.conf` or standard CA paths, and the
 //! ssh-agent Termux starts only inside its own wrappers.
 
+pub mod hosts;
+
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::process::ExitStatus;
@@ -42,11 +44,16 @@ pub fn bin(prefix: &Path, name: &str) -> PathBuf {
 #[cfg(unix)]
 #[must_use]
 pub fn mise_shim(home: &Path, tool: &str) -> Option<PathBuf> {
-    use std::os::unix::fs::PermissionsExt;
     let shim = home.join(".local/share/mise/shims").join(tool);
-    let executable = std::fs::metadata(&shim)
-        .is_ok_and(|metadata| metadata.is_file() && metadata.permissions().mode() & 0o111 != 0);
-    executable.then_some(shim)
+    is_executable(&shim).then_some(shim)
+}
+
+/// Whether `path` is a file someone may execute.
+#[cfg(unix)]
+fn is_executable(path: &Path) -> bool {
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::metadata(path)
+        .is_ok_and(|metadata| metadata.is_file() && metadata.permissions().mode() & 0o111 != 0)
 }
 
 /// The CA bundle for `SSL_CERT_FILE`: the caller's when set, else Termux's.
