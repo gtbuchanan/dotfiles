@@ -42,9 +42,9 @@ disable_tools = [
   "delta",
   # gt (gt.toml): the `forgejo` backend installs the generic linux-arm64 Go
   # binary, a network client like chezmoi above. ~/.local/bin/wrappers/gt runs
-  # the same release under proot instead, with Termux's resolv.conf and CA
-  # bundle (installed by run_onchange_after_install-gt.sh), so skip the
-  # download.
+  # the same release under proot instead, with a hosts file for its servers,
+  # Termux's resolv.conf and its CA bundle (installed by
+  # run_onchange_after_install-gt.sh), so skip the download.
   "forgejo:gitea/cli",
   # aqua installs the static linux_arm64 Go build, which runs on bionic. The
   # `pkg` build (run_onchange_before.sh) still supplies it, resolved from PATH.

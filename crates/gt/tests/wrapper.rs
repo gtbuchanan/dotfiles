@@ -35,8 +35,10 @@ fn gt(sandbox: &Sandbox, args: &[&str]) -> Command {
         .args(args)
         .env_remove("SSL_CERT_FILE")
         .env_remove("SSH_AUTH_SOCK")
+        .env_remove("XDG_CONFIG_HOME")
         .env("TERMUX__PREFIX", sandbox.root().join("prefix"))
-        .env("HOME", sandbox.root().join("home"));
+        .env("HOME", sandbox.root().join("home"))
+        .env("TMPDIR", sandbox.root().join("tmp"));
     command
 }
 
@@ -134,4 +136,30 @@ fn exits_with_the_status_of_gt() {
     );
 
     assert_eq!(output.status.code(), Some(4));
+}
+
+#[test]
+fn resolves_the_servers_gt_knows_into_a_hosts_file() {
+    let sandbox = fixture();
+    let config = sandbox.root().join("home/.config/gitea-cli/hosts.yml");
+    std::fs::create_dir_all(config.parent().unwrap()).unwrap();
+    std::fs::write(
+        &config,
+        "hosts:\n    https://localhost:3000:\n        users: {}\n",
+    )
+    .unwrap();
+
+    run(&sandbox, &mut gt(&sandbox, &["auth", "status"]));
+
+    let args = sandbox.read("proot.args").unwrap_or_default();
+    assert_eq!(
+        args.lines().take(2).collect::<Vec<_>>(),
+        [
+            "-b",
+            &format!(
+                "{}/tmp/dotfiles-hosts/gt:/etc/hosts",
+                sandbox.root().display()
+            ),
+        ]
+    );
 }
