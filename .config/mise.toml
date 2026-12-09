@@ -3,12 +3,16 @@
 # never applied by chezmoi. Mirrors gtbuchanan/tooling's mise.toml so local
 # pre-commit runs match that repo's shared hk preset.
 
-# min_version, the hk hook, the lockfile and the release-age quarantine come
-# from `gtb sync`'s mise/conf.d/gtb.toml beside this file, and the file tasks
+# The hk hook, the lockfile and the release-age quarantine come from `gtb
+# sync`'s mise/conf.d/gtb.toml beside this file, and the file tasks
 # (test:templates and the like) from mise/tasks/, both of which mise loads
-# with no include. Keep mise.lock at `lockfile_version = 3` until every pinned
-# mise reads version 4 (2026.11.0): `mise lock --upgrade` writes the newest
-# format, so regenerate with a mise older than that.
+# with no include.
+
+# The oldest mise that reads `lockfile_version = 5`, the format `mise lock
+# --upgrade` writes. It raises gtb.toml's lower floor until gtb sync does
+# (gtbuchanan/tooling#874), and must stay at or below both the mise that
+# home/.chezmoidata/mise.yaml deploys and the one CI's mise-setup pins.
+min_version = "2026.11.15"
 
 [tools]
 # Backs the hk render-templates step; also lets CI render templates without a
