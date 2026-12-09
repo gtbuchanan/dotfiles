@@ -72,6 +72,19 @@ impl Sandbox {
         fs::set_permissions(&path, fs::Permissions::from_mode(0o755)).unwrap();
     }
 
+    /// Copies the executable `from` to `relative`, creating its parent
+    /// directories, under the lock that keeps forks clear of stub writes.
+    ///
+    /// # Panics
+    ///
+    /// When `from` can't be copied.
+    pub fn copy_executable(&self, from: &Path, relative: &str) {
+        let path = self.root.join(relative);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        let _lock = spawn_lock();
+        fs::copy(from, path).unwrap();
+    }
+
     /// Runs `command` to completion and collects its output, spawning it
     /// under the lock that keeps forks clear of stub writes. The command, and
     /// every stub it runs, sees the sandbox's root as `SANDBOX`, so a stub
@@ -156,5 +169,26 @@ impl Default for Sandbox {
 impl Drop for Sandbox {
     fn drop(&mut self) {
         let _ = fs::remove_dir_all(&self.root);
+    }
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use super::Sandbox;
+
+    #[test]
+    fn copies_an_executable_that_runs() {
+        let sandbox = Sandbox::new();
+        sandbox.stub("from/hello", "echo hello");
+
+        sandbox.copy_executable(&sandbox.root().join("from/hello"), "to/hello");
+
+        let stdout = sandbox.spawning(|| {
+            std::process::Command::new(sandbox.root().join("to/hello"))
+                .output()
+                .ok()
+                .map(|output| output.stdout)
+        });
+        assert_eq!(stdout.as_deref(), Some(&b"hello\n"[..]));
     }
 }

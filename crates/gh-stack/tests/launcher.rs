@@ -5,7 +5,7 @@
 #![cfg(unix)]
 
 use dotfiles_test_utils::Sandbox;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
 const EXTENSION: &str = "home/.local/share/gh/extensions/gh-stack";
@@ -19,9 +19,10 @@ printf '%s\n' "${SSL_CERT_FILE-<unset>}" >"$SANDBOX/proot.cert"
 exit "${STUB_PROOT_EXIT:-0}"
 "#,
     );
-    let launcher = sandbox.root().join(EXTENSION).join("gh-stack");
-    std::fs::create_dir_all(launcher.parent().unwrap()).unwrap();
-    std::fs::copy(env!("CARGO_BIN_EXE_gh-stack"), &launcher).unwrap();
+    sandbox.copy_executable(
+        Path::new(env!("CARGO_BIN_EXE_gh-stack")),
+        &format!("{EXTENSION}/gh-stack"),
+    );
     sandbox
 }
 
