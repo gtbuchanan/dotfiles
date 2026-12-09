@@ -37,6 +37,7 @@ crates=(
 if [ "$(uname -o 2>/dev/null)" = Android ]; then
   crates+=(
     "dotfiles-docker docker .local/bin/wrappers"
+    "dotfiles-gh-stack gh-stack .local/share/gh/extensions/gh-stack"
     "dotfiles-gt gt .local/bin/wrappers"
     "dotfiles-vault vault .local/bin"
   )
