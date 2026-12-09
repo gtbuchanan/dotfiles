@@ -22,11 +22,9 @@ fn main() {
         eprintln!("promtool: mise shim not found; run 'mise install' to install the pinned CLI");
         std::process::exit(127);
     };
-    let mut promtool = Command::new(shim);
     match plan(&args) {
         Plan::PassThrough => {
-            promtool.args(&args);
-            dotfiles_termux::exec(&mut promtool, "promtool");
+            dotfiles_termux::exec(Command::new(&shim).args(&args), "promtool");
         }
         Plan::Refuse(reason) => die(&reason),
         Plan::Query => {}
@@ -37,9 +35,12 @@ fn main() {
     let (_config, config_path) = readable_pipe(http_config(&credential.token).as_bytes())
         .unwrap_or_else(|error| die(&format!("could not pass the token to promtool: {error}")));
 
-    /* The stock Go build looks for CA roots under /etc, where Android keeps
-     * none. */
+    /* The stock Go build can't resolve through Android, so Grafana's host is
+     * resolved here and handed to it, and it looks for CA roots under /etc,
+     * where Android keeps none. */
     let prefix = dotfiles_termux::prefix();
+    let host = dotfiles_termux::hosts::host_of(&credential.address);
+    let mut promtool = dotfiles_termux::hosts::launch(&prefix, &shim, "promtool", host.as_slice());
     promtool
         .args(query(&args, &credential.address, &config_path))
         .env(

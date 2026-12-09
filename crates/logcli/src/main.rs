@@ -28,22 +28,25 @@ fn main() {
         die(reason);
     }
 
+    let prefix = dotfiles_termux::prefix();
+    let mut logcli = if plan == Plan::Query {
+        let credential = dotfiles_vault::system::credential("grafana")
+            .unwrap_or_else(|problem| die(&format!("{problem}; run 'vault grafana check'")));
+        /* The stock Go build can't resolve through Android, so Grafana's
+         * host is resolved here and handed to it. */
+        let host = dotfiles_termux::hosts::host_of(&credential.address);
+        let mut logcli = dotfiles_termux::hosts::launch(&prefix, &shim, "logcli", host.as_slice());
+        logcli.envs(environment(&credential.address, &credential.token));
+        logcli
+    } else {
+        Command::new(shim)
+    };
     /* The stock Go build looks for CA roots under /etc, where Android keeps
      * none. */
-    let prefix = dotfiles_termux::prefix();
-    let mut logcli = Command::new(shim);
     logcli.args(&args).env(
         "SSL_CERT_FILE",
         dotfiles_termux::ssl_cert_file(std::env::var_os("SSL_CERT_FILE"), &prefix),
     );
-    if plan == Plan::Query {
-        match dotfiles_vault::system::credential("grafana") {
-            Ok(credential) => {
-                logcli.envs(environment(&credential.address, &credential.token));
-            }
-            Err(problem) => die(&format!("{problem}; run 'vault grafana check'")),
-        }
-    }
     /* exec, so nothing outlives logcli holding the token. */
     dotfiles_termux::exec(&mut logcli, "logcli");
 }

@@ -70,8 +70,12 @@ under `/etc`, where Android keeps none, and fails every request with an `x509`
 error. The wrapper sets `SSL_CERT_FILE` to Termux's bundle unless the caller
 already chose one.
 
-DNS is the other half of that failure, and the wrapper leaves it alone. Finding
-no `/etc/resolv.conf`, the Go resolver queries `localhost:53`, which answers
-only while the Android Terminal app's VM is running its dnsmasq there; the
-`chezmoi` entry in [`termux.toml`](../home/dot_config/mise/conf.d/termux.toml)
-hits the same limit. With the VM up, the split-horizon name resolves.
+DNS is the other half. Finding no `/etc/resolv.conf`, the Go resolver queries
+`localhost:53`, which answers only while the Android Terminal app's VM runs its
+dnsmasq there. So a query resolves Grafana's host the way native tools do,
+through Android's resolver and the DNS the network hands out, and runs logcli
+under proot with a hosts file mapping it, which Go reads before DNS. A host that
+doesn't resolve falls back to running logcli plainly, where the VM's dnsmasq
+still answers if it's up. The `chezmoi` entry in
+[`termux.toml`](../home/dot_config/mise/conf.d/termux.toml) still hits the
+`localhost:53` limit.
