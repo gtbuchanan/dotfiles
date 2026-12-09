@@ -34,9 +34,10 @@
 # never notices, having installed those once long ago; a container is always
 # fresh. Nothing under test needs them.
 #
-# Nothing here runs git against the repository -- the read-only bind mount's
-# .git may be an unmounted host path. git itself is installed all the same:
-# the statusline suite builds throwaway repositories under $TMPDIR to check
+# Nothing here runs git against the repository itself -- the read-only bind
+# mount's .git may be an unmounted host path. git is installed for turbo, which
+# hashes through the repository the copy below gets of its own, and for the
+# statusline suite, which builds throwaway repositories under $TMPDIR to check
 # the git segment, which renders on a device too.
 set -euo pipefail
 
@@ -166,10 +167,19 @@ fi
 
 # The copy leaves out .git, whose gitdir may be an unmounted host path, and the
 # host's node_modules and dist, which hold the host platform's binaries.
+#
+# It gets a repository of its own instead: turbo works out a task's inputs
+# through git, and without one hashes every file, the node_modules each install
+# rewrites among them, so no task whose inputs span the root could hit its
+# cache. Committing the copy gives git the tree's .gitignore to apply.
 if [ ! -w "$root" ]; then
   work=$(mktemp -d)
   tar -C "$root" --exclude=./.git --exclude=./node_modules --exclude=./.turbo \
     --exclude=./dist -cf - . | tar -C "$work" -xf -
+  git -C "$work" init -q
+  git -C "$work" add -A
+  git -C "$work" -c user.name=test-termux -c user.email=test-termux@localhost \
+    commit -qm 'Copy of the tree under test'
   root=$work
   export MISE_TRUSTED_CONFIG_PATHS=$root
 fi

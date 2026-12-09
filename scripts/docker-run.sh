@@ -34,7 +34,23 @@ echo "==> Running $script in termux-docker:$tag…"
 # orphans it inherits, so a background process whose parent exited lingers as
 # a zombie that still answers `kill -0`. Android's init reaps them, and Docker's
 # init does the same here.
-MSYS_NO_PATHCONV=1 docker run --rm --init --privileged \
+#
+# A turbo remote cache, as CI serves on the runner's localhost, reaches the
+# container through the host's network, so that localhost is the runner's,
+# and through its address and credentials. Those go in as assignments ahead
+# of the command rather than with -e: the image's entrypoint runs the command
+# under `env -i`, which drops everything docker sets, but env still applies
+# the leading NAME=value arguments it is given. Without a cache the container
+# keeps its own network.
+network=()
+assignments=()
+if [ -n "${TURBO_API:-}" ]; then
+  network=(--network host)
+  for name in TURBO_API TURBO_TEAM TURBO_TOKEN; do
+    [ -n "${!name:-}" ] && assignments+=("$name=${!name}")
+  done
+fi
+MSYS_NO_PATHCONV=1 docker run --rm --init --privileged ${network[@]+"${network[@]}"} \
   -v "$root:/src:ro" \
   "termux/termux-docker:$tag" \
-  bash "/src/$script"
+  ${assignments[@]+"${assignments[@]}"} bash "/src/$script"
