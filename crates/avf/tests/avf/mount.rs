@@ -10,7 +10,11 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 use std::time::{Duration, Instant};
 
-const MOUNT_TIMEOUT: u64 = 5;
+/* As long as the default, so that a mount slowed by its stubs never times
+ * out: an endpoint scanner can hold each stub's first run for a few hundred
+ * milliseconds, and the scans queue behind the suite's parallel tests. A
+ * test that does wait out the timeout still fails, only more slowly. */
+const MOUNT_TIMEOUT: u64 = 30;
 
 fn mount(sandbox: &Sandbox, envs: &[(&str, &str)]) -> Output {
     let timeout = MOUNT_TIMEOUT.to_string();
