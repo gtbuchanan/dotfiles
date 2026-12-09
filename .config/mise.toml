@@ -15,7 +15,7 @@
 # separate chezmoi install.
 chezmoi = "2.74.2"
 hk = "2.15.0"
-jactionlint = "v2.7.0"
+jactionlint = "v2.7.1"
 node = "26.14.0"
 # Exempt transitive `@yarnpkg/libzip@3.2.2` from aube's no-downgrade policy.
 # 3.2.0 was published by CI with SLSA provenance; 3.2.2 by the lead maintainer
