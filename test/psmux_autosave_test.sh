@@ -96,6 +96,14 @@ saves() {
   grep -c . "$SAVELOG" 2>/dev/null || true
 }
 
+# Waits, up to 10s, for the loop to have saved $1 times, so a host slow to
+# start processes, as Git Bash is under load, delays a test rather than
+# failing it, while a loop that never saves still does.
+wait_for_saves() { # $1 = saves
+  local tries=100
+  while [ "$(saves)" -lt "$1" ] && ((tries-- > 0)); do sleep 0.1; done
+}
+
 setUp() {
   SANDBOX=$(mktemp -d)
   BIN="$SANDBOX/bin"
@@ -118,7 +126,7 @@ test_it_keeps_saving_while_the_server_is_alive() {
   stub_snapshot
 
   start_autosave
-  sleep 1
+  wait_for_saves 2
   stop_autosave
 
   assertTrue "saved repeatedly, got $(saves)" "[ $(saves) -ge 2 ]"
@@ -166,7 +174,7 @@ test_a_pidfile_left_by_a_dead_instance_does_not_block_startup() {
   printf '%s\n' '999999' >"$PIDFILE"
 
   start_autosave
-  sleep 0.6
+  wait_for_saves 1
   stop_autosave
 
   assertTrue "started anyway, saves=$(saves)" "[ $(saves) -ge 1 ]"
@@ -179,7 +187,7 @@ test_it_tells_the_snapshot_which_server_to_capture() {
   stub_snapshot
 
   start_autosave --namespace custom
-  sleep 0.6
+  wait_for_saves 1
   stop_autosave
 
   local matched
