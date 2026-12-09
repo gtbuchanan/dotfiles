@@ -37,7 +37,7 @@ BASH_COMP_PATH="/usr/share/bash-completion/bash_completion"
 
 # Enable ble.sh
 . "$HOME/.local/share/blesh/ble.sh"
-{{- if eq .chezmoi.os "android" }}
+{{- if has .chezmoi.os (list "android" "darwin") }}
 
 # pnpm's global bin goes on PATH before mise activates, so the PATH mise
 # captures already holds it. mise keeps an entry prepended after activation in
