@@ -62,12 +62,31 @@ fn a_cold_render_starts_at_most_two_git_processes() {
     assert!(calls.lines().count() <= 2, "{calls}");
 }
 
+/* The test writes the warm entry itself rather than leaving it to a cold
+ * render, whose git processes can outlast the entry's few seconds of
+ * freshness on a loaded machine. */
 #[test]
 fn a_warm_render_starts_no_git_process() {
     let sandbox = Sandbox::new();
     let repo = make_repo(&sandbox, "warm");
-    let input = payload(Some(0.0), &repo.display().to_string());
-    run(&sandbox, &repo, &input, &[]);
+    let cwd = repo.display().to_string();
+    let input = payload(Some(0.0), &cwd);
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs();
+    let status = dotfiles_statusline::git::Status {
+        counts: dotfiles_statusline::git::Counts::default(),
+        operation: None,
+        is_linked_worktree: false,
+    };
+    std::fs::write(
+        sandbox
+            .root()
+            .join(dotfiles_statusline::cache::file_name(&cwd)),
+        dotfiles_statusline::cache::encode(now, Some(&status)),
+    )
+    .unwrap();
     let path = logging_git(&sandbox);
 
     run_command(
