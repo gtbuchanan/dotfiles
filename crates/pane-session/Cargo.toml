@@ -1,0 +1,20 @@
+[package]
+name = "dotfiles-pane-session"
+version = "0.0.0"
+edition.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "pane-session"
+path = "src/main.rs"
+
+[dependencies]
+humantime = "2.4.0"
+serde_json = "1.0.154"
+
+[dev-dependencies]
+dotfiles-test-utils = { path = "../test-utils" }
+
+[lints]
+workspace = true

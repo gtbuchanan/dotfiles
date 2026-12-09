@@ -16,7 +16,7 @@ chain that lets desktop toasts switch focus into the right psmux pane.
 | [`home/dot_claude/CLAUDE.md.tmpl`](../home/dot_claude/CLAUDE.md.tmpl)                                                                                           | Wrapper that includes shared user instructions + Claude-only sections                                                                                                                                                                                         |
 | [`home/dot_claude/focus-pane.ps1.tmpl`](../home/dot_claude/focus-pane.ps1.tmpl)                                                                                 | `claude-pane://` URL handler — switches psmux pane and brings WezTerm to front                                                                                                                                                                                |
 | [`home/dot_claude/notify-input.ps1.tmpl`](../home/dot_claude/notify-input.ps1.tmpl)                                                                             | Notification hook handler — emits a BurntToast with a `Focus` button                                                                                                                                                                                          |
-| [`home/dot_claude/pane-session`](../home/dot_claude/pane-session)                                                                                               | SessionStart/SessionEnd hooks and `ccr` lookup — pairs a pane with the session started in it — see [Pane Session Resume](#pane-session-resume)                                                                                                                |
+| [`crates/pane-session/`](../crates/pane-session/)                                                                                                               | SessionStart/SessionEnd hooks and `ccr` lookup, as `pane-session claude`: pairs a pane with the session started in it -- see [Pane Session Resume](#pane-session-resume)                                                                                      |
 | [`home/dot_claude/settings.json.tmpl`](../home/dot_claude/settings.json.tmpl)                                                                                   | Claude config (auto-allow MCP tools, plugin enablement, hooks, env, statusLine)                                                                                                                                                                               |
 | [`home/dot_claude/symlink_skills`](../home/dot_claude/symlink_skills)                                                                                           | `~/.claude/skills` → `~/.agents/skills` (see [`agent-config.md`](agent-config.md))                                                                                                                                                                            |
 
@@ -108,19 +108,20 @@ resumes a pane's own conversation instead:
 
 ```text
 settings.json (SessionStart hook)
-  → pane-session --record   (writes session_id, the pane's directory and
-                             its id to ~/.claude/panes/<server>-<pane>.json)
+  → pane-session claude --record   (writes session_id, the pane's directory
+                                    and its id to
+                                    ~/.claude/panes/<server>-<pane>.json)
 
 ccr (bash_aliases, 10-functions.ps1)
-  → pane-session --resolve  (prints the id recorded for this pane)
-  → claude --resume <id>    (or --continue where nothing resolved)
+  → pane-session claude --resolve  (prints the id recorded for this pane)
+  → claude --resume <id>           (or --continue where nothing resolved)
 
 settings.json (SessionEnd hook)
-  → pane-session --forget   (deletes the record, if it still names the
-                             session that just ended)
+  → pane-session claude --forget   (deletes the record, if it still names
+                                    the session that just ended)
 ```
 
-One bash hook serves every platform because tmux and psmux both export
+One hook serves every platform because tmux and psmux both export
 `TMUX_PANE` into the pane and child processes inherit it, which is also
 why `ccr` exists in both shells.
 

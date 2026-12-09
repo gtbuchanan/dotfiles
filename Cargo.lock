@@ -205,6 +205,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "dotfiles-pane-session"
+version = "0.0.0"
+dependencies = [
+ "dotfiles-test-utils",
+ "humantime",
+ "serde_json",
+]
+
+[[package]]
 name = "dotfiles-promtool"
 version = "0.0.0"
 dependencies = [
@@ -274,6 +283,12 @@ checksum = "2eecf2d5dc9b66b732b97707a0210906b1d30523eb773193ab777c0c84b3e8d5"
 dependencies = [
  "polyval",
 ]
+
+[[package]]
+name = "humantime"
+version = "2.4.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "15cdd26707701c53297e2fa6afb323d55fbc1d0810c3aec078ae3ef0424c3c15"
 
 [[package]]
 name = "hybrid-array"

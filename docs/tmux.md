@@ -45,7 +45,7 @@ predictions to preserve the user's `PredictionSource`
 Windows only. `psmux-snapshot` captures every session, window and pane on the
 server to `~/.psmux/layout.json` — name, layout string, cwd, and each pane's
 own Claude session id, cross-referenced from the per-pane records
-[`pane-session`](../home/dot_claude/pane-session) keeps (see
+[`pane-session`](../crates/pane-session/) keeps (see
 [Pane Session Resume](claude-code.md#pane-session-resume)). `pane-session`
 backgrounds a call to it on every Claude session start and end.
 

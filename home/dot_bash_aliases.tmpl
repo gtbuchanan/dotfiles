@@ -7,7 +7,7 @@ ccc() { clear; claude "$@"; }
 # reissued its id.
 ccr() {
   local id
-  id=$(bash "$HOME/.claude/pane-session" --resolve 2>/dev/null)
+  id=$(pane-session claude --resolve 2>/dev/null)
   clear
   if [ -n "$id" ]; then
     claude --resume "$id" "$@"

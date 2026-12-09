@@ -101,8 +101,9 @@ AppData/Roaming/wt
 # The statusline is a native binary in ~/.local/bin now, installed by
 # install:binaries rather than deployed, and serving any agent. Dropping the
 # bash script from the source only stops chezmoi managing it, so the copy left
-# in ~/.claude goes. The command guard moved the same way.
+# in ~/.claude goes. The command guard and pane-session moved the same way.
 .claude/deny-unsafe-commands
+.claude/pane-session
 .claude/statusline
 
 # The Termux vault resolvers moved into the Rust wrappers, which resolve in

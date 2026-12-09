@@ -32,6 +32,7 @@ esac
 # its .chezmoiignore does.
 crates=(
   "dotfiles-command-guard deny-unsafe-commands .local/bin"
+  "dotfiles-pane-session pane-session .local/bin"
   "dotfiles-statusline statusline .local/bin"
 )
 if [ "$(uname -o 2>/dev/null)" = Android ]; then

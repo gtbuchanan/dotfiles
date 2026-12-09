@@ -11,10 +11,10 @@
 # defines `ls` as eza and `copilot` as a wrapper, and installing either into
 # Pester's own session would reach the suites that run after this one.
 #
-# Nothing real is reached. $HOME points at a sandbox holding a stub
-# pane-session, so the function's own lookup path runs without a production
-# seam, and a `claude` function shadowing the executable records the argv it
-# was handed -- which is the whole claim these tests make.
+# Nothing real is reached. A `pane-session` function answers only the lookup
+# ccr makes, and a `claude` function shadowing the executable records the argv
+# it was handed -- which is the whole claim these tests make. TMUX_PANE is
+# cleared, so a real pane-session on PATH has no pane to answer for.
 #
 #   mise run test:pester [-- -FilterName '*ccr*']
 
@@ -51,9 +51,15 @@ param(
 function Invoke-NoOp { }
 Set-Alias -Name clear -Value Invoke-NoOp -Force
 function claude { Set-Content -LiteralPath $Log -Value $args -Encoding utf8 }
-# $HOME is read-only rather than constant, so -Force redirects the lookup
-# without the part needing a path seam of its own.
-Set-Variable -Name HOME -Value $Sandbox -Force
+# Stands in for the recorded pane where the test recorded one, printing the
+# id it resolves to when asked the way ccr asks.
+$recorded = Join-Path $Sandbox 'pane-session-id'
+if (Test-Path -LiteralPath $recorded) {
+  function pane-session {
+    if ("$args" -eq 'claude --resolve') { Get-Content -LiteralPath $recorded }
+  }
+}
+$env:TMUX_PANE = $null
 . $Rendered
 if ($Rest) { ccr @Rest } else { ccr }
 '@
@@ -67,20 +73,17 @@ if ($Rest) { ccr @Rest } else { ccr }
 
   BeforeEach {
     $script:sandbox = Join-Path ([IO.Path]::GetTempPath()) "ccr-test-$PID-$(New-Guid)"
-    New-Item -ItemType Directory -Path (Join-Path $script:sandbox '.claude') -Force | Out-Null
+    New-Item -ItemType Directory -Path $script:sandbox -Force | Out-Null
     $script:log = Join-Path $script:sandbox 'claude-argv'
     $script:probe = Join-Path $script:sandbox 'probe.ps1'
     Set-Content -LiteralPath $script:probe -Value $script:probeSource -Encoding utf8
 
-    # Stands in for the recorded pane, printing $SessionId as the id it
-    # resolves to. Left unwritten, the lookup finds no script at all.
+    # Has the probe's pane-session stand-in resolve to $SessionId. Left
+    # unwritten, the probe defines no pane-session at all.
     function script:Set-PaneRecord {
       param([string] $SessionId)
-      $stub = Join-Path $script:sandbox '.claude/pane-session'
-      Set-Content -LiteralPath $stub -Encoding ascii -Value @"
-#!/usr/bin/env bash
-printf '%s' '$SessionId'
-"@
+      Set-Content -LiteralPath (Join-Path $script:sandbox 'pane-session-id') `
+        -Encoding ascii -Value $SessionId
     }
 
     function script:Invoke-Ccr {
@@ -117,7 +120,7 @@ printf '%s' '$SessionId'
       Should -Be @('--resume', '11111111-2222-3333-4444-555555555555', '--model', 'opus')
   }
 
-  It 'starts claude even where no pane-session script is installed' {
+  It 'starts claude even where no pane-session is installed' {
     Invoke-Ccr | Should -Be @('--continue')
   }
 }

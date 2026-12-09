@@ -13,10 +13,10 @@
 # skip the suite on the platform where psmux runs. execute-template consults no
 # .chezmoiignore, so the same assertions run everywhere chezmoi is installed.
 #
-# Nothing real is reached. HOME points at a sandbox holding a stub
-# pane-session, so the function's own lookup path is exercised without a
-# production seam, and a `claude` stub on PATH records the argv it was handed --
-# which is the whole claim these tests make.
+# Nothing real is reached. PATH leads to a stub pane-session, which answers only
+# the lookup ccr makes, and a `claude` stub that records the argv it was handed
+# -- which is the whole claim these tests make. TMUX_PANE is cleared, so a real
+# pane-session further along PATH has no pane to answer for.
 #
 #   mise run test:shunit2 [-- shUnit2 args, e.g. a test_* name filter]
 #
@@ -58,7 +58,7 @@ setUp() {
   SANDBOX=$(mktemp -d)
   BIN="$SANDBOX/bin"
   LOG="$SANDBOX/claude-argv"
-  mkdir -p "$BIN" "$SANDBOX/.claude"
+  mkdir -p "$BIN"
 
   # Records the argv `ccr` builds, one argument per line, and nothing else.
   cat >"$BIN/claude" <<'STUB'
@@ -80,13 +80,14 @@ tearDown() {
   [ -n "${SANDBOX:-}" ] && rm -rf "$SANDBOX"
 }
 
-# Stands in for the recorded pane, printing $1 as the session id it resolves to.
+# Stands in for the recorded pane, printing $1 as the session id it resolves to
+# when asked the way ccr asks.
 stub_pane_session() {
-  cat >"$SANDBOX/.claude/pane-session" <<STUB
+  cat >"$BIN/pane-session" <<STUB
 #!/usr/bin/env bash
-printf '%s' '$1'
+[ "\$*" = 'claude --resolve' ] && printf '%s' '$1'
 STUB
-  chmod +x "$SANDBOX/.claude/pane-session"
+  chmod +x "$BIN/pane-session"
 }
 
 # Runs ccr with the sandbox as HOME, and prints the argv claude received.
@@ -94,6 +95,7 @@ run_ccr() {
   (
     HOME="$SANDBOX" \
       PATH="$BIN:$PATH" \
+      TMUX_PANE='' \
       CLAUDE_ARGV_LOG="$LOG" \
       bash -c ". '$RENDERED'; ccr $*" >/dev/null 2>&1
   )
@@ -124,7 +126,7 @@ test_extra_arguments_reach_claude() {
     "$(run_ccr --model opus)"
 }
 
-test_a_missing_pane_session_script_still_starts_claude() {
+test_a_missing_pane_session_still_starts_claude() {
   assertEquals 'falls back rather than failing' '--continue' "$(run_ccr)"
 }
 
