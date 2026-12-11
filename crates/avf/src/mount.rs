@@ -64,6 +64,34 @@ fn session_alive(state: &Path) -> bool {
         .is_ok_and(|pid| succeeds(Command::new("kill").args(["-0", pid.trim()])))
 }
 
+/// Whether a process's command line, as `ps` shows it, is the session
+/// mounting `dir`.
+fn mounts(args: &str, dir: &Path) -> bool {
+    args.contains("sshfs") && args.contains(&*dir.to_string_lossy())
+}
+
+/// Stops the session recorded for mounting `dir`, if one is, and forgets its
+/// pid. A mount unmounted lazily while busy keeps its session serving, which
+/// the remount would otherwise leave running beside its own, with nothing
+/// tracking it. The pid is stopped only while it still runs that session:
+/// Android hands a dead session's pid to the next process.
+fn stop_recorded_session(state: &Path, dir: &Path) {
+    let Ok(pid) = std::fs::read_to_string(state.join("pid")) else {
+        return;
+    };
+    let pid = pid.trim();
+    let running = Command::new("ps")
+        .args(["-o", "args=", "-p", pid])
+        .stdin(Stdio::null())
+        .stderr(Stdio::null())
+        .output()
+        .is_ok_and(|output| mounts(&String::from_utf8_lossy(&output.stdout), dir));
+    if running {
+        let _ = succeeds(Command::new("kill").arg(pid));
+    }
+    let _ = std::fs::remove_file(state.join("pid"));
+}
+
 /// The ssh session carrying the SFTP session that sshfs in the VM mounts,
 /// with its pid recorded in `state`. Each end reads the other's output
 /// through a pipe of its own, and setsid detaches both from the terminal,
@@ -164,6 +192,7 @@ fn mount_dir(vm: &Vm, dir: &Path) -> bool {
         }
     }
 
+    stop_recorded_session(&state, dir);
     /* Before the session starts, so the wait sees only the mount it makes. */
     let _ = succeeds_showing_errors(&mut in_vm(&unmount_command(&quoted)));
     match start_session(vm, &quoted, &state) {

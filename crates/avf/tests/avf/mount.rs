@@ -208,6 +208,30 @@ fn mounts_again_once_its_session_has_died() {
     assert_eq!(code_mounts(&sandbox), 2);
 }
 
+/* A mount unmounted lazily while busy keeps its session serving, which the
+ * remount would otherwise leave running beside its own, with nothing
+ * tracking it. */
+#[test]
+fn stops_the_recorded_session_before_mounting_again() {
+    let sandbox = fixture();
+    touch(&sandbox, "vm.up");
+    let _ = mount(&sandbox, &[]);
+    touch(&sandbox, "busy");
+    let _ = std::fs::remove_file(mount_flag(&sandbox, &home(&sandbox, "code")));
+
+    let _ = mount(&sandbox, &[]);
+
+    let first = lines(&sandbox, "sshfs.pids")
+        .first()
+        .cloned()
+        .unwrap_or_default();
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while alive(&first) && Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    assert!(!alive(&first));
+}
+
 /* Android hands a dead session's pid to the next process, which then
  * answers for it though nothing is mounted. */
 #[test]
@@ -226,6 +250,25 @@ fn mounts_over_a_recorded_pid_another_process_now_holds() {
     other.wait().unwrap();
 
     assert_eq!(code_mounts(&sandbox), 1);
+}
+
+#[test]
+fn leaves_running_another_process_holding_the_recorded_pid() {
+    let sandbox = fixture();
+    touch(&sandbox, "vm.up");
+    let mut other = sandbox.spawning(|| Command::new("sleep").arg("30").spawn().unwrap());
+    write(
+        &sandbox,
+        "home/.local/state/avf/mounts/code/pid",
+        &format!("{}\n", other.id()),
+    );
+
+    let _ = mount(&sandbox, &[]);
+    let running = matches!(other.try_wait(), Ok(None));
+    let _ = other.kill();
+    let _ = other.wait();
+
+    assert!(running);
 }
 
 /// Mounts with the ssh stub reporting a changed host key for each command

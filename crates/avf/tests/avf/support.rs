@@ -35,7 +35,8 @@ pub const TERMINAL_ACTIVITY: &str = "com.android.virtualization.terminal/.new2.u
 /// - `vmbin/sshfs`, which appends its arguments to sshfs.log and its pid to
 ///   sshfs.pids, and exits
 ///   `$STUB_SSHFS_EXIT` if set, or else creates its directory's mark after
-///   `$STUB_SSHFS_DELAY` seconds and runs while it exists;
+///   `$STUB_SSHFS_DELAY` seconds and runs while it exists, or while busy
+///   exists, as a lazily unmounted mount serves until nothing is using it;
 /// - `vmbin/sudo`, which appends its arguments to sudo.log, runs `tee` and
 ///   `grep` with every /etc path moved under root/, and only logs the rest;
 /// - `home/.ssh/primary.pub`;
@@ -127,7 +128,7 @@ sleep "${STUB_SSHFS_DELAY:-0}"
 for dir; do :; done
 flag="$SANDBOX/mounted$(printf %s "$dir" | tr / _)"
 touch "$flag"
-while [ -e "$flag" ]; do sleep 0.1; done
+while [ -e "$flag" ] || [ -e "$SANDBOX/busy" ]; do sleep 0.1; done
 "#,
     );
     sandbox.stub(
