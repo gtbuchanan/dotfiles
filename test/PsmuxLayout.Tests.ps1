@@ -1,8 +1,8 @@
 # Tests for Clear-PsmuxLayoutOnExit, defined in profile.d/25-psmux.ps1. When
 # the last psmux pane's own shell exits by hand, it deletes the layout
-# psmux-snapshot saved, so the next server boot restores nothing. A reboot
-# kills the shell without running its exit handler, which leaves the layout
-# for psmux-restore to rebuild.
+# `psmux-layout snapshot` saved, so the next server boot restores nothing. A
+# reboot kills the shell without running its exit handler, which leaves the
+# layout for psmux-restore to rebuild.
 #
 # Each case runs in a child pwsh: the function reads $env:TMUX, $PID and $HOME,
 # and the part registers an exit handler whenever $env:TMUX is set, neither of

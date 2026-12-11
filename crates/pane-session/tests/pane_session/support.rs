@@ -4,19 +4,19 @@
 use dotfiles_test_utils::Sandbox;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
-use std::time::{Duration, Instant};
 
 pub const SESSION: &str = "11111111-2222-3333-4444-555555555555";
 pub const OTHER_SESSION: &str = "bbbbbbbb-0000-0000-0000-000000000000";
 
-/// A sandbox holding a psmux-snapshot stub that writes the arguments it
-/// was given. pane-session runs the snapshot through bash, so the stub
-/// needs no exec bit, and the suite runs on Windows too.
+/// A sandbox holding, where the platform can run one, a psmux-layout stub
+/// that writes the arguments it was given.
 pub fn fixture() -> Sandbox {
     let sandbox = Sandbox::new();
-    let snapshot = sandbox.root().join("home/.psmux/psmux-snapshot");
-    std::fs::create_dir_all(snapshot.parent().unwrap()).unwrap();
-    std::fs::write(snapshot, r#"printf '%s\n' "$@" >"$SANDBOX/snapshot.args""#).unwrap();
+    #[cfg(unix)]
+    sandbox.stub(
+        "home/.local/bin/psmux-layout",
+        r#"printf '%s\n' "$@" >"$SANDBOX/snapshot.args""#,
+    );
     for dir in ["repo", "other", "panes"] {
         std::fs::create_dir_all(sandbox.root().join(dir)).unwrap();
     }
@@ -95,7 +95,10 @@ pub fn payload(session: &str) -> String {
 
 /// Waits up to two seconds for the snapshot stub to have run, since it runs
 /// in the background.
+#[cfg(unix)]
 pub fn snapshot_args(sandbox: &Sandbox) -> Option<String> {
+    use std::time::{Duration, Instant};
+
     let deadline = Instant::now() + Duration::from_secs(2);
     loop {
         if let Some(args) = sandbox.read("snapshot.args") {

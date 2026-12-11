@@ -35,6 +35,11 @@ crates=(
   "dotfiles-pane-session pane-session .local/bin"
   "dotfiles-statusline statusline .local/bin"
 )
+# psmux is the multiplexer on Windows alone, where .chezmoiignore deploys
+# ~/.psmux.
+if [ -n "$windows" ]; then
+  crates+=("dotfiles-psmux-layout psmux-layout .local/bin")
+fi
 if [ "$(uname -o 2>/dev/null)" = Android ]; then
   crates+=(
     "dotfiles-avf avf .local/bin"

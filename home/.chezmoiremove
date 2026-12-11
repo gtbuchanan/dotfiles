@@ -133,3 +133,7 @@ AppData/Roaming/wt
 # install:binaries puts at the script's path on personal Termux hosts. The
 # shell library the script sourced for vault access has no reader left.
 .local/lib/bw-vault-termux.sh
+
+# psmux-snapshot is `psmux-layout snapshot` now (crates/psmux-layout), which
+# install:binaries puts in ~/.local/bin on Windows.
+.psmux/psmux-snapshot

@@ -31,7 +31,7 @@
 interval=900
 namespace='default'
 pidfile="$HOME/.psmux/autosave.pid"
-snapshot_bin="$HOME/.psmux/psmux-snapshot"
+snapshot_bin="$HOME/.local/bin/psmux-layout"
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -108,7 +108,7 @@ trap 'exit 0' TERM INT
 while true; do
   sleep "$interval"
   p ls >/dev/null 2>&1 || break
-  "$snapshot_bin" --namespace "$namespace" >/dev/null 2>&1
+  "$snapshot_bin" snapshot --namespace "$namespace" >/dev/null 2>&1
 done
 
 exit 0

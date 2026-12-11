@@ -15,9 +15,9 @@
 //! fails surfaces as an error on a session that is otherwise fine, and the
 //! cost of recording nothing is that `ccr` falls back to `--continue`.
 //!
-//! A successful --record or --forget also starts `~/.psmux/psmux-snapshot`
-//! in the background, so psmux-restore has a fresh copy of the whole layout
-//! to work from after a reboot.
+//! A successful --record or --forget also starts `psmux-layout snapshot` in
+//! the background, so a restore has a fresh copy of the whole layout to work
+//! from after a reboot.
 
 use dotfiles_pane_session::{Agent, RETENTION_SECONDS, key, namespace, owned_by, resolve};
 use std::io::Read;
@@ -108,29 +108,17 @@ fn prune(root: &Path, now: u64) {
         });
 }
 
-/// The first `name` on PATH, spelled with the platform's executable suffix.
-///
-/// `Command` on Windows searches System32 before PATH, and System32 holds
-/// WSL's bash.exe, which can't open a Windows path. Searching PATH alone
-/// finds Git Bash's instead.
-fn on_path(name: &str) -> Option<PathBuf> {
-    let file = format!("{name}{}", std::env::consts::EXE_SUFFIX);
-    std::env::split_paths(&std::env::var_os("PATH")?)
-        .map(|dir| dir.join(&file))
-        .find(|candidate| candidate.is_file())
-}
-
-/// Starts psmux-snapshot in the background, so a slow or missing one never
-/// delays the hook. It is a bash script, run through the bash on PATH so
-/// that Git Bash supplies the interpreter on Windows.
+/// Starts `psmux-layout snapshot` in the background, so a slow one never
+/// delays the hook. It is installed only where psmux runs, so a missing one
+/// is the usual case elsewhere, and starts nothing.
 fn snapshot(home: &Path, root: &Path) {
-    let script = home.join(".psmux/psmux-snapshot");
-    if script.is_file()
-        && let Some(bash) = on_path("bash")
-    {
-        let _ = Command::new(bash)
-            .arg(script)
-            .arg("--root")
+    let bin = home.join(format!(
+        ".local/bin/psmux-layout{}",
+        std::env::consts::EXE_SUFFIX
+    ));
+    if bin.is_file() {
+        let _ = Command::new(bin)
+            .args(["snapshot", "--root"])
             .arg(root)
             .stdin(Stdio::null())
             .stdout(Stdio::null())

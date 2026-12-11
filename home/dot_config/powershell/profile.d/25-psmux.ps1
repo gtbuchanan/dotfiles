@@ -1,6 +1,6 @@
-# Deletes the layout psmux-snapshot saved once the last pane's own shell exits
-# by hand, so the next server boot restores nothing: closing every pane is a
-# choice to start over. PowerShell.Exiting fires for `exit` but not when psmux
+# Deletes the layout `psmux-layout snapshot` saved once the last pane's own
+# shell exits by hand, so the next server boot restores nothing: closing every
+# pane is a choice to start over. PowerShell.Exiting fires for `exit` but not when psmux
 # kills the shell (kill-pane, kill-server, the server dying in a reboot), and
 # those leave the layout for psmux-restore to rebuild.
 #
@@ -14,7 +14,7 @@
 #   started inside the pane loads this profile too, and exiting it leaves the
 #   pane open.
 # - Only the last pane counts, across every session on the server.
-# - Only a layout this server saved counts. psmux-snapshot writes one file for
+# - Only a layout this server saved counts. The snapshot writes one file for
 #   whichever server it ran in, and a throwaway `-L` server exiting must not
 #   take the default server's layout with it.
 
@@ -26,7 +26,7 @@ function Clear-PsmuxLayoutOnExit {
 
   # $TMUX is <socket>,<server pid>,<session id>, and the socket's leaf names
   # the server. `-L default` reaches a different socket than the unnamed
-  # default server, which only a bare invocation reaches (see psmux-snapshot).
+  # default server, which only a bare invocation reaches (see crates/psmux-layout).
   $namespace = (($env:TMUX -split ',')[0] -split '[/\\]')[-1]
   $server = if ($namespace -eq 'default') { @() } else { @('-L', $namespace) }
 

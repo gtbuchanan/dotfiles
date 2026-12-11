@@ -13,18 +13,18 @@ where the backends diverge.
 
 ## File Map
 
-| File                                                                                                                  | Role                                                                                                                  |
-| --------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| [`home/.chezmoiexternal.yaml.tmpl`](../home/.chezmoiexternal.yaml.tmpl)                                               | Fetches TPM Redux (non-Windows plugin manager)                                                                        |
-| [`home/.chezmoiignore`](../home/.chezmoiignore)                                                                       | Gates `dot_psmux` off non-Windows                                                                                     |
-| [`home/dot_psmux/plugins/psmux-vim-navigator/plugin.conf`](../home/dot_psmux/plugins/psmux-vim-navigator/plugin.conf) | Windows-only psmux plugin: Vim-aware `C-h/j/k/l` binds                                                                |
-| [`home/dot_psmux/psmux-snapshot`](../home/dot_psmux/psmux-snapshot)                                                   | Captures the whole layout to `~/.psmux/layout.json` — see [Layout Snapshot and Restore](#layout-snapshot-and-restore) |
-| [`home/dot_psmux/psmux-restore`](../home/dot_psmux/psmux-restore)                                                     | Rebuilds it at server boot, resuming each pane's own Claude session                                                   |
-| [`home/dot_psmux/psmux-autosave`](../home/dot_psmux/psmux-autosave)                                                   | One snapshot loop per server, catching what the Claude session hooks miss                                             |
-| [`home/dot_config/powershell/profile.d/25-psmux.ps1`](../home/dot_config/powershell/profile.d/25-psmux.ps1)           | Deletes the saved layout when the last pane's shell exits by hand                                                     |
-| [`home/dot_tmux.conf.tmpl`](../home/dot_tmux.conf.tmpl)                                                               | The multiplexer config; prefix, splits, per-OS tuning, plugin/nav declarations                                        |
-| [`home/private_dot_vim/private_config/plug.vim.tmpl`](../home/private_dot_vim/private_config/plug.vim.tmpl)           | Declares `christoomey/vim-tmux-navigator` — the Vim side, all platforms                                               |
-| [`home/private_dot_vim/private_plugin/settings.vim.tmpl`](../home/private_dot_vim/private_plugin/settings.vim.tmpl)   | Windows-only Vim shell override so edge-forwarding runs `tmux`                                                        |
+| File                                                                                                                  | Role                                                                                                                                          |
+| --------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`home/.chezmoiexternal.yaml.tmpl`](../home/.chezmoiexternal.yaml.tmpl)                                               | Fetches TPM Redux (non-Windows plugin manager)                                                                                                |
+| [`home/.chezmoiignore`](../home/.chezmoiignore)                                                                       | Gates `dot_psmux` off non-Windows                                                                                                             |
+| [`home/dot_psmux/plugins/psmux-vim-navigator/plugin.conf`](../home/dot_psmux/plugins/psmux-vim-navigator/plugin.conf) | Windows-only psmux plugin: Vim-aware `C-h/j/k/l` binds                                                                                        |
+| [`crates/psmux-layout`](../crates/psmux-layout/)                                                                      | `psmux-layout snapshot` captures the whole layout to `~/.psmux/layout.json` — see [Layout Snapshot and Restore](#layout-snapshot-and-restore) |
+| [`home/dot_psmux/psmux-restore`](../home/dot_psmux/psmux-restore)                                                     | Rebuilds it at server boot, resuming each pane's own Claude session                                                                           |
+| [`home/dot_psmux/psmux-autosave`](../home/dot_psmux/psmux-autosave)                                                   | One snapshot loop per server, catching what the Claude session hooks miss                                                                     |
+| [`home/dot_config/powershell/profile.d/25-psmux.ps1`](../home/dot_config/powershell/profile.d/25-psmux.ps1)           | Deletes the saved layout when the last pane's shell exits by hand                                                                             |
+| [`home/dot_tmux.conf.tmpl`](../home/dot_tmux.conf.tmpl)                                                               | The multiplexer config; prefix, splits, per-OS tuning, plugin/nav declarations                                                                |
+| [`home/private_dot_vim/private_config/plug.vim.tmpl`](../home/private_dot_vim/private_config/plug.vim.tmpl)           | Declares `christoomey/vim-tmux-navigator` — the Vim side, all platforms                                                                       |
+| [`home/private_dot_vim/private_plugin/settings.vim.tmpl`](../home/private_dot_vim/private_plugin/settings.vim.tmpl)   | Windows-only Vim shell override so edge-forwarding runs `tmux`                                                                                |
 
 ## Prefix and Splits
 
@@ -42,12 +42,20 @@ predictions to preserve the user's `PredictionSource`
 
 ## Layout Snapshot and Restore
 
-Windows only. `psmux-snapshot` captures every session, window and pane on the
-server to `~/.psmux/layout.json` — name, layout string, cwd, and each pane's
-own Claude session id, cross-referenced from the per-pane records
+Windows only. `psmux-layout snapshot` captures every session, window and pane
+on the server to `~/.psmux/layout.json` — name, layout string, cwd, and each
+pane's own Claude session id, cross-referenced from the per-pane records
 [`pane-session`](../crates/pane-session/) keeps (see
 [Pane Session Resume](claude-code.md#pane-session-resume)). `pane-session`
-backgrounds a call to it on every Claude session start and end.
+backgrounds a call to it on every Claude session start and end, and
+`install:binaries` puts the binary in `~/.local/bin` on Windows alone.
+
+One snapshot runs at a time. A snapshot that finds another running leaves a
+request beside the layout and exits, and the running one takes a second
+snapshot for it before letting go, so a burst of session starts and ends
+costs at most two back to back. The lock is the operating system's, so it
+ends with the process holding it, and a crash leaves nothing behind to block
+the next snapshot.
 
 `psmux-autosave` takes one every fifteen minutes on top of that, because
 those two events miss everything that happens between them — a pane opened,
@@ -68,7 +76,7 @@ once per attach, claims a pidfile so a second instance stands down without
 disturbing the first, and exits when `psmux ls` shows the server has gone.
 
 Every layout written is also copied into `~/.psmux/layouts/`, named for the
-second it was taken and the pid that wrote it, and that history is what a
+millisecond it was taken and the pid that wrote it, and that history is what a
 restore which rebuilt nothing can be reconstructed from by hand. Without it
 the boot's own snapshot is the only record left within minutes, and the
 per-pane records cannot stand in: a new server reissues pane ids from the
@@ -142,7 +150,7 @@ Each pane that recorded a Claude session id is resumed directly —
 pane's own live pane-id lookup (what `ccr` does) can never match anything,
 since a new server hands out pane ids from `%0`; falling back to `--continue`
 there is wrong the instant two restored panes share a directory, the exact
-ambiguity the whole pane-session/psmux-snapshot chain exists to avoid.
+ambiguity the whole pane-session/snapshot chain exists to avoid.
 
 ### psmux Restore Timing
 

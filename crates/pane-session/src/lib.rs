@@ -76,9 +76,7 @@ pub fn key(namespace: &str, pane: &str) -> String {
 }
 
 /// The record for `session` in `pane`, written at `now` from `cwd`, as one
-/// line. psmux-snapshot reads every record through a single `jq -R`, which
-/// joins a file's unterminated last line onto the next file's first, so a
-/// record without its newline loses both.
+/// line ending in a newline.
 #[must_use]
 pub fn record(cwd: &str, namespace: &str, pane: &str, now: u64, session: &str) -> String {
     let record = json!({

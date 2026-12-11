@@ -36,7 +36,7 @@ set -g status-right '#[fg=#282828,bg=terminal]'
 {{- end }}
 
 {{- if eq .chezmoi.os "windows" }}
-# Rebuilds the layout psmux-snapshot last captured, resuming each pane's own
+# Rebuilds the layout `psmux-layout snapshot` last captured, resuming each pane's own
 # Claude conversation directly rather than leaving bare shells behind. This
 # line is evaluated once, when the server itself boots -- not on a later
 # `psmux attach` to an already-running server -- so it can never fire twice

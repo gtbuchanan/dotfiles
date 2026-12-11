@@ -6,6 +6,7 @@ mod forgetting;
 mod pruning;
 mod recording;
 mod resolving;
+#[cfg(unix)]
 mod snapshot;
 mod support;
 

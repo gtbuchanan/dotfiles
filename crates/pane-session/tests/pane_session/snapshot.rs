@@ -1,4 +1,5 @@
-//! The psmux layout snapshot a record or a forget starts in the background.
+//! The psmux layout snapshot a record or a forget starts in the background,
+//! against a psmux-layout stub, which needs a platform that can run one.
 
 use crate::support::{
     SESSION, fixture, forget, pane_session, payload, record, record_file, records, snapshot_args,
@@ -12,7 +13,10 @@ fn record_starts_the_snapshot_with_its_root() {
 
     assert_eq!(
         snapshot_args(&sandbox),
-        Some(format!("--root\n{}\n", records(&sandbox).display()))
+        Some(format!(
+            "snapshot\n--root\n{}\n",
+            records(&sandbox).display()
+        ))
     );
 }
 
