@@ -250,6 +250,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "dotfiles-psmux-layout"
+version = "0.0.0"
+dependencies = [
+ "dotfiles-fs",
+ "dotfiles-pane-session",
+ "dotfiles-test-utils",
+ "humantime",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "dotfiles-pwsh"
 version = "0.0.0"
 dependencies = [

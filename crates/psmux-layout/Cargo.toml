@@ -1,0 +1,23 @@
+[package]
+name = "dotfiles-psmux-layout"
+version = "0.0.0"
+edition.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "psmux-layout"
+path = "src/main.rs"
+
+[dependencies]
+dotfiles-fs = { path = "../fs" }
+dotfiles-pane-session = { path = "../pane-session" }
+humantime = "2.4.0"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+
+[dev-dependencies]
+dotfiles-test-utils = { path = "../test-utils" }
+
+[lints]
+workspace = true
