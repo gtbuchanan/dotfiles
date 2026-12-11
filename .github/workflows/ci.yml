@@ -13,6 +13,15 @@
 # Reusable so both pr.yml (pre-merge) and release.yml (post-integration on
 # main) share one definition. These checks are full-tree, not diff-based, so
 # unlike pre-commit they run meaningfully on a push to main.
+#
+# renovate is pinned for hk's renovate-config-validator step, which only the
+# pre-commit workflow runs. On Windows, mise reinstalls it after every cache
+# restore, since aube's junctions don't survive the cache's tar round trip.
+# Drop this once mise-setup can skip tools itself
+# (gtbuchanan/tooling#899).
+env:
+  MISE_DISABLE_TOOLS: npm:renovate
+
 jobs:
   test:
     name: Test (${{ matrix.os }})
