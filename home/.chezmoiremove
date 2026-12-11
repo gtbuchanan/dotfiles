@@ -128,3 +128,8 @@ AppData/Roaming/wt
 {{- if ne .chezmoi.os "android" }}
 .local/bin/wrappers/bw
 {{- end }}
+
+# sops-age-key is a native binary now (crates/sops-age-key), which
+# install:binaries puts at the script's path on personal Termux hosts. The
+# shell library the script sourced for vault access has no reader left.
+.local/lib/bw-vault-termux.sh

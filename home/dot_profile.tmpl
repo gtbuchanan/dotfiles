@@ -12,7 +12,8 @@ export SSH_ASKPASS_REQUIRE=force
 {{- if eq .hosttype "personal" }}
 
 # The SOPS age identity comes from the Bitwarden vault on each sops run rather
-# than from keys.txt. See ~/.local/bin/sops-age-key.
+# than from keys.txt. install:binaries puts crates/sops-age-key here on the
+# same hosts this exports it on.
 export SOPS_AGE_KEY_CMD="$HOME/.local/bin/sops-age-key"
 {{- end }}
 

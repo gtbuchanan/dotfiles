@@ -47,18 +47,20 @@ if [ "$(uname -o 2>/dev/null)" = Android ]; then
     "dotfiles-pwsh pwsh .local/bin"
     "dotfiles-vault vault .local/bin"
   )
-  # The wrappers that read a credential from the vault go where their pins
-  # do, personal hosts, as their .chezmoiignore gates them. An apply passes
-  # the host type; a run by hand asks chezmoi.
+  # The binaries that read a credential from the vault go to personal hosts
+  # only: the wrappers where their pins do, as their .chezmoiignore gates
+  # them, and sops-age-key where dot_profile.tmpl exports SOPS_AGE_KEY_CMD.
+  # An apply passes the host type; a run by hand asks chezmoi.
   hosttype=${DOTFILES_HOSTTYPE:-$(chezmoi execute-template '{{ .hosttype }}' 2>/dev/null || true)}
   if [ -z "$hosttype" ]; then
-    echo "install:binaries: could not read the host type from chezmoi; skipping the vault wrappers" >&2
+    echo "install:binaries: could not read the host type from chezmoi; skipping the vault readers" >&2
   fi
   if [ "$hosttype" = personal ]; then
     crates+=(
       "dotfiles-hass-cli hass-cli .local/bin/wrappers"
       "dotfiles-logcli logcli .local/bin/wrappers"
       "dotfiles-promtool promtool .local/bin/wrappers"
+      "dotfiles-sops-age-key sops-age-key .local/bin"
     )
   fi
 fi
