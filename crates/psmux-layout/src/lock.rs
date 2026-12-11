@@ -21,7 +21,7 @@ pub fn serialized(layout: &Path, mut take: impl FnMut()) {
         return;
     }
     while is_pending(&pending) {
-        let Some(_held) = try_lock(&beside(layout, ".lock")) else {
+        let Some(_held) = hold(&beside(layout, ".lock")) else {
             return;
         };
         while is_pending(&pending) {
@@ -48,8 +48,9 @@ fn is_pending(pending: &Path) -> bool {
 }
 
 /// The lock on `path`, held until the file is dropped, or `None` when
-/// another process holds it or it can't be opened.
-fn try_lock(path: &Path) -> Option<File> {
+/// another holds it or it can't be opened.
+#[must_use]
+pub fn hold(path: &Path) -> Option<File> {
     let file = OpenOptions::new()
         .create(true)
         .truncate(false)
@@ -70,7 +71,29 @@ pub fn beside(layout: &Path, suffix: &str) -> PathBuf {
 
 #[cfg(test)]
 mod tests {
-    use super::{beside, serialized};
+    use super::{beside, hold, serialized};
+
+    #[test]
+    fn holds_a_lock_nothing_else_holds() {
+        let sandbox = Sandbox::new();
+        assert!(hold(&sandbox.root().join("autosave.lock")).is_some());
+    }
+
+    #[test]
+    fn refuses_a_lock_already_held() {
+        let sandbox = Sandbox::new();
+        let path = sandbox.root().join("autosave.lock");
+        let _held = hold(&path);
+        assert!(hold(&path).is_none());
+    }
+
+    #[test]
+    fn holds_a_lock_once_its_holder_lets_go() {
+        let sandbox = Sandbox::new();
+        let path = sandbox.root().join("autosave.lock");
+        drop(hold(&path));
+        assert!(hold(&path).is_some());
+    }
     use dotfiles_test_utils::Sandbox;
     use std::fs::File;
 

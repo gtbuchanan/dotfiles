@@ -2,6 +2,7 @@
 //! pane, with the agent session each pane last recorded, so a reboot brings
 //! the panes back and resumes each one's own conversation.
 
+pub mod autosave;
 #[cfg(test)]
 mod fake;
 pub mod layout;
