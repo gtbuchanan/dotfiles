@@ -7,6 +7,7 @@ pub mod autosave;
 mod fake;
 pub mod layout;
 pub mod lock;
+pub mod restore;
 pub mod save;
 pub mod server;
 pub mod snapshot;

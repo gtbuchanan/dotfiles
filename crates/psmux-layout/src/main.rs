@@ -1,24 +1,28 @@
-//! `psmux-layout snapshot|autosave`: saves every session, window and pane
-//! on a psmux server to `~/.psmux/layout.json`, once or on an interval. The
-//! options are in `USAGE`.
+//! `psmux-layout snapshot|autosave|restore`: saves every session, window
+//! and pane on a psmux server to `~/.psmux/layout.json`, once or on an
+//! interval, and rebuilds them after a reboot. The options are in `USAGE`.
 //!
-//! Every failure past the arguments exits 0 silently: both run in the
+//! Every failure past the arguments exits 0 silently: all three run in the
 //! background with no one to report to.
 
 use dotfiles_psmux_layout::autosave::{INTERVAL, watch};
+use dotfiles_psmux_layout::layout::Layout;
 use dotfiles_psmux_layout::lock::{beside, hold, serialized};
+use dotfiles_psmux_layout::restore::{Clock, IDLE_TIMEOUT, restore};
 use dotfiles_psmux_layout::save::{Target, save, target};
 use dotfiles_psmux_layout::server::Psmux;
 use std::path::{Path, PathBuf};
-use std::time::{Duration, SystemTime};
+use std::time::{Duration, Instant, SystemTime};
 
 const USAGE: &str = "usage: psmux-layout snapshot [--root DIR] [--layout FILE] [--namespace NAME]
-       psmux-layout autosave [--root DIR] [--layout FILE] [--namespace NAME] [--interval SECONDS]";
+       psmux-layout autosave [--root DIR] [--layout FILE] [--namespace NAME] [--interval SECONDS]
+       psmux-layout restore [--layout FILE] [--idle-timeout SECONDS]";
 
 /// What the command line asks for.
 enum Command {
     Snapshot(Snapshot),
     Autosave(Autosave),
+    Restore(Restore),
 }
 
 /// Where a snapshot reads pane records from and writes the layout to.
@@ -40,6 +44,12 @@ struct Autosave {
     interval: Duration,
 }
 
+/// The layout saved at `layout` rebuilt, waiting `idle_timeout` on a pane.
+struct Restore {
+    layout: PathBuf,
+    idle_timeout: Duration,
+}
+
 impl Command {
     /// The command `args` ask for, if they make a valid invocation.
     fn parse(args: &[String], home: &Path) -> Option<Self> {
@@ -48,6 +58,7 @@ impl Command {
         match command.as_str() {
             "snapshot" => Snapshot::parse(&flags, home).map(Self::Snapshot),
             "autosave" => Autosave::parse(&flags, home).map(Self::Autosave),
+            "restore" => Restore::parse(&flags, home).map(Self::Restore),
             _ => None,
         }
     }
@@ -159,6 +170,51 @@ impl Autosave {
     }
 }
 
+impl Restore {
+    fn parse(flags: &[(&str, &str)], home: &Path) -> Option<Self> {
+        let mut restore = Self {
+            layout: home.join(".psmux/layout.json"),
+            idle_timeout: IDLE_TIMEOUT,
+        };
+        for &(flag, value) in flags {
+            match flag {
+                "--layout" => restore.layout = PathBuf::from(value),
+                "--idle-timeout" => restore.idle_timeout = seconds(value)?,
+                _ => return None,
+            }
+        }
+        Some(restore)
+    }
+
+    /// Reads the layout once, before anything else: agent sessions started
+    /// on this server snapshot it into the same file while the restore runs,
+    /// and reading it again would rebuild from what this server already holds.
+    fn run(&self) {
+        let Some(layout) = std::fs::read_to_string(&self.layout)
+            .ok()
+            .and_then(|text| serde_json::from_str::<Layout>(&text).ok())
+        else {
+            return;
+        };
+        if let Some(server) = Psmux::find(&layout.namespace) {
+            restore(&server, &Wall(Instant::now()), &layout, self.idle_timeout);
+        }
+    }
+}
+
+/// The clock a restore waits on.
+struct Wall(Instant);
+
+impl Clock for Wall {
+    fn now(&self) -> Duration {
+        self.0.elapsed()
+    }
+
+    fn sleep(&self, duration: Duration) {
+        std::thread::sleep(duration);
+    }
+}
+
 /// `args` as `--flag value` pairs, if every flag has its value.
 fn flags(args: &[String]) -> Option<Vec<(&str, &str)>> {
     args.chunks(2)
@@ -179,6 +235,7 @@ fn main() {
     match Command::parse(&args, &home) {
         Some(Command::Snapshot(snapshot)) => snapshot.run(),
         Some(Command::Autosave(autosave)) => autosave.run(),
+        Some(Command::Restore(restore)) => restore.run(),
         None => {
             eprintln!("{USAGE}");
             std::process::exit(2);
