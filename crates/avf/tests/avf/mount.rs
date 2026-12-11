@@ -176,6 +176,23 @@ fn leaves_a_mount_alone_when_ssh_cannot_check_it() {
     assert_eq!(code_mounts(&sandbox), 1);
 }
 
+/* Two docker commands starting at once would otherwise each find no mount,
+ * and the later would tear down the earlier's. */
+#[test]
+fn mounts_once_for_runs_that_start_together() {
+    let sandbox = fixture();
+    touch(&sandbox, "vm.up");
+
+    std::thread::scope(|scope| {
+        let runs = [(); 2].map(|()| scope.spawn(|| mount(&sandbox, &[("STUB_SSHFS_DELAY", "1")])));
+        for run in runs {
+            let _ = run.join();
+        }
+    });
+
+    assert_eq!(code_mounts(&sandbox), 1);
+}
+
 #[test]
 fn mounts_again_once_the_mount_has_ended() {
     let sandbox = fixture();

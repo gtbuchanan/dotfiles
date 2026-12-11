@@ -219,8 +219,27 @@ pub fn mount(vm: &Vm) -> i32 {
     if !up(vm) {
         return 1;
     }
+    let _lock = match lock_mounts(&vm.home) {
+        Ok(lock) => lock,
+        Err(error) => {
+            eprintln!("avf: can't lock the mounts: {error}");
+            return 1;
+        }
+    };
     let dirs = [vm.home.join("code")];
     i32::from(!dirs.iter().all(|dir| mount_dir(vm, dir)))
+}
+
+/// Holds the mounts to one run until the file is dropped. Two docker commands
+/// starting at once would otherwise each find no mount, and the later would
+/// tear down the earlier's. The sessions a run starts don't inherit the lock,
+/// since Rust opens files close-on-exec, so it ends with the run.
+fn lock_mounts(home: &Path) -> std::io::Result<std::fs::File> {
+    let dir = home.join(".local/state/avf");
+    std::fs::create_dir_all(&dir)?;
+    let file = std::fs::File::create(dir.join("mount.lock"))?;
+    file.lock()?;
+    Ok(file)
 }
 
 #[cfg(test)]
