@@ -20,4 +20,4 @@
 # it is deliberately a no-op — because this fragment is plain TOML and cannot
 # gate itself by OS. See docs/home-assistant.md.
 [tools]
-"pipx:homeassistant-cli" = { version = "1.0.0", postinstall = "hass-cli-postinstall" }
+"pipx:homeassistant-cli" = { version = "1.0.1", postinstall = "hass-cli-postinstall" }
