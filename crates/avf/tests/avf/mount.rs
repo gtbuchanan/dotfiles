@@ -163,6 +163,19 @@ fn leaves_a_live_mount_alone() {
     assert_eq!(code_mounts(&sandbox), 1);
 }
 
+/* ssh failing says nothing about the mount, and remounting would tear down
+ * one that is serving. */
+#[test]
+fn leaves_a_mount_alone_when_ssh_cannot_check_it() {
+    let sandbox = fixture();
+    touch(&sandbox, "vm.up");
+    let _ = mount(&sandbox, &[]);
+
+    let _ = mount(&sandbox, &[("STUB_SSH_FAILS_FOR", "mountpoint")]);
+
+    assert_eq!(code_mounts(&sandbox), 1);
+}
+
 #[test]
 fn mounts_again_once_the_mount_has_ended() {
     let sandbox = fixture();

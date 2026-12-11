@@ -24,8 +24,9 @@ pub const TERMINAL_ACTIVITY: &str = "com.android.virtualization.terminal/.new2.u
 ///   sftp-server.log, then copies stdin to stdout;
 /// - `bin/setsid`, which runs its arguments, as macOS has no setsid;
 /// - `bin/ssh`, which prints `$STUB_SSH_SAYS` on stderr for a command holding
-///   `$STUB_SSH_SAYS_FOR`, then runs the command given after `avf` with bash,
-///   as the VM would, with HOME at vmhome;
+///   `$STUB_SSH_SAYS_FOR`, and exits 255, as ssh does when it can't reach the
+///   VM, for one holding `$STUB_SSH_FAILS_FOR`; it otherwise runs the command
+///   given after `avf` with bash, as the VM would, with HOME at vmhome;
 /// - `bin/termux-clipboard-set`, which saves stdin to clipboard.txt and exits
 ///   `$STUB_CLIP_EXIT`;
 /// - `vmbin/fusermount3`, which appends its arguments to fusermount.log and
@@ -86,6 +87,9 @@ exec cat
         "bin/ssh",
         r#"case "$*" in *"${STUB_SSH_SAYS_FOR:-}"*)
   [ -z "${STUB_SSH_SAYS:-}" ] || printf '%s\n' "$STUB_SSH_SAYS" >&2 ;;
+esac
+case "$*" in *"${STUB_SSH_FAILS_FOR:-}"*)
+  [ -z "${STUB_SSH_FAILS_FOR:-}" ] || exit 255 ;;
 esac
 for arg; do
   shift

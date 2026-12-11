@@ -34,8 +34,28 @@ fn mount_state(home: &Path, dir: &Path) -> PathBuf {
     home.join(".local/state/avf/mounts").join(name)
 }
 
-fn vm_mounted(dir: &str) -> bool {
-    succeeds_showing_errors(&mut in_vm(&format!("mountpoint -q {dir}")))
+/// What the VM reports of a mount.
+enum Probe {
+    Mounted,
+    Absent,
+    /// ssh failed, which says nothing about the mount.
+    Unreachable,
+}
+
+/// Asks the VM whether `dir` is mounted. ssh exits 255 for failures of its
+/// own; any other failure is `mountpoint`'s, which counts a dead session's
+/// mount, one it can't even stat, as absent. Its errors are shown, as for
+/// any login to the VM.
+fn probe(dir: &str) -> Probe {
+    let status = in_vm(&format!("mountpoint -q {dir}"))
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .status();
+    match status.map(|status| status.code()) {
+        Ok(Some(0)) => Probe::Mounted,
+        Ok(Some(255) | None) | Err(_) => Probe::Unreachable,
+        Ok(Some(_)) => Probe::Absent,
+    }
 }
 
 /// Whether the ssh session recorded for a mount is still running.
@@ -101,7 +121,7 @@ fn wait_for_mount(dir: &Path, quoted: &str, state: &Path, mut session: Child) ->
     let dir = dir.display();
     let timeout = timeout("AVF_MOUNT_TIMEOUT", 30);
     let deadline = Instant::now() + Duration::from_secs(timeout);
-    while !vm_mounted(quoted) {
+    while !matches!(probe(quoted), Probe::Mounted) {
         if !matches!(session.try_wait(), Ok(None)) {
             eprintln!("sshfs stopped before {dir} was mounted in the VM:");
             eprint!(
@@ -125,12 +145,23 @@ fn wait_for_mount(dir: &Path, quoted: &str, state: &Path, mut session: Child) ->
 /// A mount lives as long as the ssh session carrying it, but a live pid
 /// alone does not prove the session is: Android hands a dead session's pid
 /// to the next process. So the VM confirms the mount too, over the shared
-/// connection.
+/// connection. A mount the VM can't be asked about is left as it is:
+/// remounting would tear down one that may be serving.
 fn mount_dir(vm: &Vm, dir: &Path) -> bool {
     let state = mount_state(&vm.home, dir);
     let quoted = quote(&dir.to_string_lossy());
-    if session_alive(&state) && vm_mounted(&quoted) {
-        return true;
+    if session_alive(&state) {
+        match probe(&quoted) {
+            Probe::Mounted => return true,
+            Probe::Unreachable => {
+                eprintln!(
+                    "avf: can't reach the VM to check that {} is mounted",
+                    dir.display()
+                );
+                return false;
+            }
+            Probe::Absent => {}
+        }
     }
 
     /* Before the session starts, so the wait sees only the mount it makes. */
