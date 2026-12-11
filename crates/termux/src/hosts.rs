@@ -159,13 +159,7 @@ pub fn hosts_bound_in(
      * half-written. */
     std::fs::create_dir_all(dir)?;
     let file = dir.join(name);
-    let temporary = dir.join(format!("{name}.{}.tmp", std::process::id()));
-    let written = std::fs::write(&temporary, hosts_file(&entries))
-        .and_then(|()| std::fs::rename(&temporary, &file));
-    if let Err(error) = written {
-        let _ = std::fs::remove_file(&temporary);
-        return Err(error);
-    }
+    dotfiles_fs::replace(&file, hosts_file(&entries).as_bytes())?;
 
     let mut hosts_binding = file.into_os_string();
     hosts_binding.push(":/etc/hosts");
@@ -374,21 +368,6 @@ mod tests {
         )
         .unwrap();
         assert!(command.is_none());
-    }
-
-    #[cfg(unix)]
-    #[test]
-    fn leaves_no_temporary_file_when_the_rename_fails() {
-        let fixture = Fixture::new();
-        std::fs::create_dir_all(fixture.dir().join("gt/occupied")).unwrap();
-
-        assert!(fixture.bound(&["localhost"]).is_err());
-
-        let left: Vec<_> = std::fs::read_dir(fixture.dir())
-            .unwrap()
-            .map(|entry| entry.unwrap().file_name())
-            .collect();
-        assert_eq!(left, ["gt"]);
     }
 
     #[cfg(unix)]

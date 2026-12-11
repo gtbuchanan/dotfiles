@@ -1,0 +1,15 @@
+[package]
+name = "dotfiles-fs"
+version = "0.0.0"
+edition.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+tempfile = "3.27.0"
+
+[dev-dependencies]
+dotfiles-test-utils = { path = "../test-utils" }
+
+[lints]
+workspace = true

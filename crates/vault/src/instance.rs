@@ -165,7 +165,7 @@ mod tests {
 
     #[test]
     fn reads_no_instance_from_another_file() {
-        for name in ["epoch", "cache-home.json.123.tmp", "cache.enc"] {
+        for name in ["epoch", ".tmpAbC123", "cache.enc"] {
             assert_eq!(Instance::from_file_name(name), None, "{name}");
         }
     }

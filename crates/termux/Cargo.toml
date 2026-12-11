@@ -10,3 +10,7 @@ dotfiles-test-utils = { path = "../test-utils" }
 
 [lints]
 workspace = true
+
+# Only unix builds write the hosts file proot binds into place.
+[target."cfg(unix)".dependencies]
+dotfiles-fs = { path = "../fs" }

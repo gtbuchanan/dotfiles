@@ -108,19 +108,6 @@ fn prune(root: &Path, now: u64) {
         });
 }
 
-/// Writes `contents` beside `path` and moves it into place, so a concurrent
-/// --resolve reads either the previous record or this one, never half of one.
-fn replace(path: &Path, contents: &str) -> std::io::Result<()> {
-    let mut staging = path.as_os_str().to_owned();
-    staging.push(format!(".{}", std::process::id()));
-    let staging = PathBuf::from(staging);
-    let written = std::fs::write(&staging, contents).and_then(|()| std::fs::rename(&staging, path));
-    if written.is_err() {
-        let _ = std::fs::remove_file(&staging);
-    }
-    written
-}
-
 /// The first `name` on PATH, spelled with the platform's executable suffix.
 ///
 /// `Command` on Windows searches System32 before PATH, and System32 holds
@@ -178,7 +165,9 @@ fn main() {
             };
             let contents = dotfiles_pane_session::record(&cwd, &namespace, &pane, now, &session);
             if std::fs::create_dir_all(&root)
-                .and_then(|()| replace(&path, &contents))
+                /* Replaced rather than rewritten in place, so a concurrent
+                 * --resolve reads either the previous record or this one. */
+                .and_then(|()| dotfiles_fs::replace(&path, contents.as_bytes()))
                 .is_ok()
             {
                 snapshot(&home, &root);

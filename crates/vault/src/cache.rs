@@ -171,32 +171,17 @@ pub fn expiry_of(path: &Path) -> u64 {
     std::fs::read_to_string(path).map_or(0, |sealed| seal::expiry(&sealed))
 }
 
-/* Through a private temporary file renamed into place, so a reader never sees
- * a half-written file or one anyone else can read. `create_new` refuses a
- * temporary file planted ahead of time. */
+/* In a directory only its owner can enter, replaced whole, so a reader never
+ * sees a half-written file or one anyone else can read. */
 fn write_private(path: &Path, contents: &str) -> std::io::Result<()> {
-    use std::io::Write;
-    let directory = path.parent().unwrap_or_else(|| Path::new("."));
+    let directory = path.parent().unwrap_or(Path::new("."));
     std::fs::create_dir_all(directory)?;
-    let mut temporary = path.as_os_str().to_owned();
-    temporary.push(format!(".{}.tmp", std::process::id()));
-    let temporary = PathBuf::from(temporary);
-    let mut options = std::fs::OpenOptions::new();
-    options.write(true).create_new(true);
     #[cfg(unix)]
     {
-        use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+        use std::os::unix::fs::PermissionsExt;
         std::fs::set_permissions(directory, std::fs::Permissions::from_mode(0o700))?;
-        options.mode(0o600);
     }
-    let written = options
-        .open(&temporary)
-        .and_then(|mut file| file.write_all(contents.as_bytes()))
-        .and_then(|()| std::fs::rename(&temporary, path));
-    if written.is_err() {
-        let _ = std::fs::remove_file(&temporary);
-    }
-    written
+    dotfiles_fs::replace(path, contents.as_bytes())
 }
 
 #[cfg(test)]
@@ -458,7 +443,7 @@ mod tests {
             "cache-parents.json",
             "epoch",
             "cache-cabin.json",
-            "cache-x.json.1.tmp",
+            ".tmpAbC123",
         ] {
             std::fs::write(dir.join(name), "").unwrap();
         }

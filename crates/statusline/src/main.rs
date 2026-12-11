@@ -6,29 +6,8 @@
 use dotfiles_statusline::session::Agent;
 use dotfiles_statusline::{cache, claude, git, render};
 use std::io::{Read, Write};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
-
-/* Writes `contents` to a fresh file beside `path`, then renames it into
- * place. The cache sits at a predictable path, so on a shared /tmp another
- * user can plant a symlink there: a rename replaces the link, where writing
- * through it would overwrite its target. `create_new` refuses a planted
- * temporary file the same way. */
-fn replace(path: &Path, contents: &str) -> std::io::Result<()> {
-    let mut temporary = path.as_os_str().to_owned();
-    temporary.push(format!(".{}.tmp", std::process::id()));
-    let temporary = PathBuf::from(temporary);
-    let written = std::fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .open(&temporary)
-        .and_then(|mut file| file.write_all(contents.as_bytes()))
-        .and_then(|()| std::fs::rename(&temporary, path));
-    if written.is_err() {
-        let _ = std::fs::remove_file(&temporary);
-    }
-    written
-}
 
 const USAGE: &str = "usage: statusline <agent> [--cost]\nagents: claude";
 
@@ -66,7 +45,11 @@ fn main() {
         .and_then(|entry| cache::decode(&entry, now))
         .unwrap_or_else(|| {
             let status = git::collect(&cwd);
-            let _ = replace(&cache_file, &cache::encode(now, status.as_ref()));
+            /* The cache sits at a predictable path in a shared temporary
+             * directory, where another user can plant a symlink; replace
+             * swaps the link out rather than writing through it. */
+            let _ =
+                dotfiles_fs::replace(&cache_file, cache::encode(now, status.as_ref()).as_bytes());
             status
         });
 
