@@ -516,7 +516,7 @@ stdin and still exits `0` — so success is judged by whether stdout holds
 something session-key shaped.
 
 This is deliberately weaker than the Termux cache,
-[`bw-session-termux.sh`](../home/dot_local/lib/bw-session-termux.sh),
+[`crates/bw/src/session.rs`](../crates/bw/src/session.rs),
 which derives its key-encryption key from a signature made inside the
 Android hardware keystore and so demands a fingerprint per read. The
 Windows counterpart is `KeyCredentialManager`, whose key lives in the

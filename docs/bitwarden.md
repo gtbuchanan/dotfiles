@@ -14,14 +14,14 @@ Windows still keeps its session cache in `bw-session-windows.ps1`, described in
 
 ## File Map
 
-| File                                                                                        | Role                                                                         |
-| ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| [`home/dot_local/bin/wrappers/executable_bw`](../home/dot_local/bin/wrappers/executable_bw) | Termux: runs `bw` with the cached session, and serves the cache as `session` |
-| [`home/dot_local/lib/bw-session-termux.sh`](../home/dot_local/lib/bw-session-termux.sh)     | Termux: the session cache, bound to the Android hardware keystore            |
-| [`home/dot_local/lib/bw-vault-termux.sh`](../home/dot_local/lib/bw-vault-termux.sh)         | Termux: how readers take one session, scope it to `bw`, and search           |
-| [`crates/vault/src/cache.rs`](../crates/vault/src/cache.rs)                                 | Termux: a keystore-sealed cache for readers that keep what they resolved     |
-| [`crates/command-guard/src/vault.rs`](../crates/command-guard/src/vault.rs)                 | Refuses agents the commands that print a session or vault contents           |
-| [`test/bw_wrapper_termux_test.sh`](../test/bw_wrapper_termux_test.sh)                       | shUnit2 suite for the wrapper, against a stub cache                          |
+| File                                                                                | Role                                                                         |
+| ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| [`crates/bw/`](../crates/bw/)                                                       | Termux: runs `bw` with the cached session, and serves the cache as `session` |
+| [`crates/bw/src/session.rs`](../crates/bw/src/session.rs)                           | Termux: the session cache, bound to the Android hardware keystore            |
+| [`home/dot_local/lib/bw-vault-termux.sh`](../home/dot_local/lib/bw-vault-termux.sh) | Termux: how readers take one session, scope it to `bw`, and search           |
+| [`crates/vault/src/cache.rs`](../crates/vault/src/cache.rs)                         | Termux: a keystore-sealed cache for readers that keep what they resolved     |
+| [`crates/command-guard/src/vault.rs`](../crates/command-guard/src/vault.rs)         | Refuses agents the commands that print a session or vault contents           |
+| [`crates/bw/tests/wrapper.rs`](../crates/bw/tests/wrapper.rs)                       | Runs the built wrapper on the paths that never reach Termux:API              |
 
 ## CLI Wrapper on Termux
 
@@ -44,8 +44,8 @@ wrapped under a key-encryption key derived from a signature made inside the
 Android hardware keystore, so it is inert off this device. Every read needs a
 fingerprint, and an idle window bound into the ciphertext locks the vault for
 real once it lapses, after which the master password is needed again. The
-library's header has the full scheme and the trade-offs behind its long
-window.
+module docs in `session.rs` have the full scheme and the trade-offs behind its
+long window.
 
 ## Session Subcommand
 

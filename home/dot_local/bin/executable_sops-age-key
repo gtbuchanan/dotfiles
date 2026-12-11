@@ -13,7 +13,7 @@
 # decrypting through sops becomes visible. It is a tripwire rather than a
 # boundary, though. The hardware key has no per-use authentication, so code
 # running as this user can derive the KEK and skip the dialog; see
-# lib/bw-session-termux.sh.
+# crates/bw/src/session.rs.
 #
 # sops runs this with no arguments and keeps stderr to itself, reporting only
 # an exit status, so nothing written below reaches whoever ran sops. Run

@@ -115,3 +115,16 @@ AppData/Roaming/wt
 .local/lib/vault-cache-termux.sh
 .local/state/grafana-vault
 .local/state/hass-vault
+
+# The Termux bw wrapper is a native binary now (crates/bw), which
+# install:binaries puts at the shell wrapper's path on Android. The session
+# library goes, and so does the cache it sealed, which the binary can't read:
+# it caches under ~/.local/state/vault with a new hardware key. The shell
+# wrapper also deployed off Android, where nothing replaces it. The old
+# hardware key, bw-session-kek, is in the keystore, beyond chezmoi's reach:
+# delete it by hand with termux-keystore delete.
+.local/lib/bw-session-termux.sh
+.local/state/bw-session
+{{- if ne .chezmoi.os "android" }}
+.local/bin/wrappers/bw
+{{- end }}
