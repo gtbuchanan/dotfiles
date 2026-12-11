@@ -58,16 +58,33 @@ impl Vault {
     /// When the search itself fails, so a session the vault has since revoked
     /// isn't reported as a search that matched nothing.
     pub fn search(&self, session: &str, query: &str) -> Result<Vec<Item>, String> {
+        self.items(session, &["--search", query])
+            .map_err(|error| format!("could not search the vault; {error}"))
+    }
+
+    /// Every item in the vault, synced first as [`Vault::search`] is.
+    ///
+    /// # Errors
+    ///
+    /// When the listing fails, so a revoked session isn't reported as an
+    /// empty vault.
+    pub fn list(&self, session: &str) -> Result<Vec<Item>, String> {
+        self.items(session, &[])
+            .map_err(|error| format!("could not list the vault; {error}"))
+    }
+
+    fn items(&self, session: &str, filter: &[&str]) -> Result<Vec<Item>, String> {
         let _ = self.bw(session, &["sync"]).stdout(Stdio::null()).status();
+        let args: Vec<&str> = ["list", "items"].iter().chain(filter).copied().collect();
         let output = self
-            .bw(session, &["list", "items", "--search", query])
+            .bw(session, &args)
             .output()
             .map_err(|error| format!("could not run bw: {error}"))?;
         if !output.status.success() {
-            return Err("could not search the vault; is the session still valid?".into());
+            return Err("is the session still valid?".into());
         }
         serde_json::from_slice(&output.stdout)
-            .map_err(|error| format!("could not read bw's search results: {error}"))
+            .map_err(|error| format!("could not read bw's output: {error}"))
     }
 }
 
@@ -229,6 +246,56 @@ exit {list_exit}
         let sandbox = Sandbox::new();
         let vault = vault(&sandbox, "", 0, "[]", 1);
         assert!(sandbox.spawning(|| vault.search("s", "Grafana")).is_err());
+    }
+
+    #[test]
+    fn syncs_before_listing() {
+        let sandbox = Sandbox::new();
+        let vault = vault(&sandbox, "", 0, "[]", 0);
+
+        let _ = sandbox.spawning(|| vault.list("s3ss"));
+
+        let calls = bw_calls(&sandbox);
+        let commands: Vec<&str> = calls
+            .iter()
+            .filter_map(|call| call.split([' ', '|']).next())
+            .collect();
+        assert_eq!(commands, ["sync", "list"]);
+    }
+
+    #[test]
+    fn lists_every_item_without_prompting() {
+        let sandbox = Sandbox::new();
+        let vault = vault(&sandbox, "", 0, "[]", 0);
+
+        let _ = sandbox.spawning(|| vault.list("s3ss"));
+
+        let calls = bw_calls(&sandbox);
+        assert!(
+            calls
+                .iter()
+                .any(|call| call.starts_with("list items --nointeraction --raw|s3ss")),
+            "{calls:?}"
+        );
+    }
+
+    #[test]
+    fn returns_the_items_listed() {
+        let sandbox = Sandbox::new();
+        let vault = vault(&sandbox, "", 0, r#"[{"name":"a"},{"name":"b"}]"#, 0);
+        assert_eq!(
+            sandbox
+                .spawning(|| vault.list("s"))
+                .map(|found| found.len()),
+            Ok(2)
+        );
+    }
+
+    #[test]
+    fn fails_when_the_listing_fails_whatever_it_printed() {
+        let sandbox = Sandbox::new();
+        let vault = vault(&sandbox, "", 0, "[]", 1);
+        assert!(sandbox.spawning(|| vault.list("s")).is_err());
     }
 
     #[test]

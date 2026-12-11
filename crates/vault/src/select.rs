@@ -32,6 +32,8 @@ pub struct Item {
     pub fields: Vec<Field>,
     /// A secure note's text, or a login's notes.
     pub notes: Option<String>,
+    #[serde(rename = "sshKey")]
+    pub ssh_key: Option<SshKey>,
 }
 
 impl fmt::Debug for Item {
@@ -42,6 +44,23 @@ impl fmt::Debug for Item {
             .field("login", &self.login)
             .field("fields", &self.fields)
             .field("notes", &redacted(self.notes.as_ref()))
+            .field("ssh_key", &self.ssh_key)
+            .finish()
+    }
+}
+
+/// An SSH key item's private key.
+#[derive(Clone, Default, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct SshKey {
+    pub private_key: Option<String>,
+}
+
+impl fmt::Debug for SshKey {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("SshKey")
+            .field("private_key", &redacted(self.private_key.as_ref()))
             .finish()
     }
 }
@@ -252,7 +271,7 @@ fn available(candidates: &[&Item], instance_field: &str) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{Credential, Item, Refusal, select};
+    use super::{Credential, Item, Refusal, SshKey, select};
     use crate::instance::Instance;
     use crate::profile::{Instances, Profile};
 
@@ -307,6 +326,29 @@ mod tests {
     #[test]
     fn keeps_the_notes_out_of_debug_output() {
         let found = items(r#"[{"notes":"AGE-SECRET-KEY-1SECRET"}]"#);
+        assert!(!format!("{found:?}").contains("SECRET"));
+    }
+
+    #[test]
+    fn reads_the_ssh_private_key() {
+        let found = items(r#"[{"sshKey":{"privateKey":"-----BEGIN KEY-----"}}]"#);
+        assert_eq!(
+            found[0]
+                .ssh_key
+                .as_ref()
+                .and_then(|key| key.private_key.as_deref()),
+            Some("-----BEGIN KEY-----")
+        );
+    }
+
+    #[test]
+    fn keeps_the_ssh_private_key_out_of_debug_output() {
+        let found: Vec<Item> = vec![Item {
+            ssh_key: Some(SshKey {
+                private_key: Some("SECRET".into()),
+            }),
+            ..Item::default()
+        }];
         assert!(!format!("{found:?}").contains("SECRET"));
     }
 

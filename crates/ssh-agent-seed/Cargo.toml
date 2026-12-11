@@ -1,0 +1,20 @@
+[package]
+name = "dotfiles-ssh-agent-seed"
+version = "0.0.0"
+edition.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "ssh-agent-seed"
+path = "src/main.rs"
+
+[dependencies]
+dotfiles-vault = { path = "../vault" }
+
+[dev-dependencies]
+dotfiles-test-utils = { path = "../test-utils" }
+serde_json = "1.0.154"
+
+[lints]
+workspace = true

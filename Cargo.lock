@@ -266,6 +266,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "dotfiles-ssh-agent-seed"
+version = "0.0.0"
+dependencies = [
+ "dotfiles-test-utils",
+ "dotfiles-vault",
+ "serde_json",
+]
+
+[[package]]
 name = "dotfiles-ssh-askpass"
 version = "0.0.0"
 dependencies = [
