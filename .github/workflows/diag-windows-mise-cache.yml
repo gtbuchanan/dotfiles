@@ -1,0 +1,93 @@
+---
+# Throwaway: find why the Windows mise cache restores without npm:renovate.
+jobs:
+  diag:
+    defaults:
+      run:
+        shell: bash
+    name: Diagnose (windows-latest)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - id: platform
+        name: Resolve OS release as mise-setup does
+        run: echo "os-release=$(uname -s)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the mise cache main saved
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: mise-${{ steps.platform.outputs.os-release }}-${{ runner.arch }}-${{ hashFiles('mise.lock', '.config/mise.lock') }}
+          path: ${{ runner.temp }}/.mise
+
+      - env:
+          DATA_DIR: ${{ runner.temp }}/.mise
+        name: Inspect the restored renovate install
+        run: |
+          set -x
+          ls -la "$DATA_DIR/installs/npm-renovate" || true
+          for d in "$DATA_DIR"/installs/npm-renovate/*/; do
+            echo "== $d"
+            find "$d" "$d/node_modules" -maxdepth 1 -ls 2>&1
+            find "$d" | wc -l
+            du -sh "$d"
+          done
+
+      - env:
+          DATA_DIR: ${{ runner.temp }}/.mise
+        name: Clear the restored data
+        run: rm -rf "$DATA_DIR"
+
+      - uses: gtbuchanan/tooling/.github/actions/mise-setup@f14ddec6415434649f8d6b9b038002aeaef9c08f # v2.0.0
+
+      - env:
+          DATA_DIR: ${{ runner.temp }}/.mise
+        name: Inspect the fresh renovate install
+        run: |
+          set -x
+          d=$(ls -d "$DATA_DIR"/installs/npm-renovate/*~aube~*)
+          find "$d" "$d/node_modules" -maxdepth 1 -ls
+          find "$d/node_modules/.mise" -maxdepth 1 -ls | head -10
+          ls -la "$d/node_modules/.mise/cliui@8.0.1/node_modules" || true
+          find "$d" | wc -l
+          find "$d" -type l | wc -l
+          du -sh "$d"
+          cat "$d/node_modules/.modules.yaml" || true
+          ls -la "$LOCALAPPDATA/aube" "$HOME/.cache/aube" "$HOME/AppData/Local/aube" 2>&1 || true
+
+      - env:
+          DATA_DIR: ${{ runner.temp }}/.mise
+        name: Show link types and hardlink counts
+        run: |
+          $d = Get-ChildItem "$env:DATA_DIR\installs\npm-renovate" -Directory -Filter '*~aube~*' | Select-Object -First 1
+          Get-ChildItem -Force "$($d.FullName)\node_modules" | Select-Object Name, LinkType, Target | Format-Table -AutoSize | Out-String -Width 300
+          Get-ChildItem -Force "$($d.FullName)\node_modules\.mise" | Select-Object -First 5 Name, LinkType, Target | Format-Table -AutoSize | Out-String -Width 300
+          Get-ChildItem -Force "$($d.FullName)\node_modules\.mise\cliui@8.0.1\node_modules" | Select-Object Name, LinkType, Target | Format-Table -AutoSize | Out-String -Width 300
+          $f = Get-ChildItem -Recurse -File "$($d.FullName)\node_modules\.mise\cliui@8.0.1" -Filter package.json | Select-Object -First 1
+          fsutil hardlink list $f.FullName
+        shell: pwsh
+
+      - env:
+          DATA_DIR: ${{ runner.temp }}/.mise
+        name: Archive as actions/cache does and compare
+        run: |
+          set -x
+          ws=$GITHUB_WORKSPACE
+          rel=$(realpath --relative-to="$ws" "$DATA_DIR")
+          tar --posix -cf "$RUNNER_TEMP/diag.tar" --exclude "$RUNNER_TEMP/diag.tar" -P -C "$ws" --force-local "$rel" 2>&1 | tail -20
+          ls -la "$RUNNER_TEMP/diag.tar"
+          tar -tvf "$RUNNER_TEMP/diag.tar" --force-local | grep -c 'npm-renovate' || true
+          tar -tvf "$RUNNER_TEMP/diag.tar" --force-local | grep 'npm-renovate' | head -20
+          tar -tvf "$RUNNER_TEMP/diag.tar" --force-local | grep 'npm-renovate' | awk '{print substr($1,1,1)}' | sort | uniq -c
+    timeout-minutes: 20
+
+name: Diagnose Windows mise cache
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
