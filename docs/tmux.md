@@ -13,17 +13,16 @@ where the backends diverge.
 
 ## File Map
 
-| File                                                                                                                  | Role                                                                                                                                                                              |
-| --------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`home/.chezmoiexternal.yaml.tmpl`](../home/.chezmoiexternal.yaml.tmpl)                                               | Fetches TPM Redux (non-Windows plugin manager)                                                                                                                                    |
-| [`home/.chezmoiignore`](../home/.chezmoiignore)                                                                       | Gates `dot_psmux` off non-Windows                                                                                                                                                 |
-| [`home/dot_psmux/plugins/psmux-vim-navigator/plugin.conf`](../home/dot_psmux/plugins/psmux-vim-navigator/plugin.conf) | Windows-only psmux plugin: Vim-aware `C-h/j/k/l` binds                                                                                                                            |
-| [`crates/psmux-layout`](../crates/psmux-layout/)                                                                      | `snapshot` captures the whole layout to `~/.psmux/layout.json`, and `autosave` repeats it every fifteen minutes — see [Layout Snapshot and Restore](#layout-snapshot-and-restore) |
-| [`home/dot_psmux/psmux-restore`](../home/dot_psmux/psmux-restore)                                                     | Rebuilds it at server boot, resuming each pane's own Claude session                                                                                                               |
-| [`home/dot_config/powershell/profile.d/25-psmux.ps1`](../home/dot_config/powershell/profile.d/25-psmux.ps1)           | Deletes the saved layout when the last pane's shell exits by hand                                                                                                                 |
-| [`home/dot_tmux.conf.tmpl`](../home/dot_tmux.conf.tmpl)                                                               | The multiplexer config; prefix, splits, per-OS tuning, plugin/nav declarations                                                                                                    |
-| [`home/private_dot_vim/private_config/plug.vim.tmpl`](../home/private_dot_vim/private_config/plug.vim.tmpl)           | Declares `christoomey/vim-tmux-navigator` — the Vim side, all platforms                                                                                                           |
-| [`home/private_dot_vim/private_plugin/settings.vim.tmpl`](../home/private_dot_vim/private_plugin/settings.vim.tmpl)   | Windows-only Vim shell override so edge-forwarding runs `tmux`                                                                                                                    |
+| File                                                                                                                  | Role                                                                                                                                                                                                                    |
+| --------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`home/.chezmoiexternal.yaml.tmpl`](../home/.chezmoiexternal.yaml.tmpl)                                               | Fetches TPM Redux (non-Windows plugin manager)                                                                                                                                                                          |
+| [`home/.chezmoiignore`](../home/.chezmoiignore)                                                                       | Gates `dot_psmux` off non-Windows                                                                                                                                                                                       |
+| [`home/dot_psmux/plugins/psmux-vim-navigator/plugin.conf`](../home/dot_psmux/plugins/psmux-vim-navigator/plugin.conf) | Windows-only psmux plugin: Vim-aware `C-h/j/k/l` binds                                                                                                                                                                  |
+| [`crates/psmux-layout`](../crates/psmux-layout/)                                                                      | `snapshot` captures the whole layout to `~/.psmux/layout.json`, `autosave` repeats it every fifteen minutes, and `restore` rebuilds it at server boot — see [Layout Snapshot and Restore](#layout-snapshot-and-restore) |
+| [`home/dot_config/powershell/profile.d/25-psmux.ps1`](../home/dot_config/powershell/profile.d/25-psmux.ps1)           | Deletes the saved layout when the last pane's shell exits by hand                                                                                                                                                       |
+| [`home/dot_tmux.conf.tmpl`](../home/dot_tmux.conf.tmpl)                                                               | The multiplexer config; prefix, splits, per-OS tuning, plugin/nav declarations                                                                                                                                          |
+| [`home/private_dot_vim/private_config/plug.vim.tmpl`](../home/private_dot_vim/private_config/plug.vim.tmpl)           | Declares `christoomey/vim-tmux-navigator` — the Vim side, all platforms                                                                                                                                                 |
+| [`home/private_dot_vim/private_plugin/settings.vim.tmpl`](../home/private_dot_vim/private_plugin/settings.vim.tmpl)   | Windows-only Vim shell override so edge-forwarding runs `tmux`                                                                                                                                                          |
 
 ## Prefix and Splits
 
@@ -97,9 +96,9 @@ tmux-resurrect's, which drops a save matching its `last` and keeps five
 backups regardless of age; its `last` pointer is unnecessary here, because
 `layout.json` is always the current one.
 
-`psmux-restore` reads that file once, when the server itself boots — a
-`run-shell` line at the top level of `dot_tmux.conf.tmpl`, which psmux reads
-exactly once per server lifetime, not on a later `psmux attach`. That's
+`psmux-layout restore` reads that file once, when the server itself boots —
+a `run-shell` line at the top level of `dot_tmux.conf.tmpl`, which psmux
+reads exactly once per server lifetime, not on a later `psmux attach`. That's
 deliberate: psmux-continuum's old `client-attached` hook spawned a new,
 unbounded 15-minute save loop on every reattach, with no dedup or teardown of
 the previous one — a plausible cause of the instability that got continuum
@@ -163,13 +162,11 @@ joined with `;`, because a second line sent during startup was lost where
 the first ran. A pane that hasn't drawn its prompt within two minutes is
 given up on.
 
-Starting a process is what costs: 70–100ms from Git Bash under endpoint
-protection, and 400–800ms for a psmux call the server answers. So restore
-reads the layout with one `jq`, creates every session, window and pane
-before waiting on any, applies a layout string only to a window of more than
-one pane, and watches every pending pane with one `list-panes -a` per poll.
-Against a real boot of a three-pane layout, that took the last line typed
-from 12.7s to 8.2s after boot.
+A psmux call the server answers costs 400–800ms. So restore creates every
+session, window and pane before waiting on any, applies a layout string only
+to a window of more than one pane, and watches every pending pane with one
+`list-panes -a` per poll. Against a real boot of a three-pane layout, that
+took the last line typed from 12.7s to 8.2s after boot.
 
 Most of what remains is the shells' own profiles: one alone takes 3.5s to
 reach a prompt, and five starting together took 20–30s.

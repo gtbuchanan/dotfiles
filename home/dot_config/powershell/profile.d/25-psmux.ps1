@@ -1,8 +1,8 @@
 # Deletes the layout `psmux-layout snapshot` saved once the last pane's own
 # shell exits by hand, so the next server boot restores nothing: closing every
-# pane is a choice to start over. PowerShell.Exiting fires for `exit` but not when psmux
-# kills the shell (kill-pane, kill-server, the server dying in a reboot), and
-# those leave the layout for psmux-restore to rebuild.
+# pane is a choice to start over. PowerShell.Exiting fires for `exit` but not
+# when psmux kills the shell (kill-pane, kill-server, the server dying in a
+# reboot), and those leave the layout for `psmux-layout restore` to rebuild.
 #
 # psmux's own hooks cannot do this. `pane-exited` fires for the last pane, but
 # the server exits before the `run-shell` it starts can finish, and psmux ends

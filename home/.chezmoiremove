@@ -139,4 +139,5 @@ AppData/Roaming/wt
 # lock beside the layout in place of its pidfile.
 .psmux/psmux-autosave
 .psmux/autosave.pid
+.psmux/psmux-restore
 .psmux/psmux-snapshot
