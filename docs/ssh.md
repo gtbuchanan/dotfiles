@@ -39,6 +39,7 @@ checked in.
 | [`home/private_dot_ssh/primary.pub`](../home/private_dot_ssh/primary.pub)                                                           | Public half of the agent-held primary key, so `-Y sign` can select it                                                  |
 | [`home/private_dot_ssh/private_authorized_keys.tmpl`](../home/private_dot_ssh/private_authorized_keys.tmpl)                         | The host type's agent-held key, the one login sshd accepts                                                             |
 | [`home/private_dot_ssh/start_agent.sh`](../home/private_dot_ssh/start_agent.sh)                                                     | Android: seeds ssh-agent from Bitwarden instead of disk                                                                |
+| [`crates/ssh-agent-seed/`](../crates/ssh-agent-seed/)                                                                               | Android: loads the vault's SSH keys into the agent for `start_agent.sh`, installed by `install:binaries`               |
 | [`home/winget.yaml.tmpl`](../home/winget.yaml.tmpl)                                                                                 | Windows: removes built-in OpenSSH client, installs Preview build, sets the agent service per host type, sets `GIT_SSH` |
 
 ## Shared ssh_config
@@ -616,9 +617,12 @@ agent from the Bitwarden vault. `ssha` sources Termux's
 `$PREFIX/libexec/source-ssh-agent.sh`, which sources
 `$PREFIX/etc/ssh/start_agent.sh` if it exists for the express purpose of
 letting `start_agent()` be replaced. `start_agent.sh` overrides it to
-pull every vault item carrying an SSH private key and stream each one
-into `ssh-add -` on stdin, so the key reaches the agent's memory without
-ever being written to disk. Because `ssha` is also Git's
+start the agent and run `ssh-agent-seed`, built from
+[`crates/ssh-agent-seed`](../crates/ssh-agent-seed/), which lists every
+vault item carrying an SSH private key and streams each one into
+`ssh-add -` on stdin, so the key reaches the agent's memory without ever
+being written to disk. The vault session stays in that binary's process,
+out of the shell that sourced the hook. Because `ssha` is also Git's
 `core.sshCommand`, Git inherits this with no additional wiring.
 
 The hook lives at `~/.ssh/start_agent.sh` because chezmoi only manages
@@ -628,22 +632,24 @@ prefix on every apply, which also restores it if a Termux reinstall wipes
 
 Consequences worth knowing:
 
-- The hook runs `bw sync` before listing items. The CLI serves a local
+- The seeding runs `bw sync` before listing items. The CLI serves a local
   copy of the vault and refreshes it only on an explicit sync — not on
   unlock, and not on list — so a key added from another device would
-  otherwise stay invisible to the hook indefinitely. The sync is
-  best-effort, so an offline cold start still proceeds from cache.
+  otherwise stay invisible indefinitely. The sync is best-effort, so an
+  offline cold start still proceeds from cache.
 - Keys are added with no lifetime. `source-ssh-agent.sh` calls
   `start_agent` only when no agent is reachable — when the agent is up
   but empty it runs a bare `ssh-add`, which the hook cannot override.
   Expiring keys would land on that path and search for on-disk keys that
   aren't there. The agent's own lifetime bounds exposure instead. For
-  per-use confirmation, add `-c` to the `ssh-add` call; `SSH_ASKPASS`
-  already routes to a Termux popup, so every signature would prompt.
+  per-use confirmation, add `-c` to the crate's `ssh-add` call;
+  `SSH_ASKPASS` already routes to a Termux popup, so every signature
+  would prompt.
 - Seeding unlocks the vault, so the first agent start of a session costs
   a fingerprint prompt and a few seconds of `bw` startup. If the vault is
-  locked or unreachable, the hook falls back to a plain `ssh-add` so
-  behavior degrades to stock rather than breaking `ssh`.
+  locked or unreachable, or holds no SSH key, `ssh-agent-seed` fails and
+  the hook falls back to a plain `ssh-add`, so behavior degrades to stock
+  rather than breaking `ssh`.
 
 The vault session itself comes from `bw session key`, served by the `bw`
 wrapper from its fingerprint-gated cache; see
