@@ -2,20 +2,54 @@
 
 use crate::instance::Instance;
 use crate::profile::{self, Profile};
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
+use std::fmt;
 
-/// A vault item as `bw list items` prints it, reduced to what selection reads.
-#[derive(Clone, Debug, Default, Deserialize)]
+/* bw can print null rather than [] for an item with no custom fields, which
+ * `#[serde(default)]` alone rejects: it fills in a missing key, not a null
+ * one. */
+fn null_as_empty<'de, D, T>(deserializer: D) -> Result<Vec<T>, D::Error>
+where
+    D: Deserializer<'de>,
+    T: Deserialize<'de>,
+{
+    Ok(Option::deserialize(deserializer)?.unwrap_or_default())
+}
+
+/* What a reader takes from an item is a secret, so Debug shows whether it is
+ * there and never what it holds. */
+fn redacted(value: Option<&String>) -> Option<&'static str> {
+    value.map(|_| "<redacted>")
+}
+
+/// A vault item as `bw list items` prints it, reduced to what its readers use.
+#[derive(Clone, Default, Deserialize)]
 #[serde(default)]
 pub struct Item {
     pub name: Option<String>,
     pub login: Option<Login>,
+    #[serde(deserialize_with = "null_as_empty")]
     pub fields: Vec<Field>,
+    /// A secure note's text, or a login's notes.
+    pub notes: Option<String>,
+}
+
+impl fmt::Debug for Item {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("Item")
+            .field("name", &self.name)
+            .field("login", &self.login)
+            .field("fields", &self.fields)
+            .field("notes", &redacted(self.notes.as_ref()))
+            .finish()
+    }
 }
 
 #[derive(Clone, Debug, Default, Deserialize)]
 #[serde(default)]
 pub struct Login {
+    #[serde(deserialize_with = "null_as_empty")]
     pub uris: Vec<Uri>,
 }
 
@@ -25,11 +59,21 @@ pub struct Uri {
     pub uri: Option<String>,
 }
 
-#[derive(Clone, Debug, Default, Deserialize)]
+#[derive(Clone, Default, Deserialize)]
 #[serde(default)]
 pub struct Field {
     pub name: Option<String>,
     pub value: Option<String>,
+}
+
+impl fmt::Debug for Field {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("Field")
+            .field("name", &self.name)
+            .field("value", &redacted(self.value.as_ref()))
+            .finish()
+    }
 }
 
 /// A service's address and the token it accepts.
@@ -232,6 +276,33 @@ mod tests {
             address: address.into(),
             token: token.into(),
         }
+    }
+
+    #[test]
+    fn reads_an_item_whose_fields_are_null() {
+        // bw can print null, not [], for an item with no custom fields.
+        let found: Result<Vec<Item>, _> =
+            serde_json::from_str(r#"[{"name":"Note","fields":null,"notes":"n"}]"#);
+        assert!(found.is_ok(), "{found:?}");
+    }
+
+    #[test]
+    fn reads_a_login_whose_uris_are_null() {
+        let found: Result<Vec<Item>, _> =
+            serde_json::from_str(r#"[{"name":"Login","login":{"uris":null}}]"#);
+        assert!(found.is_ok(), "{found:?}");
+    }
+
+    #[test]
+    fn keeps_the_notes_out_of_debug_output() {
+        let found = items(r#"[{"notes":"AGE-SECRET-KEY-1SECRET"}]"#);
+        assert!(!format!("{found:?}").contains("SECRET"));
+    }
+
+    #[test]
+    fn keeps_field_values_out_of_debug_output() {
+        let found = items(r#"[{"fields":[{"name":"CLI Token","value":"t0kSECRET"}]}]"#);
+        assert!(!format!("{found:?}").contains("SECRET"));
     }
 
     #[test]

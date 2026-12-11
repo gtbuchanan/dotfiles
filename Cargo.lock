@@ -243,6 +243,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "dotfiles-sops-age-key"
+version = "0.0.0"
+dependencies = [
+ "dotfiles-test-utils",
+ "dotfiles-vault",
+]
+
+[[package]]
 name = "dotfiles-statusline"
 version = "0.0.0"
 dependencies = [
