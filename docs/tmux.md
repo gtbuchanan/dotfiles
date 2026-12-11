@@ -13,18 +13,17 @@ where the backends diverge.
 
 ## File Map
 
-| File                                                                                                                  | Role                                                                                                                                          |
-| --------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`home/.chezmoiexternal.yaml.tmpl`](../home/.chezmoiexternal.yaml.tmpl)                                               | Fetches TPM Redux (non-Windows plugin manager)                                                                                                |
-| [`home/.chezmoiignore`](../home/.chezmoiignore)                                                                       | Gates `dot_psmux` off non-Windows                                                                                                             |
-| [`home/dot_psmux/plugins/psmux-vim-navigator/plugin.conf`](../home/dot_psmux/plugins/psmux-vim-navigator/plugin.conf) | Windows-only psmux plugin: Vim-aware `C-h/j/k/l` binds                                                                                        |
-| [`crates/psmux-layout`](../crates/psmux-layout/)                                                                      | `psmux-layout snapshot` captures the whole layout to `~/.psmux/layout.json` — see [Layout Snapshot and Restore](#layout-snapshot-and-restore) |
-| [`home/dot_psmux/psmux-restore`](../home/dot_psmux/psmux-restore)                                                     | Rebuilds it at server boot, resuming each pane's own Claude session                                                                           |
-| [`home/dot_psmux/psmux-autosave`](../home/dot_psmux/psmux-autosave)                                                   | One snapshot loop per server, catching what the Claude session hooks miss                                                                     |
-| [`home/dot_config/powershell/profile.d/25-psmux.ps1`](../home/dot_config/powershell/profile.d/25-psmux.ps1)           | Deletes the saved layout when the last pane's shell exits by hand                                                                             |
-| [`home/dot_tmux.conf.tmpl`](../home/dot_tmux.conf.tmpl)                                                               | The multiplexer config; prefix, splits, per-OS tuning, plugin/nav declarations                                                                |
-| [`home/private_dot_vim/private_config/plug.vim.tmpl`](../home/private_dot_vim/private_config/plug.vim.tmpl)           | Declares `christoomey/vim-tmux-navigator` — the Vim side, all platforms                                                                       |
-| [`home/private_dot_vim/private_plugin/settings.vim.tmpl`](../home/private_dot_vim/private_plugin/settings.vim.tmpl)   | Windows-only Vim shell override so edge-forwarding runs `tmux`                                                                                |
+| File                                                                                                                  | Role                                                                                                                                                                              |
+| --------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`home/.chezmoiexternal.yaml.tmpl`](../home/.chezmoiexternal.yaml.tmpl)                                               | Fetches TPM Redux (non-Windows plugin manager)                                                                                                                                    |
+| [`home/.chezmoiignore`](../home/.chezmoiignore)                                                                       | Gates `dot_psmux` off non-Windows                                                                                                                                                 |
+| [`home/dot_psmux/plugins/psmux-vim-navigator/plugin.conf`](../home/dot_psmux/plugins/psmux-vim-navigator/plugin.conf) | Windows-only psmux plugin: Vim-aware `C-h/j/k/l` binds                                                                                                                            |
+| [`crates/psmux-layout`](../crates/psmux-layout/)                                                                      | `snapshot` captures the whole layout to `~/.psmux/layout.json`, and `autosave` repeats it every fifteen minutes — see [Layout Snapshot and Restore](#layout-snapshot-and-restore) |
+| [`home/dot_psmux/psmux-restore`](../home/dot_psmux/psmux-restore)                                                     | Rebuilds it at server boot, resuming each pane's own Claude session                                                                                                               |
+| [`home/dot_config/powershell/profile.d/25-psmux.ps1`](../home/dot_config/powershell/profile.d/25-psmux.ps1)           | Deletes the saved layout when the last pane's shell exits by hand                                                                                                                 |
+| [`home/dot_tmux.conf.tmpl`](../home/dot_tmux.conf.tmpl)                                                               | The multiplexer config; prefix, splits, per-OS tuning, plugin/nav declarations                                                                                                    |
+| [`home/private_dot_vim/private_config/plug.vim.tmpl`](../home/private_dot_vim/private_config/plug.vim.tmpl)           | Declares `christoomey/vim-tmux-navigator` — the Vim side, all platforms                                                                                                           |
+| [`home/private_dot_vim/private_plugin/settings.vim.tmpl`](../home/private_dot_vim/private_plugin/settings.vim.tmpl)   | Windows-only Vim shell override so edge-forwarding runs `tmux`                                                                                                                    |
 
 ## Prefix and Splits
 
@@ -57,12 +56,12 @@ costs at most two back to back. The lock is the operating system's, so it
 ends with the process holding it, and a crash leaves nothing behind to block
 the next snapshot.
 
-`psmux-autosave` takes one every fifteen minutes on top of that, because
-those two events miss everything that happens between them — a pane opened,
-closed, or moved to another directory — and psmux has no hook that would
-catch it: `pane-exited` fires when a shell exits, but `kill-pane` and
-`kill-window`, which prefix-`x` and prefix-`&` are bound to, fire nothing at
-all. A clock is the only thing that sees every change.
+`psmux-layout autosave` adds a snapshot every fifteen minutes, because a
+Claude session's start and end miss everything that happens between them — a
+pane opened, closed, or moved to another directory — and psmux has no hook
+that would catch it: `pane-exited` fires when a shell exits, but `kill-pane`
+and `kill-window`, which prefix-`x` and prefix-`&` are bound to, fire nothing
+at all. A clock is the only thing that sees every change.
 
 That is the mechanism psmux-continuum was removed for, so it is worth being
 precise about what continuum actually did. Its `client-attached` hook started
@@ -70,9 +69,9 @@ precise about what continuum actually did. Its `client-attached` hook started
 attach**, deduplicated by nothing and reaped by nothing; its own
 `plugin.conf` waves this through as "harmless since saves are idempotent",
 which is true of the saves and false of the processes. Periodic saving was
-never the hazard. `psmux-autosave` starts from the top level of
+never the hazard. `psmux-layout autosave` starts from the top level of
 `dot_tmux.conf.tmpl`, which psmux reads once per server lifetime rather than
-once per attach, claims a pidfile so a second instance stands down without
+once per attach, holds a lock so a second instance stands down without
 disturbing the first, and exits when `psmux ls` shows the server has gone.
 
 Every layout written is also copied into `~/.psmux/layouts/`, named for the

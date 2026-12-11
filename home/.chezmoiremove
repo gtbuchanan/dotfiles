@@ -134,6 +134,9 @@ AppData/Roaming/wt
 # shell library the script sourced for vault access has no reader left.
 .local/lib/bw-vault-termux.sh
 
-# psmux-snapshot is `psmux-layout snapshot` now (crates/psmux-layout), which
-# install:binaries puts in ~/.local/bin on Windows.
+# The psmux scripts are psmux-layout subcommands now (crates/psmux-layout),
+# which install:binaries puts in ~/.local/bin on Windows. autosave holds a
+# lock beside the layout in place of its pidfile.
+.psmux/psmux-autosave
+.psmux/autosave.pid
 .psmux/psmux-snapshot

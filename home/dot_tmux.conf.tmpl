@@ -53,8 +53,8 @@ run-shell 'Start-Process -FilePath bash -ArgumentList "$HOME/.psmux/psmux-restor
 # from a line psmux reads once per server lifetime, rather than from
 # `client-attached` as psmux-continuum did: that fired on every reattach and
 # left an unbounded save loop behind each time, with nothing deduplicating or
-# reaping them. This one holds a pidfile and ends when the server does.
-run-shell 'Start-Process -FilePath bash -ArgumentList "$HOME/.psmux/psmux-autosave" -WindowStyle Hidden'
+# reaping them. This one holds a lock and ends when the server does.
+run-shell 'Start-Process -FilePath "$HOME/.local/bin/psmux-layout.exe" -ArgumentList autosave -WindowStyle Hidden'
 
 # Disable warm panes — fresh shell every time
 # https://github.com/psmux/psmux/issues/120
