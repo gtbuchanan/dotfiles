@@ -85,8 +85,18 @@ fn start_session(vm: &Vm, dir: &str, state: &Path) -> std::io::Result<Child> {
     }
 }
 
+/// Stops a session this run started, and forgets its pid, which no later run
+/// should find.
+fn stop_session(state: &Path, mut session: Child) {
+    let _ = session.kill();
+    let _ = session.wait();
+    let _ = std::fs::remove_file(state.join("pid"));
+}
+
 /// Waits up to `AVF_MOUNT_TIMEOUT` seconds for the VM to report `dir`
-/// mounted, giving up at once if the session ends first.
+/// mounted, giving up at once if the session ends first. A session that
+/// outlasts the timeout is stopped: left running, it could finish the mount
+/// later or hang, and the next run would start another beside it.
 fn wait_for_mount(dir: &Path, quoted: &str, state: &Path, mut session: Child) -> bool {
     let dir = dir.display();
     let timeout = timeout("AVF_MOUNT_TIMEOUT", 30);
@@ -102,6 +112,7 @@ fn wait_for_mount(dir: &Path, quoted: &str, state: &Path, mut session: Child) ->
         }
         if Instant::now() >= deadline {
             eprintln!("{dir} was not mounted in the VM within {timeout}s.");
+            stop_session(state, session);
             return false;
         }
         std::thread::sleep(Duration::from_millis(200));

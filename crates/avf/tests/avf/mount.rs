@@ -279,6 +279,26 @@ fn gives_up_on_sshfs_without_waiting_out_the_timeout() {
     assert!(started.elapsed() < Duration::from_secs(MOUNT_TIMEOUT));
 }
 
+/* Left running, it could finish the mount later or hang, and the next run
+ * would start another session beside it. */
+#[test]
+fn stops_its_session_when_the_mount_times_out() {
+    let sandbox = fixture();
+    touch(&sandbox, "vm.up");
+
+    let _ = run_with(
+        &sandbox,
+        &["mount"],
+        &[("AVF_MOUNT_TIMEOUT", "1"), ("STUB_SSHFS_DELAY", "10")],
+    );
+
+    let running: Vec<String> = lines(&sandbox, "sshfs.pids")
+        .into_iter()
+        .filter(|pid| alive(pid))
+        .collect();
+    assert_eq!(running, Vec::<String>::new());
+}
+
 #[test]
 fn starts_the_vm_first() {
     let sandbox = fixture();
