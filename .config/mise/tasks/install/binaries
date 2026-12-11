@@ -45,6 +45,7 @@ if [ "$(uname -o 2>/dev/null)" = Android ]; then
     "dotfiles-gt gt .local/bin/wrappers"
     "dotfiles-hk hk .local/bin"
     "dotfiles-pwsh pwsh .local/bin"
+    "dotfiles-ssh-askpass ssh-askpass .local/bin"
     "dotfiles-vault vault .local/bin"
   )
   # The binaries that read a credential from the vault go to personal hosts

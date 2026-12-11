@@ -364,7 +364,7 @@
 - Never run a command whose output is a credential. The ones that do are the
   `credential` subcommand of `hass-vault`, the `get` subcommand of
   `bw-session-windows.ps1`, `bw session key`, the `identity` subcommand of
-  `sops-age-key`, `bwbio`, the `ssh-askpass-*` helpers, and the `bw`
+  `sops-age-key`, `bwbio`, the `ssh-askpass*` helpers, and the `bw`
   subcommands that read vault contents
   (`get`, `list`, `export`, `unlock`, `login`). Each exists so that a wrapper
   can read the secret off stdout, so running one by hand writes a live

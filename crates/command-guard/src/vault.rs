@@ -35,7 +35,7 @@ pub fn verdict(invocation: &Invocation) -> Option<Denial> {
         "sops-age-key" => unless_safe(SOPS_AGE_KEY_SAFE, Denial::SopsAgeKey),
         "grafana-vault" => unless_safe(GRAFANA_VAULT_SAFE, Denial::GrafanaVault),
         "bwbio" => Some(Denial::Bwbio),
-        "ssh-askpass-bw" | "ssh-askpass-termux" => Some(Denial::Askpass),
+        "ssh-askpass" | "ssh-askpass-bw" | "ssh-askpass-termux" => Some(Denial::Askpass),
         /* `bw session` is the wrapper's own subcommand, managing the cached
          * session, with an allowlist beneath it like the bw-session-windows
          * helper's. */
@@ -156,6 +156,11 @@ mod tests {
     #[test]
     fn bwbio_is_refused() {
         assert_eq!(decide("bwbio"), Some(Denial::Bwbio));
+    }
+
+    #[test]
+    fn the_askpass_binary_is_refused() {
+        assert_eq!(decide("ssh-askpass"), Some(Denial::Askpass));
     }
 
     #[test]

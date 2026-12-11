@@ -57,8 +57,8 @@ function Test-SecretPrompt {
 }
 
 # A native dialog rather than Read-Host: ssh owns this process's stdout and may
-# redirect stdin, so console input can't be relied on. Same reasoning as
-# ssh-askpass-termux's termux-dialog popup.
+# redirect stdin, so console input can't be relied on. Same reasoning as the
+# termux-dialog popups in crates/ssh-askpass.
 function Read-PromptDialog {
   param(
     [string]$Message,

@@ -12,7 +12,7 @@ checked in.
 | File                                                                                                                                | Role                                                                                                                   |
 | ----------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | [`home/.chezmoiexternal.yaml.tmpl`](../home/.chezmoiexternal.yaml.tmpl)                                                             | Clones the private host inventory under `~/Code/gtbuchanan` on personal hosts                                          |
-| [`home/.chezmoiignore`](../home/.chezmoiignore)                                                                                     | Gates `ssh-askpass-termux`, the `gt` and `ssh` wrappers and the agent hook to Android, `*.pub` to personal             |
+| [`home/.chezmoiignore`](../home/.chezmoiignore)                                                                                     | Gates the `ssh-askpass-termux` link, the `gt` and `ssh` wrappers and the agent hook to Android, `*.pub` to personal    |
 | [`home/.chezmoiscripts/android/run_after_ssh-agent-hook.sh`](../home/.chezmoiscripts/android/run_after_ssh-agent-hook.sh)           | Symlinks the agent start hook into `$PREFIX/etc/ssh`                                                                   |
 | [`home/.chezmoiscripts/android/run_onchange_before.sh.tmpl`](../home/.chezmoiscripts/android/run_onchange_before.sh.tmpl)           | Installs `openssh` from Termux's pkg repo                                                                              |
 | [`home/Library/LaunchAgents/local.ssh-add.plist`](../home/Library/LaunchAgents/local.ssh-add.plist)                                 | macOS: reloads keychain-held keys into the agent at login, for commit signing                                          |
@@ -25,7 +25,8 @@ checked in.
 | [`home/dot_local/bin/.chezmoiignore`](../home/dot_local/bin/.chezmoiignore)                                                         | Gates `ssh-agent-pipe` to WSL, the Bitwarden askpass to personal Windows                                               |
 | [`home/dot_local/bin/bw-session-windows.ps1`](../home/dot_local/bin/bw-session-windows.ps1)                                         | Windows: DPAPI-cached vault session, so unlocks are amortized                                                          |
 | [`home/dot_local/bin/executable_ssh-agent-pipe`](../home/dot_local/bin/executable_ssh-agent-pipe)                                   | WSL→Windows agent bridge (socat + npiperelay)                                                                          |
-| [`home/dot_local/bin/executable_ssh-askpass-termux`](../home/dot_local/bin/executable_ssh-askpass-termux)                           | Android SSH_ASKPASS via `termux-dialog`                                                                                |
+| [`crates/ssh-askpass/`](../crates/ssh-askpass/)                                                                                     | Android SSH_ASKPASS via `termux-dialog`, installed by `install:binaries`                                               |
+| [`home/dot_local/bin/symlink_ssh-askpass-termux`](../home/dot_local/bin/symlink_ssh-askpass-termux)                                 | Its old name, for shells started before the rename                                                                     |
 | [`home/dot_local/bin/ssh-askpass-bw.cmd`](../home/dot_local/bin/ssh-askpass-bw.cmd)                                                 | Windows SSH_ASKPASS entry point; `SSH_ASKPASS` needs an executable                                                     |
 | [`home/dot_local/bin/ssh-askpass-bw.ps1`](../home/dot_local/bin/ssh-askpass-bw.ps1)                                                 | Resolves a host password from the vault, else prompts via a dialog                                                     |
 | [`home/dot_local/bin/symlink_ssh-keygena`](../home/dot_local/bin/symlink_ssh-keygena)                                               | Android: `ssh-keygen` under Termux's agent wrapper, for commit signing                                                 |
@@ -547,8 +548,8 @@ terminal handling mangles the prompt, and Android password-manager
 autofill doesn't work against TTY input — it expects a native field.
 Routing through a native popup sidesteps both.
 
-`SSH_ASKPASS` points at `ssh-askpass-termux`, which shells out to
-`termux-dialog` for the popup. `SSH_ASKPASS_REQUIRE=force` makes
+`SSH_ASKPASS` points at `ssh-askpass`, built from `crates/ssh-askpass`,
+which raises the popup through `termux-dialog`. `SSH_ASKPASS_REQUIRE=force` makes
 OpenSSH always go through askpass even when a TTY is available —
 otherwise it would prefer the TTY prompt and the popup would never
 fire.
@@ -556,7 +557,7 @@ fire.
 Like the GPG pinentry, this depends on the **Termux:API** companion
 app from F-Droid for `termux-dialog` to surface UI.
 
-Because `force` routes _every_ prompt here, the script sorts them by
+Because `force` routes _every_ prompt here, the askpass sorts them by
 shape rather than assuming each is a secret:
 
 - **Host keys.** `Are you sure you want to continue connecting
@@ -577,16 +578,17 @@ shape rather than assuming each is a secret:
   keyboard-interactive `(user@host) Password:` name a host, which is
   looked up in the vault by the same client-side URI matching the
   Windows helper uses (see [Bitwarden-Backed Passwords on
-  Windows](#bitwarden-backed-passwords-on-windows)). A hit answers without
+  Windows](#bitwarden-backed-passwords-on-windows)), after a sync, so a
+  password rotated elsewhere is never served stale. A hit answers without
   any dialog; a miss, an ambiguous match, or an unavailable vault falls
   through to the masked field rather than failing, which would abort the
   connection.
 - **Everything else.** Key passphrases and the like have no host to key
   on and go straight to the masked field.
 
-The vault lookup degrades on its own — it checks for `bw` and the `bw`
-wrapper first — so no host-type gating is needed: a host
-without a vault simply gets the dialog.
+The vault lookup degrades on its own: a missing `bw` wrapper counts as a
+miss, so no host-type gating is needed, and a host without a vault simply
+gets the dialog.
 
 Separately, Git on Android uses `core.sshCommand = ssha` —
 [Termux's wrapper](https://wiki.termux.com/wiki/Remote_Access#SSH_Agent)

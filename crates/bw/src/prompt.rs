@@ -2,7 +2,7 @@
 //! a cached session is used, and the master password when there is none.
 //!
 //! Native dialogs rather than terminal input, as `pinentry-termux` and
-//! `ssh-askpass-termux` use: they reach the user when stdin is a pipe, as it
+//! `ssh-askpass` use: they reach the user when stdin is a pipe, as it
 //! is when git drives ssh, and autofill can target a real field.
 
 use std::path::PathBuf;

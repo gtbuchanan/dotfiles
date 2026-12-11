@@ -46,11 +46,22 @@ impl fmt::Debug for Item {
     }
 }
 
-#[derive(Clone, Debug, Default, Deserialize)]
+#[derive(Clone, Default, Deserialize)]
 #[serde(default)]
 pub struct Login {
     #[serde(deserialize_with = "null_as_empty")]
     pub uris: Vec<Uri>,
+    pub password: Option<String>,
+}
+
+impl fmt::Debug for Login {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("Login")
+            .field("uris", &self.uris)
+            .field("password", &redacted(self.password.as_ref()))
+            .finish()
+    }
 }
 
 #[derive(Clone, Debug, Default, Deserialize)]
@@ -296,6 +307,24 @@ mod tests {
     #[test]
     fn keeps_the_notes_out_of_debug_output() {
         let found = items(r#"[{"notes":"AGE-SECRET-KEY-1SECRET"}]"#);
+        assert!(!format!("{found:?}").contains("SECRET"));
+    }
+
+    #[test]
+    fn reads_the_login_password() {
+        let found = items(r#"[{"login":{"password":"hunter2"}}]"#);
+        assert_eq!(
+            found[0]
+                .login
+                .as_ref()
+                .and_then(|login| login.password.as_deref()),
+            Some("hunter2")
+        );
+    }
+
+    #[test]
+    fn keeps_the_login_password_out_of_debug_output() {
+        let found = items(r#"[{"login":{"password":"hunter2SECRET"}}]"#);
         assert!(!format!("{found:?}").contains("SECRET"));
     }
 

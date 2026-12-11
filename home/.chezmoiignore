@@ -18,6 +18,8 @@ Documents
 .chezmoiscripts/android/**
 .local/bin/pinentry-termux
 .local/bin/pnpm
+{{- /* A link to the askpass install:binaries builds, under its old name, for
+       shells started before .profile pointed SSH_ASKPASS at the new one. */}}
 .local/bin/ssh-askpass-termux
 .local/bin/ssh-keygena
 .local/bin/wrappers/playwright-cli

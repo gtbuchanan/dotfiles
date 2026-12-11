@@ -7,7 +7,7 @@ export TMPDIR="${TMPDIR:-$PREFIX/tmp}"
 export OXLINT_TSGOLINT_PATH="$HOME/.local/bin/tsgolint"
 
 # Use native Android dialogs for SSH/GPG passphrases (via termux-dialog)
-export SSH_ASKPASS="$HOME/.local/bin/ssh-askpass-termux"
+export SSH_ASKPASS="$HOME/.local/bin/ssh-askpass"
 export SSH_ASKPASS_REQUIRE=force
 {{- if eq .hosttype "personal" }}
 
