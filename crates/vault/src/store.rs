@@ -29,6 +29,10 @@ pub trait Store {
     ///
     /// When the key exists and can't be deleted.
     fn delete_key(&self) -> Result<(), String>;
+
+    /// Whether the store holds its key, asked without signing, so it never
+    /// raises a prompt or an error notification.
+    fn has_key(&self) -> bool;
 }
 
 /// The Android hardware keystore, through Termux:API's `termux-keystore`.
@@ -39,6 +43,9 @@ pub struct TermuxKeystore {
     pub program: PathBuf,
     pub alias: String,
     pub context: String,
+    /// Seconds after a device unlock the key stays usable; `None` for no
+    /// window.
+    pub validity: Option<u32>,
 }
 
 impl TermuxKeystore {
@@ -49,6 +56,7 @@ impl TermuxKeystore {
             program: PathBuf::from("termux-keystore"),
             alias: alias.into(),
             context: context.into(),
+            validity: None,
         }
     }
 }
@@ -61,18 +69,6 @@ impl TermuxKeystore {
             .stdin(Stdio::null())
             .stderr(Stdio::null());
         command
-    }
-
-    fn has_key(&self) -> bool {
-        #[derive(serde::Deserialize)]
-        struct Entry {
-            alias: String,
-        }
-        self.run(&["list"])
-            .output()
-            .ok()
-            .and_then(|output| serde_json::from_slice::<Vec<Entry>>(&output.stdout).ok())
-            .is_some_and(|entries| entries.iter().any(|entry| entry.alias == self.alias))
     }
 }
 
@@ -95,14 +91,16 @@ impl Store for TermuxKeystore {
     }
 
     /* Probes with `list` rather than letting a sign fail: signing a missing
-     * alias costs an error notification and reports nothing. No validity
-     * window: nothing here gates on presence, and one expires relative to the
-     * last device unlock, stranding the cache mid-session. */
+     * alias costs an error notification and reports nothing. A validity
+     * window is opt-in: it expires relative to the last device unlock, so on
+     * a device left unlocked it strands the cache mid-session. */
     fn ensure_key(&self) -> Result<(), String> {
         if self.has_key() {
             return Ok(());
         }
+        let validity = self.validity.map(|seconds| seconds.to_string());
         self.run(&["generate", &self.alias, "-a", "RSA", "-s", "2048"])
+            .args(validity.iter().flat_map(|seconds| ["-u", seconds]))
             .stdout(Stdio::null())
             .status()
             .ok()
@@ -119,6 +117,18 @@ impl Store for TermuxKeystore {
             .filter(ExitStatus::success)
             .map(|_| ())
             .ok_or_else(|| "could not delete the hardware key".into())
+    }
+
+    fn has_key(&self) -> bool {
+        #[derive(serde::Deserialize)]
+        struct Entry {
+            alias: String,
+        }
+        self.run(&["list"])
+            .output()
+            .ok()
+            .and_then(|output| serde_json::from_slice::<Vec<Entry>>(&output.stdout).ok())
+            .is_some_and(|entries| entries.iter().any(|entry| entry.alias == self.alias))
     }
 }
 
@@ -137,6 +147,10 @@ impl Store for Unsupported {
 
     fn delete_key(&self) -> Result<(), String> {
         Ok(())
+    }
+
+    fn has_key(&self) -> bool {
+        false
     }
 }
 
@@ -180,6 +194,10 @@ pub mod fake {
             } else {
                 Err("could not delete the key".into())
             }
+        }
+
+        fn has_key(&self) -> bool {
+            self.kek.is_some()
         }
     }
 
@@ -226,6 +244,7 @@ exit "${{STUB_EXIT:-0}}"
             program: sandbox.root().join("bin/termux-keystore"),
             alias: "vault-test".into(),
             context: "vault-test/v1".into(),
+            validity: None,
         }
     }
 
@@ -282,6 +301,22 @@ exit "${{STUB_EXIT:-0}}"
     }
 
     #[test]
+    fn creates_the_key_with_the_validity_window_asked_for() {
+        let sandbox = Sandbox::new();
+        let store = TermuxKeystore {
+            validity: Some(300),
+            ..keystore(&sandbox, "")
+        };
+
+        let _ = sandbox.spawning(|| store.ensure_key());
+
+        assert_eq!(
+            sandbox.read("calls").as_deref(),
+            Some("list\ngenerate vault-test -a RSA -s 2048 -u 300\n")
+        );
+    }
+
+    #[test]
     fn leaves_an_existing_key_alone() {
         let sandbox = Sandbox::new();
         let store = keystore(&sandbox, r#"STUB_LIST='[{"alias":"vault-test"}]'"#);
@@ -303,6 +338,20 @@ exit "${{STUB_EXIT:-0}}"
         let sandbox = Sandbox::new();
         let store = keystore(&sandbox, "STUB_EXIT=1");
         assert!(sandbox.spawning(|| store.delete_key()).is_err());
+    }
+
+    #[test]
+    fn reports_a_key_the_store_holds() {
+        let sandbox = Sandbox::new();
+        let store = keystore(&sandbox, r#"STUB_LIST='[{"alias":"vault-test"}]'"#);
+        assert!(sandbox.spawning(|| Store::has_key(&store)));
+    }
+
+    #[test]
+    fn reports_no_key_when_the_store_holds_others() {
+        let sandbox = Sandbox::new();
+        let store = keystore(&sandbox, r#"STUB_LIST='[{"alias":"other"}]'"#);
+        assert!(!sandbox.spawning(|| Store::has_key(&store)));
     }
 
     #[test]

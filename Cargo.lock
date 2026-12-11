@@ -139,6 +139,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "dotfiles-bw"
+version = "0.0.0"
+dependencies = [
+ "dotfiles-termux",
+ "dotfiles-test-utils",
+ "dotfiles-vault",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "dotfiles-command-guard"
 version = "0.0.0"
 dependencies = [
