@@ -2,3 +2,6 @@
 # ignored dist/.
 [build]
 target-dir = "dist/target"
+# gtb's clippy -D warnings reaches only rustc, so Cargo's own lints, such as
+# unused_dependencies, warned in CI without failing it.
+warnings = "deny"
