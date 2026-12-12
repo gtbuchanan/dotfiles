@@ -337,6 +337,7 @@ name = "dotfiles-wt-hooks"
 version = "0.0.0"
 dependencies = [
  "dotfiles-test-utils",
+ "which",
 ]
 
 [[package]]
@@ -582,6 +583,15 @@ checksum = "f4987bdc12753382e0bec4a65c50738ffaabc998b9cdd1f952fb5f39b0048a96"
 dependencies = [
  "crypto-common",
  "ctutils",
+]
+
+[[package]]
+name = "which"
+version = "8.0.7"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "02dcfab1bfc27ac683a5d3575510a6790986484b7ff56ccfc0aece0ec490f7db"
+dependencies = [
+ "libc",
 ]
 
 [[package]]

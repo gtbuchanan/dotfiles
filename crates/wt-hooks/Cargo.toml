@@ -9,6 +9,9 @@ rust-version.workspace = true
 name = "wt-hooks"
 path = "src/main.rs"
 
+[dependencies]
+which = "8.0.7"
+
 [dev-dependencies]
 dotfiles-test-utils = { path = "../test-utils" }
 

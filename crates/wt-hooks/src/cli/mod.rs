@@ -3,12 +3,13 @@
 pub mod post_start;
 pub mod pre_start;
 
-use dotfiles_wt_hooks::program::on_path;
 use std::process::{Command, Stdio};
 
-/// `name` as a command, when it is on PATH.
+/// `name` as a command, when it is on PATH. `Command` would search System32
+/// first on Windows and find only `.exe` there, and pnpm and npm are `.cmd`
+/// shims, so `which` resolves it on PATH by `PATHEXT`.
 fn program(name: &str) -> Option<Command> {
-    on_path(name).map(Command::new)
+    which::which(name).ok().map(Command::new)
 }
 
 /// Whether `command` succeeds, with its output discarded.
