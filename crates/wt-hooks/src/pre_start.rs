@@ -4,7 +4,7 @@
 use std::path::{Path, PathBuf};
 
 /// The untracked per-checkout files to mirror, from `git ls-files --others
-/// --ignored --directory` output: `*.local`, `*.local.*` and `*.user`. A
+/// --ignored --directory` output: `*.local`, `*.local.*` and `*.user`, in any case. A
 /// collapsed ignored directory ends in `/` and never matches.
 #[must_use]
 pub fn mirrored(listing: &str) -> Vec<&str> {
@@ -14,7 +14,8 @@ pub fn mirrored(listing: &str) -> Vec<&str> {
 /// Whether the file `path` names ends in a `.local` or `.user` segment, with
 /// at most one more extension-like part after it.
 fn per_checkout(path: &str) -> bool {
-    let name = path.rsplit('/').next().unwrap_or(path);
+    /* In any case: .NET names its environment files `appsettings.Local.json`. */
+    let name = path.rsplit('/').next().unwrap_or(path).to_ascii_lowercase();
     [".local", ".user"].iter().any(|segment| {
         name.match_indices(segment)
             .any(|(at, _)| matches!(name[at + segment.len()..].chars().next(), None | Some('.')))
@@ -168,6 +169,19 @@ mod tests {
             mirrored("src/api/appsettings.local.json\n"),
             ["src/api/appsettings.local.json"]
         );
+    }
+
+    #[test]
+    fn mirrors_a_capitalized_local_file() {
+        assert_eq!(
+            mirrored("appsettings.Local.json\n"),
+            ["appsettings.Local.json"]
+        );
+    }
+
+    #[test]
+    fn mirrors_a_capitalized_user_file() {
+        assert_eq!(mirrored("App.csproj.User\n"), ["App.csproj.User"]);
     }
 
     #[test]
