@@ -1,0 +1,16 @@
+[package]
+name = "dotfiles-wt-hooks"
+version = "0.0.0"
+edition.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "wt-hooks"
+path = "src/main.rs"
+
+[dev-dependencies]
+dotfiles-test-utils = { path = "../test-utils" }
+
+[lints]
+workspace = true

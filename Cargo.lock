@@ -333,6 +333,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "dotfiles-wt-hooks"
+version = "0.0.0"
+dependencies = [
+ "dotfiles-test-utils",
+]
+
+[[package]]
 name = "errno"
 version = "0.3.15"
 source = "registry+https://github.com/rust-lang/crates.io-index"
