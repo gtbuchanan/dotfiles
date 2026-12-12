@@ -625,6 +625,13 @@ being written to disk. The vault session stays in that binary's process,
 out of the shell that sourced the hook. Because `ssha` is also Git's
 `core.sshCommand`, Git inherits this with no additional wiring.
 
+`source-ssh-agent.sh` also runs a bare `ssh-add` when the agent is up but
+holds no identities, which happens when the vault was unreachable as the
+agent started. That call has no hook, so `start_agent.sh` aliases
+`ssh-add` to a function that seeds from the vault when called with no
+arguments and passes any other call to the binary. dash expands the alias
+in the commands it reads after sourcing the hook.
+
 The hook lives at `~/.ssh/start_agent.sh` because chezmoi only manages
 `$HOME`; the `run_after_ssh-agent-hook.sh` script symlinks it into the
 prefix on every apply, which also restores it if a Termux reinstall wipes
@@ -637,11 +644,9 @@ Consequences worth knowing:
   unlock, and not on list — so a key added from another device would
   otherwise stay invisible indefinitely. The sync is best-effort, so an
   offline cold start still proceeds from cache.
-- Keys are added with no lifetime. `source-ssh-agent.sh` calls
-  `start_agent` only when no agent is reachable — when the agent is up
-  but empty it runs a bare `ssh-add`, which the hook cannot override.
-  Expiring keys would land on that path and search for on-disk keys that
-  aren't there. The agent's own lifetime bounds exposure instead. For
+- Keys are added with no lifetime; the agent's own lifetime bounds
+  exposure. An agent whose keys expired would be seeded again on the next
+  `ssh`, at the cost of a fingerprint prompt each time. For
   per-use confirmation, add `-c` to the crate's `ssh-add` call;
   `SSH_ASKPASS` already routes to a Termux popup, so every signature
   would prompt.

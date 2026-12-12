@@ -53,6 +53,14 @@ start_agent_in_sandbox() {
   ' sh "$HOOK" "$SANDBOX/agent.socket"
 }
 
+ssh_add_in_sandbox() {
+  HOME="$SANDBOX/home" PATH="$SANDBOX/bin:$PATH" sh -c '
+    . "$1"
+    shift
+    ssh-add "$@"
+  ' sh "$HOOK" "$@"
+}
+
 calls() { cat "$SANDBOX/calls" 2>/dev/null; }
 
 setUp() {
@@ -84,6 +92,24 @@ test_falls_back_to_ssh_add_without_the_seeder() {
   start_agent_in_sandbox
 
   assertEquals 'ssh-add ' "$(calls | tail -n 1)"
+}
+
+test_bare_ssh_add_seeds_from_the_vault() {
+  ssh_add_in_sandbox
+
+  assertEquals 'ssh-agent-seed ' "$(calls)"
+}
+
+test_bare_ssh_add_falls_back_to_ssh_add_when_seeding_fails() {
+  STUB_SEED_FAILS=1 ssh_add_in_sandbox
+
+  assertEquals "$(printf 'ssh-agent-seed \nssh-add ')" "$(calls)"
+}
+
+test_ssh_add_with_arguments_skips_the_seeder() {
+  ssh_add_in_sandbox -L
+
+  assertEquals 'ssh-add -L' "$(calls)"
 }
 
 # shUnit2 takes over here: it discovers the test_* functions above and prints
