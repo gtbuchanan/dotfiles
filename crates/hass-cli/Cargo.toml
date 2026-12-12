@@ -9,12 +9,10 @@ rust-version.workspace = true
 name = "hass-cli"
 path = "src/main.rs"
 
-[dependencies]
-dotfiles-vault = { path = "../vault" }
-
 # Only the Unix main wraps hass-cli for now; Windows keeps its own wrappers.
 [target."cfg(unix)".dependencies]
 dotfiles-termux = { path = "../termux" }
+dotfiles-vault = { path = "../vault" }
 
 [dev-dependencies]
 dotfiles-test-utils = { path = "../test-utils" }
