@@ -7,8 +7,8 @@ pub enum Mise {
     Absent,
     /// The config is readable, or there is none.
     Readable,
-    /// A config exists that mise won't read, because `wt-pre-start` withheld
-    /// trust.
+    /// A config exists that mise won't read untrusted, in a worktree whose
+    /// main checkout nothing has trusted for it to inherit.
     Untrusted,
 }
 

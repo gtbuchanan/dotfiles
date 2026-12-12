@@ -70,8 +70,11 @@ every platform.
 ### Pre-Start
 
 The config wires worktrunk `pre-start` to `wt-hooks pre-start`, a subcommand of the binary
-built from [`crates/wt-hooks`](../crates/wt-hooks/). Add new blocking steps there (e.g.,
-`mise trust`).
+built from [`crates/wt-hooks`](../crates/wt-hooks/). It mirrors the primary worktree's untracked
+per-checkout files. Add new blocking steps there.
+
+It leaves trust in the worktree's mise config to mise, which extends the main checkout's trust to
+its worktrees and trusts a project's config on any mise command typed in its terminal.
 
 ### Post-Start
 
@@ -80,10 +83,10 @@ binary. Add new slow, non-blocking steps there (e.g., dependency installation).
 
 When the worktree's mise config is untrusted, `wt-hooks post-start` runs no project setup — not
 the `prepare` task and not the package-manager fallback, whose install lifecycle scripts come
-from the same checkout — and reports the skip on stderr. A worktree lands there when
-`wt-hooks pre-start` withheld trust (a fork PR, or an origin outside our orgs) or when nothing
-trusted the repository's main checkout for the worktree to inherit from. Read the config, then
-`mise trust` in the worktree and run the setup by hand.
+from the same checkout — and reports the skip on stderr. A worktree lands there when its config
+needs trust and nothing has trusted the repository's main checkout, as in a fresh clone whose
+first act is `wt switch --create`. Read the config, then `mise trust` in the main checkout and
+run the setup by hand.
 
 ## Skill
 

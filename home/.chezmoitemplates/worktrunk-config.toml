@@ -1,6 +1,6 @@
-# Blocking so the worktree is usable the moment creation returns — notably,
-# mise is trusted before post-start's `mise run` needs it.
-pre-start = "wt-hooks pre-start {{ "{{" }} worktree_path {{ "}}" }} {{ "{{" }} primary_worktree_path {{ "}}" }} {{ "{{" }} pr_number | default('') {{ "}}" }}"
+# Blocking so the worktree is usable the moment creation returns, with the
+# per-checkout files post-start's setup may read.
+pre-start = "wt-hooks pre-start {{ "{{" }} worktree_path {{ "}}" }} {{ "{{" }} primary_worktree_path {{ "}}" }}"
 
 # Backgrounded so the slow project setup doesn't block creation.
 post-start = "wt-hooks post-start {{ "{{" }} worktree_path {{ "}}" }}"

@@ -1,8 +1,7 @@
 //! `wt-hooks post-start <worktree>`: worktrunk's background hook that runs a
 //! fresh worktree's project setup, a mise `prepare` task where one exists and
 //! a package-manager install otherwise. It runs once `pre-start` has mirrored
-//! the per-checkout files and settled whether to trust the worktree's mise
-//! config.
+//! the per-checkout files.
 //!
 //! A config left untrusted gets no setup at all, reported on stderr, and the
 //! hook still exits 0: worktrunk reports a failing post-start hook as a failed
