@@ -141,3 +141,9 @@ AppData/Roaming/wt
 .psmux/autosave.pid
 .psmux/psmux-restore
 .psmux/psmux-snapshot
+
+# The worktree hooks are subcommands of one native binary now
+# (crates/wt-hooks), which the worktrunk config calls by its own name. The
+# scripts it replaced would otherwise linger in ~/.local/bin.
+.local/bin/wt-pre-start
+.local/bin/wt-post-start

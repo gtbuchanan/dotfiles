@@ -34,6 +34,7 @@ crates=(
   "dotfiles-command-guard deny-unsafe-commands .local/bin"
   "dotfiles-pane-session pane-session .local/bin"
   "dotfiles-statusline statusline .local/bin"
+  "dotfiles-wt-hooks wt-hooks .local/bin"
 )
 # psmux is the multiplexer on Windows alone, where .chezmoiignore deploys
 # ~/.psmux.
