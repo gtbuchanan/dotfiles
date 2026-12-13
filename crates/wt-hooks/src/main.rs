@@ -3,27 +3,39 @@
 
 mod cli;
 
-use std::ffi::OsString;
-use std::path::Path;
+use clap::{Parser, Subcommand};
+use std::path::PathBuf;
 
-const USAGE: &str = "usage: wt-hooks pre-start <worktree> <primary>
-       wt-hooks post-start <worktree>";
+#[derive(Parser)]
+#[command(name = "wt-hooks")]
+struct Args {
+    #[command(subcommand)]
+    hook: Hook,
+}
+
+#[derive(Subcommand)]
+enum Hook {
+    /// Mirrors the primary worktree's per-checkout files into a fresh one
+    PreStart {
+        /// The fresh worktree
+        worktree: PathBuf,
+        /// The primary worktree, whose files are mirrored
+        primary: PathBuf,
+    },
+    /// Runs a fresh worktree's project setup
+    PostStart {
+        /// The fresh worktree
+        worktree: PathBuf,
+    },
+}
 
 fn main() {
-    let args: Vec<OsString> = std::env::args_os().skip(1).collect();
-    let (command, rest) = args
-        .split_first()
-        .map_or((None, &[][..]), |(command, rest)| (command.to_str(), rest));
-    let code = match (command, rest) {
-        (Some("pre-start"), [worktree, primary]) => {
-            cli::pre_start::run(Path::new(worktree), Path::new(primary));
+    let code = match Args::parse().hook {
+        Hook::PreStart { worktree, primary } => {
+            cli::pre_start::run(&worktree, &primary);
             0
         }
-        (Some("post-start"), [worktree]) => cli::post_start::run(Path::new(worktree)),
-        _ => {
-            eprintln!("{USAGE}");
-            2
-        }
+        Hook::PostStart { worktree } => cli::post_start::run(&worktree),
     };
     std::process::exit(code);
 }
