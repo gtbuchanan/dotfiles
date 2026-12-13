@@ -1,13 +1,9 @@
-//! `ssh avf` runs its remote command with bash in the VM, so `provision`'s
-//! check of whether to run the script works on real files. The script it
-//! sends is a stand-in that records each run.
+//! `ssh avf` runs its remote command with bash in the VM. The script
+//! `provision` sends is a stand-in that records each run.
 
 use crate::support::{
-    TERMINAL_ACTIVITY, VM_NEVER_BOOTS, fixture, home, lines, run, run_with, touch, write,
+    TERMINAL_ACTIVITY, VM_NEVER_BOOTS, fixture, home, lines, run, run_with, touch,
 };
-
-/// Where the VM keeps the copy of the script it last ran to completion.
-const PROVISIONED: &str = "vmhome/.local/state/avf/provision.sh";
 
 /* A shared connection keeps the groups it logged in with, so one opened
  * before the docker group was granted would refuse docker until it
@@ -46,23 +42,13 @@ fn runs_the_script_in_the_vm() {
     assert_eq!(lines(&sandbox, "provision.log").len(), 1);
 }
 
+/* The script checks the VM before each step, so a rerun repairs whatever
+ * drifted since the last one. */
 #[test]
-fn skips_a_vm_provisioned_by_the_same_script() {
+fn reruns_an_unchanged_script() {
     let sandbox = fixture();
     touch(&sandbox, "vm.up");
     let _ = run(&sandbox, &["provision"]);
-
-    let _ = run(&sandbox, &["provision"]);
-
-    assert_eq!(lines(&sandbox, "provision.log").len(), 1);
-}
-
-#[test]
-fn reruns_when_the_script_has_changed() {
-    let sandbox = fixture();
-    touch(&sandbox, "vm.up");
-    let _ = run(&sandbox, &["provision"]);
-    write(&sandbox, PROVISIONED, "stale\n");
 
     let _ = run(&sandbox, &["provision"]);
 
@@ -77,17 +63,6 @@ fn fails_when_the_script_fails() {
     let output = run_with(&sandbox, &["provision"], &[("STUB_PROVISION_EXIT", "1")]);
 
     assert_ne!(output.status.code(), Some(0));
-}
-
-#[test]
-fn retries_after_a_failed_run() {
-    let sandbox = fixture();
-    touch(&sandbox, "vm.up");
-    let _ = run_with(&sandbox, &["provision"], &[("STUB_PROVISION_EXIT", "1")]);
-
-    let _ = run(&sandbox, &["provision"]);
-
-    assert_eq!(lines(&sandbox, "provision.log").len(), 2);
 }
 
 #[test]

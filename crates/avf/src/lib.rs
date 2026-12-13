@@ -25,8 +25,8 @@ pub use vm::Vm;
 pub const USAGE: &str = "\
 avf bootstrap   copy the one-time VM setup command to the clipboard
 avf up          start the VM if sshd does not answer, and wait until it does
-avf provision   start the VM, then install Docker and sshfs in it if the
-                provisioning script changed since it last ran
+avf provision   start the VM, then install Docker and sshfs in it, repairing
+                whatever of their setup drifted
 avf mount       start the VM, then mount ~/code in it at the same path if
                 it is not mounted already
 ";

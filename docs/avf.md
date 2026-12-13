@@ -89,8 +89,10 @@ The shared connection lasts ten minutes past its last session and keeps the
 groups it logged in with. `avf provision` stops it after a run, so the next
 session logs in with the docker group.
 
-`avf provision` keeps a copy of the script it last ran to completion in the
-VM, and runs again only when the script differs.
+`avf provision` runs the whole script every time, and each step checks the VM
+before it changes anything: apt runs only when a package is missing, and
+containerd restarts only when its config changed. Rerunning it repairs a VM
+whose setup drifted, such as a `fuse.conf` that lost `user_allow_other`.
 
 ## Recovering After a VM Reset
 
@@ -99,8 +101,7 @@ data, which resets it as well.
 
 A reset VM generates a new host key, which ssh refuses as a mismatch. Clear the
 old one with `ssh-keygen -R avf`, then run `avf bootstrap` and
-`avf provision` again. The reset also discarded the provisioning copy, so the
-script runs in full.
+`avf provision` again.
 
 ## Diagnosing the VM
 

@@ -1,24 +1,17 @@
-//! `avf provision`: installs Docker and sshfs in the VM when the
-//! provisioning script changed since it last ran.
+//! `avf provision`: runs the provisioning script in the VM, which installs
+//! Docker and sshfs and repairs whatever of their setup drifted.
 
 use crate::up::up;
 use crate::vm::{Vm, in_vm, local_ssh, succeeds};
 
-/// Runs in the VM with the provisioning script on its stdin. The VM keeps a
-/// copy of the script it last ran to completion and runs a new one only when
-/// it differs, so provisioning a VM that is up to date costs one round trip.
-/// The copy is replaced only once the script succeeds, so a failed run is
-/// retried the next time.
+/// Runs in the VM with the provisioning script on its stdin. The script runs
+/// from a file rather than from that stdin, which apt or sudo would otherwise
+/// read from.
 const PROVISION_COMMAND: &str = r#"set -e
-state=~/.local/state/avf
-mkdir -p "$state"
-cat >"$state/provision.next"
-if cmp -s "$state/provision.next" "$state/provision.sh"; then
-  rm "$state/provision.next"
-  exit 0
-fi
-bash "$state/provision.next"
-mv "$state/provision.next" "$state/provision.sh"
+script=$(mktemp)
+trap 'rm -f "$script"' EXIT
+cat >"$script"
+bash "$script"
 "#;
 
 /// Starts the VM and provisions it. The exit status.
