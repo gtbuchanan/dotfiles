@@ -1,10 +1,11 @@
 //! `psmux-layout snapshot|autosave|restore`: saves every session, window
 //! and pane on a psmux server to `~/.psmux/layout.json`, once or on an
-//! interval, and rebuilds them after a reboot. The options are in `USAGE`.
+//! interval, and rebuilds them after a reboot. `--help` lists the options.
 //!
 //! Every failure past the arguments exits 0 silently: all three run in the
 //! background with no one to report to.
 
+use clap::{Args, Parser, Subcommand};
 use dotfiles_psmux_layout::autosave::{INTERVAL, watch};
 use dotfiles_psmux_layout::layout::Layout;
 use dotfiles_psmux_layout::lock::{beside, hold, serialized};
@@ -14,15 +15,63 @@ use dotfiles_psmux_layout::server::Psmux;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant, SystemTime};
 
-const USAGE: &str = "usage: psmux-layout snapshot [--root DIR] [--layout FILE] [--namespace NAME]
-       psmux-layout autosave [--root DIR] [--layout FILE] [--namespace NAME] [--interval SECONDS]
-       psmux-layout restore [--layout FILE] [--idle-timeout SECONDS]";
-
 /// What the command line asks for.
+#[derive(Parser)]
+#[command(name = "psmux-layout")]
+struct Cli {
+    #[command(subcommand)]
+    command: Command,
+}
+
+#[derive(Subcommand)]
 enum Command {
-    Snapshot(Snapshot),
-    Autosave(Autosave),
-    Restore(Restore),
+    /// Saves every session, window and pane on the server once.
+    Snapshot(SnapshotArgs),
+    /// Saves them every interval until the server goes.
+    Autosave(AutosaveArgs),
+    /// Rebuilds the saved layout.
+    Restore(RestoreArgs),
+}
+
+#[derive(Args)]
+struct FileArgs {
+    /// The pane records [default: ~/.claude/panes]
+    #[arg(long, value_name = "DIR")]
+    root: Option<PathBuf>,
+    /// The saved layout [default: ~/.psmux/layout.json]
+    #[arg(long, value_name = "FILE")]
+    layout: Option<PathBuf>,
+}
+
+#[derive(Args)]
+struct SnapshotArgs {
+    #[command(flatten)]
+    files: FileArgs,
+    /// The server to save [default: the pane's own, from $TMUX]
+    #[arg(long, value_name = "NAME")]
+    namespace: Option<String>,
+}
+
+#[derive(Args)]
+struct AutosaveArgs {
+    #[command(flatten)]
+    files: FileArgs,
+    /// The server to save
+    #[arg(long, value_name = "NAME", default_value = "default")]
+    namespace: String,
+    /// Seconds between snapshots
+    #[arg(long, value_name = "SECONDS", default_value_t = Seconds(INTERVAL))]
+    interval: Seconds,
+}
+
+#[derive(Args)]
+struct RestoreArgs {
+    /// The saved layout [default: ~/.psmux/layout.json]
+    #[arg(long, value_name = "FILE")]
+    layout: Option<PathBuf>,
+    /// Seconds a pane gets to settle before it is given up on
+    #[arg(long, value_name = "SECONDS", default_value_t = Seconds(IDLE_TIMEOUT))]
+    idle_timeout: Seconds,
 }
 
 /// Where a snapshot reads pane records from and writes the layout to.
@@ -50,36 +99,12 @@ struct Restore {
     idle_timeout: Duration,
 }
 
-impl Command {
-    /// The command `args` ask for, if they make a valid invocation.
-    fn parse(args: &[String], home: &Path) -> Option<Self> {
-        let (command, rest) = args.split_first()?;
-        let flags = flags(rest)?;
-        match command.as_str() {
-            "snapshot" => Snapshot::parse(&flags, home).map(Self::Snapshot),
-            "autosave" => Autosave::parse(&flags, home).map(Self::Autosave),
-            "restore" => Restore::parse(&flags, home).map(Self::Restore),
-            _ => None,
-        }
-    }
-}
-
 impl Files {
-    fn new(home: &Path) -> Self {
+    fn new(args: FileArgs, home: &Path) -> Self {
         Self {
-            records: home.join(".claude/panes"),
-            layout: home.join(".psmux/layout.json"),
+            records: args.root.unwrap_or_else(|| home.join(".claude/panes")),
+            layout: args.layout.unwrap_or_else(|| default_layout(home)),
         }
-    }
-
-    /// Takes `flag`'s `value` if it names one of the files.
-    fn set(&mut self, flag: &str, value: &str) -> bool {
-        match flag {
-            "--root" => self.records = PathBuf::from(value),
-            "--layout" => self.layout = PathBuf::from(value),
-            _ => return false,
-        }
-        true
     }
 
     /// Takes one snapshot of `target`'s server, or leaves it to a snapshot
@@ -103,19 +128,11 @@ impl Files {
 }
 
 impl Snapshot {
-    fn parse(flags: &[(&str, &str)], home: &Path) -> Option<Self> {
-        let mut snapshot = Self {
-            files: Files::new(home),
-            namespace: None,
-        };
-        for &(flag, value) in flags {
-            match flag {
-                "--namespace" => snapshot.namespace = Some(value.to_owned()),
-                _ if snapshot.files.set(flag, value) => {}
-                _ => return None,
-            }
+    fn new(args: SnapshotArgs, home: &Path) -> Self {
+        Self {
+            files: Files::new(args.files, home),
+            namespace: args.namespace,
         }
-        Some(snapshot)
     }
 
     fn run(&self) {
@@ -130,21 +147,12 @@ impl Snapshot {
 }
 
 impl Autosave {
-    fn parse(flags: &[(&str, &str)], home: &Path) -> Option<Self> {
-        let mut autosave = Self {
-            files: Files::new(home),
-            namespace: "default".to_owned(),
-            interval: INTERVAL,
-        };
-        for &(flag, value) in flags {
-            match flag {
-                "--namespace" => value.clone_into(&mut autosave.namespace),
-                "--interval" => autosave.interval = seconds(value)?,
-                _ if autosave.files.set(flag, value) => {}
-                _ => return None,
-            }
+    fn new(args: AutosaveArgs, home: &Path) -> Self {
+        Self {
+            files: Files::new(args.files, home),
+            namespace: args.namespace,
+            interval: args.interval.0,
         }
-        Some(autosave)
     }
 
     /// Loops until the server goes, unless another loop already holds the
@@ -171,19 +179,11 @@ impl Autosave {
 }
 
 impl Restore {
-    fn parse(flags: &[(&str, &str)], home: &Path) -> Option<Self> {
-        let mut restore = Self {
-            layout: home.join(".psmux/layout.json"),
-            idle_timeout: IDLE_TIMEOUT,
-        };
-        for &(flag, value) in flags {
-            match flag {
-                "--layout" => restore.layout = PathBuf::from(value),
-                "--idle-timeout" => restore.idle_timeout = seconds(value)?,
-                _ => return None,
-            }
+    fn new(args: RestoreArgs, home: &Path) -> Self {
+        Self {
+            layout: args.layout.unwrap_or_else(|| default_layout(home)),
+            idle_timeout: args.idle_timeout.0,
         }
-        Some(restore)
     }
 
     /// Reads the layout once, before anything else: agent sessions started
@@ -215,30 +215,38 @@ impl Clock for Wall {
     }
 }
 
-/// `args` as `--flag value` pairs, if every flag has its value.
-fn flags(args: &[String]) -> Option<Vec<(&str, &str)>> {
-    args.chunks(2)
-        .map(|pair| match pair {
-            [flag, value] if flag.starts_with("--") => Some((flag.as_str(), value.as_str())),
-            _ => None,
-        })
-        .collect()
+fn default_layout(home: &Path) -> PathBuf {
+    home.join(".psmux/layout.json")
 }
 
-fn seconds(value: &str) -> Option<Duration> {
-    Duration::try_from_secs_f64(value.parse().ok()?).ok()
+/// A duration given on the command line in seconds, fractions allowed.
+#[derive(Clone)]
+struct Seconds(Duration);
+
+impl std::str::FromStr for Seconds {
+    type Err = String;
+
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
+        value
+            .parse()
+            .ok()
+            .and_then(|seconds| Duration::try_from_secs_f64(seconds).ok())
+            .map(Self)
+            .ok_or_else(|| format!("'{value}' is not a number of seconds"))
+    }
+}
+
+impl std::fmt::Display for Seconds {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        write!(f, "{}", self.0.as_secs_f64())
+    }
 }
 
 fn main() {
-    let args: Vec<String> = std::env::args().skip(1).collect();
     let home = std::env::home_dir().unwrap_or_default();
-    match Command::parse(&args, &home) {
-        Some(Command::Snapshot(snapshot)) => snapshot.run(),
-        Some(Command::Autosave(autosave)) => autosave.run(),
-        Some(Command::Restore(restore)) => restore.run(),
-        None => {
-            eprintln!("{USAGE}");
-            std::process::exit(2);
-        }
+    match Cli::parse().command {
+        Command::Snapshot(args) => Snapshot::new(args, &home).run(),
+        Command::Autosave(args) => Autosave::new(args, &home).run(),
+        Command::Restore(args) => Restore::new(args, &home).run(),
     }
 }

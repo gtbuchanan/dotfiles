@@ -32,6 +32,33 @@ fn refuses_an_unknown_option() {
 }
 
 #[test]
+fn takes_an_option_joined_to_its_value() {
+    let sandbox = Sandbox::new();
+    let mut layout = std::ffi::OsString::from("--layout=");
+    layout.push(sandbox.root().join("layout.json"));
+    let output = sandbox.output(
+        Command::new(env!("CARGO_BIN_EXE_psmux-layout"))
+            .args(["snapshot", "--namespace=custom"])
+            .arg(layout)
+            .env("PATH", sandbox.root().join("bin")),
+    );
+    assert_eq!(output.status.code(), Some(0));
+}
+
+#[test]
+fn lists_the_commands_for_help() {
+    let sandbox = Sandbox::new();
+    let output = sandbox.output(Command::new(env!("CARGO_BIN_EXE_psmux-layout")).arg("--help"));
+    let help = String::from_utf8_lossy(&output.stdout);
+    assert!(
+        ["snapshot", "autosave", "restore"]
+            .iter()
+            .all(|command| help.contains(command)),
+        "{help}"
+    );
+}
+
+#[test]
 fn writes_nothing_without_psmux() {
     let sandbox = Sandbox::new();
     let output = sandbox.output(&mut snapshot(&sandbox));

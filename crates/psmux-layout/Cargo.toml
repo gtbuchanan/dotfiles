@@ -10,6 +10,7 @@ name = "psmux-layout"
 path = "src/main.rs"
 
 [dependencies]
+clap = { version = "4.6.10", features = ["derive"] }
 dotfiles-fs = { path = "../fs" }
 dotfiles-pane-session = { path = "../pane-session" }
 humantime = "2.4.0"
