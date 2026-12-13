@@ -22,17 +22,16 @@ const FETCH_LIMIT: std::time::Duration = std::time::Duration::from_secs(120);
 
 #[cfg(unix)]
 fn main() {
-    use dotfiles_termux::{exec, exit_code, installed_home, prefix, ssl_cert_file};
+    use dotfiles_termux::{exec, exit_code, installed_home, prefix, with_ssl_cert_file};
     use std::process::Command;
 
     let prefix = prefix();
     let home = installed_home("hk", "hk");
     let program = home.join(".local/share/hk/hk");
-    let cert = ssl_cert_file(std::env::var_os("SSL_CERT_FILE"), &prefix);
     let args: Vec<_> = std::env::args_os().skip(1).collect();
     let hk = || {
         let mut hk = Command::new(&program);
-        hk.env("SSL_CERT_FILE", &cert);
+        with_ssl_cert_file(&mut hk, &prefix);
         hk
     };
 
@@ -61,7 +60,7 @@ fn main() {
     let mut fetched = false;
     for url in std::iter::from_fn(missing).take(ROUNDS) {
         eprintln!("hk: hk.pkl imports a package pklr hasn't cached; fetching {url}");
-        if !fetch(&prefix, &program, &cert, &tree, &url) {
+        if !fetch(&prefix, &program, &tree, &url) {
             std::process::exit(status);
         }
         fetched = true;
@@ -80,7 +79,6 @@ fn main() {
 fn fetch(
     prefix: &std::path::Path,
     program: &std::path::Path,
-    cert: &std::ffi::OsStr,
     tree: &std::path::Path,
     url: &str,
 ) -> bool {
@@ -103,11 +101,10 @@ fn fetch(
         .collect();
 
     let mut validate = hosts_or_resolv_bound(prefix, program, "hk", &hosts);
-    validate
+    dotfiles_termux::with_ssl_cert_file(&mut validate, prefix)
         .arg("--cd")
         .arg(tree)
         .arg("validate")
-        .env("SSL_CERT_FILE", cert)
         .stdout(Stdio::null());
     validate.spawn().is_ok_and(|mut child| {
         dotfiles_hk::wait_with_deadline(&mut child, FETCH_LIMIT)

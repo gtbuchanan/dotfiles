@@ -11,14 +11,15 @@
 
 #[cfg(unix)]
 fn main() {
-    use dotfiles_termux::{exec, installed_home, prefix, ssl_cert_file};
+    use dotfiles_termux::{exec, installed_home, prefix, with_ssl_cert_file};
 
     let home = installed_home("docker-buildx", "buildx");
-    let cert = ssl_cert_file(std::env::var_os("SSL_CERT_FILE"), &prefix());
     exec(
-        std::process::Command::new(home.join(".local/share/buildx/buildx"))
-            .args(std::env::args_os().skip(1))
-            .env("SSL_CERT_FILE", cert),
+        with_ssl_cert_file(
+            std::process::Command::new(home.join(".local/share/buildx/buildx"))
+                .args(std::env::args_os().skip(1)),
+            &prefix(),
+        ),
         "docker-buildx",
     );
 }

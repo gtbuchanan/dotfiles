@@ -8,7 +8,7 @@
 #[cfg(unix)]
 fn main() {
     use dotfiles_termux::hosts::hosts_or_resolv_bound;
-    use dotfiles_termux::{exec, prefix, ssl_cert_file};
+    use dotfiles_termux::{exec, prefix, with_ssl_cert_file};
     use std::path::PathBuf;
 
     let prefix = prefix();
@@ -33,10 +33,7 @@ fn main() {
     let hosts: Vec<&str> = hosts.iter().map(String::as_str).collect();
 
     let mut gh_stack = hosts_or_resolv_bound(&prefix, &release, "gh-stack", &hosts);
-    gh_stack.args(std::env::args_os().skip(1)).env(
-        "SSL_CERT_FILE",
-        ssl_cert_file(std::env::var_os("SSL_CERT_FILE"), &prefix),
-    );
+    with_ssl_cert_file(gh_stack.args(std::env::args_os().skip(1)), &prefix);
 
     exec(&mut gh_stack, "gh-stack");
 }

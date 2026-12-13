@@ -37,10 +37,7 @@ fn main() {
     };
     /* The stock Go build looks for CA roots under /etc, where Android keeps
      * none. */
-    logcli.args(&args).env(
-        "SSL_CERT_FILE",
-        dotfiles_termux::ssl_cert_file(std::env::var_os("SSL_CERT_FILE"), &prefix),
-    );
+    dotfiles_termux::with_ssl_cert_file(logcli.args(&args), &prefix);
     /* exec, so nothing outlives logcli holding the token. */
     dotfiles_termux::exec(&mut logcli, "logcli");
 }

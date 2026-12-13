@@ -8,7 +8,7 @@
 #[cfg(unix)]
 fn main() {
     use dotfiles_termux::hosts::{host_of, hosts_or_resolv_bound};
-    use dotfiles_termux::{exec, installed_home, prefix, ssh_agent_socket, ssl_cert_file};
+    use dotfiles_termux::{exec, installed_home, prefix, ssh_agent_socket, with_ssl_cert_file};
 
     let prefix = prefix();
     let home = installed_home("gt", "gt");
@@ -24,10 +24,7 @@ fn main() {
         .filter_map(|server| host_of(server))
         .collect();
     let mut gt = hosts_or_resolv_bound(&prefix, &program, "gt", &hosts);
-    gt.args(std::env::args_os().skip(1)).env(
-        "SSL_CERT_FILE",
-        ssl_cert_file(std::env::var_os("SSL_CERT_FILE"), &prefix),
-    );
+    with_ssl_cert_file(gt.args(std::env::args_os().skip(1)), &prefix);
     if let Some(socket) = ssh_agent_socket(&prefix) {
         gt.env("SSH_AUTH_SOCK", socket);
     }

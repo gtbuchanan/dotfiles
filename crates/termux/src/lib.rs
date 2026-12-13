@@ -61,10 +61,23 @@ fn is_executable(path: &Path) -> bool {
 /// doesn't have.
 #[cfg(unix)]
 #[must_use]
-pub fn ssl_cert_file(current: Option<OsString>, prefix: &Path) -> OsString {
+fn ssl_cert_file(current: Option<OsString>, prefix: &Path) -> OsString {
     current
         .filter(|value| !value.is_empty())
         .unwrap_or_else(|| prefix.join("etc/tls/cert.pem").into_os_string())
+}
+
+/// `command` with the CA bundle `ssl_cert_file` picks for it from this
+/// process's environment.
+#[cfg(unix)]
+pub fn with_ssl_cert_file<'a>(
+    command: &'a mut std::process::Command,
+    prefix: &Path,
+) -> &'a mut std::process::Command {
+    command.env(
+        "SSL_CERT_FILE",
+        ssl_cert_file(std::env::var_os("SSL_CERT_FILE"), prefix),
+    )
 }
 
 /// `program` run under proot with Termux's `resolv.conf` bound to

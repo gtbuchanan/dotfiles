@@ -35,12 +35,10 @@ fn main() {
     let prefix = dotfiles_termux::prefix();
     let host = dotfiles_termux::hosts::host_of(&credential.address);
     let mut promtool = dotfiles_termux::hosts::launch(&prefix, &shim, "promtool", host.as_slice());
-    promtool
-        .args(query(&args, &credential.address, &config_path))
-        .env(
-            "SSL_CERT_FILE",
-            dotfiles_termux::ssl_cert_file(std::env::var_os("SSL_CERT_FILE"), &prefix),
-        );
+    dotfiles_termux::with_ssl_cert_file(
+        promtool.args(query(&args, &credential.address, &config_path)),
+        &prefix,
+    );
     dotfiles_termux::exec(&mut promtool, "promtool");
 }
 
