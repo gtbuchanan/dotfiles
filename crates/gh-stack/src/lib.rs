@@ -4,10 +4,12 @@
 /// `hosts.yml`, whose top-level keys are those servers.
 #[must_use]
 pub fn hosts(hosts_yml: &str) -> Vec<String> {
-    hosts_yml
-        .lines()
-        .filter(|line| !line.starts_with(' '))
-        .filter_map(|line| line.trim_end().strip_suffix(':'))
+    let Ok(config) = serde_norway::from_str::<serde_norway::Mapping>(hosts_yml) else {
+        return Vec::new();
+    };
+    config
+        .keys()
+        .filter_map(serde_norway::Value::as_str)
         .flat_map(|server| {
             /* GitHub serves its API from a host of its own; Enterprise
              * serves it under the server's. */
@@ -36,5 +38,17 @@ mod tests {
     #[test]
     fn reads_nothing_from_an_empty_config() {
         assert_eq!(hosts(""), Vec::<String>::new());
+    }
+
+    #[test]
+    fn reads_a_quoted_server() {
+        let config = "\"ghe.example\":\n    user: me\n";
+        assert_eq!(hosts(config), ["ghe.example"]);
+    }
+
+    #[test]
+    fn reads_a_server_whose_line_ends_in_a_comment() {
+        let config = "ghe.example: # work\n    user: me\n";
+        assert_eq!(hosts(config), ["ghe.example"]);
     }
 }

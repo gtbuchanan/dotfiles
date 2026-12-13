@@ -9,6 +9,9 @@ rust-version.workspace = true
 name = "gh-stack"
 path = "src/main.rs"
 
+[dependencies]
+serde_norway = "0.9.42"
+
 # Only the Unix main wraps gh-stack; elsewhere it reports that it can't.
 [target."cfg(unix)".dependencies]
 dotfiles-termux = { path = "../termux" }

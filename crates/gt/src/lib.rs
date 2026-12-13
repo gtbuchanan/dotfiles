@@ -4,23 +4,17 @@
 /// top-level `hosts` map, which are the servers' URLs.
 #[must_use]
 pub fn servers(hosts_yml: &str) -> Vec<String> {
-    let indent = |line: &str| line.len() - line.trim_start().len();
-    let block: Vec<&str> = hosts_yml
-        .lines()
-        .skip_while(|line| line.trim_end() != "hosts:")
-        .skip(1)
-        .take_while(|line| line.trim().is_empty() || indent(line) > 0)
-        .filter(|line| !line.trim().is_empty())
-        .collect();
-    let Some(key_indent) = block.first().map(|line| indent(line)) else {
+    let Ok(config) = serde_norway::from_str::<serde_norway::Mapping>(hosts_yml) else {
         return Vec::new();
     };
-    block
-        .iter()
-        .filter(|line| indent(line) == key_indent)
-        .filter_map(|line| line.trim().strip_suffix(':'))
-        .map(str::to_owned)
-        .collect()
+    match config.get("hosts") {
+        Some(serde_norway::Value::Mapping(hosts)) => hosts
+            .keys()
+            .filter_map(serde_norway::Value::as_str)
+            .map(str::to_owned)
+            .collect(),
+        _ => Vec::new(),
+    }
 }
 
 #[cfg(test)]
@@ -56,5 +50,17 @@ mod tests {
     fn reads_nothing_outside_the_hosts_map() {
         let config = "settings:\n    https://not.a.server:\n        x: 1\n";
         assert_eq!(servers(config), Vec::<String>::new());
+    }
+
+    #[test]
+    fn reads_a_quoted_server_url() {
+        let config = "hosts:\n    \"https://git.example\":\n        users: {}\n";
+        assert_eq!(servers(config), ["https://git.example"]);
+    }
+
+    #[test]
+    fn reads_a_server_whose_line_ends_in_a_comment() {
+        let config = "hosts:\n    https://git.example: # work\n        users: {}\n";
+        assert_eq!(servers(config), ["https://git.example"]);
     }
 }
