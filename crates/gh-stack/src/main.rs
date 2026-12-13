@@ -8,7 +8,7 @@
 #[cfg(unix)]
 fn main() {
     use dotfiles_termux::hosts::hosts_or_resolv_bound;
-    use dotfiles_termux::{exec, prefix, with_ssl_cert_file};
+    use dotfiles_termux::{config_home, exec, prefix, var, with_ssl_cert_file};
     use std::path::PathBuf;
 
     let prefix = prefix();
@@ -19,11 +19,12 @@ fn main() {
     let release = launcher.with_file_name("gh-stack-linux-arm64");
 
     /* Where gh itself looks. */
-    let nonempty = |name| std::env::var_os(name).filter(|value| !value.is_empty());
-    let config = nonempty("GH_CONFIG_DIR")
+    let config = var("GH_CONFIG_DIR")
         .map(PathBuf::from)
-        .or_else(|| nonempty("XDG_CONFIG_HOME").map(|dir| PathBuf::from(dir).join("gh")))
-        .or_else(|| std::env::home_dir().map(|home| home.join(".config/gh")))
+        .or_else(|| {
+            config_home(var("XDG_CONFIG_HOME"), std::env::home_dir().as_deref())
+                .map(|dir| dir.join("gh"))
+        })
         .map(|dir| dir.join("hosts.yml"));
     let hosts = dotfiles_gh_stack::hosts(
         &config

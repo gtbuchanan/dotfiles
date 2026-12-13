@@ -8,17 +8,18 @@
 #[cfg(unix)]
 fn main() {
     use dotfiles_termux::hosts::{host_of, hosts_or_resolv_bound};
-    use dotfiles_termux::{exec, installed_home, prefix, ssh_agent_socket, with_ssl_cert_file};
+    use dotfiles_termux::{
+        config_home, exec, installed_home, prefix, ssh_agent_socket, var, with_ssl_cert_file,
+    };
 
     let prefix = prefix();
     let home = installed_home("gt", "gt");
     let program = home.join(".local/share/gitea-cli/gt");
 
-    let config = std::env::var_os("XDG_CONFIG_HOME")
-        .filter(|dir| !dir.is_empty())
-        .map_or_else(|| home.join(".config"), std::path::PathBuf::from)
-        .join("gitea-cli/hosts.yml");
-    let servers = dotfiles_gt::servers(&std::fs::read_to_string(config).unwrap_or_default());
+    let config = config_home(var("XDG_CONFIG_HOME"), Some(&home))
+        .map(|dir| dir.join("gitea-cli/hosts.yml"))
+        .and_then(|config| std::fs::read_to_string(config).ok());
+    let servers = dotfiles_gt::servers(&config.unwrap_or_default());
     let hosts: Vec<&str> = servers
         .iter()
         .filter_map(|server| host_of(server))

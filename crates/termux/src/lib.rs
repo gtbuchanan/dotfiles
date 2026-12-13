@@ -33,6 +33,22 @@ pub fn prefix() -> PathBuf {
     )
 }
 
+/// The environment variable `name`, with an empty one read as unset, as a
+/// shell's `${name:-...}` reads it.
+#[must_use]
+pub fn var(name: &str) -> Option<OsString> {
+    std::env::var_os(name).filter(|value| !value.is_empty())
+}
+
+/// The XDG config directory: `xdg` from `XDG_CONFIG_HOME` when it names one,
+/// else `.config` under `home`.
+#[must_use]
+pub fn config_home(xdg: Option<OsString>, home: Option<&Path>) -> Option<PathBuf> {
+    xdg.filter(|dir| !dir.is_empty())
+        .map(PathBuf::from)
+        .or_else(|| home.map(|home| home.join(".config")))
+}
+
 /// The executable `name` in the prefix's `bin`.
 #[must_use]
 pub fn bin(prefix: &Path, name: &str) -> PathBuf {
@@ -217,6 +233,43 @@ mod tests {
             prefix_from(Some("".into()), Some("/plain".into())),
             PathBuf::from("/plain"),
         );
+    }
+
+    #[test]
+    fn prefers_the_xdg_config_home() {
+        assert_eq!(
+            config_home(Some("/xdg".into()), Some(Path::new("/home"))),
+            Some(PathBuf::from("/xdg")),
+        );
+    }
+
+    #[test]
+    fn falls_back_to_the_config_directory_under_home() {
+        assert_eq!(
+            config_home(None, Some(Path::new("/home"))),
+            Some(PathBuf::from("/home/.config")),
+        );
+    }
+
+    #[test]
+    fn skips_an_empty_xdg_config_home() {
+        assert_eq!(
+            config_home(Some("".into()), Some(Path::new("/home"))),
+            Some(PathBuf::from("/home/.config")),
+        );
+    }
+
+    #[test]
+    fn keeps_the_xdg_config_home_without_a_home() {
+        assert_eq!(
+            config_home(Some("/xdg".into()), None),
+            Some(PathBuf::from("/xdg")),
+        );
+    }
+
+    #[test]
+    fn has_no_config_home_without_either() {
+        assert_eq!(config_home(None, None), None);
     }
 
     #[test]
