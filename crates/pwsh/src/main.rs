@@ -7,10 +7,7 @@ fn main() {
     use std::io::IsTerminal;
 
     let prefix = dotfiles_termux::prefix();
-    let Some(home) = std::env::home_dir() else {
-        eprintln!("pwsh: can't find the home directory PowerShell is installed under");
-        std::process::exit(127);
-    };
+    let home = dotfiles_termux::installed_home("pwsh", "PowerShell");
     let binary = home.join(".local/share/powershell/current/pwsh");
     let tmp = std::env::var_os("TMPDIR")
         .filter(|dir| !dir.is_empty())

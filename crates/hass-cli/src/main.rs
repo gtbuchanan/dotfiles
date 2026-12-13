@@ -8,20 +8,12 @@
 
 #[cfg(unix)]
 fn main() {
+    use dotfiles_termux::{fail, installed_home, installed_shim};
     use std::process::Command;
 
-    let Some(home) = std::env::home_dir() else {
-        eprintln!("hass-cli: can't find the home directory hass-cli is installed under");
-        std::process::exit(127);
-    };
-    let Some(shim) = dotfiles_termux::mise_shim(&home, "hass-cli") else {
-        eprintln!("hass-cli: mise shim not found; run 'mise install' to install the pinned CLI");
-        std::process::exit(127);
-    };
-    let credential = dotfiles_vault::system::credential("hass").unwrap_or_else(|problem| {
-        eprintln!("hass-cli: {problem}; run 'vault hass check'");
-        std::process::exit(1);
-    });
+    let shim = installed_shim(&installed_home("hass-cli", "hass-cli"), "hass-cli");
+    let credential = dotfiles_vault::system::credential("hass")
+        .unwrap_or_else(|problem| fail("hass-cli", &format!("{problem}; run 'vault hass check'")));
     let mut hass_cli = Command::new(shim);
     hass_cli
         .args(std::env::args_os().skip(1))

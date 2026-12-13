@@ -1,6 +1,6 @@
 //! What every Termux wrapper does around the command it wraps: find Termux's
-//! prefix, run a step whose failure ends the wrapper, and hand the process
-//! over to the wrapped command. Also what a static Linux build needs to run
+//! prefix and the program it wraps, end itself when either is missing or a
+//! step fails, and hand the process over to the wrapped command. Also what a static Linux build needs to run
 //! here, where Android has no `/etc/resolv.conf` or standard CA paths, and the
 //! ssh-agent Termux starts only inside its own wrappers.
 
@@ -129,6 +129,34 @@ pub fn run_or_exit(command: &mut std::process::Command, name: &str) {
             std::process::exit(127);
         }
     }
+}
+
+/// Ends this wrapper with `message`, as a failure of its own rather than of
+/// the command it wraps.
+pub fn fail(name: &str, message: &str) -> ! {
+    eprintln!("{name}: {message}");
+    std::process::exit(1);
+}
+
+/// The home directory `program` is installed under, or the end of this
+/// wrapper, with 127 as a shell reports a command it can't find.
+#[must_use]
+pub fn installed_home(name: &str, program: &str) -> PathBuf {
+    std::env::home_dir().unwrap_or_else(|| {
+        eprintln!("{name}: can't find the home directory {program} is installed under");
+        std::process::exit(127);
+    })
+}
+
+/// mise's shim for `tool` under `home`, or the end of this wrapper, with 127
+/// as a shell reports a command it can't find.
+#[cfg(unix)]
+#[must_use]
+pub fn installed_shim(home: &Path, tool: &str) -> PathBuf {
+    mise_shim(home, tool).unwrap_or_else(|| {
+        eprintln!("{tool}: mise shim not found; run 'mise install' to install the pinned CLI");
+        std::process::exit(127);
+    })
 }
 
 /// Replaces this process with `command`, as a shell's `exec` does. Returns

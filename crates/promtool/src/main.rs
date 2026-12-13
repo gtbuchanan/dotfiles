@@ -10,21 +10,12 @@
 #[cfg(unix)]
 fn main() {
     use dotfiles_promtool::{Plan, http_config, plan, query, readable_pipe};
+    use dotfiles_termux::{installed_home, installed_shim};
     use std::process::Command;
 
-    let die = |message: &str| -> ! {
-        eprintln!("promtool: {message}");
-        std::process::exit(1);
-    };
+    let die = |message: &str| -> ! { dotfiles_termux::fail("promtool", message) };
     let args: Vec<_> = std::env::args_os().skip(1).collect();
-    let Some(home) = std::env::home_dir() else {
-        eprintln!("promtool: can't find the home directory promtool is installed under");
-        std::process::exit(127);
-    };
-    let Some(shim) = dotfiles_termux::mise_shim(&home, "promtool") else {
-        eprintln!("promtool: mise shim not found; run 'mise install' to install the pinned CLI");
-        std::process::exit(127);
-    };
+    let shim = installed_shim(&installed_home("promtool", "promtool"), "promtool");
     match plan(&args) {
         Plan::PassThrough => {
             dotfiles_termux::exec(Command::new(&shim).args(&args), "promtool");

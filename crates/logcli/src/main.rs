@@ -11,21 +11,12 @@
 #[cfg(unix)]
 fn main() {
     use dotfiles_logcli::{Plan, environment, plan};
+    use dotfiles_termux::{installed_home, installed_shim};
     use std::process::Command;
 
-    let die = |message: &str| -> ! {
-        eprintln!("logcli: {message}");
-        std::process::exit(1);
-    };
+    let die = |message: &str| -> ! { dotfiles_termux::fail("logcli", message) };
     let args: Vec<_> = std::env::args_os().skip(1).collect();
-    let Some(home) = std::env::home_dir() else {
-        eprintln!("logcli: can't find the home directory logcli is installed under");
-        std::process::exit(127);
-    };
-    let Some(shim) = dotfiles_termux::mise_shim(&home, "logcli") else {
-        eprintln!("logcli: mise shim not found; run 'mise install' to install the pinned CLI");
-        std::process::exit(127);
-    };
+    let shim = installed_shim(&installed_home("logcli", "logcli"), "logcli");
     let plan = plan(&args);
     if let Plan::Refuse(reason) = &plan {
         die(reason);

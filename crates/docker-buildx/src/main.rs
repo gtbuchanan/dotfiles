@@ -11,12 +11,9 @@
 
 #[cfg(unix)]
 fn main() {
-    use dotfiles_termux::{exec, prefix, ssl_cert_file};
+    use dotfiles_termux::{exec, installed_home, prefix, ssl_cert_file};
 
-    let Some(home) = std::env::home_dir() else {
-        eprintln!("docker-buildx: can't find the home directory buildx is installed under");
-        std::process::exit(127);
-    };
+    let home = installed_home("docker-buildx", "buildx");
     let cert = ssl_cert_file(std::env::var_os("SSL_CERT_FILE"), &prefix());
     exec(
         std::process::Command::new(home.join(".local/share/buildx/buildx"))

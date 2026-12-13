@@ -22,14 +22,11 @@ const FETCH_LIMIT: std::time::Duration = std::time::Duration::from_secs(120);
 
 #[cfg(unix)]
 fn main() {
-    use dotfiles_termux::{exec, exit_code, prefix, ssl_cert_file};
+    use dotfiles_termux::{exec, exit_code, installed_home, prefix, ssl_cert_file};
     use std::process::Command;
 
     let prefix = prefix();
-    let Some(home) = std::env::home_dir() else {
-        eprintln!("hk: can't find the home directory hk is installed under");
-        std::process::exit(127);
-    };
+    let home = installed_home("hk", "hk");
     let program = home.join(".local/share/hk/hk");
     let cert = ssl_cert_file(std::env::var_os("SSL_CERT_FILE"), &prefix);
     let args: Vec<_> = std::env::args_os().skip(1).collect();

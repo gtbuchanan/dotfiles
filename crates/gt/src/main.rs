@@ -8,13 +8,10 @@
 #[cfg(unix)]
 fn main() {
     use dotfiles_termux::hosts::{host_of, hosts_or_resolv_bound};
-    use dotfiles_termux::{exec, prefix, ssh_agent_socket, ssl_cert_file};
+    use dotfiles_termux::{exec, installed_home, prefix, ssh_agent_socket, ssl_cert_file};
 
     let prefix = prefix();
-    let Some(home) = std::env::home_dir() else {
-        eprintln!("gt: can't find the home directory gt is installed under");
-        std::process::exit(127);
-    };
+    let home = installed_home("gt", "gt");
     let program = home.join(".local/share/gitea-cli/gt");
 
     let config = std::env::var_os("XDG_CONFIG_HOME")
