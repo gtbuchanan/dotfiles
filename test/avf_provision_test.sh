@@ -5,8 +5,9 @@
 #
 # Each test runs the script in a sandbox standing in for the VM. Inside it,
 # `sudo` is a stub that records each privileged call instead of running it,
-# except `tee` and `grep`, which it runs with every /etc path moved under the
-# sandbox's root/, so the files the script writes can be read back.
+# except `tee`, `grep` and `cat`, which it runs with every /etc path moved
+# under the sandbox's root/, so the files the script writes can be read back.
+# `dpkg-query` reports installed only the packages $STUB_INSTALLED names.
 #
 #   mise run test:shunit2 [-- shUnit2 args, e.g. a test_* name filter]
 #
@@ -22,10 +23,12 @@ readonly SCRIPT="$ROOT/home/dot_local/lib/avf-provision.sh"
 # --- harness ----------------------------------------------------------------
 
 # Builds a sandbox and prints its path. It holds:
-#   vmbin/sudo   appends its argv to sudo.log; runs `tee` and `grep` with
-#                every /etc path moved under root/, and only logs the rest,
-#                exiting $STUB_SUDO_EXIT
-#   vmhome/      the VM user's home
+#   vmbin/sudo        appends its argv to sudo.log; runs `tee`, `grep` and
+#                     `cat` with every /etc path moved under root/, and only
+#                     logs the rest, exiting $STUB_SUDO_EXIT
+#   vmbin/dpkg-query  prints `ii ` for each package in $STUB_INSTALLED and
+#                     fails on any other, as dpkg-query does on one unknown
+#   vmhome/           the VM user's home
 make_sandbox() {
   local sandbox
   sandbox=$(mktemp -d)
@@ -34,7 +37,7 @@ make_sandbox() {
   cat >"$sandbox/vmbin/sudo" <<STUB
 #!$(command -v sh)
 printf '%s\n' "\$*" >>"$sandbox/sudo.log"
-case "\$1" in tee | grep) ;; *) exit "\${STUB_SUDO_EXIT:-0}" ;; esac
+case "\$1" in tee | grep | cat) ;; *) exit "\${STUB_SUDO_EXIT:-0}" ;; esac
 cmd=\$1
 shift
 for arg; do
@@ -47,7 +50,28 @@ done
 exec "\$cmd" "\$@"
 STUB
 
-  chmod +x "$sandbox/vmbin/sudo"
+  cat >"$sandbox/vmbin/dpkg-query" <<'STUB'
+#!/bin/sh
+status=0
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    -f) shift 2 && continue ;;
+    -*) shift && continue ;;
+  esac
+  package=$1
+  shift
+  case " $STUB_INSTALLED " in
+    *" $package "*) printf 'ii \n' ;;
+    *)
+      echo "dpkg-query: no packages found matching $package" >&2
+      status=1
+      ;;
+  esac
+done
+exit "$status"
+STUB
+
+  chmod +x "$sandbox/vmbin/sudo" "$sandbox/vmbin/dpkg-query"
   printf '%s\n' "$sandbox"
 }
 
@@ -130,6 +154,20 @@ test_installs_sshfs() {
   assertTrue 'sshfs not installed' 'installs sshfs'
 }
 
+readonly PACKAGES='ca-certificates docker-buildx docker-cli docker-compose docker.io sshfs'
+
+test_skips_apt_when_every_package_is_installed() {
+  STUB_INSTALLED=$PACKAGES provision
+
+  assertNotContains "$(cat "$SANDBOX/sudo.log" 2>/dev/null)" 'apt-get'
+}
+
+test_installs_when_one_package_is_missing() {
+  STUB_INSTALLED=${PACKAGES% sshfs} provision
+
+  assertTrue 'sshfs not installed' 'installs sshfs'
+}
+
 test_lets_fuse_mounts_allow_other_users() {
   stage_fuse_conf
 
@@ -177,6 +215,25 @@ test_restarts_containerd_on_its_reloaded_unit() {
   restart=$(sudo_line 'systemctl restart containerd')
   assertTrue "reload at '$reload', restart at '$restart'" \
     "[ -n '$reload' ] && [ -n '$restart' ] && [ '$reload' -lt '$restart' ]"
+}
+
+test_leaves_containerd_running_when_its_config_is_unchanged() {
+  provision
+  rm "$SANDBOX/sudo.log"
+
+  provision
+
+  assertNotContains "$(cat "$SANDBOX/sudo.log" 2>/dev/null)" 'restart containerd'
+}
+
+test_restarts_containerd_when_its_config_changed() {
+  provision
+  printf 'version = 2\n' >"$SANDBOX/root/etc/containerd/avf.toml"
+  rm "$SANDBOX/sudo.log"
+
+  provision
+
+  assertContains "$(cat "$SANDBOX/sudo.log" 2>/dev/null)" 'restart containerd'
 }
 
 test_fails_when_a_step_fails() {
