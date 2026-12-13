@@ -424,6 +424,7 @@ name = "dotfiles-vault"
 version = "0.0.0"
 dependencies = [
  "aes-gcm",
+ "clap",
  "dotfiles-fs",
  "dotfiles-test-utils",
  "getrandom",

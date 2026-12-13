@@ -31,13 +31,9 @@ pub struct World<'a> {
 /// Runs `vault` with `args`, the program name excluded, and returns its exit
 /// code: 2 for a bad invocation, 1 for a failure.
 pub fn run(args: &[String], world: &World, out: &mut dyn Write, err: &mut dyn Write) -> i32 {
-    let usage = |err: &mut dyn Write, problem: &str| {
-        let _ = err.write_all(cli::usage(problem).as_bytes());
-        2
-    };
     let invocation = match cli::parse(args, world.var) {
         Ok(invocation) => invocation,
-        Err(problem) => return usage(err, &problem),
+        Err(error) => return report(&error, out, err),
     };
     let profile = &invocation.profile;
     let store = (world.store)(profile);
@@ -47,7 +43,7 @@ pub fn run(args: &[String], world: &World, out: &mut dyn Write, err: &mut dyn Wr
     }
     let instance = match invocation.instance(world.var) {
         Ok(instance) => instance,
-        Err(problem) => return usage(err, &problem),
+        Err(problem) => return report(&cli::error(&problem), out, err),
     };
     let cache = Cache::for_instance(store.as_ref(), &world.state, profile, &instance, world.idle);
     if invocation.command == Command::Status {
@@ -85,6 +81,14 @@ pub fn run(args: &[String], world: &World, out: &mut dyn Write, err: &mut dyn Wr
             1
         }
     }
+}
+
+/// A bad invocation on stderr, or the help it asked for on stdout, and the
+/// code to exit with.
+fn report(error: &clap::Error, out: &mut dyn Write, err: &mut dyn Write) -> i32 {
+    let stream: &mut dyn Write = if error.use_stderr() { err } else { out };
+    let _ = write!(stream, "{}", error.render());
+    error.exit_code()
 }
 
 /// Every instance's cache, since the key they share is about to go: leaving
@@ -204,7 +208,18 @@ mod tests {
     fn exits_two_on_a_bad_invocation() {
         let run = fixture().run(&[]);
         assert_eq!(run.code, 2);
-        assert!(run.err.contains("usage: vault"), "{}", run.err);
+        assert!(run.err.contains("Usage: vault"), "{}", run.err);
+    }
+
+    #[test]
+    fn answers_help_on_standard_output() {
+        let run = fixture().run(&["--help"]);
+        assert_eq!(
+            (run.code, run.out.contains("Usage: vault")),
+            (0, true),
+            "{}",
+            run.out
+        );
     }
 
     #[test]

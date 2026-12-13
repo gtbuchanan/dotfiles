@@ -11,6 +11,7 @@ path = "src/main.rs"
 
 [dependencies]
 aes-gcm = "0.11.1"
+clap = { version = "4.6.10", features = ["derive"] }
 dotfiles-fs = { path = "../fs" }
 getrandom = "0.4.3"
 serde = { version = "1.0.229", features = ["derive"] }

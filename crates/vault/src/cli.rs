@@ -2,24 +2,40 @@
 
 use crate::instance::Instance;
 use crate::profile::{self, Profile};
+use clap::builder::PossibleValuesParser;
+use clap::error::ErrorKind;
+use clap::{CommandFactory, Parser, ValueEnum};
 
-pub const USAGE: &str = "usage: vault <profile> check|status|refresh|reset [--instance <id>]";
-
-/// The message for a bad invocation: what's wrong, then how to call it.
-#[must_use]
-pub fn usage(problem: &str) -> String {
-    format!(
-        "vault: {problem}\n{USAGE}\nprofiles: {}\n",
-        profile::NAMES.join(", ")
-    )
+/// Diagnoses the credential a profile resolves from the vault, without
+/// printing it.
+#[derive(Parser)]
+#[command(name = "vault")]
+struct Args {
+    /// The credential to diagnose
+    #[arg(value_parser = PossibleValuesParser::new(profile::NAMES))]
+    profile: String,
+    command: Command,
+    /// The instance to act on, for a profile with several
+    #[arg(long, value_name = "ID")]
+    instance: Option<String>,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
 pub enum Command {
+    /// Resolves the credential and reports its shape
     Check,
+    /// Reports which caches are valid, from their expiries alone
     Status,
+    /// Drops the caches, then resolves the credential from the vault
     Refresh,
+    /// Removes every cache and the hardware key
     Reset,
+}
+
+/// `problem` as an invocation error, with the usage after it.
+#[must_use]
+pub fn error(problem: &str) -> clap::Error {
+    Args::command().error(ErrorKind::ValueValidation, problem)
 }
 
 #[derive(Debug)]
@@ -46,36 +62,20 @@ impl Invocation {
 ///
 /// # Errors
 ///
-/// What's wrong with the invocation, for the usage message.
-pub fn parse(args: &[String], var: &dyn Fn(&str) -> Option<String>) -> Result<Invocation, String> {
-    let mut positional = Vec::new();
-    let mut instance_flag = None;
-    let mut rest = args.iter();
-    while let Some(arg) = rest.next() {
-        if let Some(value) = arg.strip_prefix("--instance=") {
-            instance_flag = Some(value.to_owned());
-        } else if arg == "--instance" {
-            instance_flag = Some(rest.next().ok_or("--instance needs a value")?.clone());
-        } else {
-            positional.push(arg.as_str());
-        }
-    }
-    let [name, command] = positional[..] else {
-        return Err("expected a profile and a command".into());
-    };
-    let query = profile::query_env(name).and_then(var);
-    let profile = profile::named(name, query).ok_or_else(|| format!("unknown profile: {name}"))?;
-    let command = match command {
-        "check" => Command::Check,
-        "status" => Command::Status,
-        "refresh" => Command::Refresh,
-        "reset" => Command::Reset,
-        _ => return Err(format!("unknown command: {command}")),
-    };
+/// What's wrong with the invocation, or the help it asked for.
+pub fn parse(
+    args: &[String],
+    var: &dyn Fn(&str) -> Option<String>,
+) -> Result<Invocation, clap::Error> {
+    let args =
+        Args::try_parse_from(std::iter::once("vault").chain(args.iter().map(String::as_str)))?;
+    let query = profile::query_env(&args.profile).and_then(var);
+    let profile = profile::named(&args.profile, query)
+        .ok_or_else(|| error(&format!("unknown profile: {}", args.profile)))?;
     Ok(Invocation {
         profile,
-        command,
-        instance_flag,
+        command: args.command,
+        instance_flag: args.instance,
     })
 }
 
@@ -92,13 +92,11 @@ mod tests {
     }
 
     #[test]
-    fn usage_says_what_is_wrong_and_names_the_profiles() {
-        assert_eq!(
-            super::usage("unknown profile: ssh"),
-            "vault: unknown profile: ssh\n\
-             usage: vault <profile> check|status|refresh|reset [--instance <id>]\n\
-             profiles: grafana, hass\n"
-        );
+    fn names_the_profiles_when_refusing_one() {
+        let error = parse(&args(&["ssh", "check"]), &none)
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("grafana, hass"), "{error}");
     }
 
     #[test]
