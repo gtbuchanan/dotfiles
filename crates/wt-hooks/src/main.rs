@@ -26,6 +26,9 @@ enum Hook {
     PostStart {
         /// The fresh worktree
         worktree: PathBuf,
+        /// The pull request the worktree checks out, if it does
+        #[arg(long, value_name = "NUMBER")]
+        pr: Option<String>,
     },
 }
 
@@ -35,7 +38,7 @@ fn main() {
             cli::pre_start::run(&worktree, &primary);
             0
         }
-        Hook::PostStart { worktree } => cli::post_start::run(&worktree),
+        Hook::PostStart { worktree, pr } => cli::post_start::run(&worktree, pr.as_deref()),
     };
     std::process::exit(code);
 }

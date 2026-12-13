@@ -29,6 +29,15 @@ pub enum Setup {
     Nothing,
 }
 
+/// Whether a pull request is a fork's, from `gh pr view --json
+/// isCrossRepository --jq .isCrossRepository` output, or `None` when the
+/// lookup failed. Anything but `false` counts as a fork, so a failed lookup
+/// runs no setup.
+#[must_use]
+pub fn is_fork(lookup: Option<&str>) -> bool {
+    lookup.is_none_or(|output| output.trim_end() != "false")
+}
+
 /// The setup for a worktree whose mise state is `mise`, given which tasks it
 /// defines and which files sit at its root.
 pub fn plan(mise: Mise, has_task: impl Fn(&str) -> bool, has_file: impl Fn(&str) -> bool) -> Setup {
@@ -54,7 +63,22 @@ pub fn plan(mise: Mise, has_task: impl Fn(&str) -> bool, has_file: impl Fn(&str)
 
 #[cfg(test)]
 mod tests {
-    use super::{Mise, Setup, plan};
+    use super::{Mise, Setup, is_fork, plan};
+
+    #[test]
+    fn reads_a_same_repository_pull_request() {
+        assert!(!is_fork(Some("false\n")));
+    }
+
+    #[test]
+    fn reads_a_fork_pull_request() {
+        assert!(is_fork(Some("true\n")));
+    }
+
+    #[test]
+    fn counts_a_failed_lookup_as_a_fork() {
+        assert!(is_fork(None));
+    }
 
     fn named<'a>(names: &'a [&'a str]) -> impl Fn(&str) -> bool + 'a {
         move |name| names.contains(&name)

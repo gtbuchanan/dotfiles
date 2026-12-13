@@ -25,6 +25,21 @@ esac
 "#
         ),
     );
+    /* Answers only the lookup the hook should make, from the worktree. */
+    sandbox.stub(
+        "bin/gh",
+        &format!(
+            r#"echo "gh $*" >>"$SANDBOX/calls"
+[ "$(pwd -P)" = "{wt}" ] || exit 1
+[ "$*" = "pr view 7 --json isCrossRepository --jq .isCrossRepository" ] || exit 1
+[ -n "$STUB_CROSS" ] || exit 1
+echo "$STUB_CROSS"
+"#,
+            wt = std::fs::canonicalize(sandbox.root().join("wt"))
+                .unwrap()
+                .display()
+        ),
+    );
     for manager in ["pnpm", "npm"] {
         sandbox.stub(
             &format!("bin/{manager}"),
@@ -147,6 +162,66 @@ fn exits_127_when_the_package_manager_is_missing() {
     lockfile(&sandbox, "pnpm-lock.yaml");
     let output = run(&sandbox, |hook| hook);
     assert_eq!(output.status.code(), Some(127), "{output:?}");
+}
+
+fn prepared(sandbox: &Sandbox) -> bool {
+    calls(sandbox).contains("run prepare")
+}
+
+#[test]
+fn skips_setup_for_a_forks_pull_request() {
+    let sandbox = sandbox(true, "prepare");
+    let _ = run(&sandbox, |hook| {
+        hook.args(["--pr", "7"]).env("STUB_CROSS", "true")
+    });
+    assert!(!prepared(&sandbox), "{}", calls(&sandbox));
+}
+
+#[test]
+fn reports_a_forks_pull_request() {
+    let sandbox = sandbox(true, "prepare");
+    let output = run(&sandbox, |hook| {
+        hook.args(["--pr", "7"]).env("STUB_CROSS", "true")
+    });
+    assert!(
+        String::from_utf8_lossy(&output.stderr).contains("fork"),
+        "{output:?}"
+    );
+}
+
+#[test]
+fn succeeds_for_a_forks_pull_request() {
+    let sandbox = sandbox(true, "prepare");
+    let output = run(&sandbox, |hook| {
+        hook.args(["--pr", "7"]).env("STUB_CROSS", "true")
+    });
+    assert_eq!(output.status.code(), Some(0), "{output:?}");
+}
+
+#[test]
+fn runs_setup_for_a_same_repository_pull_request() {
+    let sandbox = sandbox(true, "prepare");
+    let _ = run(&sandbox, |hook| {
+        hook.args(["--pr", "7"]).env("STUB_CROSS", "false")
+    });
+    assert!(prepared(&sandbox), "{}", calls(&sandbox));
+}
+
+#[test]
+fn skips_setup_when_the_pull_request_lookup_fails() {
+    let sandbox = sandbox(true, "prepare");
+    let _ = run(&sandbox, |hook| hook.args(["--pr", "7"]));
+    assert!(!prepared(&sandbox), "{}", calls(&sandbox));
+}
+
+#[test]
+fn skips_setup_for_a_pull_request_without_gh() {
+    let sandbox = sandbox(true, "prepare");
+    std::fs::remove_file(sandbox.root().join("bin/gh")).unwrap();
+    let _ = run(&sandbox, |hook| {
+        hook.args(["--pr", "7"]).env("STUB_CROSS", "false")
+    });
+    assert!(!prepared(&sandbox), "{}", calls(&sandbox));
 }
 
 #[test]

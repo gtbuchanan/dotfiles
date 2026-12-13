@@ -3,17 +3,34 @@
 //! a package-manager install otherwise. It runs once `pre-start` has mirrored
 //! the per-checkout files.
 //!
-//! A config left untrusted gets no setup at all, reported on stderr, and the
-//! hook still exits 0: worktrunk reports a failing post-start hook as a failed
+//! A fork's pull request gets no setup at all, since every step runs code
+//! from its checkout: mise extends the main checkout's trust to it by path,
+//! and install scripts never consult trust. Neither does a config left
+//! untrusted. Both are reported on stderr, and the hook still exits 0: worktrunk reports a failing post-start hook as a failed
 //! worktree creation, and the worktree is fine. Otherwise it exits with the
 //! setup's status, or 127 when its program isn't on PATH, as a shell would.
 
-use super::{program, succeeds};
-use dotfiles_wt_hooks::post_start::{Mise, Setup, plan};
+use super::{program, stdout, succeeds};
+use dotfiles_wt_hooks::post_start::{Mise, Setup, is_fork, plan};
 use std::path::Path;
 
 /// Runs the setup for `worktree`, returning the exit code.
-pub fn run(worktree: &Path) -> i32 {
+pub fn run(worktree: &Path, pr: Option<&str>) -> i32 {
+    if let Some(pr) = pr {
+        let lookup = program("gh").and_then(|mut gh| {
+            stdout(gh.current_dir(worktree).args(["pr", "view", pr]).args([
+                "--json",
+                "isCrossRepository",
+                "--jq",
+                ".isCrossRepository",
+            ]))
+        });
+        if is_fork(lookup.as_deref()) {
+            eprintln!("wt-hooks: pull request {pr} is a fork's, or gh couldn't tell.");
+            eprintln!("wt-hooks: skipping project setup. Review it, then run the setup by hand.");
+            return 0;
+        }
+    }
     let mise = || {
         let mut mise = program("mise")?;
         mise.arg("-C").arg(worktree);

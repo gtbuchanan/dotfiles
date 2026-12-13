@@ -2,8 +2,9 @@
 # per-checkout files post-start's setup may read.
 pre-start = "wt-hooks pre-start {{ "{{" }} worktree_path {{ "}}" }} {{ "{{" }} primary_worktree_path {{ "}}" }}"
 
-# Backgrounded so the slow project setup doesn't block creation.
-post-start = "wt-hooks post-start {{ "{{" }} worktree_path {{ "}}" }}"
+# Backgrounded so the slow project setup doesn't block creation. The pull
+# request number, set only for `wt switch pr:<n>`, lets it skip a fork's.
+post-start = "wt-hooks post-start {{ "{{" }} worktree_path {{ "}}" }}{% if pr_number %} --pr {{ "{{" }} pr_number {{ "}}" }}{% endif %}"
 
 # A local merge is chosen precisely to keep the branch's commits; work that
 # should land as one commit goes through a pull request instead.

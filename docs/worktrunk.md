@@ -88,6 +88,13 @@ needs trust and nothing has trusted the repository's main checkout, as in a fres
 first act is `wt switch --create`. Read the config, then `mise trust` in the main checkout and
 run the setup by hand.
 
+It also skips the setup for a fork's pull request, which `wt switch pr:<n>` checks out with every
+step's code coming from the fork: mise extends the main checkout's trust to the worktree by path,
+and install scripts never consult trust. worktrunk passes the number as `--pr`, and the hook asks
+`gh pr view` whether the request crosses repositories; a failed lookup, or a GitLab `mr:<n>`,
+counts as a fork. A pull request from another branch of the same repository gets its setup, since
+push access is the boundary trusted here.
+
 ## Skill
 
 The worktrunk skill ships as a chezmoi external archive whose version the
