@@ -44,20 +44,28 @@ pub fn store(profile: &Profile) -> Box<dyn Store> {
 }
 
 /// Where each profile keeps its caches.
-#[must_use]
-pub fn state() -> PathBuf {
-    var("XDG_STATE_HOME")
-        .map_or_else(|| home().join(".local/state"), PathBuf::from)
-        .join("vault")
+///
+/// # Errors
+///
+/// When neither `XDG_STATE_HOME` nor the home directory is known.
+pub fn state() -> Result<PathBuf, String> {
+    let base = match var("XDG_STATE_HOME") {
+        Some(dir) => PathBuf::from(dir),
+        None => home()?.join(".local/state"),
+    };
+    Ok(base.join("vault"))
 }
 
 /// bw, and the wrapper that holds its session.
-#[must_use]
-pub fn vault() -> Vault {
-    Vault {
-        session_program: home().join(".local/bin/wrappers/bw"),
+///
+/// # Errors
+///
+/// When the home directory the wrapper is installed under isn't known.
+pub fn vault() -> Result<Vault, String> {
+    Ok(Vault {
+        session_program: home()?.join(".local/bin/wrappers/bw"),
         bw: PathBuf::from("bw"),
-    }
+    })
 }
 
 /// Seconds since the Unix epoch.
@@ -80,17 +88,19 @@ pub fn credential(name: &str) -> Result<Credential, String> {
     let profile = profile::named(name, query).ok_or_else(|| format!("unknown profile: {name}"))?;
     let instance = Instance::chosen(&profile, None, &var)?;
     let store = store(&profile);
-    let cache = Cache::for_instance(store.as_ref(), &state(), &profile, &instance, IDLE);
+    let cache = Cache::for_instance(store.as_ref(), &state()?, &profile, &instance, IDLE);
     resolve::credential(
         &profile,
         &instance,
         &cache,
-        &vault(),
+        &vault()?,
         now(),
         &mut std::io::stderr(),
     )
 }
 
-fn home() -> PathBuf {
-    std::env::home_dir().unwrap_or_default()
+/* Without one, a path built on it would land relative to the working
+ * directory. */
+fn home() -> Result<PathBuf, String> {
+    std::env::home_dir().ok_or_else(|| "can't find the home directory".to_owned())
 }

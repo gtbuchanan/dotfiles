@@ -25,8 +25,12 @@ fn main() {
     /* The binary by its prefix path, not the ssh wrapper PATH finds first,
      * which can start and seed an agent, raising a fingerprint, just to
      * parse the config. */
+    let vault = dotfiles_vault::system::vault().unwrap_or_else(|problem| {
+        eprintln!("ssh-askpass: {problem}");
+        std::process::exit(1);
+    });
     let passwords = VaultPasswords {
-        vault: dotfiles_vault::system::vault(),
+        vault,
         ssh: dotfiles_termux::bin(&dotfiles_termux::prefix(), "ssh"),
     };
     match answer(&prompt, &dialog, &passwords, &mut std::io::stderr()) {

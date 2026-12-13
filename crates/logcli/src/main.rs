@@ -18,7 +18,10 @@ fn main() {
         std::process::exit(1);
     };
     let args: Vec<_> = std::env::args_os().skip(1).collect();
-    let home = std::env::home_dir().unwrap_or_default();
+    let Some(home) = std::env::home_dir() else {
+        eprintln!("logcli: can't find the home directory logcli is installed under");
+        std::process::exit(127);
+    };
     let Some(shim) = dotfiles_termux::mise_shim(&home, "logcli") else {
         eprintln!("logcli: mise shim not found; run 'mise install' to install the pinned CLI");
         std::process::exit(127);

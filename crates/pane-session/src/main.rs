@@ -129,7 +129,9 @@ fn snapshot(home: &Path, root: &Path) {
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let home = std::env::home_dir().unwrap_or_default();
+    let Some(home) = std::env::home_dir() else {
+        return;
+    };
     let Some((agent, mode, root)) = parse(&args, &home) else {
         usage();
     };

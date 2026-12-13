@@ -10,7 +10,10 @@
 fn main() {
     use std::process::Command;
 
-    let home = std::env::home_dir().unwrap_or_default();
+    let Some(home) = std::env::home_dir() else {
+        eprintln!("hass-cli: can't find the home directory hass-cli is installed under");
+        std::process::exit(127);
+    };
     let Some(shim) = dotfiles_termux::mise_shim(&home, "hass-cli") else {
         eprintln!("hass-cli: mise shim not found; run 'mise install' to install the pinned CLI");
         std::process::exit(127);

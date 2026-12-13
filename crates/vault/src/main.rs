@@ -5,12 +5,18 @@ use dotfiles_vault::app::{World, run};
 use dotfiles_vault::system;
 
 fn main() {
-    let vault = system::vault();
+    let (vault, state) = match (system::vault(), system::state()) {
+        (Ok(vault), Ok(state)) => (vault, state),
+        (Err(problem), _) | (_, Err(problem)) => {
+            eprintln!("vault: {problem}");
+            std::process::exit(1);
+        }
+    };
     let world = World {
         var: &system::var,
         store: &system::store,
         vault: &vault,
-        state: system::state(),
+        state,
         idle: system::IDLE,
         now: system::now(),
     };

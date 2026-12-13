@@ -11,7 +11,10 @@ fn main() {
     use dotfiles_termux::{exec, prefix, ssh_agent_socket, ssl_cert_file};
 
     let prefix = prefix();
-    let home = std::env::home_dir().unwrap_or_default();
+    let Some(home) = std::env::home_dir() else {
+        eprintln!("gt: can't find the home directory gt is installed under");
+        std::process::exit(127);
+    };
     let program = home.join(".local/share/gitea-cli/gt");
 
     let config = std::env::var_os("XDG_CONFIG_HOME")

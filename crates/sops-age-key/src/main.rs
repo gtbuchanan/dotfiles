@@ -21,7 +21,7 @@ use dotfiles_vault::system;
  * renameable and no vault identifier is committed here. */
 fn resolve() -> Result<Vec<String>, String> {
     let query = system::var("SOPS_AGE_KEY_ITEM").unwrap_or_else(|| DEFAULT_QUERY.into());
-    let vault = system::vault();
+    let vault = system::vault()?;
     let session = vault.session()?;
     identities(&vault.search(&session, &query)?, &query)
 }

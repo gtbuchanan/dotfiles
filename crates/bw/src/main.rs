@@ -35,14 +35,22 @@ fn main() {
     use std::path::PathBuf;
     use std::process::Command;
 
-    let home = std::env::home_dir().unwrap_or_default();
+    let Some(home) = std::env::home_dir() else {
+        eprintln!("bw: can't find the home directory the Bitwarden CLI is installed under");
+        std::process::exit(127);
+    };
     let bw = Program {
         path: var("PNPM_HOME")
             .map_or_else(|| home.join(".local/share/pnpm"), PathBuf::from)
             .join("bin/bw"),
     };
     let store = store();
-    let state = system::state().join("bw-session");
+    let state = system::state()
+        .unwrap_or_else(|problem| {
+            eprintln!("bw: {problem}");
+            std::process::exit(1);
+        })
+        .join("bw-session");
     /* Set BW_SESSION_NO_BIOMETRIC on a device with no enrolled fingerprint;
      * without it the gate fails closed. */
     let prompts = Termux {

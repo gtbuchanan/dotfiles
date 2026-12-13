@@ -15,7 +15,7 @@ use dotfiles_ssh_agent_seed::{SshAdd, private_keys, seed};
 use dotfiles_vault::system;
 
 fn load() -> Result<(), String> {
-    let vault = system::vault();
+    let vault = system::vault()?;
     let session = vault.session()?;
     let items = vault.list(&session)?;
     let keys = private_keys(&items);

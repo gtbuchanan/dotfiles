@@ -243,8 +243,11 @@ impl std::fmt::Display for Seconds {
 }
 
 fn main() {
-    let home = std::env::home_dir().unwrap_or_default();
-    match Cli::parse().command {
+    let cli = Cli::parse();
+    let Some(home) = std::env::home_dir() else {
+        return;
+    };
+    match cli.command {
         Command::Snapshot(args) => Snapshot::new(args, &home).run(),
         Command::Autosave(args) => Autosave::new(args, &home).run(),
         Command::Restore(args) => Restore::new(args, &home).run(),
