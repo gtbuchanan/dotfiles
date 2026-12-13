@@ -10,10 +10,10 @@ name = "sops-age-key"
 path = "src/main.rs"
 
 [dependencies]
-dotfiles-vault = { path = "../vault" }
+dotfiles-vault.workspace = true
 
 [dev-dependencies]
-dotfiles-test-utils = { path = "../test-utils" }
+dotfiles-test-utils.workspace = true
 
 [lints]
 workspace = true

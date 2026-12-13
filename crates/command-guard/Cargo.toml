@@ -10,10 +10,10 @@ name = "deny-unsafe-commands"
 path = "src/main.rs"
 
 [dependencies]
-serde_json = "1.0.154"
+serde_json.workspace = true
 
 [dev-dependencies]
-dotfiles-test-utils = { path = "../test-utils" }
+dotfiles-test-utils.workspace = true
 
 [lints]
 workspace = true

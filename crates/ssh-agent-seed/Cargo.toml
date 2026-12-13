@@ -10,11 +10,11 @@ name = "ssh-agent-seed"
 path = "src/main.rs"
 
 [dependencies]
-dotfiles-vault = { path = "../vault" }
+dotfiles-vault.workspace = true
 
 [dev-dependencies]
-dotfiles-test-utils = { path = "../test-utils" }
-serde_json = "1.0.154"
+dotfiles-test-utils.workspace = true
+serde_json.workspace = true
 
 [lints]
 workspace = true

@@ -8,6 +8,24 @@ publish = false
 # Termux's `rust` package builds the crates there, and lags upstream.
 rust-version = "1.100"
 
+[workspace.dependencies]
+aes-gcm = "0.11.1"
+clap = { version = "4.6.10", features = ["derive"] }
+dotfiles-fs = { path = "crates/fs" }
+dotfiles-pane-session = { path = "crates/pane-session" }
+dotfiles-termux = { path = "crates/termux" }
+dotfiles-test-utils = { path = "crates/test-utils" }
+dotfiles-vault = { path = "crates/vault" }
+getrandom = "0.4.3"
+humantime = "2.4.0"
+libc = "0.2.191"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+serde_norway = "0.9.42"
+sha2 = "0.11.3"
+tempfile = "3.27.0"
+which = "8.0.7"
+
 [workspace.lints.clippy]
 pedantic = { level = "warn", priority = -1 }
 

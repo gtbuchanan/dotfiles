@@ -6,10 +6,10 @@ publish.workspace = true
 rust-version.workspace = true
 
 [dependencies]
-tempfile = "3.27.0"
+tempfile.workspace = true
 
 [dev-dependencies]
-dotfiles-test-utils = { path = "../test-utils" }
+dotfiles-test-utils.workspace = true
 
 [lints]
 workspace = true

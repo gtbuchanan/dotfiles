@@ -6,11 +6,11 @@ publish.workspace = true
 rust-version.workspace = true
 
 [dev-dependencies]
-dotfiles-test-utils = { path = "../test-utils" }
+dotfiles-test-utils.workspace = true
 
 [lints]
 workspace = true
 
 # Only unix builds write the hosts file proot binds into place.
 [target."cfg(unix)".dependencies]
-dotfiles-fs = { path = "../fs" }
+dotfiles-fs.workspace = true

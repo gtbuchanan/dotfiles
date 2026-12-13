@@ -10,16 +10,16 @@ name = "vault"
 path = "src/main.rs"
 
 [dependencies]
-aes-gcm = "0.11.1"
-clap = { version = "4.6.10", features = ["derive"] }
-dotfiles-fs = { path = "../fs" }
-getrandom = "0.4.3"
-serde = { version = "1.0.229", features = ["derive"] }
-serde_json = "1.0.154"
-sha2 = "0.11.3"
+aes-gcm.workspace = true
+clap.workspace = true
+dotfiles-fs.workspace = true
+getrandom.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
 
 [dev-dependencies]
-dotfiles-test-utils = { path = "../test-utils" }
+dotfiles-test-utils.workspace = true
 
 [lints]
 workspace = true

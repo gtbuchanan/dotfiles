@@ -10,11 +10,11 @@ name = "wt-hooks"
 path = "src/main.rs"
 
 [dependencies]
-clap = { version = "4.6.10", features = ["derive"] }
-which = "8.0.7"
+clap.workspace = true
+which.workspace = true
 
 [dev-dependencies]
-dotfiles-test-utils = { path = "../test-utils" }
+dotfiles-test-utils.workspace = true
 
 [lints]
 workspace = true

@@ -10,12 +10,12 @@ name = "statusline"
 path = "src/main.rs"
 
 [dependencies]
-dotfiles-fs = { path = "../fs" }
-serde = { version = "1.0.229", features = ["derive"] }
-serde_json = "1.0.154"
+dotfiles-fs.workspace = true
+serde.workspace = true
+serde_json.workspace = true
 
 [dev-dependencies]
-dotfiles-test-utils = { path = "../test-utils" }
+dotfiles-test-utils.workspace = true
 
 [lints]
 workspace = true
