@@ -36,12 +36,13 @@ pub struct Psmux {
 impl Psmux {
     /// The first of psmux, pmux and tmux on PATH, addressing `namespace`.
     /// psmux ships a `tmux` shim for other tools' benefit, so tmux comes last,
-    /// where it is real tmux's answer when that is what runs.
+    /// where it is real tmux's answer when that is what runs. `Command` on
+    /// Windows searches System32 before PATH, so `which` searches PATH alone.
     #[must_use]
     pub fn find(namespace: &str) -> Option<Self> {
         ["psmux", "pmux", "tmux"]
             .into_iter()
-            .find_map(on_path)
+            .find_map(|name| which::which(name).ok())
             .map(|bin| Self {
                 bin,
                 address: address(namespace),
@@ -63,17 +64,6 @@ impl Server for Psmux {
             .success()
             .then(|| String::from_utf8_lossy(&output.stdout).into_owned())
     }
-}
-
-/// The first `name` on PATH, spelled with the platform's executable suffix.
-/// `Command` on Windows searches System32 before PATH, so the search is done
-/// here, on PATH alone.
-#[must_use]
-pub fn on_path(name: &str) -> Option<PathBuf> {
-    let file = format!("{name}{}", std::env::consts::EXE_SUFFIX);
-    std::env::split_paths(&std::env::var_os("PATH")?)
-        .map(|dir| dir.join(&file))
-        .find(|candidate| candidate.is_file())
 }
 
 #[cfg(test)]
