@@ -391,10 +391,10 @@
 
 ## TypeScript
 
-- Avoid type assertions (`as`, `!`) and user-defined type guards — they are
-  usually a code smell. Prefer correcting types at the source (e.g.,
-  `satisfies`, narrowing, generics) or schema parsing (e.g., valibot) for
-  untyped data like JSON.
+- Avoid type assertions (`as`, `!`; `as const` is fine) and user-defined type
+  guards — they are usually a code smell. Prefer correcting types at the
+  source (e.g., `satisfies`, narrowing, generics) or schema parsing (e.g.,
+  valibot) for untyped data like JSON.
 - Prefer `undefined` over `null` to reduce cognitive overhead
 
 ## Node.js
