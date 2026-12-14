@@ -80,22 +80,12 @@ mod tests {
     use super::{Fingerprint, Prompts, Termux};
     use dotfiles_test_utils::Sandbox;
 
-    /* Stubs that record their arguments, one per line, and print what the
-     * test hands them. The sandbox's path is written in, since the prompts
-     * run them outside its environment. */
     fn termux(sandbox: &Sandbox, fingerprint: &str, dialog: &str) -> Termux {
-        let root = sandbox.root().display();
-        for (name, output) in [("fingerprint", fingerprint), ("dialog", dialog)] {
-            sandbox.stub(
-                &format!("bin/{name}"),
-                &format!(
-                    "for arg in \"$@\"; do printf '%s\\n' \"$arg\"; done >'{root}/{name}.args'\nprintf '%s' '{output}'\n"
-                ),
-            );
-        }
         Termux {
-            fingerprint: Fingerprint::Required(sandbox.root().join("bin/fingerprint")),
-            dialog: sandbox.root().join("bin/dialog"),
+            fingerprint: Fingerprint::Required(
+                sandbox.answering_stub("bin/fingerprint", fingerprint),
+            ),
+            dialog: sandbox.answering_stub("bin/dialog", dialog),
         }
     }
 
@@ -158,8 +148,15 @@ mod tests {
         let _ = sandbox.spawning(|| prompts.master_password());
 
         assert_eq!(
-            sandbox.read("dialog.args").as_deref(),
-            Some("text\n-p\n-t\nBitwarden\n-i\nMaster password\n")
+            sandbox.recorded_args("bin/dialog"),
+            Some(vec![
+                "text".into(),
+                "-p".into(),
+                "-t".into(),
+                "Bitwarden".into(),
+                "-i".into(),
+                "Master password".into()
+            ])
         );
     }
 

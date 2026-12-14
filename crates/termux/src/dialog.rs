@@ -39,20 +39,6 @@ mod tests {
     use dotfiles_test_utils::Sandbox;
     use std::process::Command;
 
-    /* A dialog stub that records its arguments, one per line, and prints
-     * what the test hands it. The sandbox's path is written in, since the
-     * dialog runs outside its environment. */
-    fn dialog(sandbox: &Sandbox, output: &str) -> std::path::PathBuf {
-        let root = sandbox.root().display();
-        sandbox.stub(
-            "bin/termux-dialog",
-            &format!(
-                "for arg in \"$@\"; do printf '%s\\n' \"$arg\"; done >'{root}/dialog.args'\nprintf '%s' '{output}'\n"
-            ),
-        );
-        sandbox.root().join("bin/termux-dialog")
-    }
-
     #[test]
     fn reports_what_the_command_printed() {
         let sandbox = Sandbox::new();
@@ -74,7 +60,8 @@ mod tests {
     #[test]
     fn returns_the_text_entered() {
         let sandbox = Sandbox::new();
-        let program = dialog(&sandbox, r#"{"code":-1,"text":"hunter2"}"#);
+        let program =
+            sandbox.answering_stub("bin/termux-dialog", r#"{"code":-1,"text":"hunter2"}"#);
         assert_eq!(
             sandbox.spawning(|| text(&program, &["text"])).unwrap(),
             Some("hunter2".into()),
@@ -84,18 +71,18 @@ mod tests {
     #[test]
     fn raises_the_dialog_with_the_arguments_given() {
         let sandbox = Sandbox::new();
-        let program = dialog(&sandbox, r#"{"code":-1,"text":"yes"}"#);
+        let program = sandbox.answering_stub("bin/termux-dialog", r#"{"code":-1,"text":"yes"}"#);
         let _ = sandbox.spawning(|| text(&program, &["confirm", "-t", "Title"]));
         assert_eq!(
-            sandbox.read("dialog.args").as_deref(),
-            Some("confirm\n-t\nTitle\n"),
+            sandbox.recorded_args("bin/termux-dialog"),
+            Some(vec!["confirm".into(), "-t".into(), "Title".into()]),
         );
     }
 
     #[test]
     fn has_no_text_when_nothing_was_entered() {
         let sandbox = Sandbox::new();
-        let program = dialog(&sandbox, r#"{"code":-2,"text":""}"#);
+        let program = sandbox.answering_stub("bin/termux-dialog", r#"{"code":-2,"text":""}"#);
         assert_eq!(
             sandbox.spawning(|| text(&program, &["text"])).unwrap(),
             None
@@ -105,7 +92,7 @@ mod tests {
     #[test]
     fn has_no_text_when_the_dialog_reports_nothing() {
         let sandbox = Sandbox::new();
-        let program = dialog(&sandbox, "");
+        let program = sandbox.answering_stub("bin/termux-dialog", "");
         assert_eq!(
             sandbox.spawning(|| text(&program, &["text"])).unwrap(),
             None

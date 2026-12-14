@@ -85,19 +85,9 @@ mod tests {
     use dotfiles_test_utils::Sandbox;
     use dotfiles_vault::bw::Vault;
 
-    /* A dialog stub that records its arguments, one per line, and prints
-     * what the test hands it. The sandbox's path is written in, since the
-     * dialog runs outside its environment. */
-    fn dialog(sandbox: &Sandbox, output: &str) -> TermuxDialog {
-        let root = sandbox.root().display();
-        sandbox.stub(
-            "bin/termux-dialog",
-            &format!(
-                "for arg in \"$@\"; do printf '%s\\n' \"$arg\"; done >'{root}/dialog.args'\nprintf '%s' '{output}'\n"
-            ),
-        );
+    fn dialog(sandbox: &Sandbox, answer: &str) -> TermuxDialog {
         TermuxDialog {
-            program: sandbox.root().join("bin/termux-dialog"),
+            program: sandbox.answering_stub("bin/termux-dialog", answer),
         }
     }
 
@@ -143,8 +133,14 @@ mod tests {
         let dialog = dialog(&sandbox, r#"{"code":-1,"text":"no"}"#);
         let _ = sandbox.spawning(|| dialog.confirm("continue?"));
         assert_eq!(
-            sandbox.read("dialog.args").as_deref(),
-            Some("confirm\n-t\nSSH Host Key\n-i\ncontinue?\n")
+            sandbox.recorded_args("bin/termux-dialog"),
+            Some(vec![
+                "confirm".into(),
+                "-t".into(),
+                "SSH Host Key".into(),
+                "-i".into(),
+                "continue?".into()
+            ])
         );
     }
 
@@ -164,8 +160,15 @@ mod tests {
         let dialog = dialog(&sandbox, r#"{"code":-1,"text":"phrase"}"#);
         let _ = sandbox.spawning(|| dialog.secret("Enter passphrase"));
         assert_eq!(
-            sandbox.read("dialog.args").as_deref(),
-            Some("text\n-p\n-t\nSSH\n-i\nEnter passphrase\n")
+            sandbox.recorded_args("bin/termux-dialog"),
+            Some(vec![
+                "text".into(),
+                "-p".into(),
+                "-t".into(),
+                "SSH".into(),
+                "-i".into(),
+                "Enter passphrase".into()
+            ])
         );
     }
 

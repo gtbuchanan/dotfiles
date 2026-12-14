@@ -72,6 +72,44 @@ impl Sandbox {
         fs::set_permissions(&path, fs::Permissions::from_mode(0o755)).unwrap();
     }
 
+    /// A stub at `relative` that records its arguments for
+    /// [`recorded_args`](Self::recorded_args) and prints `answer` exactly,
+    /// quotes and missing newline included. Its path, for a caller that runs
+    /// it by name rather than through PATH.
+    ///
+    /// # Panics
+    ///
+    /// When the stub can't be written.
+    #[cfg(unix)]
+    #[must_use]
+    pub fn answering_stub(&self, relative: &str, answer: &str) -> PathBuf {
+        /* The answer is printed from a file rather than quoted into the
+         * script, so no character in it needs escaping. The paths are written
+         * in, since a stub may run outside the sandbox's environment. */
+        let path = self.root.join(relative);
+        let answer_file = path.with_added_extension("answer");
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(&answer_file, answer).unwrap();
+        self.stub(
+            relative,
+            &format!(
+                "for arg in \"$@\"; do printf '%s\\n' \"$arg\"; done >'{}'\ncat '{}'\n",
+                path.with_added_extension("args").display(),
+                answer_file.display(),
+            ),
+        );
+        path
+    }
+
+    /// The arguments the [`answering_stub`](Self::answering_stub) at
+    /// `relative` last ran with, or `None` when it never ran.
+    #[must_use]
+    pub fn recorded_args(&self, relative: &str) -> Option<Vec<String>> {
+        let args = fs::read_to_string(self.root.join(relative).with_added_extension("args"));
+        args.ok()
+            .map(|args| args.lines().map(str::to_owned).collect())
+    }
+
     /// Copies the executable `from` to `relative`, creating its parent
     /// directories, under the lock that keeps forks clear of stub writes.
     ///
@@ -190,5 +228,40 @@ mod tests {
                 .map(|output| output.stdout)
         });
         assert_eq!(stdout.as_deref(), Some(&b"hello\n"[..]));
+    }
+
+    fn run(sandbox: &Sandbox, program: &std::path::Path, args: &[&str]) -> Vec<u8> {
+        sandbox.spawning(|| {
+            std::process::Command::new(program)
+                .args(args)
+                .output()
+                .unwrap()
+                .stdout
+        })
+    }
+
+    #[test]
+    fn answers_exactly_what_it_was_given() {
+        let sandbox = Sandbox::new();
+        let stub = sandbox.answering_stub("bin/dialog", r#"{"text":"it's"}"#);
+        assert_eq!(run(&sandbox, &stub, &[]), br#"{"text":"it's"}"#.to_vec());
+    }
+
+    #[test]
+    fn records_each_argument_it_ran_with() {
+        let sandbox = Sandbox::new();
+        let stub = sandbox.answering_stub("bin/dialog", "");
+        let _ = run(&sandbox, &stub, &["text", "-i", "two words"]);
+        assert_eq!(
+            sandbox.recorded_args("bin/dialog"),
+            Some(vec!["text".into(), "-i".into(), "two words".into()]),
+        );
+    }
+
+    #[test]
+    fn has_no_arguments_when_it_never_ran() {
+        let sandbox = Sandbox::new();
+        let _ = sandbox.answering_stub("bin/dialog", "");
+        assert_eq!(sandbox.recorded_args("bin/dialog"), None);
     }
 }

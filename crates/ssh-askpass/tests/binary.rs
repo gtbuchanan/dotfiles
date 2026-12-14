@@ -13,11 +13,9 @@ use std::process::{Command, Output};
  * resolves a host to itself. */
 fn sandbox(typed: &str, items: &str) -> Sandbox {
     let sandbox = Sandbox::new();
-    sandbox.stub(
+    let _ = sandbox.answering_stub(
         "bin/termux-dialog",
-        &format!(
-            "for arg in \"$@\"; do printf '%s\\n' \"$arg\"; done >\"$SANDBOX/dialog.args\"\nprintf '%s' '{{\"code\":-1,\"text\":\"{typed}\"}}'\n"
-        ),
+        &format!(r#"{{"code":-1,"text":"{typed}"}}"#),
     );
     sandbox.stub("home/.local/bin/wrappers/bw", "printf s3ss\n");
     sandbox.stub(
@@ -77,13 +75,12 @@ fn answers_a_prompt_that_is_not_utf8() {
 fn asks_a_generic_question_without_a_prompt() {
     let sandbox = sandbox("phrase", "[]");
     let _ = run(&sandbox, &[]);
+    let args = sandbox
+        .recorded_args("bin/termux-dialog")
+        .unwrap_or_default();
     assert!(
-        sandbox
-            .read("dialog.args")
-            .unwrap_or_default()
-            .ends_with("-i\nEnter passphrase\n"),
-        "{:?}",
-        sandbox.read("dialog.args")
+        args.ends_with(&["-i".into(), "Enter passphrase".into()]),
+        "{args:?}"
     );
 }
 
