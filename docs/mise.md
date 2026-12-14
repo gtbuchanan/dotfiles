@@ -116,26 +116,27 @@ The repo-managed global config is a set of fragments under
 alphabetically, below `~/.config/mise/config.toml` in precedence, which leaves
 the plain config file free for anything hand-written on a host.
 
-| Fragment                                                                    | Deployed on     | Holds                                                                            |
-| --------------------------------------------------------------------------- | --------------- | -------------------------------------------------------------------------------- |
-| [`cf.toml`](../home/dot_config/mise/conf.d/cf.toml)                         | Windows, macOS  | The `npm:cf` pin, Cloudflare's CLI, which needs node already on PATH             |
-| [`delta.toml`](../home/dot_config/mise/conf.d/delta.toml)                   | every host      | The `delta` pin (Termux uses `pkg`)                                              |
-| [`fzf.toml`](../home/dot_config/mise/conf.d/fzf.toml)                       | every host      | The `fzf` pin (Termux uses `pkg`)                                                |
-| [`gh.toml`](../home/dot_config/mise/conf.d/gh.toml)                         | every host      | The `gh` pin (Termux uses `pkg`), and mise's GitHub token                        |
-| [`gt.toml.tmpl`](../home/dot_config/mise/conf.d/gt.toml.tmpl)               | every host      | The `gt` pin, rendered from `.chezmoidata/gt.yaml` (Termux installs out of band) |
-| [`home-assistant.toml`](../home/dot_config/mise/conf.d/home-assistant.toml) | personal hosts  | The `pipx:homeassistant-cli` pin                                                 |
-| [`jq.toml`](../home/dot_config/mise/conf.d/jq.toml)                         | every host      | The `jq` pin (Termux uses `pkg`)                                                 |
-| [`loki.toml`](../home/dot_config/mise/conf.d/loki.toml)                     | personal Termux | The `loki-logcli` pin                                                            |
-| [`m365.toml`](../home/dot_config/mise/conf.d/m365.toml)                     | ewn Windows     | The `npm:@pnp/cli-microsoft365` pin, with keytar's build approved                |
-| [`prometheus.toml`](../home/dot_config/mise/conf.d/prometheus.toml)         | personal Termux | The `promtool` pin                                                               |
-| [`release-age.toml`](../home/dot_config/mise/conf.d/release-age.toml)       | every host      | The `minimum_release_age` quarantine                                             |
-| [`ripgrep.toml`](../home/dot_config/mise/conf.d/ripgrep.toml)               | every host      | The `ripgrep` pin (Termux uses `pkg`)                                            |
-| [`starship.toml`](../home/dot_config/mise/conf.d/starship.toml)             | every host      | The `starship` pin (Termux uses `pkg`)                                           |
-| [`termux.toml`](../home/dot_config/mise/conf.d/termux.toml)                 | android         | The `disable_tools` workarounds                                                  |
-| [`tweakcc.toml`](../home/dot_config/mise/conf.d/tweakcc.toml)               | Windows         | The `npm:tweakcc` pin, which `claude-configure` installs and runs                |
-| [`uv.toml`](../home/dot_config/mise/conf.d/uv.toml)                         | every host      | uv, the engine mise's `pipx:` backend installs via                               |
-| [`worktrunk.toml`](../home/dot_config/mise/conf.d/worktrunk.toml)           | every host      | The `worktrunk` pin                                                              |
-| [`wrappers.toml`](../home/dot_config/mise/conf.d/wrappers.toml)             | every host      | `~/.local/bin/wrappers` ahead of the tool paths                                  |
+| Fragment                                                                            | Active on       | Holds                                                                            |
+| ----------------------------------------------------------------------------------- | --------------- | -------------------------------------------------------------------------------- |
+| [`cf.toml`](../home/dot_config/mise/conf.d/cf.toml)                                 | Windows, macOS  | The `npm:cf` pin, Cloudflare's CLI, which needs node already on PATH             |
+| [`delta.toml`](../home/dot_config/mise/conf.d/delta.toml)                           | every host      | The `delta` pin (Termux uses `pkg`)                                              |
+| [`disable-tools.toml.tmpl`](../home/dot_config/mise/conf.d/disable-tools.toml.tmpl) | every host      | Every host's `disable_tools`, Termux's workarounds included                      |
+| [`fzf.toml`](../home/dot_config/mise/conf.d/fzf.toml)                               | every host      | The `fzf` pin (Termux uses `pkg`)                                                |
+| [`gh.toml`](../home/dot_config/mise/conf.d/gh.toml)                                 | every host      | The `gh` pin (Termux uses `pkg`), and mise's GitHub token                        |
+| [`gt.toml.tmpl`](../home/dot_config/mise/conf.d/gt.toml.tmpl)                       | every host      | The `gt` pin, rendered from `.chezmoidata/gt.yaml` (Termux installs out of band) |
+| [`home-assistant.toml`](../home/dot_config/mise/conf.d/home-assistant.toml)         | personal hosts  | The `pipx:homeassistant-cli` pin                                                 |
+| [`jq.toml`](../home/dot_config/mise/conf.d/jq.toml)                                 | every host      | The `jq` pin (Termux uses `pkg`)                                                 |
+| [`loki.toml`](../home/dot_config/mise/conf.d/loki.toml)                             | personal Termux | The `loki-logcli` pin                                                            |
+| [`m365.toml`](../home/dot_config/mise/conf.d/m365.toml)                             | ewn Windows     | The `npm:@pnp/cli-microsoft365` pin, with keytar's build approved                |
+| [`prometheus.toml`](../home/dot_config/mise/conf.d/prometheus.toml)                 | personal Termux | The `promtool` pin                                                               |
+| [`release-age.toml`](../home/dot_config/mise/conf.d/release-age.toml)               | every host      | The `minimum_release_age` quarantine                                             |
+| [`ripgrep.toml`](../home/dot_config/mise/conf.d/ripgrep.toml)                       | every host      | The `ripgrep` pin (Termux uses `pkg`)                                            |
+| [`starship.toml`](../home/dot_config/mise/conf.d/starship.toml)                     | every host      | The `starship` pin (Termux uses `pkg`)                                           |
+| [`termux.toml`](../home/dot_config/mise/conf.d/termux.toml)                         | android         | `os = "linux"`, and the invariant-globalization env PowerShell needs             |
+| [`tweakcc.toml`](../home/dot_config/mise/conf.d/tweakcc.toml)                       | Windows         | The `npm:tweakcc` pin, which `claude-configure` installs and runs                |
+| [`uv.toml`](../home/dot_config/mise/conf.d/uv.toml)                                 | every host      | uv, the engine mise's `pipx:` backend installs via                               |
+| [`worktrunk.toml`](../home/dot_config/mise/conf.d/worktrunk.toml)                   | every host      | The `worktrunk` pin                                                              |
+| [`wrappers.toml`](../home/dot_config/mise/conf.d/wrappers.toml)                     | every host      | `~/.local/bin/wrappers` ahead of the tool paths                                  |
 
 **Dev toolchains stay out of the global namespace** on every platform. mise's
 `core`/`aqua` backends install them cleanly, so each project's `mise.toml`
@@ -156,9 +157,19 @@ templates**, and that is the point of the layout. Renovate's own `mise` manager
 parses these files and resolves both the `pipx:` (PyPI) and `core` datasources,
 so no version here needs a hand-written `# renovate:` annotation or a custom
 regex manager. Go template directives would make a file unparseable and push it
-back onto one. So the per-platform split lives in
-[`conf.d/.chezmoiignore`](../home/dot_config/mise/conf.d/.chezmoiignore) rather
-than in `{{ if }}` gates inside the files.
+back onto one. So the per-host split stays out of the pins: a tool gated by
+platform alone names its platforms in its own `os` option, and one gated by
+host type is disabled in
+[`disable-tools.toml.tmpl`](../home/dot_config/mise/conf.d/disable-tools.toml.tmpl),
+which holds no versions for Renovate to read. Every host deploys every pin, so
+one shared `mise.lock` matches all of them. Only `termux.toml` and
+`sshd.toml`, which carry settings and hooks rather than pins, are left out
+by [`conf.d/.chezmoiignore`](../home/dot_config/mise/conf.d/.chezmoiignore).
+
+`disable_tools` also applies to project configs on the host, so it suits a
+tool no project would pin. mise does not merge the key across fragments: a
+second fragment setting it would replace the template's list, Termux's
+entries with it.
 
 `gt.toml.tmpl` is the one exception. It installs through the `forgejo`
 backend, which Renovate's mise manager can't resolve, so plain TOML would buy
@@ -221,8 +232,9 @@ tool without one. The fragment sets `os = "linux"`, so mise locks, verifies
 and installs linux-arm64 assets, the entries every other arm64 host records.
 Those assets run on bionic only when static, and even then can fail: Android's
 seccomp filter kills some, and stock Go builds find neither a resolver nor a CA
-bundle under `/etc`. The fragment's `disable_tools` lists the tools whose
-linux asset fails, or that Termux packages natively anyway. Most are then
+bundle under `/etc`. The android entries in
+[`disable-tools.toml.tmpl`](../home/dot_config/mise/conf.d/disable-tools.toml.tmpl)
+disable the tools whose linux asset fails, or that Termux packages natively anyway. Most are then
 supplied from PATH instead, either native `pkg` builds or out-of-band release
 fetches (below). The exception is `powershell`, which gets no replacement: its
 only consumer, the psscriptanalyzer hk step, isn't run on Termux.
@@ -290,8 +302,8 @@ routes, both landing wrappers/symlinks in `~/.local/bin`:
     `Expected value of type Config#Step, but got type Config#Step`.
 
 The full per-tool breakdown (which backend fails and why each tool takes the
-route it does) lives beside each entry in
-[`conf.d/termux.toml`](../home/dot_config/mise/conf.d/termux.toml).
+route it does) lives beside each android entry in
+[`conf.d/disable-tools.toml.tmpl`](../home/dot_config/mise/conf.d/disable-tools.toml.tmpl).
 
 ## hk Toolchain Version Pinning
 

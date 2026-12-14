@@ -1,42 +1,9 @@
-{{- /* Every fragment is plain TOML so Renovate's mise manager can parse it,
-       which is why the platform split has to happen here rather than in
-       `{{ if }}` gates inside the files. Fragments deployed everywhere need no
-       entry. See docs/mise.md. */}}
+{{- /* Only fragments that carry more than tool pins are gated here. A pin is
+       gated by its tool's `os` option, or by disable-tools.toml.tmpl where the
+       host type decides, so every host deploys the same pins and the shared
+       mise.lock matches all of them. See docs/mise.md. */}}
 {{- if ne .chezmoi.os "android" }}
 termux.toml
-{{- end }}
-
-{{- /* cf runs on the node already on PATH, which Linux has only inside a
-       project, so its install would fail every apply there. On android cf
-       has no keyring and would keep its refresh token in a plaintext file. */}}
-{{- if or (eq .chezmoi.os "linux") (eq .chezmoi.os "android") }}
-cf.toml
-{{- end }}
-
-{{- /* hass-cli is a personal-host application; work hosts have no use for it. */}}
-{{- if ne .hosttype "personal" }}
-home-assistant.toml
-{{- end }}
-
-{{- /* The CLI for Microsoft 365 serves the ewn tenant, and only Windows work
-       hosts sign in to it. */}}
-{{- if or (ne .chezmoi.os "windows") (ne .hosttype "ewn") }}
-m365.toml
-{{- end }}
-
-{{- /* tweakcc patches Claude Code for the LSP plugins, which only Windows
-       hosts configure. */}}
-{{- if ne .chezmoi.os "windows" }}
-tweakcc.toml
-{{- end }}
-
-{{- /* logcli and promtool query through wrappers that read their token from
-       the vault, and those wrappers exist only on personal Termux hosts. A pin
-       without its wrapper would put a CLI on PATH with no way to
-       authenticate. */}}
-{{- if or (ne .chezmoi.os "android") (ne .hosttype "personal") }}
-loki.toml
-prometheus.toml
 {{- end }}
 
 {{- /* Macs are the only hosts serving SSH logins, the same gate as

@@ -40,7 +40,7 @@ Renovate-parseable.
 mise's `pipx:` backend prefers `uv tool install` over pipx, so `uv` is pinned
 alongside it. That covers Windows, Linux, and macOS, where mise installs uv
 itself. On Termux it can't: the linux asset aqua picks needs glibc, so the
-mise-managed uv is in `termux.toml`'s `disable_tools` and Termux's own `pkg` build serves from
+mise-managed uv is in Termux's `disable_tools` entries and Termux's own `pkg` build serves from
 PATH instead. Termux packages a Python new enough for the CLI's floor, so the
 same `pipx:` pin resolves there.
 
@@ -94,7 +94,7 @@ The fix is ordering, and both mutations belong to this repo:
 [`dot_profile`](../home/dot_profile.tmpl) prepends `~/.local/bin/wrappers` ahead of the shims, for shells that never activate mise, and
 [`conf.d/wrappers.toml`](../home/dot_config/mise/conf.d/wrappers.toml) puts it ahead of mise's install directories for shells that do — from mise's own config, because a profile prepend is undone by the next `hook-env` run. Checked in pwsh, `cmd`, and Git Bash, in a fresh shell and after repeated `hook-env` runs.
 
-It gets its own directory rather than putting `~/.local/bin` in front, which would change resolution for everything in there to win one name. Nothing in `~/.local/bin` collides with a shim today — but only because the tools that would (`pnpm`, `node`) are the ones `termux.toml`'s `disable_tools` disables, so mise generates no shim for them. Should one leave that list later, it would start shadowing mise's copy by way of a PATH change made years earlier for hass-cli. A dedicated directory keeps the reordering scoped to what asked for it, and says so.
+It gets its own directory rather than putting `~/.local/bin` in front, which would change resolution for everything in there to win one name. Nothing in `~/.local/bin` collides with a shim today — but only because the tools that would (`pnpm`, `node`) are the ones Termux's `disable_tools` entries disable, so mise generates no shim for them. Should one leave that list later, it would start shadowing mise's copy by way of a PATH change made years earlier for hass-cli. A dedicated directory keeps the reordering scoped to what asked for it, and says so.
 
 **What this buys, beyond scoping the token:** the wrapper runs only because someone ran hass-cli. That dissolves the constraint behind most of the Windows design — mise cannot tell hass-cli from anything else it runs, but the wrapper does not have to. So the Termux resolver may prompt on a miss, since a fingerprint dialog is then exactly what the caller asked for, and it fails loudly, because the failure is hass-cli's alone rather than every mise command's.
 

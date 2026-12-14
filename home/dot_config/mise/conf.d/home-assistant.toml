@@ -1,5 +1,3 @@
-# Personal-host mise fragment, deployed by the conf.d/.chezmoiignore gate.
-#
 # The Home Assistant CLI is pinned in mise's global namespace, and it earns that
 # exception by not being a dev toolchain: it's a user-facing application, so no
 # project mise.toml would ever pin it and nothing downstream can be shadowed by

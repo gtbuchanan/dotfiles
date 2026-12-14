@@ -77,5 +77,5 @@ through Android's resolver and the DNS the network hands out, and runs logcli
 under proot with a hosts file mapping it, which Go reads before DNS. A host that
 doesn't resolve falls back to running logcli plainly, where the VM's dnsmasq
 still answers if it's up. The `chezmoi` entry in
-[`termux.toml`](../home/dot_config/mise/conf.d/termux.toml) still hits the
+[`disable-tools.toml.tmpl`](../home/dot_config/mise/conf.d/disable-tools.toml.tmpl) still hits the
 `localhost:53` limit.
