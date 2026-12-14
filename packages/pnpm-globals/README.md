@@ -13,9 +13,6 @@ shared template and which script installs each global.
   dep is repointed to the npm-published version (pnpm 11 rejects the
   fork). Pulled by `@vue/language-server`, installed by
   `install-pnpm-globals`.
-- `ink-link` omits its `react` dependency, crashing `tweakcc` under
-  pnpm's isolated `node_modules`; the hook adds it. Pulled by `tweakcc`,
-  installed by `claude-configure`.
 - `@bitwarden/cli` requires the `buffer` shim from its webpack bundle
   without declaring it, crashing `bw` at startup; the hook adds it.
   Latent until pnpm 11 started symlinking global packages into the store
