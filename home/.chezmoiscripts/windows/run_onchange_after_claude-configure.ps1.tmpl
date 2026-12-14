@@ -9,9 +9,8 @@ if (pnpm ls -g --depth 0 2>$null | Select-String -SimpleMatch 'tweakcc') {
 
 # chezmoi runs this script before run_after_mise-install.ps1, so install the
 # pin here rather than wait for that one. Run from $HOME so only the global
-# config is in scope. A failed install has to fail the script: the tweakcc
-# calls below discard their errors, and chezmoi would otherwise record this
-# script as run and not retry it until its content changes.
+# config is in scope. A failed install stops the script here, on mise's own
+# error, rather than at the tweakcc calls further down.
 mise -C $HOME install npm:tweakcc
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
@@ -52,7 +51,11 @@ foreach ($dir in $PluginDirs) {
 
 # Patch Claude Code: LSP diagnostics
 mise -C $HOME exec -- tweakcc --restore 2>$null
-mise -C $HOME exec -- tweakcc --apply --patches "fix-lsp-support" 2>$null
+# Without --yes, --apply asks before rewriting Claude Code, and with no
+# terminal to answer it exits non-zero having patched nothing. Fail the script
+# when it does, so chezmoi retries it rather than recording it as run.
+mise -C $HOME exec -- tweakcc --apply --yes --patches "fix-lsp-support"
+if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
 # Register URL protocol for click-to-focus toast button (claude-pane://)
 $ProtocolKey = 'HKCU:\Software\Classes\claude-pane'

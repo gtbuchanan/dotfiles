@@ -65,7 +65,7 @@ sit in `settings.json` because they call `claude plugin`:
    name doesn't resolve. The script rewrites every `.lsp.json` and
    `marketplace.json` to append `.cmd` to known shim commands. See
    [issue #16751](https://github.com/anthropics/claude-code/issues/16751).
-4. **tweakcc LSP patch** — `tweakcc --apply --patches fix-lsp-support`
+4. **tweakcc LSP patch** — `tweakcc --apply --yes --patches fix-lsp-support`
    patches Claude Code's bundled JS to improve LSP-diagnostic
    handling. The script calls `tweakcc --restore` first so a Claude
    upgrade doesn't double-apply or rebase onto stale bytes.
