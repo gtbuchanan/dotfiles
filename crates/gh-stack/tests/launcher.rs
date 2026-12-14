@@ -12,10 +12,9 @@ const EXTENSION: &str = "home/.local/share/gh/extensions/gh-stack";
 
 fn fixture() -> Sandbox {
     let sandbox = Sandbox::new();
-    sandbox.stub(
+    let _ = sandbox.recording_stub(
         "prefix/bin/proot",
-        r#"for arg in "$@"; do printf '%s\n' "$arg"; done >"$SANDBOX/proot.args"
-printf '%s\n' "${SSL_CERT_FILE-<unset>}" >"$SANDBOX/proot.cert"
+        r#"printf '%s\n' "${SSL_CERT_FILE-<unset>}" >"$SANDBOX/proot.cert"
 exit "${STUB_PROOT_EXIT:-0}"
 "#,
     );
@@ -41,11 +40,8 @@ fn gh_stack(sandbox: &Sandbox, args: &[&str]) -> Command {
 
 fn proot_args(sandbox: &Sandbox) -> Vec<String> {
     sandbox
-        .read("proot.args")
+        .recorded_args("prefix/bin/proot")
         .unwrap_or_default()
-        .lines()
-        .map(str::to_owned)
-        .collect()
 }
 
 fn release(sandbox: &Sandbox) -> PathBuf {

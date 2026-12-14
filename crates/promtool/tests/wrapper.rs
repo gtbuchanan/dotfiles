@@ -9,10 +9,9 @@ use std::process::{Command, Output};
 
 fn fixture() -> Sandbox {
     let sandbox = Sandbox::new();
-    sandbox.stub(
+    let _ = sandbox.recording_stub(
         "home/.local/share/mise/shims/promtool",
-        r#"for arg in "$@"; do printf '%s\n' "$arg"; done >"$SANDBOX/shim.args"
-exit "${STUB_EXIT:-0}"
+        r#"exit "${STUB_EXIT:-0}"
 "#,
     );
     sandbox
@@ -31,8 +30,8 @@ fn passes_a_local_command_through_untouched() {
     let _ = sandbox.output(&mut promtool(&sandbox, &["check", "rules", "x.yml"]));
 
     assert_eq!(
-        sandbox.read("shim.args").as_deref(),
-        Some("check\nrules\nx.yml\n")
+        sandbox.recorded_args("home/.local/share/mise/shims/promtool"),
+        Some(vec!["check".into(), "rules".into(), "x.yml".into()])
     );
 }
 
@@ -46,7 +45,10 @@ fn refuses_a_server_without_running_promtool() {
     ));
 
     assert_eq!(output.status.code(), Some(1));
-    assert!(!sandbox.exists("shim.args"));
+    assert_eq!(
+        sandbox.recorded_args("home/.local/share/mise/shims/promtool"),
+        None
+    );
 }
 
 #[test]

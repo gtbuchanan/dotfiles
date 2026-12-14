@@ -24,17 +24,15 @@ case " $* " in *" validate "*) printf '%s\n' "${HK_STUB_VALIDATE-}" >&2 ;; esac
 exit "${HK_STUB_EXIT:-3}"
 "#,
     );
-    sandbox.stub(
+    let _ = sandbox.recording_stub(
         "prefix/bin/proot",
-        r#"for arg in "$@"; do printf '%s\n' "$arg"; done >"$SANDBOX/proot.args"
-[ -n "${PROOT_STUB_EXIT-}" ] && exit "$PROOT_STUB_EXIT"
+        r#"[ -n "${PROOT_STUB_EXIT-}" ] && exit "$PROOT_STUB_EXIT"
 echo fetched >>"$SANDBOX/fetches"
 "#,
     );
-    sandbox.stub(
+    let _ = sandbox.recording_stub(
         "prefix/bin/curl",
-        r#"for arg in "$@"; do printf '%s\n' "$arg"; done >"$SANDBOX/curl.args"
-printf '%s' "${CURL_STUB_HEADERS-}"
+        r#"printf '%s' "${CURL_STUB_HEADERS-}"
 "#,
     );
     sandbox
@@ -111,16 +109,18 @@ fn fetches_a_missing_package_by_validating_under_proot() {
         hk(&sandbox, &["check"]).env("HK_STUB_VALIDATE", MISSING),
     );
 
-    let args = sandbox.read("proot.args").unwrap_or_default();
+    let args = sandbox
+        .recorded_args("prefix/bin/proot")
+        .unwrap_or_default();
     /* The launcher reads its directory back from the OS, which resolves
      * symlinks such as macOS's /var. */
     let root = std::fs::canonicalize(sandbox.root())
         .unwrap()
         .display()
         .to_string();
-    assert_eq!(
-        args.lines().rev().take(3).collect::<Vec<_>>(),
-        ["validate", root.as_str(), "--cd"]
+    assert!(
+        args.ends_with(&["--cd".into(), root, "validate".into()]),
+        "{args:?}"
     );
 }
 
@@ -185,7 +185,11 @@ fn follows_the_packages_redirects_with_curl() {
     );
 
     assert_eq!(
-        sandbox.read("curl.args").unwrap_or_default().lines().last(),
+        sandbox
+            .recorded_args("prefix/bin/curl")
+            .unwrap_or_default()
+            .last()
+            .map(String::as_str),
         Some("https://localhost/p@1/p@1.zip")
     );
 }

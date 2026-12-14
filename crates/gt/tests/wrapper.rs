@@ -8,10 +8,9 @@ use std::process::{Command, Output};
 
 fn fixture() -> Sandbox {
     let sandbox = Sandbox::new();
-    sandbox.stub(
+    let _ = sandbox.recording_stub(
         "prefix/bin/proot",
-        r#"for arg in "$@"; do printf '%s\n' "$arg"; done >"$SANDBOX/proot.args"
-printf '%s\n' "${SSH_AUTH_SOCK-<unset>}" >"$SANDBOX/proot.sock"
+        r#"printf '%s\n' "${SSH_AUTH_SOCK-<unset>}" >"$SANDBOX/proot.sock"
 printf '%s\n' "${SSL_CERT_FILE-<unset>}" >"$SANDBOX/proot.cert"
 exit "${STUB_PROOT_EXIT:-0}"
 "#,
@@ -46,8 +45,8 @@ fn run(sandbox: &Sandbox, command: &mut Command) -> Output {
     sandbox.output(command)
 }
 
-fn lines(values: &[&str]) -> String {
-    values.iter().flat_map(|value| [value, "\n"]).collect()
+fn owned(values: &[&str]) -> Vec<String> {
+    values.iter().map(|value| (*value).to_owned()).collect()
 }
 
 #[test]
@@ -61,8 +60,8 @@ fn runs_the_installed_gt_under_proot_with_the_resolver_bound() {
     );
 
     assert_eq!(
-        sandbox.read("proot.args"),
-        Some(lines(&[
+        sandbox.recorded_args("prefix/bin/proot"),
+        Some(owned(&[
             "-b",
             &format!("{root}/prefix/etc/resolv.conf:/etc/resolv.conf"),
             &format!("{root}/home/.local/share/gitea-cli/gt"),
@@ -151,15 +150,19 @@ fn resolves_the_servers_gt_knows_into_a_hosts_file() {
 
     run(&sandbox, &mut gt(&sandbox, &["auth", "status"]));
 
-    let args = sandbox.read("proot.args").unwrap_or_default();
+    let args = sandbox
+        .recorded_args("prefix/bin/proot")
+        .unwrap_or_default();
     assert_eq!(
-        args.lines().take(2).collect::<Vec<_>>(),
-        [
-            "-b",
-            &format!(
-                "{}/tmp/dotfiles-hosts/gt:/etc/hosts",
-                sandbox.root().display()
-            ),
-        ]
+        args.get(..2),
+        Some(
+            &owned(&[
+                "-b",
+                &format!(
+                    "{}/tmp/dotfiles-hosts/gt:/etc/hosts",
+                    sandbox.root().display()
+                ),
+            ])[..]
+        )
     );
 }

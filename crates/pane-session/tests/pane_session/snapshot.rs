@@ -13,10 +13,11 @@ fn record_starts_the_snapshot_with_its_root() {
 
     assert_eq!(
         snapshot_args(&sandbox),
-        Some(format!(
-            "snapshot\n--root\n{}\n",
-            records(&sandbox).display()
-        ))
+        Some(vec![
+            "snapshot".into(),
+            "--root".into(),
+            records(&sandbox).display().to_string(),
+        ])
     );
 }
 

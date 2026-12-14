@@ -73,6 +73,30 @@ impl Sandbox {
     }
 
     /// A stub at `relative` that records its arguments for
+    /// [`recorded_args`](Self::recorded_args), then runs `body`. Its path,
+    /// for a caller that runs it by name rather than through PATH.
+    ///
+    /// # Panics
+    ///
+    /// When the stub can't be written.
+    #[cfg(unix)]
+    #[must_use]
+    pub fn recording_stub(&self, relative: &str, body: &str) -> PathBuf {
+        /* The path is written in, since a stub may run outside the sandbox's
+         * environment. The list is renamed into place, so a test polling for
+         * a stub run in the background never reads it half written. */
+        let path = self.root.join(relative);
+        let args = path.with_added_extension("args").display().to_string();
+        self.stub(
+            relative,
+            &format!(
+                "for arg in \"$@\"; do printf '%s\\n' \"$arg\"; done >'{args}.partial'\nmv '{args}.partial' '{args}'\n{body}"
+            ),
+        );
+        path
+    }
+
+    /// A stub at `relative` that records its arguments for
     /// [`recorded_args`](Self::recorded_args) and prints `answer` exactly,
     /// quotes and missing newline included. Its path, for a caller that runs
     /// it by name rather than through PATH.
@@ -84,25 +108,16 @@ impl Sandbox {
     #[must_use]
     pub fn answering_stub(&self, relative: &str, answer: &str) -> PathBuf {
         /* The answer is printed from a file rather than quoted into the
-         * script, so no character in it needs escaping. The paths are written
-         * in, since a stub may run outside the sandbox's environment. */
-        let path = self.root.join(relative);
-        let answer_file = path.with_added_extension("answer");
-        fs::create_dir_all(path.parent().unwrap()).unwrap();
+         * script, so no character in it needs escaping. */
+        let answer_file = self.root.join(relative).with_added_extension("answer");
+        fs::create_dir_all(answer_file.parent().unwrap()).unwrap();
         fs::write(&answer_file, answer).unwrap();
-        self.stub(
-            relative,
-            &format!(
-                "for arg in \"$@\"; do printf '%s\\n' \"$arg\"; done >'{}'\ncat '{}'\n",
-                path.with_added_extension("args").display(),
-                answer_file.display(),
-            ),
-        );
-        path
+        self.recording_stub(relative, &format!("cat '{}'\n", answer_file.display()))
     }
 
-    /// The arguments the [`answering_stub`](Self::answering_stub) at
-    /// `relative` last ran with, or `None` when it never ran.
+    /// The arguments the [`recording_stub`](Self::recording_stub) or
+    /// [`answering_stub`](Self::answering_stub) at `relative` last ran with,
+    /// or `None` when it never ran.
     #[must_use]
     pub fn recorded_args(&self, relative: &str) -> Option<Vec<String>> {
         let args = fs::read_to_string(self.root.join(relative).with_added_extension("args"));
@@ -256,6 +271,24 @@ mod tests {
             sandbox.recorded_args("bin/dialog"),
             Some(vec!["text".into(), "-i".into(), "two words".into()]),
         );
+    }
+
+    #[test]
+    fn records_the_arguments_before_running_its_body() {
+        let sandbox = Sandbox::new();
+        let stub = sandbox.recording_stub("bin/tool", "exit 3\n");
+        let _ = run(&sandbox, &stub, &["status"]);
+        assert_eq!(
+            sandbox.recorded_args("bin/tool"),
+            Some(vec!["status".into()])
+        );
+    }
+
+    #[test]
+    fn runs_its_body_after_recording() {
+        let sandbox = Sandbox::new();
+        let stub = sandbox.recording_stub("bin/tool", "printf '%s' \"$#\"\n");
+        assert_eq!(run(&sandbox, &stub, &["a", "b"]), b"2".to_vec());
     }
 
     #[test]

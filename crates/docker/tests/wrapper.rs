@@ -8,10 +8,9 @@ use std::process::{Command, Output};
 
 fn fixture() -> Sandbox {
     let sandbox = Sandbox::new();
-    sandbox.stub(
+    let _ = sandbox.recording_stub(
         "prefix/bin/docker",
-        r#"for arg in "$@"; do printf '%s\n' "$arg"; done >"$SANDBOX/docker.args"
-printf '%s\n' "${DOCKER_HOST-<unset>}" >"$SANDBOX/docker.host"
+        r#"printf '%s\n' "${DOCKER_HOST-<unset>}" >"$SANDBOX/docker.host"
 exit "${STUB_DOCKER_EXIT:-0}"
 "#,
     );
@@ -70,8 +69,15 @@ fn passes_arguments_to_the_prefix_docker_verbatim() {
     );
 
     assert_eq!(
-        sandbox.read("docker.args").as_deref(),
-        Some("run\n--rm\nbusybox\nsh\n-c\necho \"two words\"\n"),
+        sandbox.recorded_args("prefix/bin/docker"),
+        Some(vec![
+            "run".into(),
+            "--rm".into(),
+            "busybox".into(),
+            "sh".into(),
+            "-c".into(),
+            r#"echo "two words""#.into()
+        ]),
     );
 }
 
@@ -150,7 +156,7 @@ fn skips_docker_when_the_vm_does_not_come_up() {
         docker(&sandbox, &["ps"]).env("STUB_AVF_EXIT", "1"),
     );
 
-    assert!(!sandbox.exists("docker.args"));
+    assert_eq!(sandbox.recorded_args("prefix/bin/docker"), None);
 }
 
 #[test]

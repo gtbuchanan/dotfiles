@@ -9,10 +9,9 @@ use std::process::{Command, Output};
 
 fn fixture() -> Sandbox {
     let sandbox = Sandbox::new();
-    sandbox.stub(
+    let _ = sandbox.recording_stub(
         "home/.local/share/mise/shims/logcli",
-        r#"for arg in "$@"; do printf '%s\n' "$arg"; done >"$SANDBOX/shim.args"
-printf '%s|%s\n' "${SSL_CERT_FILE-<unset>}" "${LOKI_ADDR-<unset>}" >"$SANDBOX/shim.env"
+        r#"printf '%s|%s\n' "${SSL_CERT_FILE-<unset>}" "${LOKI_ADDR-<unset>}" >"$SANDBOX/shim.env"
 exit "${STUB_EXIT:-0}"
 "#,
     );
@@ -41,8 +40,8 @@ fn runs_the_mise_shim_with_the_arguments_given() {
     run(&sandbox, &mut logcli(&sandbox, &["query", "--help"]));
 
     assert_eq!(
-        sandbox.read("shim.args").as_deref(),
-        Some("query\n--help\n")
+        sandbox.recorded_args("home/.local/share/mise/shims/logcli"),
+        Some(vec!["query".into(), "--help".into()])
     );
 }
 
@@ -71,7 +70,10 @@ fn refuses_an_address_without_running_logcli() {
     );
 
     assert_eq!(output.status.code(), Some(1));
-    assert!(!sandbox.exists("shim.args"));
+    assert_eq!(
+        sandbox.recorded_args("home/.local/share/mise/shims/logcli"),
+        None
+    );
 }
 
 #[test]

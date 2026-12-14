@@ -8,15 +8,16 @@ use std::process::{Command, Output};
 pub const SESSION: &str = "11111111-2222-3333-4444-555555555555";
 pub const OTHER_SESSION: &str = "bbbbbbbb-0000-0000-0000-000000000000";
 
+/// The psmux-layout stub a record or a forget starts the snapshot through.
+#[cfg(unix)]
+const SNAPSHOT: &str = "home/.local/bin/psmux-layout";
+
 /// A sandbox holding, where the platform can run one, a psmux-layout stub
 /// that writes the arguments it was given.
 pub fn fixture() -> Sandbox {
     let sandbox = Sandbox::new();
     #[cfg(unix)]
-    sandbox.stub(
-        "home/.local/bin/psmux-layout",
-        r#"printf '%s\n' "$@" >"$SANDBOX/snapshot.args""#,
-    );
+    let _ = sandbox.recording_stub(SNAPSHOT, "");
     for dir in ["repo", "other", "panes"] {
         std::fs::create_dir_all(sandbox.root().join(dir)).unwrap();
     }
@@ -96,12 +97,12 @@ pub fn payload(session: &str) -> String {
 /// Waits up to two seconds for the snapshot stub to have run, since it runs
 /// in the background.
 #[cfg(unix)]
-pub fn snapshot_args(sandbox: &Sandbox) -> Option<String> {
+pub fn snapshot_args(sandbox: &Sandbox) -> Option<Vec<String>> {
     use std::time::{Duration, Instant};
 
     let deadline = Instant::now() + Duration::from_secs(2);
     loop {
-        if let Some(args) = sandbox.read("snapshot.args") {
+        if let Some(args) = sandbox.recorded_args(SNAPSHOT) {
             return Some(args);
         }
         if Instant::now() >= deadline {

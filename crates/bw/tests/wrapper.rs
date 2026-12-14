@@ -13,14 +13,18 @@
 use dotfiles_test_utils::Sandbox;
 use std::process::{Command, Output};
 
-const BW_STUB: &str = r#"for arg in "$@"; do printf '%s\n' "$arg"; done >"$SANDBOX/bw.args"
-printf '%s\n' "${BW_SESSION-<unset>}" >"$SANDBOX/bw.session"
+fn bw_stub(sandbox: &Sandbox, relative: &str) {
+    let _ = sandbox.recording_stub(
+        relative,
+        r#"printf '%s\n' "${BW_SESSION-<unset>}" >"$SANDBOX/bw.session"
 exit "${STUB_BW_EXIT:-0}"
-"#;
+"#,
+    );
+}
 
 fn fixture() -> Sandbox {
     let sandbox = Sandbox::new();
-    sandbox.stub("pnpm/bin/bw", BW_STUB);
+    bw_stub(&sandbox, "pnpm/bin/bw");
     sandbox
 }
 
@@ -62,8 +66,14 @@ fn passes_arguments_to_bw_verbatim() {
     );
 
     assert_eq!(
-        sandbox.read("bw.args").as_deref(),
-        Some("get\nitem\ntwo words\n--session\nCALLER\n")
+        sandbox.recorded_args("pnpm/bin/bw"),
+        Some(vec![
+            "get".into(),
+            "item".into(),
+            "two words".into(),
+            "--session".into(),
+            "CALLER".into()
+        ])
     );
 }
 
@@ -100,11 +110,14 @@ fn exits_with_the_status_of_bw() {
 #[test]
 fn finds_bw_under_home_without_pnpm_home() {
     let sandbox = Sandbox::new();
-    sandbox.stub("home/.local/share/pnpm/bin/bw", BW_STUB);
+    bw_stub(&sandbox, "home/.local/share/pnpm/bin/bw");
 
     run(&sandbox, bw(&sandbox, &["status"]).env_remove("PNPM_HOME"));
 
-    assert_eq!(sandbox.read("bw.args").as_deref(), Some("status\n"));
+    assert_eq!(
+        sandbox.recorded_args("home/.local/share/pnpm/bin/bw"),
+        Some(vec!["status".into()])
+    );
 }
 
 #[test]
@@ -122,5 +135,5 @@ fn does_not_run_bw_for_a_bad_session_command() {
 
     run(&sandbox, &mut bw(&sandbox, &["session", "frobnicate"]));
 
-    assert!(!sandbox.exists("bw.args"));
+    assert_eq!(sandbox.recorded_args("pnpm/bin/bw"), None);
 }

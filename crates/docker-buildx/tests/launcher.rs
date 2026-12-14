@@ -7,10 +7,9 @@ use std::process::Command;
 
 fn fixture() -> Sandbox {
     let sandbox = Sandbox::new();
-    sandbox.stub(
+    let _ = sandbox.recording_stub(
         "home/.local/share/buildx/buildx",
-        r#"for arg in "$@"; do printf '%s\n' "$arg"; done >"$SANDBOX/buildx.args"
-printf '%s\n' "${SSL_CERT_FILE-<unset>}" >"$SANDBOX/buildx.cert"
+        r#"printf '%s\n' "${SSL_CERT_FILE-<unset>}" >"$SANDBOX/buildx.cert"
 exit "${STUB_BUILDX_EXIT:-0}"
 "#,
     );
@@ -37,8 +36,12 @@ fn runs_buildx_with_the_arguments() {
     ));
 
     assert_eq!(
-        sandbox.read("buildx.args").as_deref(),
-        Some("imagetools\ninspect\nnode:24 trixie\n")
+        sandbox.recorded_args("home/.local/share/buildx/buildx"),
+        Some(vec![
+            "imagetools".into(),
+            "inspect".into(),
+            "node:24 trixie".into()
+        ])
     );
 }
 
