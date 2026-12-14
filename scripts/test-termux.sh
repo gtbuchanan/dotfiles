@@ -77,6 +77,13 @@ if [ -n "$missing" ]; then
   # needs, and a package pulled in that way can fail the whole install: the
   # index once listed an openssh build that two mirrors in a row answered
   # with a 404.
+  #
+  # Upgraded before the install, because the image's own packages date from
+  # its weekly build, and Termux supports no partial upgrade. A package
+  # rebuilt against a new library soname but depending on that library
+  # unversioned installs beside the image's old copy and fails to link at
+  # run time. On a config file changed locally, such as chosen_mirrors above,
+  # the upgrade keeps the local copy rather than stopping to ask.
   case "$(uname -m)" in
   aarch64) rust_std=rust-std-aarch64-linux-android ;;
   x86_64) rust_std=rust-std-x86-64-linux-android ;;
@@ -86,7 +93,8 @@ if [ -n "$missing" ]; then
     ;;
   esac
   install_packages() {
-    pkg update -y &&
+    pkg upgrade -y -o Dpkg::Options::=--force-confdef \
+      -o Dpkg::Options::=--force-confold &&
       pkg install -y --no-install-recommends chezmoi git jq mise nodejs npm rust \
         "$rust_std"
   }
