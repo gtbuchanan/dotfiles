@@ -11,8 +11,6 @@ path = "src/main.rs"
 
 [dependencies]
 dotfiles-vault.workspace = true
-serde.workspace = true
-serde_json.workspace = true
 
 # Only the Unix main answers prompts; elsewhere it reports that it can't.
 [target."cfg(unix)".dependencies]

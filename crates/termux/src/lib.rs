@@ -4,6 +4,7 @@
 //! here, where Android has no `/etc/resolv.conf` or standard CA paths, and the
 //! ssh-agent Termux starts only inside its own wrappers.
 
+pub mod dialog;
 pub mod hosts;
 
 use std::ffi::OsString;

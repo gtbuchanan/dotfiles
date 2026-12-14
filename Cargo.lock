@@ -393,8 +393,6 @@ dependencies = [
  "dotfiles-termux",
  "dotfiles-test-utils",
  "dotfiles-vault",
- "serde",
- "serde_json",
 ]
 
 [[package]]
@@ -413,6 +411,7 @@ version = "0.0.0"
 dependencies = [
  "dotfiles-fs",
  "dotfiles-test-utils",
+ "serde_json",
 ]
 
 [[package]]

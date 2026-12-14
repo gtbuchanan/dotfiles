@@ -16,22 +16,11 @@ pub struct TermuxDialog {
 
 impl TermuxDialog {
     /* The text the user entered or the button they pressed, or nothing when
-     * the dialog couldn't be raised or reported nothing. Termux:API reports
-     * through stdout alone; its stderr is noise. */
+     * the dialog couldn't be raised or reported nothing. */
     fn text(&self, args: &[&str]) -> Option<String> {
-        #[derive(serde::Deserialize)]
-        struct Answer {
-            text: String,
-        }
-        let output = Command::new(&self.program)
-            .args(args)
-            .stdin(Stdio::null())
-            .stderr(Stdio::null())
-            .output()
-            .ok()?;
-        serde_json::from_slice::<Answer>(&output.stdout)
+        dotfiles_termux::dialog::text(&self.program, args)
             .ok()
-            .map(|answer| answer.text)
+            .flatten()
     }
 }
 
@@ -47,7 +36,6 @@ impl Dialog for TermuxDialog {
 
     fn secret(&self, prompt: &str) -> Option<String> {
         self.text(&["text", "-p", "-t", "SSH", "-i", prompt])
-            .filter(|text| !text.is_empty())
     }
 }
 

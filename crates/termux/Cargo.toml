@@ -5,6 +5,9 @@ edition.workspace = true
 publish.workspace = true
 rust-version.workspace = true
 
+[dependencies]
+serde_json.workspace = true
+
 [dev-dependencies]
 dotfiles-test-utils.workspace = true
 

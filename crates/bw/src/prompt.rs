@@ -5,8 +5,9 @@
 //! `ssh-askpass` use: they reach the user when stdin is a pipe, as it
 //! is when git drives ssh, and autofill can target a real field.
 
+use dotfiles_termux::dialog;
 use std::path::PathBuf;
-use std::process::{Command, Stdio};
+use std::process::Command;
 
 /// What the session cache asks of the user.
 pub trait Prompts {
@@ -51,13 +52,13 @@ impl Prompts for Termux {
         let Fingerprint::Required(program) = &self.fingerprint else {
             return Ok(());
         };
-        let output = dialog_output(Command::new(program).args([
+        let output = dialog::output(Command::new(program).args([
             "-t",
             "Bitwarden",
             "-d",
             "Authenticate to use the cached vault session",
         ]))
-        .ok_or("could not ask for a fingerprint (pkg install termux-api)")?;
+        .map_err(|_| "could not ask for a fingerprint (pkg install termux-api)")?;
         serde_json::from_slice::<Answer>(&output)
             .ok()
             .filter(|answer| answer.auth_result == "AUTH_RESULT_SUCCESS")
@@ -66,34 +67,12 @@ impl Prompts for Termux {
     }
 
     fn master_password(&self) -> Result<Option<String>, String> {
-        #[derive(serde::Deserialize)]
-        struct Answer {
-            text: String,
-        }
-        let output = dialog_output(Command::new(&self.dialog).args([
-            "text",
-            "-p",
-            "-t",
-            "Bitwarden",
-            "-i",
-            "Master password",
-        ]))
-        .ok_or("could not ask for the master password (pkg install termux-api)")?;
-        Ok(serde_json::from_slice::<Answer>(&output)
-            .ok()
-            .map(|answer| answer.text)
-            .filter(|text| !text.is_empty()))
+        dialog::text(
+            &self.dialog,
+            &["text", "-p", "-t", "Bitwarden", "-i", "Master password"],
+        )
+        .map_err(|_| "could not ask for the master password (pkg install termux-api)".into())
     }
-}
-
-/* Termux:API reports through stdout alone; its stderr is noise. */
-fn dialog_output(command: &mut Command) -> Option<Vec<u8>> {
-    command
-        .stdin(Stdio::null())
-        .stderr(Stdio::null())
-        .output()
-        .ok()
-        .map(|output| output.stdout)
 }
 
 #[cfg(all(test, unix))]
