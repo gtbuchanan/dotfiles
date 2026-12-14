@@ -1,0 +1,4 @@
+# Cloudflare's CLI. Log in once per host with `cf auth login --use-keyring`;
+# a CLOUDFLARE_API_TOKEN in the environment would outrank that profile.
+[tools]
+"npm:cf" = "1.1.0"

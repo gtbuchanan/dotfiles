@@ -118,6 +118,7 @@ the plain config file free for anything hand-written on a host.
 
 | Fragment                                                                    | Deployed on     | Holds                                                                            |
 | --------------------------------------------------------------------------- | --------------- | -------------------------------------------------------------------------------- |
+| [`cf.toml`](../home/dot_config/mise/conf.d/cf.toml)                         | Windows, macOS  | The `npm:cf` pin, Cloudflare's CLI, which needs node already on PATH             |
 | [`delta.toml`](../home/dot_config/mise/conf.d/delta.toml)                   | every host      | The `delta` pin (Termux uses `pkg`)                                              |
 | [`fzf.toml`](../home/dot_config/mise/conf.d/fzf.toml)                       | every host      | The `fzf` pin (Termux uses `pkg`)                                                |
 | [`gh.toml`](../home/dot_config/mise/conf.d/gh.toml)                         | every host      | The `gh` pin (Termux uses `pkg`), and mise's GitHub token                        |

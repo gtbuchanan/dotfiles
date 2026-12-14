@@ -6,6 +6,13 @@
 termux.toml
 {{- end }}
 
+{{- /* cf runs on the node already on PATH, which Linux has only inside a
+       project, so its install would fail every apply there. On android cf
+       has no keyring and would keep its refresh token in a plaintext file. */}}
+{{- if or (eq .chezmoi.os "linux") (eq .chezmoi.os "android") }}
+cf.toml
+{{- end }}
+
 {{- /* hass-cli is a personal-host application; work hosts have no use for it. */}}
 {{- if ne .hosttype "personal" }}
 home-assistant.toml
