@@ -1,0 +1,17 @@
+[package]
+name = "dotfiles-coderabbit"
+version = "0.0.0"
+edition.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "coderabbit"
+path = "src/main.rs"
+
+# Only the Windows main forwards; elsewhere it reports that it can't.
+[target."cfg(windows)".dependencies]
+ctrlc.workspace = true
+
+[lints]
+workspace = true

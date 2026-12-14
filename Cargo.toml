@@ -11,6 +11,7 @@ rust-version = "1.100"
 [workspace.dependencies]
 aes-gcm = "0.11.1"
 clap = { version = "4.6.10", features = ["derive"] }
+ctrlc = "3.5.3"
 dotfiles-fs = { path = "crates/fs" }
 dotfiles-pane-session = { path = "crates/pane-session" }
 dotfiles-termux = { path = "crates/termux" }

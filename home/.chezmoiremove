@@ -147,3 +147,12 @@ AppData/Roaming/wt
 # scripts it replaced would otherwise linger in ~/.local/bin.
 .local/bin/wt-pre-start
 .local/bin/wt-post-start
+
+# Windows' coderabbit forwarder is a native binary now (crates/coderabbit),
+# which install:binaries puts in ~/.local/bin. Git Bash would find the
+# extensionless script ahead of coderabbit.exe, and cmd the .bat, so both go.
+# Off Windows, ~/.local/bin/coderabbit is the CLI itself.
+{{- if eq .chezmoi.os "windows" }}
+.local/bin/coderabbit
+.local/bin/coderabbit.bat
+{{- end }}

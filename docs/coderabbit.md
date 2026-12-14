@@ -4,52 +4,54 @@ CodeRabbit ships in two pieces in this repo: the **CLI** (`coderabbit`,
 a native Linux/macOS binary) and the **Claude Code plugin**
 (`coderabbit@claude-plugins-official`, which provides the
 `coderabbit:coderabbit-review` and `coderabbit:autofix` skills). The
-CLI has no native Windows build, so the Windows install routes through
-WSL via thin wrappers that also paper over a worktree-detection gap
-upstream.
+CLI has no native Windows build, so on Windows a forwarder runs the
+copy installed inside WSL.
 
 ## File Map
 
 | File                                                                                                                                                        | Role                                                                               |
 | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| [`home/.chezmoiignore`](../home/.chezmoiignore)                                                                                                             | Gates the Windows-only WSL wrappers off non-Windows hosts                          |
+| [`crates/coderabbit`](../crates/coderabbit)                                                                                                                 | Windows forwarder: runs the CLI in WSL with the caller's repository handed over    |
+| [`.config/mise/tasks/install/binaries`](../.config/mise/tasks/install/binaries)                                                                             | Installs the forwarder into `~/.local/bin` on Windows                              |
 | [`home/.chezmoiscripts/linux/run_onchange_after_coderabbit-install.sh`](../home/.chezmoiscripts/linux/run_onchange_after_coderabbit-install.sh)             | Native CLI install via `cli.coderabbit.ai/install.sh` (runs inside WSL on Windows) |
 | [`home/.chezmoiscripts/windows/run_onchange_after_claude-configure.ps1.tmpl`](../home/.chezmoiscripts/windows/run_onchange_after_claude-configure.ps1.tmpl) | `claude plugin install coderabbit` (Windows-only, alongside the LSP plugins)       |
 | [`home/dot_claude/settings.json.tmpl`](../home/dot_claude/settings.json.tmpl)                                                                               | Enables `coderabbit@claude-plugins-official`                                       |
-| [`home/dot_local/bin/coderabbit`](../home/dot_local/bin/coderabbit)                                                                                         | Git Bash wrapper: forwards to WSL with `GIT_DIR`/`GIT_WORK_TREE` translation       |
-| [`home/dot_local/bin/coderabbit.bat`](../home/dot_local/bin/coderabbit.bat)                                                                                 | cmd.exe wrapper: same translation for non-Bash callers                             |
 
 ## CLI Install
 
 On Linux and macOS the install script runs upstream's installer, which
 drops a native binary into `~/.local/bin/`. On Windows the same script
-runs **inside WSL** — it lives under [`.chezmoiscripts/linux/`](../home/.chezmoiscripts/linux/), which
+runs **inside WSL**: it lives under [`.chezmoiscripts/linux/`](../home/.chezmoiscripts/linux/), which
 only fires on Linux hosts, and the WSL distro counts. The Windows side
-never gets a native binary; the wrappers below forward into WSL
+never gets a native binary; the forwarder below reaches into WSL
 instead.
 
-## Windows Wrappers
+## Windows WSL Forwarder
 
-CodeRabbit has no native Windows build, so callers on the Windows side
-need to cross into WSL to reach the binary. One wrapper covers Git Bash
-callers, one covers cmd.exe / PowerShell. Both solve the same two
-problems before handing off to `wsl`:
+On Windows, `coderabbit` is `coderabbit.exe`, built from
+[`crates/coderabbit`](../crates/coderabbit) by `install:binaries`. Being
+an executable, it receives its arguments already split, whichever shell
+calls it, and hands them to WSL unparsed. Three problems sit between the
+caller and the CLI:
 
-- **Worktree detection.** The CLI doesn't follow the `.git` _file_
-  that linked worktrees use in place of a `.git` _directory_, so it
-  can't locate the real gitdir from inside a worktree on its own. The
-  wrappers resolve the worktree and gitdir on the Windows side via
-  `git rev-parse` and pass them in as env vars so the CLI uses them
-  verbatim. The Bash wrapper also normalizes MSYS-style paths
-  (`/c/Users/...`) to Windows form before exporting them, since the
-  next step expects Windows paths.
+- **Argument re-parsing.** `wsl <command> <args>` joins the arguments
+  into a line for the Linux shell, which splits them again, and a `.bat`
+  wrapper adds cmd's own re-parse of `%*`, where `|`, `&`, `<` and `>`
+  become operators. The forwarder calls `wsl --exec`, which passes each
+  argument to the process as it is, running a fixed `sh -c` script that
+  finds the CLI under the WSL user's home and execs it with `"$@"`.
+- **Worktree detection.** A linked worktree has a `.git` _file_ in
+  place of a `.git` _directory_, and Git for Windows writes the gitdir
+  it names in Windows form (`gitdir: C:/...`). Git inside WSL can't
+  resolve that path, so no Linux tool, the CLI included, finds the
+  repository from a worktree created on Windows. The forwarder
+  resolves the work tree and gitdir on the Windows side with
+  `git rev-parse` and passes them in as `GIT_WORK_TREE` and `GIT_DIR`,
+  which the CLI uses verbatim. Outside a repository it passes neither.
 - **Path translation across the WSL boundary.** WSL's `WSLENV`
   mechanism rewrites the exported paths from Windows form to Linux
-  form when the child process starts inside WSL.
-
-The wrappers are gated off non-Windows hosts in [`.chezmoiignore`](../home/.chezmoiignore)
-(`.local/bin/coderabbit` is excluded everywhere except Windows;
-`**/*.bat*` is already excluded globally on non-Windows).
+  form when the child process starts inside WSL. The forwarder appends
+  its two variables to any `WSLENV` the caller already set.
 
 ## Claude Code Plugin
 
