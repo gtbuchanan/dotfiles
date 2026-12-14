@@ -132,6 +132,7 @@ the plain config file free for anything hand-written on a host.
 | [`ripgrep.toml`](../home/dot_config/mise/conf.d/ripgrep.toml)               | every host      | The `ripgrep` pin (Termux uses `pkg`)                                            |
 | [`starship.toml`](../home/dot_config/mise/conf.d/starship.toml)             | every host      | The `starship` pin (Termux uses `pkg`)                                           |
 | [`termux.toml`](../home/dot_config/mise/conf.d/termux.toml)                 | android         | The `disable_tools` workarounds                                                  |
+| [`tweakcc.toml`](../home/dot_config/mise/conf.d/tweakcc.toml)               | Windows         | The `npm:tweakcc` pin, which `claude-configure` installs and runs                |
 | [`uv.toml`](../home/dot_config/mise/conf.d/uv.toml)                         | every host      | uv, the engine mise's `pipx:` backend installs via                               |
 | [`worktrunk.toml`](../home/dot_config/mise/conf.d/worktrunk.toml)           | every host      | The `worktrunk` pin                                                              |
 | [`wrappers.toml`](../home/dot_config/mise/conf.d/wrappers.toml)             | every host      | `~/.local/bin/wrappers` ahead of the tool paths                                  |

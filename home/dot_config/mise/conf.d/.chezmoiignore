@@ -24,6 +24,12 @@ home-assistant.toml
 m365.toml
 {{- end }}
 
+{{- /* tweakcc patches Claude Code for the LSP plugins, which only Windows
+       hosts configure. */}}
+{{- if ne .chezmoi.os "windows" }}
+tweakcc.toml
+{{- end }}
+
 {{- /* logcli and promtool query through wrappers that read their token from
        the vault, and those wrappers exist only on personal Termux hosts. A pin
        without its wrapper would put a CLI on PATH with no way to

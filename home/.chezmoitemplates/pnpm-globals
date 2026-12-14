@@ -30,8 +30,6 @@
   personal-only and need only the core-js denial.
   - core-js (from @bitwarden/cli and vscode-langservers-extracted): its
     install script only prints a funding message.
-  - node-lief (from tweakcc): its install script only echoes, and it ships
-    prebuilt binaries for every platform it supports.
   @playwright/cli ships the playwright-cli skill, which pnpm links at the
   installed CLI's version once approved. ~/.agents/skills is the only target
   because ~/.claude/skills is a symlink to it, and detecting both would link
@@ -52,8 +50,7 @@
 {{- $config := dict
       "permissions" (dict
         "@playwright/cli" (dict "skills" true)
-        "core-js" (dict "build" false)
-        "node-lief" (dict "build" false))
+        "core-js" (dict "build" false))
       "skills" (dict "dirs" (list ".agents/skills")) -}}
 pnpm config set -g --json globalPackagesConfig '{{ toJson $config }}'
 pnpm add -g{{ $args }}
