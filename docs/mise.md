@@ -126,6 +126,7 @@ the plain config file free for anything hand-written on a host.
 | [`home-assistant.toml`](../home/dot_config/mise/conf.d/home-assistant.toml) | personal hosts  | The `pipx:homeassistant-cli` pin                                                 |
 | [`jq.toml`](../home/dot_config/mise/conf.d/jq.toml)                         | every host      | The `jq` pin (Termux uses `pkg`)                                                 |
 | [`loki.toml`](../home/dot_config/mise/conf.d/loki.toml)                     | personal Termux | The `loki-logcli` pin                                                            |
+| [`m365.toml`](../home/dot_config/mise/conf.d/m365.toml)                     | ewn Windows     | The `npm:@pnp/cli-microsoft365` pin, with keytar's build approved                |
 | [`prometheus.toml`](../home/dot_config/mise/conf.d/prometheus.toml)         | personal Termux | The `promtool` pin                                                               |
 | [`release-age.toml`](../home/dot_config/mise/conf.d/release-age.toml)       | every host      | The `minimum_release_age` quarantine                                             |
 | [`ripgrep.toml`](../home/dot_config/mise/conf.d/ripgrep.toml)               | every host      | The `ripgrep` pin (Termux uses `pkg`)                                            |

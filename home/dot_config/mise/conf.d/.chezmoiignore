@@ -18,6 +18,12 @@ cf.toml
 home-assistant.toml
 {{- end }}
 
+{{- /* The CLI for Microsoft 365 serves the ewn tenant, and only Windows work
+       hosts sign in to it. */}}
+{{- if or (ne .chezmoi.os "windows") (ne .hosttype "ewn") }}
+m365.toml
+{{- end }}
+
 {{- /* logcli and promtool query through wrappers that read their token from
        the vault, and those wrappers exist only on personal Termux hosts. A pin
        without its wrapper would put a CLI on PATH with no way to

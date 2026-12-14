@@ -4,8 +4,6 @@ $ErrorActionPreference = 'Stop'
   "@vtsls/language-server"
   "@vue/language-server"
   "vscode-langservers-extracted" -}}
-{{- /* CLI for Microsoft 365 is work-only (Outlook / M365 tenant). */ -}}
-{{- if eq .hosttype "ewn" }}{{ $globals = append $globals "@pnp/cli-microsoft365" }}{{ end }}
 {{- /* Backs ssh-askpass-bw, which serves passwords for hosts that can't do key
        auth. bitwarden-cli-bio wraps the official CLI to unlock via the desktop
        app's biometrics rather than a master-password prompt; it needs

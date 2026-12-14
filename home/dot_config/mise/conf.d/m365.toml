@@ -1,0 +1,9 @@
+[tools]
+"npm:@pnp/cli-microsoft365" = { allow_builds = [
+  # msal-node-extensions imports keytar on every platform, so m365 fails
+  # without its native binary.
+  "keytar",
+], trust_policy_excludes = [
+  # Hand-published like every 4.x release; its tarball matches its gitHead.
+  "fast-xml-parser@4.5.7",
+], version = "12.0.0" }

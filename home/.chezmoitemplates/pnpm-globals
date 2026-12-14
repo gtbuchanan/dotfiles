@@ -26,17 +26,10 @@
   Each build denial below names a dependency whose install script does
   nothing the package needs. pnpm 12 fails an install that leaves any build
   undecided (ERR_PNPM_IGNORED_BUILDS), so each needs a decision, and a host
-  type's globals bring their own: @pnp/cli-microsoft365 is ewn-only, while
-  @bitwarden/cli and bitwarden-cli-bio are personal-only and need only the
-  core-js denial.
-  - @azure/msal-node-extensions (from @pnp/cli-microsoft365): its install
-    script is `exit 0`, and it ships its DPAPI binaries prebuilt.
+  type's globals bring their own: @bitwarden/cli and bitwarden-cli-bio are
+  personal-only and need only the core-js denial.
   - core-js (from @bitwarden/cli and vscode-langservers-extracted): its
     install script only prints a funding message.
-  - keytar (from @azure/msal-node-extensions): its install script fetches a
-    native binary that msal-node-extensions loads only on macOS and Linux,
-    and @pnp/cli-microsoft365 is installed only on Windows, where it uses
-    DPAPI instead.
   - node-lief (from tweakcc): its install script only echoes, and it ships
     prebuilt binaries for every platform it supports.
   @playwright/cli ships the playwright-cli skill, which pnpm links at the
@@ -58,10 +51,8 @@
 {{- end -}}
 {{- $config := dict
       "permissions" (dict
-        "@azure/msal-node-extensions" (dict "build" false)
         "@playwright/cli" (dict "skills" true)
         "core-js" (dict "build" false)
-        "keytar" (dict "build" false)
         "node-lief" (dict "build" false))
       "skills" (dict "dirs" (list ".agents/skills")) -}}
 pnpm config set -g --json globalPackagesConfig '{{ toJson $config }}'
