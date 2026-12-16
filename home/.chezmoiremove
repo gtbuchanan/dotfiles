@@ -156,3 +156,11 @@ AppData/Roaming/wt
 .local/bin/coderabbit
 .local/bin/coderabbit.bat
 {{- end }}
+
+# Claude Code ships the LSP support tweakcc's fix-lsp-support patch added, so
+# tweakcc goes. Dropping its mise pin from the source only stops chezmoi
+# managing it, so a host that already has the fragment would keep installing
+# tweakcc. ~/.tweakcc holds its config and a full copy of each Claude Code
+# binary it backed up, which nothing reads any more.
+.config/mise/conf.d/tweakcc.toml
+.tweakcc

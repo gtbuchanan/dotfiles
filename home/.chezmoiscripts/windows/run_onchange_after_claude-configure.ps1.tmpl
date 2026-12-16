@@ -1,18 +1,4 @@
-# tweakcc.toml hash: {{ include "dot_config/mise/conf.d/tweakcc.toml" | sha256sum }}
 $ErrorActionPreference = 'Stop'
-
-# tweakcc used to be a pnpm global; remove it so the two copies can't shadow
-# each other on PATH. `pnpm remove` errors on a missing dep, so guard on it.
-if (pnpm ls -g --depth 0 2>$null | Select-String -SimpleMatch 'tweakcc') {
-  pnpm remove -g tweakcc
-}
-
-# chezmoi runs this script before run_after_mise-install.ps1, so install the
-# pin here rather than wait for that one. Run from $HOME so only the global
-# config is in scope. A failed install stops the script here, on mise's own
-# error, rather than at the tweakcc calls further down.
-mise -C $HOME install npm:tweakcc
-if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
 $HttpServers = @{
   'microsoft-learn' = 'https://learn.microsoft.com/api/mcp'
@@ -48,14 +34,6 @@ foreach ($dir in $PluginDirs) {
     Set-Content -Path $_.FullName -Value $json -NoNewline
   }
 }
-
-# Patch Claude Code: LSP diagnostics
-mise -C $HOME exec -- tweakcc --restore 2>$null
-# Without --yes, --apply asks before rewriting Claude Code, and with no
-# terminal to answer it exits non-zero having patched nothing. Fail the script
-# when it does, so chezmoi retries it rather than recording it as run.
-mise -C $HOME exec -- tweakcc --apply --yes --patches "fix-lsp-support"
-if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
 # Register URL protocol for click-to-focus toast button (claude-pane://)
 $ProtocolKey = 'HKCU:\Software\Classes\claude-pane'
