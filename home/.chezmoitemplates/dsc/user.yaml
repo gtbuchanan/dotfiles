@@ -1,0 +1,15 @@
+{{- /*
+  The resources the user applies to their own account, without elevation.
+  Each shard under dsc/user/ holds one concern, and $shards names the ones
+  this OS takes. The runner for the OS renders this into itself and applies
+  it after the admin document. See docs/dsc.md.
+*/ -}}
+{{- $shards := list -}}
+$schema: https://aka.ms/dsc/schemas/v3/bundled/config/document.json
+directives:
+  securityContext: restricted
+resources:
+{{- range $shards }}
+{{ includeTemplate (printf "dsc/user/%s.yaml" .) $ }}
+{{- else }} []
+{{- end }}

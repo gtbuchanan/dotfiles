@@ -12,33 +12,40 @@ resources converge in seconds when `dsc` runs the document itself.
 | --------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
 | [`home/.chezmoitemplates/dsc/admin.yaml`](../home/.chezmoitemplates/dsc/admin.yaml)                                                     | The admin document: resources that need elevation, assembled from its shards |
 | [`home/.chezmoitemplates/dsc/admin/`](../home/.chezmoitemplates/dsc/admin)                                                              | One shard per concern, such as `sshd.yaml`                                   |
-| [`home/.chezmoiscripts/windows/run_onchange_after_zz-dsc.ps1.tmpl`](../home/.chezmoiscripts/windows/run_onchange_after_zz-dsc.ps1.tmpl) | Windows runner: applies the admin document through sudo                      |
+| [`home/.chezmoitemplates/dsc/user.yaml`](../home/.chezmoitemplates/dsc/user.yaml)                                                       | The user document: resources the user applies to their own account           |
+| [`home/.chezmoitemplates/dsc/user/`](../home/.chezmoitemplates/dsc/user)                                                                | Its shards, one per concern                                                  |
+| [`home/.chezmoiscripts/windows/run_onchange_after_zz-dsc.ps1.tmpl`](../home/.chezmoiscripts/windows/run_onchange_after_zz-dsc.ps1.tmpl) | Windows runner: the admin document through sudo, then the user document      |
 | [`home/.chezmoiscripts/darwin/run_onchange_after_zz-dsc.sh.tmpl`](../home/.chezmoiscripts/darwin/run_onchange_after_zz-dsc.sh.tmpl)     | macOS runner: the same, with one password prompt                             |
 | [`home/dot_config/mise/conf.d/dsc.toml`](../home/dot_config/mise/conf.d/dsc.toml)                                                       | The `dsc` pin, and why it is a preview                                       |
-| [`crates/dsc-apply/`](../crates/dsc-apply)                                                                                              | The elevated half of the runner: everything an apply does through sudo       |
+| [`crates/dsc-apply/`](../crates/dsc-apply)                                                                                              | Applies each document, and does everything an apply needs elevated           |
 
 ## Documents by Privilege
 
 Documents split by the privilege their resources need, not by OS. The admin
 document holds what only an elevated process can apply, such as files under
-`%ProgramData%`. A shard every OS shares picks its paths per OS.
+`%ProgramData%`. The user document holds what the user applies to their own
+account, such as user-scope environment variables, and the runners apply it
+after the admin document, since what it configures can depend on what the
+admin document installs. A shard every OS shares picks its paths per OS.
 
-Each concern is a shard under `dsc/admin/`, a fragment of the document's
-`resources` list. `dsc/admin.yaml` lists the shards each OS takes, and
-renders an empty list for an OS that takes none. The shards are joined before
-`dsc` sees them, so a run is still one document: one `dsc` process, one
-resource discovery and one elevation prompt, with `dependsOn` reaching across
-shards. DSC's own `Microsoft.DSC/Include` would run a nested `dsc` per
-included file, repeating discovery for each.
+Each concern is a shard under `dsc/admin/` or `dsc/user/`, a fragment of
+its document's `resources` list. Each document lists the shards each OS
+takes, and renders an empty list for an OS that takes none. The shards are
+joined before `dsc` sees them, so each document is still one `dsc` process
+and one resource discovery, with `dependsOn` reaching across its shards, and
+the admin document raises one elevation prompt. DSC's own
+`Microsoft.DSC/Include` would run a nested `dsc` per included file, repeating
+discovery for each.
 
-`directives.securityContext: elevated` makes `dsc` refuse the document from
-a process that is not elevated, before any resource runs, rather than failing
-partway through.
+`directives.securityContext: elevated` makes `dsc` refuse the admin document
+from a process that is not elevated, before any resource runs, rather than
+failing partway through. The user document's `restricted` refuses the reverse,
+an elevated run, which on macOS and Linux would write into root's home.
 
 ## Windows Runner
 
-`run_onchange_after_zz-dsc.ps1.tmpl` renders the admin document into itself,
-so `run_onchange_` re-runs it when the document changes and at no other time.
+`run_onchange_after_zz-dsc.ps1.tmpl` renders both documents into itself, so
+`run_onchange_` re-runs it when either changes and at no other time.
 The `zz-` prefix orders it after `run_after_mise-install`, which installs `dsc`
 on a fresh host.
 
@@ -63,15 +70,18 @@ shim, and a JSON-RPC resource started through one misses the 250ms `dsc`
 allows for its handshake. `dsc-apply` puts `dsc`'s directory first on the PATH
 it hands `dsc`.
 
+It then hands the user document to `dsc-apply` directly, without `sudo`.
+
 Each run prints the resources that changed and the properties that moved.
-Nothing printed means the host was already in the document's state.
+Nothing printed means the host was already in the documents' state.
 
 ## macOS Runner
 
 `run_onchange_after_zz-dsc.sh.tmpl` works as the Windows one does: it renders
-the admin document into itself, runs after `run_after_mise-install`, and makes
-one elevated call to `dsc-apply`, passing the real `dsc` from `mise which`
-because the elevated process searches a reset `PATH`. On a terminal that call
+both documents into itself, runs after `run_after_mise-install`, and makes one
+elevated call to `dsc-apply` for the admin document, passing the real `dsc`
+from `mise which` because the elevated process searches a reset `PATH`, then
+applies the user document without elevation. On a terminal that elevated call
 is `sudo`, which asks for the password there.
 
 An apply run by an agent has no terminal for sudo to read from, so there the

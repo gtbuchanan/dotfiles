@@ -49,7 +49,8 @@ setUp() {
   BIN="$SANDBOX/bin"
   SUDO_LOG="$SANDBOX/sudo.log"
   OSASCRIPT_LOG="$SANDBOX/osascript"
-  mkdir -p "$BIN"
+  DSC_APPLY_LOG="$SANDBOX/dsc-apply"
+  mkdir -p "$BIN" "$SANDBOX/.local/bin"
 
   cat >"$BIN/sudo" <<'STUB'
 #!/usr/bin/env bash
@@ -68,7 +69,17 @@ shift
 cat >"$OSASCRIPT_LOG.script"
 printf '%s\n' "$@" >"$OSASCRIPT_LOG.argv"
 STUB
-  chmod +x "$BIN"/*
+  # Run directly rather than through sudo or osascript, which are stubs that
+  # never reach it: so it logs only what runs without root. It keeps a copy of
+  # each document it's handed, since the runner deletes its temporary files.
+  cat >"$SANDBOX/.local/bin/dsc-apply" <<'STUB'
+#!/usr/bin/env bash
+while [ $# -gt 0 ]; do
+  [ "$1" = --document ] && cat "$2" >>"$DSC_APPLY_LOG.documents"
+  shift
+done
+STUB
+  chmod +x "$BIN"/* "$SANDBOX/.local/bin/dsc-apply"
 }
 
 tearDown() {
@@ -80,7 +91,7 @@ tearDown() {
 # the suite was started, so a forked child takes the new session.
 run_without_terminal() {
   local detach='if (fork) { wait; exit $? >> 8 } setsid() or die "setsid: $!"; exec @ARGV'
-  HOME="$SANDBOX" PATH="$BIN:$PATH" SUDO_LOG="$SUDO_LOG" OSASCRIPT_LOG="$OSASCRIPT_LOG" \
+  HOME="$SANDBOX" PATH="$BIN:$PATH" SUDO_LOG="$SUDO_LOG" OSASCRIPT_LOG="$OSASCRIPT_LOG" DSC_APPLY_LOG="$DSC_APPLY_LOG" \
     perl -MPOSIX=setsid -e "$detach" \
     bash "$RENDERED" </dev/null >/dev/null 2>&1
 }
@@ -88,10 +99,10 @@ run_without_terminal() {
 # Runs the rendered runner on a pseudo-terminal, as from an interactive shell.
 run_on_terminal() {
   if [ "$(uname -s)" = Darwin ]; then
-    HOME="$SANDBOX" PATH="$BIN:$PATH" SUDO_LOG="$SUDO_LOG" OSASCRIPT_LOG="$OSASCRIPT_LOG" \
+    HOME="$SANDBOX" PATH="$BIN:$PATH" SUDO_LOG="$SUDO_LOG" OSASCRIPT_LOG="$OSASCRIPT_LOG" DSC_APPLY_LOG="$DSC_APPLY_LOG" \
       script -q /dev/null bash "$RENDERED" </dev/null >/dev/null 2>&1
   else
-    HOME="$SANDBOX" PATH="$BIN:$PATH" SUDO_LOG="$SUDO_LOG" OSASCRIPT_LOG="$OSASCRIPT_LOG" \
+    HOME="$SANDBOX" PATH="$BIN:$PATH" SUDO_LOG="$SUDO_LOG" OSASCRIPT_LOG="$OSASCRIPT_LOG" DSC_APPLY_LOG="$DSC_APPLY_LOG" \
       script -qec "bash '$RENDERED'" /dev/null </dev/null >/dev/null 2>&1
   fi
 }
@@ -128,6 +139,12 @@ test_leaves_the_prompt_to_sudo_on_a_terminal() {
   assertEquals \
     "args: $SANDBOX/.local/bin/dsc-apply --dsc /opt/dsc/dsc --document" \
     "$(sed 's/ [^ ]*$//' "$SUDO_LOG")"
+}
+
+test_applies_the_user_document_without_root() {
+  run_on_terminal
+  assertContains "$(cat "$DSC_APPLY_LOG.documents" 2>/dev/null)" \
+    'securityContext: restricted'
 }
 
 # shUnit2 takes over here: it discovers the test_* functions above and prints
