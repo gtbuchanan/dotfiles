@@ -1,0 +1,85 @@
+{
+  "$schema": "https://aka.ms/dsc/schemas/v3/bundled/resource/manifest.json",
+  "description": "One entry of a user or machine PATH-like variable: present, and ahead of another entry when one is named. It leaves every other entry where it is.",
+  "exitCodes": {
+    "0": "Success",
+    "1": "Error"
+  },
+  "get": {
+    "args": [
+      "get",
+      { "jsonInputArg": "--input", "mandatory": true }
+    ],
+    "executable": "dsc-path-entry"
+  },
+  "schema": {
+    "embedded": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "_exist": {
+          "default": true,
+          "type": "boolean"
+        },
+        "_inDesiredState": {
+          "readOnly": true,
+          "type": "boolean"
+        },
+        "before": {
+          "description": "An entry this one must precede when both are present.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "entry": {
+          "description": "The entry, written as given. %NAME% expands when entries are compared.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "inOrder": {
+          "description": "Whether the entry precedes its anchor, or has none to precede.",
+          "readOnly": true,
+          "type": "boolean"
+        },
+        "scope": {
+          "default": "currentUser",
+          "description": "Whose variable: the user's, or the machine's.",
+          "enum": [
+            "currentUser",
+            "allUsers"
+          ],
+          "type": "string"
+        },
+        "variable": {
+          "default": "Path",
+          "description": "The variable the entry belongs to.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "entry"
+      ],
+      "title": "PATH entry",
+      "type": "object"
+    }
+  },
+  "set": {
+    "args": [
+      "set",
+      { "jsonInputArg": "--input", "mandatory": true }
+    ],
+    "executable": "dsc-path-entry",
+    "handlesExist": true,
+    "implementsPretest": true,
+    "return": "state"
+  },
+  "test": {
+    "args": [
+      "test",
+      { "jsonInputArg": "--input", "mandatory": true }
+    ],
+    "executable": "dsc-path-entry",
+    "return": "state"
+  },
+  "type": "Dotfiles.Windows/PathEntry",
+  "version": "0.1.0"
+}

@@ -30,9 +30,10 @@ struct Args {
 /// `dsc config set` on `document`, run by the `dsc` executable at `dsc`.
 ///
 /// dsc runs its resources by bare name through PATH, where an elevated process
-/// would find mise's shims, so dsc's own directory goes first. See
-/// docs/dsc.md.
-fn command(dsc: &Path, document: &Path) -> Command {
+/// would find mise's shims, so dsc's own directory goes first. `resources`,
+/// dsc-apply's own directory, comes next: the repo's own resources install
+/// beside it, in a directory that may not be on PATH yet. See docs/dsc.md.
+fn command(dsc: &Path, resources: Option<&Path>, document: &Path) -> Command {
     let mut command = Command::new(dsc);
     command
         .args(["--progress-format", "none", "config", "set", "--file"])
@@ -40,8 +41,9 @@ fn command(dsc: &Path, document: &Path) -> Command {
     let inherited = std::env::var_os("PATH").unwrap_or_default();
     let searched = dsc
         .parent()
-        .map(Path::to_path_buf)
         .into_iter()
+        .chain(resources)
+        .map(Path::to_path_buf)
         .chain(std::env::split_paths(&inherited));
     /* A directory holding the separator can't be joined; dsc then runs with
      * the inherited PATH, as it did before. */
@@ -51,13 +53,14 @@ fn command(dsc: &Path, document: &Path) -> Command {
     command
 }
 
-/// `dsc` at a path, run as a child process.
-struct Process(PathBuf);
+/// `dsc` at a path, run as a child process, finding resources also in the
+/// directory beside it.
+struct Process(PathBuf, Option<PathBuf>);
 
 impl Dsc for Process {
     fn set(&self, document: &Path) -> Result<String, String> {
         /* dsc writes its trace to stderr, which passes straight through. */
-        let output = command(&self.0, document)
+        let output = command(&self.0, self.1.as_deref(), document)
             .stdin(Stdio::null())
             .stderr(Stdio::inherit())
             .output()
@@ -76,7 +79,10 @@ impl Dsc for Process {
 fn main() -> ExitCode {
     let args = Args::parse();
     let mut report = std::io::stdout();
-    let applied = apply(&Process(args.dsc), &args.document, &mut report)
+    let resources = std::env::current_exe()
+        .ok()
+        .and_then(|exe| exe.parent().map(Path::to_path_buf));
+    let applied = apply(&Process(args.dsc, resources), &args.document, &mut report)
         .and_then(|changes| restart(&services::Native, &args.restart, &changes, &mut report));
     match applied {
         Ok(()) => ExitCode::SUCCESS,
@@ -109,8 +115,22 @@ mod tests {
     fn searches_dsc_s_own_directory_first() {
         let dsc = Path::new("tools").join("dsc").join("dsc.exe");
 
-        let path = path_of(&command(&dsc, Path::new("admin.dsc.yaml")));
+        let path = path_of(&command(&dsc, None, Path::new("admin.dsc.yaml")));
 
         assert_eq!(path.first(), Some(&Path::new("tools").join("dsc")));
+    }
+
+    #[test]
+    fn searches_the_resource_directory_next() {
+        let dsc = Path::new("tools").join("dsc").join("dsc.exe");
+        let resources = Path::new("home").join(".local").join("bin");
+
+        let path = path_of(&command(
+            &dsc,
+            Some(&resources),
+            Path::new("admin.dsc.yaml"),
+        ));
+
+        assert_eq!(path.get(1), Some(&resources));
     }
 }

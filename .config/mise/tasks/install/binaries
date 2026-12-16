@@ -41,6 +41,8 @@ if [ -n "$windows" ]; then
     # coderabbit has no Windows build, so Windows gets a forwarder to the CLI
     # in WSL; elsewhere the CLI's own installer puts it in ~/.local/bin.
     "dotfiles-coderabbit coderabbit .local/bin"
+    # A DSC resource, which dsc-apply finds beside itself; see docs/dsc.md.
+    "dotfiles-dsc-path-entry dsc-path-entry .local/bin"
     # psmux is the multiplexer on Windows alone, where .chezmoiignore deploys
     # ~/.psmux.
     "dotfiles-psmux-layout psmux-layout .local/bin"
@@ -94,7 +96,7 @@ pnpm exec gtb turbo run check --output-logs=errors-only --filter=dotfiles-crates
 cargo build --release --locked --quiet "${packages[@]}"
 
 for entry in "${crates[@]}"; do
-  read -r _ bin dir <<<"$entry"
+  read -r crate bin dir <<<"$entry"
   dest="$HOME/$dir/$bin$exe"
   mkdir -p "$HOME/$dir"
   rm -f "$dest".old-* 2>/dev/null || true
@@ -104,4 +106,10 @@ for entry in "${crates[@]}"; do
   fi
   mv -f "$dest.new" "$dest"
   rm -f "$dest.old-$$" 2>/dev/null || true
+  # A DSC resource is only found through its manifest, beside the binary.
+  for manifest in "crates/${crate#dotfiles-}"/*.dsc.resource.json; do
+    if [ -e "$manifest" ]; then
+      install -m 644 "$manifest" "$HOME/$dir/"
+    fi
+  done
 done

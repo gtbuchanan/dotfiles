@@ -8,16 +8,17 @@ resources converge in seconds when `dsc` runs the document itself.
 
 ## File Map
 
-| File                                                                                                                                    | Role                                                                         |
-| --------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| [`home/.chezmoitemplates/dsc/admin.yaml`](../home/.chezmoitemplates/dsc/admin.yaml)                                                     | The admin document: resources that need elevation, assembled from its shards |
-| [`home/.chezmoitemplates/dsc/admin/`](../home/.chezmoitemplates/dsc/admin)                                                              | One shard per concern, such as `sshd.yaml`                                   |
-| [`home/.chezmoitemplates/dsc/user.yaml`](../home/.chezmoitemplates/dsc/user.yaml)                                                       | The user document: resources the user applies to their own account           |
-| [`home/.chezmoitemplates/dsc/user/`](../home/.chezmoitemplates/dsc/user)                                                                | Its shards, one per concern                                                  |
-| [`home/.chezmoiscripts/windows/run_onchange_after_zz-dsc.ps1.tmpl`](../home/.chezmoiscripts/windows/run_onchange_after_zz-dsc.ps1.tmpl) | Windows runner: the admin document through sudo, then the user document      |
-| [`home/.chezmoiscripts/darwin/run_onchange_after_zz-dsc.sh.tmpl`](../home/.chezmoiscripts/darwin/run_onchange_after_zz-dsc.sh.tmpl)     | macOS runner: the same, with one password prompt                             |
-| [`home/dot_config/mise/conf.d/dsc.toml`](../home/dot_config/mise/conf.d/dsc.toml)                                                       | The `dsc` pin, and why it is a preview                                       |
-| [`crates/dsc-apply/`](../crates/dsc-apply)                                                                                              | Applies each document, and does everything an apply needs elevated           |
+| File                                                                                                                                    | Role                                                                                  |
+| --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| [`home/.chezmoitemplates/dsc/admin.yaml`](../home/.chezmoitemplates/dsc/admin.yaml)                                                     | The admin document: resources that need elevation, assembled from its shards          |
+| [`home/.chezmoitemplates/dsc/admin/`](../home/.chezmoitemplates/dsc/admin)                                                              | One shard per concern, such as `sshd.yaml`                                            |
+| [`home/.chezmoitemplates/dsc/user.yaml`](../home/.chezmoitemplates/dsc/user.yaml)                                                       | The user document: resources the user applies to their own account                    |
+| [`home/.chezmoitemplates/dsc/user/`](../home/.chezmoitemplates/dsc/user)                                                                | Its shards, one per concern                                                           |
+| [`home/.chezmoiscripts/windows/run_onchange_after_zz-dsc.ps1.tmpl`](../home/.chezmoiscripts/windows/run_onchange_after_zz-dsc.ps1.tmpl) | Windows runner: the admin document through sudo, then the user document               |
+| [`home/.chezmoiscripts/darwin/run_onchange_after_zz-dsc.sh.tmpl`](../home/.chezmoiscripts/darwin/run_onchange_after_zz-dsc.sh.tmpl)     | macOS runner: the same, with one password prompt                                      |
+| [`home/dot_config/mise/conf.d/dsc.toml`](../home/dot_config/mise/conf.d/dsc.toml)                                                       | The `dsc` pin, and why it is a preview                                                |
+| [`crates/dsc-apply/`](../crates/dsc-apply)                                                                                              | Applies each document, and does everything an apply needs elevated                    |
+| [`crates/dsc-path-entry/`](../crates/dsc-path-entry)                                                                                    | `Dotfiles.Windows/PathEntry`: one PATH entry, present and optionally ahead of another |
 
 ## Documents by Privilege
 
@@ -95,3 +96,23 @@ blocks once its trace fills the pipe unless stderr goes to stdout.
 It passes no `--restart`. launchd starts a fresh sshd for each connection, so
 a login reads the configuration as it stands, and nothing on macOS so far
 reads its configuration only at start.
+
+## Repo Resources
+
+Where DSC ships no resource that fits, the repo builds its own as a crate,
+installed by `install:binaries` beside `dsc-apply` with its
+`*.dsc.resource.json` manifest. `dsc-apply` puts its own directory on the
+PATH it hands `dsc`, right after `dsc`'s, so these resources are found even on
+a host whose PATH doesn't hold `~/.local/bin` yet, which is one of the things
+they set.
+
+`Dotfiles.Windows/PathEntry` owns one entry of a user or machine PATH-like
+variable. It asks only that the entry be present and, given `before`, that it
+precede that other entry when both are present, so each concern can own its
+own entry without contending with the others for a position.
+`Microsoft.Windows/EnvironmentPathVariable` places entries first or last
+instead, and two instances on one variable move each other on every run. The
+resource leaves every other entry alone, compares entries after Windows
+expands their `%NAME%`, and writes its own as given, keeping the variable's
+registry type. It reports `inOrder` beside `_exist`, so a set that only moves
+the entry still shows as a change.
