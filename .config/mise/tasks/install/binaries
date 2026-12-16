@@ -36,12 +36,13 @@ crates=(
   "dotfiles-statusline statusline .local/bin"
   "dotfiles-wt-hooks wt-hooks .local/bin"
 )
-# psmux is the multiplexer on Windows alone, where .chezmoiignore deploys
-# ~/.psmux. coderabbit has no Windows build, so Windows gets a forwarder to
-# the CLI in WSL; elsewhere the CLI's own installer puts it in ~/.local/bin.
 if [ -n "$windows" ]; then
   crates+=(
+    # coderabbit has no Windows build, so Windows gets a forwarder to the CLI
+    # in WSL; elsewhere the CLI's own installer puts it in ~/.local/bin.
     "dotfiles-coderabbit coderabbit .local/bin"
+    # psmux is the multiplexer on Windows alone, where .chezmoiignore deploys
+    # ~/.psmux.
     "dotfiles-psmux-layout psmux-layout .local/bin"
   )
 fi
