@@ -54,5 +54,12 @@ runner stops with instructions on a host where it is off. It passes the real
 resources in its own directory and the elevated process has no other route to
 it.
 
+Finding a resource is not running it: a manifest names its executable bare,
+such as `registry`, and `dsc` resolves that through PATH. The elevated PATH
+holds mise's shims rather than `dsc`'s directory, so `registry` resolves to a
+shim, and a JSON-RPC resource started through one misses the 250ms `dsc`
+allows for its handshake. `dsc-apply` puts `dsc`'s directory first on the PATH
+it hands `dsc`.
+
 Each run prints the resources that changed and the properties that moved.
 Nothing printed means the host was already in the document's state.

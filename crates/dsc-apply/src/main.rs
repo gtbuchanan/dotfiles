@@ -27,15 +27,37 @@ struct Args {
     restart: Vec<Restart>,
 }
 
+/// `dsc config set` on `document`, run by the `dsc` executable at `dsc`.
+///
+/// dsc runs its resources by bare name through PATH, where an elevated process
+/// would find mise's shims, so dsc's own directory goes first. See
+/// docs/dsc.md.
+fn command(dsc: &Path, document: &Path) -> Command {
+    let mut command = Command::new(dsc);
+    command
+        .args(["--progress-format", "none", "config", "set", "--file"])
+        .arg(document);
+    let inherited = std::env::var_os("PATH").unwrap_or_default();
+    let searched = dsc
+        .parent()
+        .map(Path::to_path_buf)
+        .into_iter()
+        .chain(std::env::split_paths(&inherited));
+    /* A directory holding the separator can't be joined; dsc then runs with
+     * the inherited PATH, as it did before. */
+    if let Ok(path) = std::env::join_paths(searched) {
+        command.env("PATH", path);
+    }
+    command
+}
+
 /// `dsc` at a path, run as a child process.
 struct Process(PathBuf);
 
 impl Dsc for Process {
     fn set(&self, document: &Path) -> Result<String, String> {
         /* dsc writes its trace to stderr, which passes straight through. */
-        let output = Command::new(&self.0)
-            .args(["--progress-format", "none", "config", "set", "--file"])
-            .arg(document)
+        let output = command(&self.0, document)
             .stdin(Stdio::null())
             .stderr(Stdio::inherit())
             .output()
@@ -62,5 +84,33 @@ fn main() -> ExitCode {
             eprintln!("dsc-apply: {error}");
             ExitCode::FAILURE
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::command;
+    use std::ffi::OsStr;
+    use std::path::{Path, PathBuf};
+
+    /// The directories `command` searches, in order, for what it runs by name.
+    fn path_of(command: &std::process::Command) -> Vec<PathBuf> {
+        let path = command
+            .get_envs()
+            .find(|(name, _)| *name == OsStr::new("PATH"))
+            .and_then(|(_, value)| value)
+            .map(OsStr::to_os_string)
+            .or_else(|| std::env::var_os("PATH"))
+            .unwrap_or_default();
+        std::env::split_paths(&path).collect()
+    }
+
+    #[test]
+    fn searches_dsc_s_own_directory_first() {
+        let dsc = Path::new("tools").join("dsc").join("dsc.exe");
+
+        let path = path_of(&command(&dsc, Path::new("admin.dsc.yaml")));
+
+        assert_eq!(path.first(), Some(&Path::new("tools").join("dsc")));
     }
 }
