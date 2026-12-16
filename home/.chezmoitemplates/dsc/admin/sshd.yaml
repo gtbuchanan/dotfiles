@@ -28,3 +28,30 @@
           - principal: S-1-5-32-544 # Administrators
             type: allow
             accessMask: [fullControl]
+  # The OpenSSH MSI installs sshd too, starts it at boot and accepts passwords.
+  # Settings go in drop-ins, as on macOS, behind an Include the stock file
+  # lacks. It comes first because sshd keeps the first value it reads, and the
+  # stock file ends in a Match block that nothing after it can escape. The rest
+  # is the stock file's settings, so owning the whole file costs nothing. sshd
+  # resolves a relative Include against its own directory, %ProgramData%\ssh.
+  # Changing it, or any drop-in, restarts sshd; see the runner.
+  - name: sshdConfig
+    type: Microsoft.Filesystem.File/Content
+    properties:
+      path: "[concat(envvar('ProgramData'), '\\ssh\\sshd_config')]"
+      content: |
+        Include sshd_config.d/*.conf
+
+        AuthorizedKeysFile .ssh/authorized_keys
+
+        Subsystem sftp sftp-server.exe
+
+        Match Group administrators
+          AuthorizedKeysFile __PROGRAMDATA__/ssh/administrators_authorized_keys
+  - name: sshdKeysOnly
+    type: Microsoft.Filesystem.File/Content
+    properties:
+      path: "[concat(envvar('ProgramData'), '\\ssh\\sshd_config.d\\200-keys-only.conf')]"
+      content: |
+        PasswordAuthentication no
+        KbdInteractiveAuthentication no

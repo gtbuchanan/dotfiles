@@ -20,12 +20,17 @@ if ((sudo config 2>$null) -notmatch 'Inline') {
   throw 'Inline sudo is off. Run `sudo config --enable normal` elevated, then apply again.'
 }
 
+# Services that read their configuration only at start, keyed to the admin
+# document's resources that configure them. dsc-apply restarts a running one
+# when any of its resources changed.
+$RestartOnChange = 'sshd=sshdConfig,sshdKeysOnly'
+
 $Path = Join-Path ([IO.Path]::GetTempPath()) "dsc-admin-$PID.dsc.yaml"
 try {
   Set-Content -Path $Path -Value $AdminDocument -Encoding utf8NoBOM
   # Everything privileged goes through this one sudo call, because inline sudo
   # raises a UAC prompt on every call.
-  sudo (Join-Path $HOME '.local/bin/dsc-apply.exe') --dsc $Dsc --document $Path
+  sudo (Join-Path $HOME '.local/bin/dsc-apply.exe') --dsc $Dsc --document $Path --restart $RestartOnChange
   if ($LASTEXITCODE -ne 0) {
     throw "Applying the admin document failed, exit code $LASTEXITCODE."
   }

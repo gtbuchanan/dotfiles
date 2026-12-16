@@ -6,8 +6,8 @@
 termux.toml
 {{- end }}
 
-{{- /* Macs are the only hosts serving SSH logins, the same gate as
-       .ssh/authorized_keys. */}}
+{{- /* Only Macs take sshd settings from mise. Windows gets the same
+       drop-in from the admin DSC document (docs/dsc.md). */}}
 {{- if ne .chezmoi.os "darwin" }}
 sshd.toml
 {{- end }}

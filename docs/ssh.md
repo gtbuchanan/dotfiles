@@ -13,7 +13,7 @@ checked in.
 | ----------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | [`home/.chezmoiexternal.yaml.tmpl`](../home/.chezmoiexternal.yaml.tmpl)                                                             | Clones the private host inventory under `~/Code/gtbuchanan` on personal hosts                                          |
 | [`home/.chezmoiignore`](../home/.chezmoiignore)                                                                                     | Gates the `ssh-askpass-termux` link, the `gt` and `ssh` wrappers and the agent hook to Android, `*.pub` to personal    |
-| [`home/.chezmoitemplates/dsc/admin/sshd.yaml`](../home/.chezmoitemplates/dsc/admin/sshd.yaml)                                       | Windows: the login key in `administrators_authorized_keys`, locked to SYSTEM and Administrators                        |
+| [`home/.chezmoitemplates/dsc/admin/sshd.yaml`](../home/.chezmoitemplates/dsc/admin/sshd.yaml)                                       | Windows: sshd's config and keys-only drop-in, the login key in `administrators_authorized_keys`                        |
 | [`home/.chezmoiscripts/android/run_after_ssh-agent-hook.sh`](../home/.chezmoiscripts/android/run_after_ssh-agent-hook.sh)           | Symlinks the agent start hook into `$PREFIX/etc/ssh`                                                                   |
 | [`home/.chezmoiscripts/android/run_onchange_before.sh.tmpl`](../home/.chezmoiscripts/android/run_onchange_before.sh.tmpl)           | Installs `openssh` from Termux's pkg repo                                                                              |
 | [`home/Library/LaunchAgents/local.ssh-add.plist`](../home/Library/LaunchAgents/local.ssh-add.plist)                                 | macOS: reloads keychain-held keys into the agent at login, for commit signing                                          |
@@ -294,6 +294,25 @@ place and sshd already listening leave the run silent.
 On work Macs the MDM turns Remote Login back off, sometimes within
 minutes. Re-run the command to turn it on again. The drop-in survives,
 so password logins stay refused whenever sshd is up.
+
+## Windows SSH Server
+
+The OpenSSH Preview package installs sshd beside the client and starts
+it at boot, so every Windows host serves SSH. It accepts logins by key
+only, through the same `200-keys-only.conf` drop-in as macOS, which the
+[admin DSC document](dsc.md) writes to `%ProgramData%\ssh\sshd_config.d`.
+
+The document owns `sshd_config` outright. The stock file has no
+`Include`, and one appended after it would land inside the
+`Match Group administrators` block the file ends with, so the owned file
+puts the `Include` first, since sshd keeps the first value it reads, and
+then repeats the stock file's few settings. An edit to `sshd_config` on
+the host is reverted on the next run.
+
+sshd reads its configuration only when it starts, so the runner restarts
+it when the file or a drop-in changes. Admin accounts also need the key
+in `administrators_authorized_keys`; see
+[Authorized SSH Login Keys](#authorized-ssh-login-keys).
 
 ## WSL → Windows Agent Bridge
 
