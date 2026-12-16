@@ -55,3 +55,18 @@
       content: |
         PasswordAuthentication no
         KbdInteractiveAuthentication no
+  # sshd runs a subsystem through the default shell, which pwsh parses as a
+  # command line. A quoted path there is a string expression rather than a
+  # command, and pwsh exits on it, so the subsystem names pwsh.exe for PATH to
+  # resolve instead of spelling out Program Files.
+  - name: sshdPowerShell
+    type: Microsoft.Filesystem.File/Content
+    properties:
+      path: "[concat(envvar('ProgramData'), '\\ssh\\sshd_config.d\\300-powershell.conf')]"
+      content: |
+        Subsystem powershell pwsh.exe -sshs -NoLogo
+  # sshd reads this per session, so it needs no restart.
+  - name: sshdDefaultShell
+    type: Microsoft.OpenSSH.SSHD/Windows
+    properties:
+      shell: "[concat(envvar('ProgramFiles'), '\\PowerShell\\7\\pwsh.exe')]"

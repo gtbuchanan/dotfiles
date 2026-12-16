@@ -13,7 +13,7 @@ checked in.
 | ----------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | [`home/.chezmoiexternal.yaml.tmpl`](../home/.chezmoiexternal.yaml.tmpl)                                                             | Clones the private host inventory under `~/Code/gtbuchanan` on personal hosts                                          |
 | [`home/.chezmoiignore`](../home/.chezmoiignore)                                                                                     | Gates the `ssh-askpass-termux` link, the `gt` and `ssh` wrappers and the agent hook to Android, `*.pub` to personal    |
-| [`home/.chezmoitemplates/dsc/admin/sshd.yaml`](../home/.chezmoitemplates/dsc/admin/sshd.yaml)                                       | Windows: sshd's config and keys-only drop-in, the login key in `administrators_authorized_keys`                        |
+| [`home/.chezmoitemplates/dsc/admin/sshd.yaml`](../home/.chezmoitemplates/dsc/admin/sshd.yaml)                                       | Windows: sshd's config, drop-ins and default shell, the login key in `administrators_authorized_keys`                  |
 | [`home/.chezmoiscripts/android/run_after_ssh-agent-hook.sh`](../home/.chezmoiscripts/android/run_after_ssh-agent-hook.sh)           | Symlinks the agent start hook into `$PREFIX/etc/ssh`                                                                   |
 | [`home/.chezmoiscripts/android/run_onchange_before.sh.tmpl`](../home/.chezmoiscripts/android/run_onchange_before.sh.tmpl)           | Installs `openssh` from Termux's pkg repo                                                                              |
 | [`home/Library/LaunchAgents/local.ssh-add.plist`](../home/Library/LaunchAgents/local.ssh-add.plist)                                 | macOS: reloads keychain-held keys into the agent at login, for commit signing                                          |
@@ -308,6 +308,11 @@ The document owns `sshd_config` outright. The stock file has no
 puts the `Include` first, since sshd keeps the first value it reads, and
 then repeats the stock file's few settings. An edit to `sshd_config` on
 the host is reverted on the next run.
+
+Logins land in pwsh, set as OpenSSH's `DefaultShell`, and a
+`powershell` subsystem in `300-powershell.conf` lets
+`Invoke-Command -HostName` and `Enter-PSSession -HostName` remote over
+the same connection.
 
 sshd reads its configuration only when it starts, so the runner restarts
 it when the file or a drop-in changes. Admin accounts also need the key
