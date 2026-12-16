@@ -41,7 +41,8 @@ if [ -n "$windows" ]; then
     # coderabbit has no Windows build, so Windows gets a forwarder to the CLI
     # in WSL; elsewhere the CLI's own installer puts it in ~/.local/bin.
     "dotfiles-coderabbit coderabbit .local/bin"
-    # A DSC resource, which dsc-apply finds beside itself; see docs/dsc.md.
+    # DSC resources, which dsc-apply finds beside itself; see docs/dsc.md.
+    "dotfiles-dsc-github-release-asset dsc-github-release-asset .local/bin"
     "dotfiles-dsc-path-entry dsc-path-entry .local/bin"
     # psmux is the multiplexer on Windows alone, where .chezmoiignore deploys
     # ~/.psmux.

@@ -1,0 +1,90 @@
+{
+  "$schema": "https://aka.ms/dsc/schemas/v3/bundled/resource/manifest.json",
+  "description": "A GitHub release asset's archive, extracted into a directory at the build GitHub currently serves under its tag. Files the new build replaces are renamed aside, so it updates a program that is running.",
+  "exitCodes": {
+    "0": "Success",
+    "1": "Error"
+  },
+  "get": {
+    "args": [
+      "get",
+      { "jsonInputArg": "--input", "mandatory": true }
+    ],
+    "executable": "dsc-github-release-asset"
+  },
+  "schema": {
+    "embedded": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "_exist": {
+          "default": true,
+          "type": "boolean"
+        },
+        "_inDesiredState": {
+          "readOnly": true,
+          "type": "boolean"
+        },
+        "asset": {
+          "description": "The name of the release asset, a zip or tarball.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "digest": {
+          "description": "The sha256 of the installed asset.",
+          "readOnly": true,
+          "type": "string"
+        },
+        "path": {
+          "description": "The directory to extract the asset into.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "repo": {
+          "description": "The repository, as owner/name.",
+          "pattern": "^[^/]+/[^/]+$",
+          "type": "string"
+        },
+        "stripComponents": {
+          "default": 0,
+          "description": "How many leading components to drop from each path in the archive, as tar's --strip-components.",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "tag": {
+          "description": "The release's tag. A rolling tag such as nightly is followed as its asset changes.",
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "asset",
+        "path",
+        "repo",
+        "tag"
+      ],
+      "title": "GitHub release asset",
+      "type": "object"
+    }
+  },
+  "set": {
+    "args": [
+      "set",
+      { "jsonInputArg": "--input", "mandatory": true }
+    ],
+    "executable": "dsc-github-release-asset",
+    "handlesExist": true,
+    "implementsPretest": true,
+    "return": "state"
+  },
+  "test": {
+    "args": [
+      "test",
+      { "jsonInputArg": "--input", "mandatory": true }
+    ],
+    "executable": "dsc-github-release-asset",
+    "return": "state"
+  },
+  "type": "Dotfiles/GitHubReleaseAsset",
+  "version": "0.1.0"
+}

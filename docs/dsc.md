@@ -8,19 +8,21 @@ resources converge in seconds when `dsc` runs the document itself.
 
 ## File Map
 
-| File                                                                                                                                                | Role                                                                                  |
-| --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| [`home/.chezmoitemplates/dsc/admin.yaml`](../home/.chezmoitemplates/dsc/admin.yaml)                                                                 | The admin document: resources that need elevation, assembled from its shards          |
-| [`home/.chezmoitemplates/dsc/admin/`](../home/.chezmoitemplates/dsc/admin)                                                                          | One shard per concern, such as `sshd.yaml`                                            |
-| [`home/.chezmoitemplates/dsc/user.yaml`](../home/.chezmoitemplates/dsc/user.yaml)                                                                   | The user document: resources the user applies to their own account                    |
-| [`home/.chezmoitemplates/dsc/user/`](../home/.chezmoitemplates/dsc/user)                                                                            | Its shards, one per concern                                                           |
-| [`home/.chezmoiscripts/windows/run_onchange_after_zz-dsc-admin.ps1.tmpl`](../home/.chezmoiscripts/windows/run_onchange_after_zz-dsc-admin.ps1.tmpl) | Windows admin runner: the admin document through sudo                                 |
-| [`home/.chezmoiscripts/windows/run_onchange_after_zz-dsc-user.ps1.tmpl`](../home/.chezmoiscripts/windows/run_onchange_after_zz-dsc-user.ps1.tmpl)   | Windows user runner: the user document, unelevated                                    |
-| [`home/.chezmoiscripts/darwin/run_onchange_after_zz-dsc-admin.sh.tmpl`](../home/.chezmoiscripts/darwin/run_onchange_after_zz-dsc-admin.sh.tmpl)     | macOS admin runner: the same, with one password prompt                                |
-| [`home/.chezmoiscripts/darwin/run_onchange_after_zz-dsc-user.sh.tmpl`](../home/.chezmoiscripts/darwin/run_onchange_after_zz-dsc-user.sh.tmpl)       | macOS user runner                                                                     |
-| [`home/dot_config/mise/conf.d/dsc.toml`](../home/dot_config/mise/conf.d/dsc.toml)                                                                   | The `dsc` pin, and why it is a preview                                                |
-| [`crates/dsc-apply/`](../crates/dsc-apply)                                                                                                          | Applies each document, and does everything an apply needs elevated                    |
-| [`crates/dsc-path-entry/`](../crates/dsc-path-entry)                                                                                                | `Dotfiles.Windows/PathEntry`: one PATH entry, present and optionally ahead of another |
+| File                                                                                                                                                | Role                                                                                       |
+| --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| [`home/.chezmoitemplates/dsc/admin.yaml`](../home/.chezmoitemplates/dsc/admin.yaml)                                                                 | The admin document: resources that need elevation, assembled from its shards               |
+| [`home/.chezmoitemplates/dsc/admin/`](../home/.chezmoitemplates/dsc/admin)                                                                          | One shard per concern, such as `sshd.yaml`                                                 |
+| [`home/.chezmoitemplates/dsc/user.yaml`](../home/.chezmoitemplates/dsc/user.yaml)                                                                   | The user document: resources the user applies to their own account                         |
+| [`home/.chezmoitemplates/dsc/user/`](../home/.chezmoitemplates/dsc/user)                                                                            | Its shards, one per concern                                                                |
+| [`home/.chezmoiscripts/windows/run_onchange_after_zz-dsc-admin.ps1.tmpl`](../home/.chezmoiscripts/windows/run_onchange_after_zz-dsc-admin.ps1.tmpl) | Windows admin runner: the admin document through sudo                                      |
+| [`home/.chezmoiscripts/windows/run_onchange_after_zz-dsc-user.ps1.tmpl`](../home/.chezmoiscripts/windows/run_onchange_after_zz-dsc-user.ps1.tmpl)   | Windows user runner: the user document, unelevated                                         |
+| [`home/.chezmoiscripts/darwin/run_onchange_after_zz-dsc-admin.sh.tmpl`](../home/.chezmoiscripts/darwin/run_onchange_after_zz-dsc-admin.sh.tmpl)     | macOS admin runner: the same, with one password prompt                                     |
+| [`home/.chezmoiscripts/darwin/run_onchange_after_zz-dsc-user.sh.tmpl`](../home/.chezmoiscripts/darwin/run_onchange_after_zz-dsc-user.sh.tmpl)       | macOS user runner                                                                          |
+| [`home/dot_config/mise/conf.d/dsc.toml`](../home/dot_config/mise/conf.d/dsc.toml)                                                                   | The `dsc` pin, and why it is a preview                                                     |
+| [`crates/dsc-apply/`](../crates/dsc-apply)                                                                                                          | Applies each document, and does everything an apply needs elevated                         |
+| [`crates/dsc-resource/`](../crates/dsc-resource)                                                                                                    | The [command-line contract](../crates/dsc-resource/README.md) the repo's resources share   |
+| [`crates/dsc-path-entry/`](../crates/dsc-path-entry)                                                                                                | `Dotfiles.Windows/PathEntry`: one PATH entry, present and optionally ahead of another      |
+| [`crates/dsc-github-release-asset/`](../crates/dsc-github-release-asset)                                                                            | The [`Dotfiles/GitHubReleaseAsset`](../crates/dsc-github-release-asset/README.md) resource |
 
 ## Documents by Privilege
 
@@ -120,3 +122,8 @@ resource leaves every other entry alone, compares entries after Windows
 expands their `%NAME%`, and writes its own as given, keeping the variable's
 registry type. It reports `inOrder` beside `_exist`, so a set that only moves
 the entry still shows as a change.
+
+`Dotfiles/GitHubReleaseAsset` keeps a GitHub release asset's archive
+extracted into a directory and current with its tag, updating a program even
+while it runs; see the
+[`dsc-github-release-asset` README](../crates/dsc-github-release-asset/README.md).

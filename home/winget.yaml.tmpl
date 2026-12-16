@@ -1051,22 +1051,10 @@ properties:
       settings:
         id: VideoLAN.VLC
         source: winget
-    - resource: xPSDesiredStateConfiguration/xPackage
-      dependsOn: [wezTerm]
-      directives:
-        description: Install WezTerm Nightly
-        securityContext: elevated
-      id: wezTermNightly
-      settings:
-        Arguments: /SILENT /NORESTART
-        CreateCheckRegValue: true
-        IgnoreReboot: true
-        InstalledCheckRegKey: 'SOFTWARE\gtbuchanan\WezTerm Nightly'
-        InstalledCheckRegValueName: 'InstalledOn'
-        InstalledCheckRegValueData: '{{ now.Format "2006-01-02" }}'
-        Name: ''
-        Path: 'https://github.com/wezterm/wezterm/releases/download/nightly/WezTerm-nightly-setup.exe'
-        ProductId: ''
+    # WezTerm installs per user from the DSC user document now. Its old
+    # installer registered as wez.wezterm, so this removes that copy, nightly
+    # included. Safe to remove this entry once all known machines have
+    # applied this config.
     - resource: Microsoft.WinGet.DSC/WinGetPackage
       directives:
         description: Remove WezTerm

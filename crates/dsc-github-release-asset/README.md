@@ -1,0 +1,35 @@
+# dsc-github-release-asset
+
+The `Dotfiles/GitHubReleaseAsset` [DSC v3](https://learn.microsoft.com/powershell/dsc/overview) resource. It keeps one GitHub release asset's archive extracted into a directory, at the build GitHub currently serves under its tag, for a program winget can't keep current, such as WezTerm's rolling nightly. How documents, runners and repo-built resources fit together is in [docs/dsc.md](../../docs/dsc.md#repo-resources).
+
+## Manifest and binary
+
+`dsc-github-release-asset.dsc.resource.json` is the resource manifest, and the binary is the executable it names. `install:binaries` installs both side by side, and [dsc-apply](../dsc-apply/README.md) puts that directory on the PATH it hands `dsc`. The command-line contract comes from [dotfiles-dsc-resource](../dsc-resource/README.md).
+
+The manifest's embedded schema and the `Instance` struct in `src/main.rs` describe the same properties, so a change to one needs the other. The struct rejects unknown properties. `set` declares `handlesExist` and `implementsPretest`: the binary tests for itself and downloads only when the install is behind, and `_exist: false` removes the directory.
+
+## Instance properties
+
+1. `repo` (required) is the repository, as `owner/name`.
+1. `tag` (required) is the release's tag. A rolling tag such as `nightly` is followed as its asset changes.
+1. `asset` (required) is the asset's name, a zip or tarball.
+1. `path` (required) is the directory to extract into. DSC's expression functions build it, such as `[path(envvar('LOCALAPPDATA'), 'Programs', 'WezTerm')]`.
+1. `stripComponents` drops that many leading components from each path in the archive, as tar's `--strip-components`. It defaults to 0.
+1. `_exist` defaults to true.
+
+`get` and `test` also report `digest`, the sha256 of the installed asset, so a `set` that updates the build shows as a change. `test` adds `_inDesiredState`.
+
+## Update rules
+
+The install directory holds a `.github-release-asset` file recording the digest it was installed from. `test` reads the asset's digest from GitHub's releases API and compares the two, so it updates only when GitHub serves a new build. When the API can't be reached, an existing install counts as current, so an offline apply keeps it rather than failing.
+
+`set` downloads the asset beside the install directory, checks it against the digest, extracts it into a staging directory there, and moves each file into place:
+
+1. Windows won't overwrite or delete an executable that is running, or a library one has loaded, but will rename either. Each file the new build replaces is renamed aside with an `.old` suffix first, then deleted if nothing holds it.
+1. A file the new build no longer has is removed the same way.
+1. The digest is recorded last, so an install that fails partway is retried by the next `set`.
+1. Each `set` deletes the `.old` files earlier ones left behind once nothing holds them.
+
+## Platform behavior of dsc-github-release-asset
+
+curl downloads the asset and tar extracts it. On Windows both are the copies in System32, by full path: PATH can hold another tar, such as Git's GNU tar, which can't read a zip, and Windows' is bsdtar, which can. Elsewhere both come from PATH. Only Windows installs the binary so far.

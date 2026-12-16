@@ -1,0 +1,18 @@
+  # WezTerm, from the rolling nightly release: the last stable one is from
+  # 2024. It installs per user, and each update swaps in under a running
+  # WezTerm rather than failing on its locked files. Included by dsc/user.yaml
+  # on Windows.
+  - name: wezTerm
+    type: Dotfiles/GitHubReleaseAsset
+    properties:
+      repo: wezterm/wezterm
+      tag: nightly
+      asset: WezTerm-windows-nightly.zip
+      path: "[path(envvar('LOCALAPPDATA'), 'Programs', 'WezTerm')]"
+      stripComponents: 1
+  - name: wezTermPath
+    type: Dotfiles.Windows/PathEntry
+    dependsOn:
+      - "[resourceId('Dotfiles/GitHubReleaseAsset', 'wezTerm')]"
+    properties:
+      entry: '%LOCALAPPDATA%\Programs\WezTerm'

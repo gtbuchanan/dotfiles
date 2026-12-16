@@ -1,0 +1,145 @@
+//! `dsc-github-release-asset`: the `Dotfiles/GitHubReleaseAsset` DSC
+//! resource, which keeps one release asset's archive extracted into a
+//! directory, at the build GitHub currently serves under its tag. dsc runs it
+//! per instance as `get`, `test` or `set`, passing the instance as JSON; see
+//! dsc-github-release-asset.dsc.resource.json beside this crate's manifest.
+
+mod fetch;
+
+use dotfiles_dsc_github_release_asset::release::{self, Latest, in_desired_state};
+use dotfiles_dsc_github_release_asset::swap;
+use dotfiles_dsc_resource::Resource;
+use serde::{Deserialize, Serialize};
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::process::ExitCode;
+
+fn yes() -> bool {
+    true
+}
+
+/// One instance of the resource, as dsc passes it and as it's reported back.
+#[derive(Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct Instance {
+    repo: String,
+    tag: String,
+    asset: String,
+    path: PathBuf,
+    #[serde(default)]
+    strip_components: u32,
+    #[serde(rename = "_exist", default = "yes")]
+    exist: bool,
+    /// Reported, never asked for: the sha256 of the installed build, so a set
+    /// that updates it shows as a change.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    digest: Option<String>,
+    #[serde(
+        rename = "_inDesiredState",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    in_desired_state: Option<bool>,
+}
+
+impl Instance {
+    /// This instance as installed now.
+    fn actual(&self) -> Instance {
+        let digest = swap::installed(&self.path);
+        Instance {
+            repo: self.repo.clone(),
+            tag: self.tag.clone(),
+            asset: self.asset.clone(),
+            path: self.path.clone(),
+            strip_components: self.strip_components,
+            exist: digest.is_some(),
+            digest,
+            in_desired_state: None,
+        }
+    }
+
+    /// The asset GitHub serves now, or none when it can't be reached.
+    fn latest(&self) -> Result<Option<release::Asset>, String> {
+        match fetch::release(&self.repo, &self.tag) {
+            Ok(json) => release::asset(&json, &self.asset).map(Some),
+            Err(error) => {
+                eprintln!("dsc-github-release-asset: {error}");
+                Ok(None)
+            }
+        }
+    }
+
+    /// Whether the install matches `latest`.
+    fn in_desired_state(&self, latest: Option<&release::Asset>) -> bool {
+        let latest = latest.map_or(Latest::Unreachable, |asset| Latest::Known(&asset.digest));
+        in_desired_state(self.exist, swap::installed(&self.path).as_deref(), latest)
+    }
+}
+
+/// Where a set stages its work: beside the install directory, so that moving
+/// files into it is a rename on the same volume.
+fn scratch(path: &Path, suffix: &str) -> PathBuf {
+    let mut name = path.as_os_str().to_owned();
+    name.push(suffix);
+    PathBuf::from(name)
+}
+
+/// Downloads `asset`, extracts it, and swaps it into `instance.path`.
+fn update(instance: &Instance, asset: &release::Asset) -> Result<(), String> {
+    let archive = scratch(&instance.path, ".download");
+    let staging = scratch(&instance.path, ".staging");
+    let _ = fs::remove_dir_all(&staging);
+    fs::create_dir_all(&staging).map_err(|error| format!("couldn't stage the build: {error}"))?;
+    let installed = fetch::download(&asset.url, &archive, &asset.digest)
+        .and_then(|()| fetch::extract(&archive, &staging, instance.strip_components))
+        .and_then(|()| {
+            swap::install(&staging, &instance.path, &asset.digest)
+                .map_err(|error| format!("couldn't install the build: {error}"))
+        });
+    let _ = fs::remove_file(&archive);
+    let _ = fs::remove_dir_all(&staging);
+    installed
+}
+
+/// The resource: one release asset extracted into a directory, as `Instance`
+/// describes.
+struct GitHubReleaseAsset;
+
+impl Resource for GitHubReleaseAsset {
+    type Instance = Instance;
+
+    fn get(&self, instance: &Instance) -> Result<Instance, String> {
+        Ok(instance.actual())
+    }
+
+    fn test(&self, instance: &Instance) -> Result<Instance, String> {
+        let latest = if instance.exist {
+            instance.latest()?
+        } else {
+            None
+        };
+        let mut state = instance.actual();
+        state.in_desired_state = Some(instance.in_desired_state(latest.as_ref()));
+        Ok(state)
+    }
+
+    fn set(&self, instance: &Instance) -> Result<Instance, String> {
+        if !instance.exist {
+            if instance.path.exists() {
+                fs::remove_dir_all(&instance.path)
+                    .map_err(|error| format!("couldn't remove the install: {error}"))?;
+            }
+            return Ok(instance.actual());
+        }
+        let latest = instance.latest()?;
+        if !instance.in_desired_state(latest.as_ref()) {
+            let asset = latest.ok_or("GitHub can't be reached, and nothing is installed")?;
+            update(instance, &asset)?;
+        }
+        Ok(instance.actual())
+    }
+}
+
+fn main() -> ExitCode {
+    dotfiles_dsc_resource::run("dsc-github-release-asset", &GitHubReleaseAsset)
+}
