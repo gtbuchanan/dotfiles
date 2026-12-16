@@ -1,0 +1,32 @@
+  # Taskbar: no search box, Task View, or Widgets buttons, and seconds on the
+  # clock. Included by dsc/user.yaml on Windows.
+  - name: taskbarSearchBox
+    type: Microsoft.Windows/Registry
+    properties:
+      keyPath: HKCU\Software\Microsoft\Windows\CurrentVersion\Search
+      valueName: SearchboxTaskbarMode
+      valueData:
+        DWord: 0
+  - name: taskbarTaskView
+    type: Microsoft.Windows/Registry
+    properties:
+      keyPath: HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced
+      valueName: ShowTaskViewButton
+      valueData:
+        DWord: 0
+  # The User Choice Protection Driver refuses this value to PowerShell, so it
+  # can't go back to a resource that runs in it.
+  - name: taskbarWidgets
+    type: Microsoft.Windows/Registry
+    properties:
+      keyPath: HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced
+      valueName: TaskbarDa
+      valueData:
+        DWord: 0
+  - name: taskbarClockSeconds
+    type: Microsoft.Windows/Registry
+    properties:
+      keyPath: HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced
+      valueName: ShowSecondsInSystemClock
+      valueData:
+        DWord: 1

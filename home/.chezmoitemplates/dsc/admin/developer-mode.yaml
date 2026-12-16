@@ -1,0 +1,9 @@
+  # Developer Mode, which lets an unelevated process create symlinks and
+  # sideload apps. Included by dsc/admin.yaml on Windows.
+  - name: developerMode
+    type: Microsoft.Windows/Registry
+    properties:
+      keyPath: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock
+      valueName: AllowDevelopmentWithoutDevLicense
+      valueData:
+        DWord: 1

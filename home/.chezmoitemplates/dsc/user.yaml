@@ -6,7 +6,7 @@
 */ -}}
 {{- $shards := list -}}
 {{- if eq .chezmoi.os "windows" -}}
-{{-   $shards = list "local-bin" "mise" -}}
+{{-   $shards = list "dark-mode" "explorer" "local-bin" "mise" "taskbar" -}}
 {{- end -}}
 $schema: https://aka.ms/dsc/schemas/v3/bundled/config/document.json
 directives:
