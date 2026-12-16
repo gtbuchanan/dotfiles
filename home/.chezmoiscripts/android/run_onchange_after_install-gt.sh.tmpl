@@ -12,7 +12,7 @@
   The version is the mise pin in dot_config/mise/conf.d/gt.toml, which
   Renovate tracks, so every platform installs the same gt.
 */ -}}
-{{- $gt := index (include "dot_config/mise/conf.d/gt.toml" | fromToml).tools "forgejo:gitea/cli" }}
+{{- $gt := index (include "dot_config/mise/conf.d/gt.toml" | fromToml).tools "forgejo:gitea/cli" -}}
 #!/data/data/com.termux/files/usr/bin/bash
 set -euo pipefail
 . "${CHEZMOI_WORKING_TREE:?}/lib/release-download.sh"
