@@ -46,6 +46,16 @@ local allSteps = (baseSteps) {
     check = "mise run test:templates -- {{files}}"
   }
 
+  // Relocks the global mise tools when a pin or the lockfile changes. The
+  // lockfile and its graphs sit outside the glob, so `stage` names them for
+  // the pre-commit hook to pick up.
+  ["lock-global-mise"] {
+    glob = List("home/dot_config/mise/conf.d/*.toml", "home/dot_config/mise/mise.lock")
+    check = "mise run lock:global --check"
+    fix = "mise run lock:global"
+    stage = List("home/dot_config/mise/mise.lock", "home/dot_config/mise/locks/**")
+  }
+
   // PSScriptAnalyzer over PowerShell sources. The `**/*.ps1` glob leaves
   // `.ps1.tmpl` to render-templates (rendered-output linting is deferred with
   // the shell case). pwsh is aqua-managed via mise; the module is provisioned

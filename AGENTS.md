@@ -269,6 +269,18 @@ To add a new package:
 See [`docs/pnpm-globals.md`](docs/pnpm-globals.md) for the shard and the
 `pnpmfile.cjs` hook.
 
+## Global mise Lockfile
+
+A pin change in `home/dot_config/mise/conf.d/` needs
+`home/dot_config/mise/mise.lock` and `locks/` relocked in the same commit. The
+`lock-global-mise` hk step does it on commit; run `mise run lock:global` to
+relock without committing.
+
+On Termux, it warns that a new `pipx:` version's dependency graph is
+unavailable and locks the version without one. Lock that tool from a Linux
+host or container instead; see
+[`docs/mise.md`](docs/mise.md#global-lockfile-on-termux).
+
 ## User-Level Agent Preferences
 
 Project-agnostic agent preferences (coding style, git conventions, etc.) live in

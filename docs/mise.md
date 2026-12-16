@@ -32,6 +32,7 @@ project's `mise.toml` (the canonical reference here is `gtbuchanan/tooling`'s
 | [`home/.chezmoitemplates/mise-install`](../home/.chezmoitemplates/mise-install)                                                                       | Shared body of the per-platform global-tool install script                          |
 | [`home/dot_bashrc.tmpl`](../home/dot_bashrc.tmpl)                                                                                                     | `mise activate bash` (interactive)                                                  |
 | [`home/dot_config/mise/conf.d/`](../home/dot_config/mise/conf.d)                                                                                      | Global mise config fragments, gated per-platform by their own ignore                |
+| [`home/dot_config/mise/mise.lock`](../home/dot_config/mise/mise.lock)                                                                                 | Global tools' lockfile, with dependency graphs in `locks/` (`mise run lock:global`) |
 | [`home/dot_config/powershell/profile.d/15-mise.ps1`](../home/dot_config/powershell/profile.d/15-mise.ps1)                                             | `mise activate pwsh`                                                                |
 | [`home/dot_profile.tmpl`](../home/dot_profile.tmpl)                                                                                                   | Shims dir on PATH (non-interactive)                                                 |
 | [`home/winget.yaml.tmpl`](../home/winget.yaml.tmpl)                                                                                                   | Removes the superseded winget mise package                                          |
@@ -225,6 +226,49 @@ global install replaces `globalPackagesConfig` whole
 pnpm never writes the exclusion there. The out-of-band
 installs rely on the `# renovate:` annotations in
 [`.chezmoidata`](../home/.chezmoidata).
+
+## Global Lockfile
+
+[`mise.lock`](../home/dot_config/mise/mise.lock) records every global tool's
+download and checksum for each platform, and
+[`locks/`](../home/dot_config/mise/locks) the dependency graphs of the `npm:`
+and `pipx:` tools. chezmoi deploys both beside `conf.d`, so every host installs
+the graph reviewed here instead of resolving its own. Resolving at lock time
+also applies `minimum_release_age` to transitive dependencies, which an exact
+pin's install on a host does not.
+
+`mise run lock:global` regenerates both after a pin changes. It points
+`MISE_CONFIG_DIR` at the source directory, where mise skips the `.tmpl`
+fragments, so `disable-tools.toml.tmpl` hides nothing and every tool is locked
+for every platform.
+
+A pin bumped without regenerating the lockfile makes each host re-resolve that
+tool and rewrite `mise.lock`, which chezmoi reads as drift. The
+`lock-global-mise` hk step relocks on commit when a fragment changes, and in CI
+`mise run lock:global --check` fails on a pin the lockfile doesn't match.
+
+Renovate relocks the pins it bumps by running `mise lock` in project mode.
+mise 2026.12.11 and later keep the `locks/` directory the lockfile already
+uses ([jdx/mise#16971](https://github.com/jdx/mise/pull/16971)), so that
+relock matches what a host writes in global mode.
+
+### Global Lockfile on Termux
+
+Termux doesn't deploy the lockfile:
+[`.chezmoiignore`](../home/dot_config/mise/.chezmoiignore) leaves out
+`mise.lock` and `locks/` on android. mise installs a `pipx:` tool from its
+graph with `uv sync --no-build`, and `homeassistant-cli` depends on native
+packages such as `regex` and `zeroconf` that publish no Android wheels. The
+pypi backend has no `allow_builds` option to build them from source, as the npm
+backend does, so Termux resolves at install time and builds them with `clang`.
+
+`mise run lock:global` still works on Termux for every pin except a new
+`pipx:` version. mise stores a `pipx:` graph only after checking that the
+host's Python installs it without building, so on Termux it warns and locks
+that version without its graph. Lock that bump on another host, or leave it to
+Renovate. A Linux container works too, but Termux's Docker runs in a VM that
+can't see Termux's files, so a bind mount comes up empty: stream
+`home/dot_config/mise` in and the result out with `tar` instead.
 
 ## Global mise Config Termux Fragment
 

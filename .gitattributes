@@ -1,3 +1,5 @@
 *     text=auto eol=lf
 .config/mise/locks/** linguist-generated
 .config/mise.lock linguist-generated
+home/dot_config/mise/locks/** linguist-generated
+home/dot_config/mise/mise.lock linguist-generated
