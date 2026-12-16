@@ -251,10 +251,10 @@ function Enable-InlineSudo {
 }
 
 # The seed below needs a running agent, but the service ships disabled and the
-# manifest that enables it runs during the apply this script is trying to reach.
-# Enabling it needs elevation, so shell out to a UAC-elevated Windows PowerShell
-# for this one change. Skipped entirely when the service is already up, so a
-# re-run doesn't prompt.
+# DSC document that enables it runs during the apply this script is trying to
+# reach. Enabling it needs elevation, so shell out to a UAC-elevated Windows
+# PowerShell for this one change. Skipped entirely when the service is already
+# up, so a re-run doesn't prompt.
 function Initialize-SshAgentService {
   if (-not (Get-Service -Name 'ssh-agent' -ErrorAction SilentlyContinue)) {
     throw 'The ssh-agent service is missing. Install the Windows OpenSSH client and re-run.'
@@ -357,7 +357,7 @@ function Import-EwnSshKey {
 # Personal hosts: Bitwarden's desktop agent serves the key straight from the
 # vault, so there is no key file to provision -- only a running, unlocked
 # Bitwarden to verify. Its agent claims the same named pipe the Windows
-# ssh-agent service uses, which is why the manifest disables that service.
+# ssh-agent service uses, which is why the DSC document disables that service.
 function Assert-BitwardenAgent {
   $sshAdd = Get-OpenSshPath -Executable 'ssh-add.exe'
   & $sshAdd -l | Out-Null
@@ -437,7 +437,7 @@ else {
 }
 
 # Git for Windows prefers its bundled MSYS2 ssh.exe, which can't reach the
-# Windows agent's named pipe. The winget manifest sets GIT_SSH machine-wide, but
+# Windows agent's named pipe. The DSC document sets GIT_SSH machine-wide, but
 # that only happens during the apply below -- so point this process at the
 # native client for the clone that gets us there.
 $env:GIT_SSH = Get-OpenSshPath -Executable 'ssh.exe'

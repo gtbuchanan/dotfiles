@@ -1,0 +1,31 @@
+  # Windows OpenSSH client: the Preview package as the one client, with the
+  # agent per host type and Git routed through it. See docs/ssh.md.
+  # The client Windows ships as a capability lags upstream by a wide margin,
+  # so it goes in favor of the Preview package winget installs.
+  - name: opensshClientCapability
+    type: Microsoft.Windows/FeatureOnDemandList
+    properties:
+      capabilities:
+        - identity: OpenSSH.Client~~~~0.0.1.0
+          state: NotPresent
+  - name: sshAgent
+    type: Microsoft.Windows/Service
+    properties:
+      name: ssh-agent
+{{- if eq .hosttype "personal" }}
+      # Bitwarden Desktop's agent binds the same hardcoded pipe name, so the
+      # service steps aside for it. See docs/ssh.md.
+      status: Stopped
+      startType: Disabled
+{{- else }}
+      status: Running
+      startType: Automatic
+{{- end }}
+  # Git for Windows prefers its bundled MSYS2 ssh.exe, which can't reach the
+  # agent's named pipe.
+  - name: gitSsh
+    type: Microsoft.Windows/EnvironmentVariable
+    properties:
+      scope: allUsers
+      name: GIT_SSH
+      value: C:\Program Files\OpenSSH\ssh.exe

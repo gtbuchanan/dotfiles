@@ -9,39 +9,40 @@ checked in.
 
 ## File Map
 
-| File                                                                                                                                | Role                                                                                                                   |
-| ----------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| [`home/.chezmoiexternal.yaml.tmpl`](../home/.chezmoiexternal.yaml.tmpl)                                                             | Clones the private host inventory under `~/Code/gtbuchanan` on personal hosts                                          |
-| [`home/.chezmoiignore`](../home/.chezmoiignore)                                                                                     | Gates the `ssh-askpass-termux` link, the `gt` and `ssh` wrappers and the agent hook to Android, `*.pub` to personal    |
-| [`home/.chezmoitemplates/dsc/admin/sshd.yaml`](../home/.chezmoitemplates/dsc/admin/sshd.yaml)                                       | Keys-only sshd drop-in; on Windows also sshd's config, pwsh login and `administrators_authorized_keys`                 |
-| [`home/.chezmoiscripts/android/run_after_ssh-agent-hook.sh`](../home/.chezmoiscripts/android/run_after_ssh-agent-hook.sh)           | Symlinks the agent start hook into `$PREFIX/etc/ssh`                                                                   |
-| [`home/.chezmoiscripts/android/run_onchange_before.sh.tmpl`](../home/.chezmoiscripts/android/run_onchange_before.sh.tmpl)           | Installs `openssh` from Termux's pkg repo                                                                              |
-| [`home/Library/LaunchAgents/local.ssh-add.plist`](../home/Library/LaunchAgents/local.ssh-add.plist)                                 | macOS: reloads keychain-held keys into the agent at login, for commit signing                                          |
-| [`home/dot_bash_profile.tmpl`](../home/dot_bash_profile.tmpl)                                                                       | Starts the WSL→Windows agent bridge on WSL hosts                                                                       |
-| [`home/dot_config/mise/conf.d/sshd.toml`](../home/dot_config/mise/conf.d/sshd.toml)                                                 | macOS: turns on Remote Login, applied by `mise bootstrap`                                                              |
-| [`home/dot_config/powershell/profile.d/40-integrations.ps1.tmpl`](../home/dot_config/powershell/profile.d/40-integrations.ps1.tmpl) | Points `SSH_ASKPASS` at the Bitwarden helper on personal Windows                                                       |
-| [`home/dot_config/powershell/profile.d/45-remote.ps1.tmpl`](../home/dot_config/powershell/profile.d/45-remote.ps1.tmpl)             | Completes `ssh` host aliases from the config and its includes                                                          |
-| [`home/dot_config/wezterm/wezterm.lua.tmpl`](../home/dot_config/wezterm/wezterm.lua.tmpl)                                           | Disables WezTerm's built-in agent mux so the native agent stays in charge                                              |
-| [`home/dot_gitconfig.tmpl`](../home/dot_gitconfig.tmpl)                                                                             | Sets `core.sshCommand = ssha` on Android so Git auto-starts ssh-agent                                                  |
-| [`home/dot_local/bin/.chezmoiignore`](../home/dot_local/bin/.chezmoiignore)                                                         | Gates `ssh-agent-pipe` to WSL, the Bitwarden askpass to personal Windows                                               |
-| [`home/dot_local/bin/bw-session-windows.ps1`](../home/dot_local/bin/bw-session-windows.ps1)                                         | Windows: DPAPI-cached vault session, so unlocks are amortized                                                          |
-| [`home/dot_local/bin/executable_ssh-agent-pipe`](../home/dot_local/bin/executable_ssh-agent-pipe)                                   | WSL→Windows agent bridge (socat + npiperelay)                                                                          |
-| [`crates/ssh-askpass/`](../crates/ssh-askpass/)                                                                                     | Android SSH_ASKPASS via `termux-dialog`, installed by `install:binaries`                                               |
-| [`home/dot_local/bin/symlink_ssh-askpass-termux`](../home/dot_local/bin/symlink_ssh-askpass-termux)                                 | Its old name, for shells started before the rename                                                                     |
-| [`home/dot_local/bin/ssh-askpass-bw.cmd`](../home/dot_local/bin/ssh-askpass-bw.cmd)                                                 | Windows SSH_ASKPASS entry point; `SSH_ASKPASS` needs an executable                                                     |
-| [`home/dot_local/bin/ssh-askpass-bw.ps1`](../home/dot_local/bin/ssh-askpass-bw.ps1)                                                 | Resolves a host password from the vault, else prompts via a dialog                                                     |
-| [`home/dot_local/bin/symlink_ssh-keygena`](../home/dot_local/bin/symlink_ssh-keygena)                                               | Android: `ssh-keygen` under Termux's agent wrapper, for commit signing                                                 |
-| [`crates/gt/`](../crates/gt/)                                                                                                       | Android: `gt` starts and seeds the agent, for logins that sign requests with an agent-held key                         |
-| [`home/dot_local/bin/wrappers/executable_ssh`](../home/dot_local/bin/wrappers/executable_ssh)                                       | Android: a plain `ssh` starts and seeds the agent, as `ssha` does                                                      |
-| [`home/dot_profile.tmpl`](../home/dot_profile.tmpl)                                                                                 | Wires `SSH_ASKPASS` + `SSH_ASKPASS_REQUIRE` on Android                                                                 |
-| [`home/private_dot_ssh/config.tmpl`](../home/private_dot_ssh/config.tmpl)                                                           | Top-level config: both `Include`s, the tag-driven `Match` blocks, macOS keychain                                       |
-| [`home/private_dot_ssh/ewn.pub`](../home/private_dot_ssh/ewn.pub)                                                                   | Public half of the work key, authorized on every work host                                                             |
-| [`home/private_dot_ssh/legacy.pub`](../home/private_dot_ssh/legacy.pub)                                                             | Public half of the pre-migration key, pinned by the `:legacy:` flag                                                    |
-| [`home/private_dot_ssh/primary.pub`](../home/private_dot_ssh/primary.pub)                                                           | Public half of the agent-held primary key, so `-Y sign` can select it                                                  |
-| [`home/private_dot_ssh/private_authorized_keys.tmpl`](../home/private_dot_ssh/private_authorized_keys.tmpl)                         | The host type's agent-held key, the one login sshd accepts                                                             |
-| [`home/private_dot_ssh/start_agent.sh`](../home/private_dot_ssh/start_agent.sh)                                                     | Android: seeds ssh-agent from Bitwarden instead of disk                                                                |
-| [`crates/ssh-agent-seed/`](../crates/ssh-agent-seed/)                                                                               | Android: loads the vault's SSH keys into the agent for `start_agent.sh`, installed by `install:binaries`               |
-| [`home/winget.yaml.tmpl`](../home/winget.yaml.tmpl)                                                                                 | Windows: removes built-in OpenSSH client, installs Preview build, sets the agent service per host type, sets `GIT_SSH` |
+| File                                                                                                                                | Role                                                                                                                |
+| ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| [`home/.chezmoiexternal.yaml.tmpl`](../home/.chezmoiexternal.yaml.tmpl)                                                             | Clones the private host inventory under `~/Code/gtbuchanan` on personal hosts                                       |
+| [`home/.chezmoiignore`](../home/.chezmoiignore)                                                                                     | Gates the `ssh-askpass-termux` link, the `gt` and `ssh` wrappers and the agent hook to Android, `*.pub` to personal |
+| [`home/.chezmoitemplates/dsc/admin/openssh-client.yaml`](../home/.chezmoitemplates/dsc/admin/openssh-client.yaml)                   | Windows: removes the built-in OpenSSH client, sets the agent service per host type and `GIT_SSH`                    |
+| [`home/.chezmoitemplates/dsc/admin/sshd.yaml`](../home/.chezmoitemplates/dsc/admin/sshd.yaml)                                       | Keys-only sshd drop-in; on Windows also sshd's config, pwsh login and `administrators_authorized_keys`              |
+| [`home/.chezmoiscripts/android/run_after_ssh-agent-hook.sh`](../home/.chezmoiscripts/android/run_after_ssh-agent-hook.sh)           | Symlinks the agent start hook into `$PREFIX/etc/ssh`                                                                |
+| [`home/.chezmoiscripts/android/run_onchange_before.sh.tmpl`](../home/.chezmoiscripts/android/run_onchange_before.sh.tmpl)           | Installs `openssh` from Termux's pkg repo                                                                           |
+| [`home/Library/LaunchAgents/local.ssh-add.plist`](../home/Library/LaunchAgents/local.ssh-add.plist)                                 | macOS: reloads keychain-held keys into the agent at login, for commit signing                                       |
+| [`home/dot_bash_profile.tmpl`](../home/dot_bash_profile.tmpl)                                                                       | Starts the WSL→Windows agent bridge on WSL hosts                                                                    |
+| [`home/dot_config/mise/conf.d/sshd.toml`](../home/dot_config/mise/conf.d/sshd.toml)                                                 | macOS: turns on Remote Login, applied by `mise bootstrap`                                                           |
+| [`home/dot_config/powershell/profile.d/40-integrations.ps1.tmpl`](../home/dot_config/powershell/profile.d/40-integrations.ps1.tmpl) | Points `SSH_ASKPASS` at the Bitwarden helper on personal Windows                                                    |
+| [`home/dot_config/powershell/profile.d/45-remote.ps1.tmpl`](../home/dot_config/powershell/profile.d/45-remote.ps1.tmpl)             | Completes `ssh` host aliases from the config and its includes                                                       |
+| [`home/dot_config/wezterm/wezterm.lua.tmpl`](../home/dot_config/wezterm/wezterm.lua.tmpl)                                           | Disables WezTerm's built-in agent mux so the native agent stays in charge                                           |
+| [`home/dot_gitconfig.tmpl`](../home/dot_gitconfig.tmpl)                                                                             | Sets `core.sshCommand = ssha` on Android so Git auto-starts ssh-agent                                               |
+| [`home/dot_local/bin/.chezmoiignore`](../home/dot_local/bin/.chezmoiignore)                                                         | Gates `ssh-agent-pipe` to WSL, the Bitwarden askpass to personal Windows                                            |
+| [`home/dot_local/bin/bw-session-windows.ps1`](../home/dot_local/bin/bw-session-windows.ps1)                                         | Windows: DPAPI-cached vault session, so unlocks are amortized                                                       |
+| [`home/dot_local/bin/executable_ssh-agent-pipe`](../home/dot_local/bin/executable_ssh-agent-pipe)                                   | WSL→Windows agent bridge (socat + npiperelay)                                                                       |
+| [`crates/ssh-askpass/`](../crates/ssh-askpass/)                                                                                     | Android SSH_ASKPASS via `termux-dialog`, installed by `install:binaries`                                            |
+| [`home/dot_local/bin/symlink_ssh-askpass-termux`](../home/dot_local/bin/symlink_ssh-askpass-termux)                                 | Its old name, for shells started before the rename                                                                  |
+| [`home/dot_local/bin/ssh-askpass-bw.cmd`](../home/dot_local/bin/ssh-askpass-bw.cmd)                                                 | Windows SSH_ASKPASS entry point; `SSH_ASKPASS` needs an executable                                                  |
+| [`home/dot_local/bin/ssh-askpass-bw.ps1`](../home/dot_local/bin/ssh-askpass-bw.ps1)                                                 | Resolves a host password from the vault, else prompts via a dialog                                                  |
+| [`home/dot_local/bin/symlink_ssh-keygena`](../home/dot_local/bin/symlink_ssh-keygena)                                               | Android: `ssh-keygen` under Termux's agent wrapper, for commit signing                                              |
+| [`crates/gt/`](../crates/gt/)                                                                                                       | Android: `gt` starts and seeds the agent, for logins that sign requests with an agent-held key                      |
+| [`home/dot_local/bin/wrappers/executable_ssh`](../home/dot_local/bin/wrappers/executable_ssh)                                       | Android: a plain `ssh` starts and seeds the agent, as `ssha` does                                                   |
+| [`home/dot_profile.tmpl`](../home/dot_profile.tmpl)                                                                                 | Wires `SSH_ASKPASS` + `SSH_ASKPASS_REQUIRE` on Android                                                              |
+| [`home/private_dot_ssh/config.tmpl`](../home/private_dot_ssh/config.tmpl)                                                           | Top-level config: both `Include`s, the tag-driven `Match` blocks, macOS keychain                                    |
+| [`home/private_dot_ssh/ewn.pub`](../home/private_dot_ssh/ewn.pub)                                                                   | Public half of the work key, authorized on every work host                                                          |
+| [`home/private_dot_ssh/legacy.pub`](../home/private_dot_ssh/legacy.pub)                                                             | Public half of the pre-migration key, pinned by the `:legacy:` flag                                                 |
+| [`home/private_dot_ssh/primary.pub`](../home/private_dot_ssh/primary.pub)                                                           | Public half of the agent-held primary key, so `-Y sign` can select it                                               |
+| [`home/private_dot_ssh/private_authorized_keys.tmpl`](../home/private_dot_ssh/private_authorized_keys.tmpl)                         | The host type's agent-held key, the one login sshd accepts                                                          |
+| [`home/private_dot_ssh/start_agent.sh`](../home/private_dot_ssh/start_agent.sh)                                                     | Android: seeds ssh-agent from Bitwarden instead of disk                                                             |
+| [`crates/ssh-agent-seed/`](../crates/ssh-agent-seed/)                                                                               | Android: loads the vault's SSH keys into the agent for `start_agent.sh`, installed by `install:binaries`            |
+| [`home/winget.yaml.tmpl`](../home/winget.yaml.tmpl)                                                                                 | Windows: installs the OpenSSH Preview build                                                                         |
 
 ## Shared ssh_config
 
@@ -337,12 +338,13 @@ default — but routing Git through Windows-native SSH means Git, manual
 `ssh`, WSL (via the bridge above), and anything else all share one
 agent and one key store.
 
-The winget DSC manifest does three things to make that work, all
-because the OS defaults aren't quite right out of the box:
+The winget manifest and the [admin DSC document](dsc.md) do three things
+to make that work, all because the OS defaults aren't quite right out of
+the box:
 
 - **Newer OpenSSH binaries.** The OpenSSH client shipped as a Windows
-  optional capability lags upstream by a wide margin. The manifest
-  removes that capability and installs Microsoft's preview winget
+  optional capability lags upstream by a wide margin. The DSC document
+  removes that capability, and winget installs Microsoft's preview
   package, which tracks upstream much more closely.
 - **An agent on the standard pipe.** Which agent depends on the host
   type — see below. Either way something must answer
@@ -374,11 +376,10 @@ well, so git hooks resolve the native client too.
 
 [`run_onchange_after_bash-env.ps1`](../home/.chezmoiscripts/windows/run_onchange_after_bash-env.ps1)
 sets the variable at user scope, since the file it names lives in one
-user's home. The winget manifest would be the obvious home for it, beside
-`GIT_SSH`, but the DSC `Environment` resource it uses takes a **Target**
-of `Machine` or `Process` and has no user scope. Setting it from a
-chezmoi script also lands the variable in the same apply that deploys the
-file it points at.
+user's home. The admin DSC document, which sets `GIT_SSH`, would be the
+obvious home for it, but it runs elevated and nothing applies a user-scope
+document yet. Setting it from a chezmoi script also lands the variable in
+the same apply that deploys the file it points at.
 
 The file's guard tests whether that directory is already first, rather
 than whether it appears at all. Windows carries it on PATH the whole
@@ -420,8 +421,8 @@ and the vault is only read once per host.
 On **personal** hosts Bitwarden Desktop's SSH agent does, serving keys
 straight from the vault so no private key is written to disk. Bitwarden
 hardcodes the same pipe name, so the two agents cannot coexist — the
-manifest sets the Windows service to `Disabled`/`Stopped` on personal
-hosts to get out of its way. This is also why
+admin DSC document sets the Windows service to `Disabled`/`Stopped` on
+personal hosts to get out of its way. This is also why
 [`bootstrap.ps1`](../bootstrap.ps1) checks that an agent is serving a
 key before handing off to chezmoi.
 
