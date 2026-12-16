@@ -7,6 +7,8 @@
 {{- $shards := list -}}
 {{- if eq .chezmoi.os "windows" -}}
 {{-   $shards = list "sshd" "visual-studio" -}}
+{{- else if eq .chezmoi.os "darwin" -}}
+{{-   $shards = list "sshd" -}}
 {{- end -}}
 $schema: https://aka.ms/dsc/schemas/v3/bundled/config/document.json
 directives:

@@ -13,12 +13,12 @@ checked in.
 | ----------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | [`home/.chezmoiexternal.yaml.tmpl`](../home/.chezmoiexternal.yaml.tmpl)                                                             | Clones the private host inventory under `~/Code/gtbuchanan` on personal hosts                                          |
 | [`home/.chezmoiignore`](../home/.chezmoiignore)                                                                                     | Gates the `ssh-askpass-termux` link, the `gt` and `ssh` wrappers and the agent hook to Android, `*.pub` to personal    |
-| [`home/.chezmoitemplates/dsc/admin/sshd.yaml`](../home/.chezmoitemplates/dsc/admin/sshd.yaml)                                       | Windows: sshd's config, drop-ins and default shell, the login key in `administrators_authorized_keys`                  |
+| [`home/.chezmoitemplates/dsc/admin/sshd.yaml`](../home/.chezmoitemplates/dsc/admin/sshd.yaml)                                       | Keys-only sshd drop-in; on Windows also sshd's config, pwsh login and `administrators_authorized_keys`                 |
 | [`home/.chezmoiscripts/android/run_after_ssh-agent-hook.sh`](../home/.chezmoiscripts/android/run_after_ssh-agent-hook.sh)           | Symlinks the agent start hook into `$PREFIX/etc/ssh`                                                                   |
 | [`home/.chezmoiscripts/android/run_onchange_before.sh.tmpl`](../home/.chezmoiscripts/android/run_onchange_before.sh.tmpl)           | Installs `openssh` from Termux's pkg repo                                                                              |
 | [`home/Library/LaunchAgents/local.ssh-add.plist`](../home/Library/LaunchAgents/local.ssh-add.plist)                                 | macOS: reloads keychain-held keys into the agent at login, for commit signing                                          |
 | [`home/dot_bash_profile.tmpl`](../home/dot_bash_profile.tmpl)                                                                       | Starts the WSL→Windows agent bridge on WSL hosts                                                                       |
-| [`home/dot_config/mise/conf.d/sshd.toml`](../home/dot_config/mise/conf.d/sshd.toml)                                                 | macOS: keys-only sshd drop-in and Remote Login, applied by `mise bootstrap`                                            |
+| [`home/dot_config/mise/conf.d/sshd.toml`](../home/dot_config/mise/conf.d/sshd.toml)                                                 | macOS: turns on Remote Login, applied by `mise bootstrap`                                                              |
 | [`home/dot_config/powershell/profile.d/40-integrations.ps1.tmpl`](../home/dot_config/powershell/profile.d/40-integrations.ps1.tmpl) | Points `SSH_ASKPASS` at the Bitwarden helper on personal Windows                                                       |
 | [`home/dot_config/powershell/profile.d/45-remote.ps1.tmpl`](../home/dot_config/powershell/profile.d/45-remote.ps1.tmpl)             | Completes `ssh` host aliases from the config and its includes                                                          |
 | [`home/dot_config/wezterm/wezterm.lua.tmpl`](../home/dot_config/wezterm/wezterm.lua.tmpl)                                           | Disables WezTerm's built-in agent mux so the native agent stays in charge                                              |
@@ -278,22 +278,16 @@ ssh-add --apple-use-keychain ~/.ssh/id_ed25519
 
 Macs accept SSH logins by key only, checked against the
 [authorized keys](#authorized-ssh-login-keys) chezmoi deploys. The
-server side lives outside `$HOME` and needs root, which chezmoi cannot
-handle, so the `sshd.toml` mise fragment declares it instead: a
-`sshd_config.d` drop-in refusing passwords, and a hook that turns on
-Remote Login. Apply it after `chezmoi apply`, which deploys the key
-first, so the drop-in never locks out every client:
+`200-keys-only.conf` drop-in refusing passwords comes from the
+[admin DSC document](dsc.md), which `chezmoi apply` applies through
+sudo after it has deployed the key, so the drop-in never locks out every
+client. The stock `sshd_config` includes `sshd_config.d` before any
+setting, and launchd starts a fresh sshd for each connection, so the
+drop-in takes effect on the next login with no restart.
 
-```sh
-mise bootstrap --only files,final-hook
-```
-
-`sudo` prompts only when something has to change. A config already in
-place and sshd already listening leave the run silent.
-
-On work Macs the MDM turns Remote Login back off, sometimes within
-minutes. Re-run the command to turn it on again. The drop-in survives,
-so password logins stay refused whenever sshd is up.
+Remote Login is turned on by a hook in the `sshd.toml` mise fragment,
+which chezmoi deploys but never runs: running it is a manual step, with
+the command in the fragment's header.
 
 ## Windows SSH Server
 

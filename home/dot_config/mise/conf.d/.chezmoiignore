@@ -6,8 +6,8 @@
 termux.toml
 {{- end }}
 
-{{- /* Only Macs take sshd settings from mise. Windows gets the same
-       drop-in from the admin DSC document (docs/dsc.md). */}}
+{{- /* Only Macs turn on Remote Login through mise. The keys-only drop-in
+       comes from the admin DSC document on every OS (docs/dsc.md). */}}
 {{- if ne .chezmoi.os "darwin" }}
 sshd.toml
 {{- end }}

@@ -1,5 +1,6 @@
-  # Windows sshd: keys-only logins into pwsh, and the login key for admin
-  # accounts. Included by dsc/admin.yaml on Windows.
+  # sshd: keys-only logins wherever it serves them, and on Windows also pwsh
+  # logins and the login key for admin accounts.
+{{- if eq .chezmoi.os "windows" }}
   # sshd reads an admin's keys from this file instead of ~/.ssh, because a
   # process running unelevated can write the latter and would get a full admin
   # token from a key it planted. Admin by nested group counts, so this catches
@@ -48,13 +49,22 @@
 
         Match Group administrators
           AuthorizedKeysFile __PROGRAMDATA__/ssh/administrators_authorized_keys
+{{- end }}
+  # authorized_keys, which chezmoi deploys before the runner runs, has to hold
+  # a key before this takes effect, or nothing can log in.
   - name: sshdKeysOnly
     type: Microsoft.Filesystem.File/Content
     properties:
+{{- if eq .chezmoi.os "windows" }}
       path: "[concat(envvar('ProgramData'), '\\ssh\\sshd_config.d\\200-keys-only.conf')]"
+{{- else }}
+      # The stock macOS sshd_config includes this directory before any setting.
+      path: /etc/ssh/sshd_config.d/200-keys-only.conf
+{{- end }}
       content: |
         PasswordAuthentication no
         KbdInteractiveAuthentication no
+{{- if eq .chezmoi.os "windows" }}
   # sshd runs a subsystem through the default shell, which pwsh parses as a
   # command line. A quoted path there is a string expression rather than a
   # command, and pwsh exits on it, so the subsystem names pwsh.exe for PATH to
@@ -70,3 +80,4 @@
     type: Microsoft.OpenSSH.SSHD/Windows
     properties:
       shell: "[concat(envvar('ProgramFiles'), '\\PowerShell\\7\\pwsh.exe')]"
+{{- end }}
