@@ -339,30 +339,6 @@ properties:
       settings:
         id: Git.Git
         source: winget
-    - resource: xPSDesiredStateConfiguration/xScript
-      dependsOn: [git]
-      directives:
-        description: Prepend Git to PATH variable
-        securityContext: elevated
-      id: gitPath
-      settings:
-        GetScript: |
-          $BashPath = (Get-Command bash -ErrorAction SilentlyContinue).Source
-          @{ Result = $BashPath }
-        TestScript: |
-          $BashPath = (Get-Command bash -ErrorAction SilentlyContinue).Source
-          $BashPath -Ne $null -And $BashPath.StartsWith("$env:PROGRAMFILES\Git\bin")
-        SetScript: |
-          # Preserve unexpanded variables
-          $RegPath = "HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Environment"
-          $Current = (Get-Item -Path $RegPath).GetValue(`
-            "Path", "", [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
-          # Prepend to support pre-commit
-          # https://github.com/pre-commit/pre-commit/issues/3091#issuecomment-1848626206
-          $GitBinPath = "%PROGRAMFILES%\Git\bin"
-          $New = @($GitBinPath) + [Linq.Enumerable]::Except[object](`
-            $Current.Split(";"), @($GitBinPath, "$env:PROGRAMFILES\Git\bin")) -Join ";"
-          [Environment]::SetEnvironmentVariable("Path", $New.TrimEnd(";"), "Machine")
     - resource: Microsoft.WinGet.DSC/WinGetPackage
       directives:
         description: Uninstall GitHub CLI
@@ -442,23 +418,6 @@ properties:
       settings:
         id: jftuga.less
         source: winget
-    - resource: xPSDesiredStateConfiguration/xScript
-      directives:
-        allowPrerelease: true
-        description: Add ~/.local/bin to user PATH
-      id: localBinPath
-      settings:
-        GetScript: |
-          @{ Result = [Environment]::GetEnvironmentVariable('Path', 'User') }
-        TestScript: |
-          $localBin = Join-Path $env:USERPROFILE '.local\bin'
-          $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
-          ($userPath -split ';') -contains $localBin
-        SetScript: |
-          $localBin = Join-Path $env:USERPROFILE '.local\bin'
-          $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
-          $newPath = (($userPath -split ';') + $localBin) -join ';'
-          [Environment]::SetEnvironmentVariable('Path', $newPath, 'User')
     - resource: Microsoft.WinGet.DSC/WinGetPackage
       directives:
         description: Install Logitech LogiTune
@@ -495,57 +454,6 @@ properties:
         id: jdx.mise
         source: winget
         Ensure: Absent
-    # No dependsOn: the shims directory is mise's own data path, so adding it to
-    # PATH holds whatever installed mise and whether it is installed yet.
-    - resource: xPSDesiredStateConfiguration/xScript
-      directives:
-        allowPrerelease: true
-        description: Add mise shims to user PATH
-      id: miseShimsPath
-      settings:
-        GetScript: |
-          @{ Result = [Environment]::GetEnvironmentVariable('Path', 'User') }
-        TestScript: |
-          $miseShims = Join-Path $env:LOCALAPPDATA 'mise\shims'
-          $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
-          ($userPath -split ';') -contains $miseShims
-        SetScript: |
-          $miseShims = Join-Path $env:LOCALAPPDATA 'mise\shims'
-          $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
-          $newPath = (($userPath -split ';') + $miseShims) -join ';'
-          [Environment]::SetEnvironmentVariable('Path', $newPath, 'User')
-{{- if eq .hosttype "personal" }}
-    - resource: xPSDesiredStateConfiguration/xScript
-      dependsOn: [miseShimsPath]
-      directives:
-        allowPrerelease: true
-        description: Put ~/.local/bin/wrappers ahead of the mise shims on user PATH
-      id: wrappersPath
-      settings:
-        GetScript: |
-          @{ Result = [Environment]::GetEnvironmentVariable('Path', 'User') }
-        # Presence is not enough -- a wrapper shares its name with the tool it
-        # wraps, so it only works ahead of that tool's shim. Position is the
-        # thing being tested.
-        TestScript: |
-          $wrappers = Join-Path $env:USERPROFILE '.local\bin\wrappers'
-          $miseShims = Join-Path $env:LOCALAPPDATA 'mise\shims'
-          $entries = [Environment]::GetEnvironmentVariable('Path', 'User') -split ';'
-          $w = $entries.IndexOf($wrappers)
-          $s = $entries.IndexOf($miseShims)
-          $w -ge 0 -and ($s -lt 0 -or $w -lt $s)
-        # Re-inserted rather than moved in place, so a stale entry left further
-        # down the list can't keep shadowing the corrected one.
-        SetScript: |
-          $wrappers = Join-Path $env:USERPROFILE '.local\bin\wrappers'
-          $miseShims = Join-Path $env:LOCALAPPDATA 'mise\shims'
-          $entries = [Collections.Generic.List[string]](
-            [Environment]::GetEnvironmentVariable('Path', 'User') -split ';' |
-              Where-Object { $_ -and $_ -ne $wrappers })
-          $s = $entries.IndexOf($miseShims)
-          if ($s -lt 0) { $entries.Add($wrappers) } else { $entries.Insert($s, $wrappers) }
-          [Environment]::SetEnvironmentVariable('Path', ($entries -join ';'), 'User')
-{{- end }}
 {{- if eq .hosttype "ewn" }}
     - resource: Microsoft.WinGet.DSC/WinGetPackage
       directives:
@@ -927,17 +835,6 @@ properties:
       settings:
         id: vim.vim
         source: winget
-    - resource: xPSDesiredStateConfiguration/xEnvironment
-      dependsOn: [vim]
-      directives:
-        description: Add Vim to PATH
-        securityContext: elevated
-      id: vimPath
-      settings:
-        Name: Path
-        Path: true
-        Target: [Machine]
-        Value: '%PROGRAMFILES%\Vim'
     - resource: Microsoft.WinGet.DSC/WinGetPackage
       id: visualStudio
       directives:
@@ -971,21 +868,6 @@ properties:
         productId: Microsoft.VisualStudio.Product.Professional
 {{- else }}
         productId: Microsoft.VisualStudio.Product.Community
-{{- end }}
-    - resource: xPSDesiredStateConfiguration/xEnvironment
-      dependsOn: [visualStudio]
-      directives:
-        description: Add Visual Studio 2026 to PATH
-        securityContext: elevated
-      id: visualStudioPath
-      settings:
-        Name: Path
-        Path: true
-        Target: [Machine]
-{{- if eq .hosttype "ewn" }}
-        Value: '%PROGRAMFILES%\Microsoft Visual Studio\18\Professional\Common7\IDE'
-{{- else }}
-        Value: '%PROGRAMFILES%\Microsoft Visual Studio\18\Community\Common7\IDE'
 {{- end }}
     - resource: Microsoft.WinGet.DSC/WinGetPackage
       directives:

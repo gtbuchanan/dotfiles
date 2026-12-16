@@ -35,7 +35,7 @@ project's `mise.toml` (the canonical reference here is `gtbuchanan/tooling`'s
 | [`home/dot_config/powershell/profile.d/15-mise.ps1`](../home/dot_config/powershell/profile.d/15-mise.ps1)                                                   | `mise activate pwsh`                                                                             |
 | [`crates/hk`](../crates/hk)                                                                                                                                 | Termux `hk` launcher: pinned binary, CA bundle, pklr cache fill                                  |
 | [`home/dot_profile.tmpl`](../home/dot_profile.tmpl)                                                                                                         | Shims dir on PATH (non-interactive)                                                              |
-| [`home/winget.yaml.tmpl`](../home/winget.yaml.tmpl)                                                                                                         | Shims-dir PATH entry; removes the superseded winget mise package                                 |
+| [`home/winget.yaml.tmpl`](../home/winget.yaml.tmpl)                                                                                                         | Removes the superseded winget mise package                                                       |
 
 ## mise Installation Per Platform
 
@@ -46,8 +46,8 @@ project's `mise.toml` (the canonical reference here is `gtbuchanan/tooling`'s
 | macOS            | Homebrew formula `mise` | Homebrew prefix | `mise activate` / shims              |
 | Android (Termux) | `pkg install mise`      | Termux prefix   | `mise activate` / shims              |
 
-On Windows the winget config also appends `%LOCALAPPDATA%\mise\shims` to the
-**user** PATH (the `miseShimsPath` xScript resource), so mise-managed tools
+On Windows the user [DSC document](dsc.md) also puts
+`%LOCALAPPDATA%\mise\shims` on the **user** PATH, so mise-managed tools
 resolve even in non-interactive contexts that never run `mise activate`.
 
 Windows and Linux pin mise itself. macOS and Termux take whatever their

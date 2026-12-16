@@ -1,0 +1,16 @@
+  # mise: its shims on the user PATH, for callers that never activate mise.
+  - name: miseShimsPath
+    type: Dotfiles.Windows/PathEntry
+    properties:
+      entry: '%LOCALAPPDATA%\mise\shims'
+{{- if eq .hosttype "personal" }}
+  # A wrapper shares its name with the tool it wraps, so it only works ahead
+  # of that tool's shim.
+  - name: wrappersPath
+    type: Dotfiles.Windows/PathEntry
+    dependsOn:
+      - "[resourceId('Dotfiles.Windows/PathEntry', 'miseShimsPath')]"
+    properties:
+      entry: '%USERPROFILE%\.local\bin\wrappers'
+      before: '%LOCALAPPDATA%\mise\shims'
+{{- end }}

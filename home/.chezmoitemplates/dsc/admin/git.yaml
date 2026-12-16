@@ -1,0 +1,9 @@
+  # Git for Windows: its bin on the machine PATH ahead of System32, whose WSL
+  # bash.exe would otherwise answer `bash`, as pre-commit needs:
+  # https://github.com/pre-commit/pre-commit/issues/3091#issuecomment-1848626206
+  - name: gitPath
+    type: Dotfiles.Windows/PathEntry
+    properties:
+      scope: allUsers
+      entry: '%PROGRAMFILES%\Git\bin'
+      before: '%SystemRoot%\system32'

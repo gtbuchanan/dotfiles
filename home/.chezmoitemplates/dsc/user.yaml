@@ -5,6 +5,9 @@
   it after the admin document. See docs/dsc.md.
 */ -}}
 {{- $shards := list -}}
+{{- if eq .chezmoi.os "windows" -}}
+{{-   $shards = list "local-bin" "mise" -}}
+{{- end -}}
 $schema: https://aka.ms/dsc/schemas/v3/bundled/config/document.json
 directives:
   securityContext: restricted

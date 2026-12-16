@@ -1,0 +1,6 @@
+  # Vim: its directory on the machine PATH, which its installer leaves off.
+  - name: vimPath
+    type: Dotfiles.Windows/PathEntry
+    properties:
+      scope: allUsers
+      entry: '%PROGRAMFILES%\Vim'

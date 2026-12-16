@@ -1,0 +1,6 @@
+  # ~/.local/bin on the user PATH, where install:binaries and this repo's
+  # scripts install their commands.
+  - name: localBinPath
+    type: Dotfiles.Windows/PathEntry
+    properties:
+      entry: '%USERPROFILE%\.local\bin'

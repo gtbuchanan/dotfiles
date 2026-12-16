@@ -180,9 +180,9 @@ function Install-ChezmoiModifyManager {
 
   # chezmoi resolves the binary from PATH when running modify_ scripts, and the
   # chezmoi process launched below inherits this environment. Persisting the
-  # entry is the winget manifest's job (the localBinPath resource), which runs
-  # during that same apply -- so only this process needs patching, and the two
-  # don't compete over the registry value.
+  # entry is the user DSC document's job, which runs during that same apply --
+  # so only this process needs patching, and the two don't compete over the
+  # registry value.
   $entries = $env:Path -split ';' | Where-Object { $_ }
   if ($entries -notcontains $installDir) {
     $env:Path = (@($entries) + $installDir) -join ';'

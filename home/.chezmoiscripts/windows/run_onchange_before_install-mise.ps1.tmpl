@@ -115,10 +115,10 @@ finally {
   Remove-Item -Path $temp -Recurse -Force -ErrorAction SilentlyContinue
 }
 
-# The winget manifest persists ~/.local/bin on the user PATH (localBinPath),
-# but that runs later in this same apply and never touches an already-running
-# process. Patch this one so the after-script can resolve the binary on the
-# first apply of a fresh host.
+# The user DSC document persists ~/.local/bin on the user PATH, but that runs
+# later in this same apply and never touches an already-running process. Patch
+# this one so the after-script can resolve the binary on the first apply of a
+# fresh host.
 $entries = $env:Path -split ';' | Where-Object { $_ }
 if ($entries -notcontains $InstallDir) {
   $env:Path = (@($entries) + $InstallDir) -join ';'

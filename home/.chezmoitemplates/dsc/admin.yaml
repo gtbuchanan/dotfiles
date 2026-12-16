@@ -6,7 +6,7 @@
 */ -}}
 {{- $shards := list -}}
 {{- if eq .chezmoi.os "windows" -}}
-{{-   $shards = list "openssh-client" "sshd" "visual-studio" -}}
+{{-   $shards = list "git" "openssh-client" "sshd" "vim" "visual-studio" -}}
 {{- else if eq .chezmoi.os "darwin" -}}
 {{-   $shards = list "sshd" -}}
 {{- end -}}
