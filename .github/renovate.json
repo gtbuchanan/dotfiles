@@ -22,6 +22,16 @@
     },
     {
       "customType": "regex",
+      "description": "Global mise pins on a backend the mise manager can't resolve, such as `forgejo:`. A `# renovate:` annotation above the tool's line names the datasource, and the match reads the `version` key from that line's inline table.",
+      "managerFilePatterns": [
+        "/^home/dot_config/mise/conf\\.d/.+\\.toml$/"
+      ],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\s*\\n[^\\n]*\\bversion\\s*=\\s*\"(?<currentValue>[^\"]+)\""
+      ]
+    },
+    {
+      "customType": "regex",
       "datasourceTemplate": "github-releases",
       "managerFilePatterns": [
         "/^home/\\.chezmoiexternal\\.yaml\\.tmpl$/"
@@ -108,7 +118,7 @@
     "local>gtbuchanan/tooling"
   ],
   "mise": {
-    "description": "The deployed global mise fragments live under a chezmoi `dot_config` source path, which the manager's built-in patterns (keyed on a literal `.config`) can't match. Every fragment is kept as plain TOML rather than a chezmoi template so this manager can parse it, which is what makes per-dep `# renovate:` annotations unnecessary there; docs/mise.md carries the rationale. managerFilePatterns is additive, so the repo's own .config/mise.toml keeps matching by default.",
+    "description": "The deployed global mise fragments live under a chezmoi `dot_config` source path, which the manager's built-in patterns (keyed on a literal `.config`) can't match. Every fragment is kept as plain TOML rather than a chezmoi template so this manager can parse it, which is what makes per-dep `# renovate:` annotations unnecessary there, except on a backend it can't resolve; docs/mise.md carries the rationale. managerFilePatterns is additive, so the repo's own .config/mise.toml keeps matching by default.",
     "managerFilePatterns": [
       "/^home/dot_config/mise/conf\\.d/.+\\.toml$/"
     ]

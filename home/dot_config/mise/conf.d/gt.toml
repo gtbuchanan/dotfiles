@@ -1,0 +1,14 @@
+# gt, Gitea's CLI, which replaced tea. Termux installs it out of band (see
+# .chezmoiscripts/android/run_onchange_after_install-gt.sh.tmpl), reading its
+# version from this file, and disables this entry in disable-tools.toml.tmpl.
+#
+# Renovate's mise manager has no `forgejo` backend, so the `renovate:`
+# annotation hands the pin to a regex manager instead (see renovate.json).
+#
+# The `forgejo` backend defaults to codeberg.org, which has no gitea/cli, so
+# `api_url` points it at gitea.com, which serves the same release API. The
+# asset ships as gitea-cli-<version>-<os>-<arch>, so `bin` names the binary.
+# An exact pin installs even inside the minimum_release_age quarantine.
+[tools]
+# renovate: datasource=gitea-releases depName=gitea/cli
+"forgejo:gitea/cli" = { api_url = "https://gitea.com/api/v1", bin = "gt", version = "2.0.0" }
