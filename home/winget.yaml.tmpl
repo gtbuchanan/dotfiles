@@ -42,20 +42,6 @@ properties:
       settings:
         Ensure: Present
         RestartExplorer: true
-    - resource: xPSDesiredStateConfiguration/xScript
-      directives:
-        allowPrerelease: true
-        description: Enable Sudo
-        securityContext: elevated
-      id: sudo
-      settings:
-        GetScript: |
-          @{ Result = (sudo config) }
-        TestScript: |
-          $Result = (sudo config 2> $null)
-          $Result -ne $null -and $Result.Contains("Inline")
-        SetScript: |
-          sudo config --enable normal
     - resource: ComputerManagementDsc/ScheduledTask
       directives:
         allowPrerelease: true
@@ -658,7 +644,6 @@ properties:
         id: Microsoft.OpenSSH.Preview
         source: winget
     - resource: xPSDesiredStateConfiguration/xScript
-      dependsOn: [sudo]
       directives:
         description: Remove OpenSSH Client Feature
       id: opensshFeature

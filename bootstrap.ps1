@@ -221,12 +221,40 @@ function Initialize-KnownHostsFile {
   [IO.File]::WriteAllText($knownHosts, $content, (New-Object Text.UTF8Encoding $false))
 }
 
+# The apply elevates through inline `sudo`, so it has to be on before chezmoi
+# runs. Turning it on needs elevation of its own, so shell out to a
+# UAC-elevated `sudo config`. Inline mode is 3 under `Enabled`; skipped when
+# already set, so a re-run doesn't prompt.
+function Enable-InlineSudo {
+  $key = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Sudo'
+  $inline = 3
+  $current = Get-ItemProperty -Path $key -Name 'Enabled' -ErrorAction SilentlyContinue
+  if ($current -and $current.Enabled -eq $inline) {
+    Write-Note 'Inline sudo already enabled'
+    return
+  }
+  if (-not (Test-CommandAvailable 'sudo')) {
+    throw 'sudo is missing. It ships with Windows 11 24H2 and later.'
+  }
+
+  Write-Step 'Enabling inline sudo (prompts for elevation)'
+  $elevated = Start-Process -FilePath 'sudo.exe' -Verb RunAs -Wait -PassThru `
+    -ArgumentList 'config', '--enable', 'normal'
+  if ($elevated.ExitCode -ne 0) {
+    throw "Enabling inline sudo failed, exit code $($elevated.ExitCode)."
+  }
+
+  $current = Get-ItemProperty -Path $key -Name 'Enabled' -ErrorAction SilentlyContinue
+  if (-not $current -or $current.Enabled -ne $inline) {
+    throw 'sudo is still not in inline mode.'
+  }
+}
+
 # The seed below needs a running agent, but the service ships disabled and the
 # manifest that enables it runs during the apply this script is trying to reach.
-# Enabling it needs elevation and `sudo` isn't available yet either -- the
-# manifest turns that on too -- so shell out to a UAC-elevated Windows
-# PowerShell for this one change. Skipped entirely when the service is already
-# up, so a re-run doesn't prompt.
+# Enabling it needs elevation, so shell out to a UAC-elevated Windows PowerShell
+# for this one change. Skipped entirely when the service is already up, so a
+# re-run doesn't prompt.
 function Initialize-SshAgentService {
   if (-not (Get-Service -Name 'ssh-agent' -ErrorAction SilentlyContinue)) {
     throw 'The ssh-agent service is missing. Install the Windows OpenSSH client and re-run.'
@@ -398,6 +426,7 @@ Initialize-ProcessPath
 
 Install-ChezmoiModifyManager
 Initialize-KnownHostsFile
+Enable-InlineSudo
 
 if ($HostType -eq 'ewn') {
   Initialize-SshAgentService
