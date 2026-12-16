@@ -1,14 +1,18 @@
 {{- /*
   The resources that only an elevated process can apply. Each shard under
-  dsc/admin/ holds one concern and is included here for the OSes it applies
-  to. The runner for the OS renders this into itself and applies it through
-  sudo. See docs/dsc.md.
+  dsc/admin/ holds one concern, and $shards names the ones this OS takes. The
+  runner for the OS renders this into itself and applies it through sudo. See
+  docs/dsc.md.
 */ -}}
+{{- $shards := list -}}
+{{- if eq .chezmoi.os "windows" -}}
+{{-   $shards = list "sshd" "visual-studio" -}}
+{{- end -}}
 $schema: https://aka.ms/dsc/schemas/v3/bundled/config/document.json
 directives:
   securityContext: elevated
 resources:
-{{- if eq .chezmoi.os "windows" }}
-{{ includeTemplate "dsc/admin/sshd.yaml" . }}
-{{ includeTemplate "dsc/admin/visual-studio.yaml" . }}
+{{- range $shards }}
+{{ includeTemplate (printf "dsc/admin/%s.yaml" .) $ }}
+{{- else }} []
 {{- end }}

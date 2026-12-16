@@ -13,6 +13,7 @@ resources converge in seconds when `dsc` runs the document itself.
 | [`home/.chezmoitemplates/dsc/admin.yaml`](../home/.chezmoitemplates/dsc/admin.yaml)                                                     | The admin document: resources that need elevation, assembled from its shards |
 | [`home/.chezmoitemplates/dsc/admin/`](../home/.chezmoitemplates/dsc/admin)                                                              | One shard per concern, such as `sshd.yaml`                                   |
 | [`home/.chezmoiscripts/windows/run_onchange_after_zz-dsc.ps1.tmpl`](../home/.chezmoiscripts/windows/run_onchange_after_zz-dsc.ps1.tmpl) | Windows runner: applies the admin document through sudo                      |
+| [`home/.chezmoiscripts/darwin/run_onchange_after_zz-dsc.sh.tmpl`](../home/.chezmoiscripts/darwin/run_onchange_after_zz-dsc.sh.tmpl)     | macOS runner: the same, with one password prompt                             |
 | [`home/dot_config/mise/conf.d/dsc.toml`](../home/dot_config/mise/conf.d/dsc.toml)                                                       | The `dsc` pin, and why it is a preview                                       |
 | [`crates/dsc-apply/`](../crates/dsc-apply)                                                                                              | The elevated half of the runner: everything an apply does through sudo       |
 
@@ -23,11 +24,12 @@ document holds what only an elevated process can apply, such as files under
 `%ProgramData%`. A shard every OS shares picks its paths per OS.
 
 Each concern is a shard under `dsc/admin/`, a fragment of the document's
-`resources` list that `dsc/admin.yaml` includes for the OSes it applies to.
-The shards are joined before `dsc` sees them, so a run is still one
-document: one `dsc` process, one resource discovery and one UAC prompt, with
-`dependsOn` reaching across shards. DSC's own `Microsoft.DSC/Include` would
-run a nested `dsc` per included file, repeating discovery for each.
+`resources` list. `dsc/admin.yaml` lists the shards each OS takes, and
+renders an empty list for an OS that takes none. The shards are joined before
+`dsc` sees them, so a run is still one document: one `dsc` process, one
+resource discovery and one elevation prompt, with `dependsOn` reaching across
+shards. DSC's own `Microsoft.DSC/Include` would run a nested `dsc` per
+included file, repeating discovery for each.
 
 `directives.securityContext: elevated` makes `dsc` refuse the document from
 a process that is not elevated, before any resource runs, rather than failing
@@ -63,3 +65,15 @@ it hands `dsc`.
 
 Each run prints the resources that changed and the properties that moved.
 Nothing printed means the host was already in the document's state.
+
+## macOS Runner
+
+`run_onchange_after_zz-dsc.sh.tmpl` works as the Windows one does: it renders
+the admin document into itself, runs after `run_after_mise-install`, and makes
+one `sudo` call to `dsc-apply`, passing the real `dsc` from `mise which`
+because sudo resets `PATH`. sudo asks for the password there rather than
+raising a UAC prompt.
+
+It passes no `--restart`. launchd starts a fresh sshd for each connection, so
+a login reads the configuration as it stands, and nothing on macOS so far
+reads its configuration only at start.

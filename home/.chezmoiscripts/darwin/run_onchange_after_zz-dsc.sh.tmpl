@@ -1,0 +1,22 @@
+#!/bin/bash
+# Applies the DSC v3 admin document; see docs/dsc.md. The document is rendered
+# into this script, so run_onchange_ re-runs it whenever it changes. The zz-
+# prefix orders it after run_after_mise-install, which is what installs dsc on
+# a fresh host.
+
+set -euo pipefail
+
+dir=$(mktemp -d)
+trap 'rm -rf "$dir"' EXIT
+document="$dir/admin.dsc.yaml"
+cat >"$document" <<'DOCUMENT'
+{{ includeTemplate "dsc/admin.yaml" . }}
+DOCUMENT
+
+# The real executable rather than mise's shim: sudo resets PATH, and dsc finds
+# its resources in its own directory.
+dsc=$(mise -C "$HOME" which dsc)
+
+# Everything privileged goes through this one sudo call, as on Windows, so an
+# apply asks for the password once.
+sudo "$HOME/.local/bin/dsc-apply" --dsc "$dsc" --document "$document"

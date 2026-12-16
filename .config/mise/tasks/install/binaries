@@ -41,12 +41,14 @@ if [ -n "$windows" ]; then
     # coderabbit has no Windows build, so Windows gets a forwarder to the CLI
     # in WSL; elsewhere the CLI's own installer puts it in ~/.local/bin.
     "dotfiles-coderabbit coderabbit .local/bin"
-    # dsc-apply serves the DSC runner, which only Windows has so far.
-    "dotfiles-dsc-apply dsc-apply .local/bin"
     # psmux is the multiplexer on Windows alone, where .chezmoiignore deploys
     # ~/.psmux.
     "dotfiles-psmux-layout psmux-layout .local/bin"
   )
+fi
+# dsc-apply serves the DSC runners, which Windows and macOS have.
+if [ -n "$windows" ] || [ "$(uname -s)" = Darwin ]; then
+  crates+=("dotfiles-dsc-apply dsc-apply .local/bin")
 fi
 if [ "$(uname -o 2>/dev/null)" = Android ]; then
   crates+=(
