@@ -17,6 +17,30 @@ DOCUMENT
 # its resources in its own directory.
 dsc=$(mise -C "$HOME" which dsc)
 
-# Everything privileged goes through this one sudo call, as on Windows, so an
-# apply asks for the password once.
-sudo "$HOME/.local/bin/dsc-apply" --dsc "$dsc" --document "$document"
+# Everything privileged goes through this one elevated call, as on Windows, so
+# an apply asks for the password once.
+apply=("$HOME/.local/bin/dsc-apply" --dsc "$dsc" --document "$document")
+if { : </dev/tty; } 2>/dev/null; then
+  sudo "${apply[@]}"
+else
+  # sudo reads the password from the controlling terminal, which an apply run
+  # by an agent lacks. There macOS's own authorization dialog asks instead, as
+  # UAC does for Windows' sudo, and shows the command it is about to run.
+  # Unlike sudo, it hands root the caller's whole environment, so env -i
+  # resets that to root's as sudo would. And nothing drains the command's
+  # stderr until it exits, so dsc blocks for good once its trace fills the
+  # pipe: stderr goes to stdout, which comes back when the command ends.
+  # A literal ~ in the replacement expands to $HOME on bash 5, not on 3.2.
+  tilde='~'
+  shown="${apply[*]}"
+  message="chezmoi apply wants to run as root:"$'\n\n'"${shown//$HOME/$tilde}"
+  osascript - "${apply[0]}" "$dsc" "$document" "$message" <<'APPLESCRIPT'
+on run {dscApply, dsc, docPath, message}
+  set command to "/usr/bin/env -i HOME=/var/root LOGNAME=root USER=root SHELL=/bin/sh" ¬
+    & " PATH=/usr/bin:/bin:/usr/sbin:/sbin " & quoted form of dscApply ¬
+    & " --dsc " & quoted form of dsc & " --document " & quoted form of docPath & " 2>&1"
+  do shell script command with prompt message ¬
+    with administrator privileges without altering line endings
+end run
+APPLESCRIPT
+fi

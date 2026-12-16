@@ -70,9 +70,17 @@ Nothing printed means the host was already in the document's state.
 
 `run_onchange_after_zz-dsc.sh.tmpl` works as the Windows one does: it renders
 the admin document into itself, runs after `run_after_mise-install`, and makes
-one `sudo` call to `dsc-apply`, passing the real `dsc` from `mise which`
-because sudo resets `PATH`. sudo asks for the password there rather than
-raising a UAC prompt.
+one elevated call to `dsc-apply`, passing the real `dsc` from `mise which`
+because the elevated process searches a reset `PATH`. On a terminal that call
+is `sudo`, which asks for the password there.
+
+An apply run by an agent has no terminal for sudo to read from, so there the
+runner raises macOS's authorization dialog instead, through `osascript`'s
+`do shell script ... with administrator privileges`. The dialog names the
+command it is about to run. Two differences from sudo would otherwise break
+it: `do shell script` hands root the caller's whole environment, which
+`env -i` resets, and it drains the command's stderr only at exit, so dsc
+blocks once its trace fills the pipe unless stderr goes to stdout.
 
 It passes no `--restart`. launchd starts a fresh sshd for each connection, so
 a login reads the configuration as it stands, and nothing on macOS so far

@@ -1,0 +1,136 @@
+#!/usr/bin/env bash
+#
+# Tests for the macOS DSC runner
+# (home/.chezmoiscripts/darwin/run_onchange_after_zz-dsc.sh.tmpl), which
+# applies the admin document as root in one step. What is asserted is how it
+# gets there: through sudo on a terminal, and through macOS's administrator
+# dialog when there is none, as when an agent runs `chezmoi apply`.
+#
+# Rendered with `chezmoi execute-template`, which consults no .chezmoiignore,
+# so the suite runs on Linux too. Nothing real is reached: HOME points at a
+# sandbox, and stubs stand in for sudo, mise and osascript, each logging what
+# it was asked to run.
+#
+#   mise run test:shunit2 [-- shUnit2 args, e.g. a test_* name filter]
+#
+# Built on the vendored shUnit2 (vendor/shunit2). Deliberately no `set -e` --
+# errexit fights shUnit2.
+
+cd "$(dirname "$0")/.." || exit 1
+
+readonly ROOT="$PWD"
+readonly SOURCE="$ROOT/home/.chezmoiscripts/darwin/run_onchange_after_zz-dsc.sh.tmpl"
+
+if ! command -v chezmoi >/dev/null 2>&1; then
+  echo "SKIP: chezmoi not available"
+  exit 0
+fi
+if ! command -v perl >/dev/null 2>&1 || ! command -v script >/dev/null 2>&1; then
+  echo "SKIP: needs perl's setsid and script(1) to control the terminal"
+  exit 0
+fi
+
+# --- harness ----------------------------------------------------------------
+
+oneTimeSetUp() {
+  RENDERED=$(mktemp)
+  if ! chezmoi execute-template --source "$ROOT/home" --no-tty \
+    <"$SOURCE" >"$RENDERED" 2>/dev/null; then
+    fail "could not render $SOURCE"
+  fi
+}
+
+oneTimeTearDown() {
+  [ -n "${RENDERED:-}" ] && rm -f "$RENDERED"
+}
+
+setUp() {
+  SANDBOX=$(mktemp -d)
+  BIN="$SANDBOX/bin"
+  SUDO_LOG="$SANDBOX/sudo.log"
+  OSASCRIPT_LOG="$SANDBOX/osascript"
+  mkdir -p "$BIN"
+
+  cat >"$BIN/sudo" <<'STUB'
+#!/usr/bin/env bash
+echo "args: $*" >>"$SUDO_LOG"
+STUB
+  cat >"$BIN/mise" <<'STUB'
+#!/usr/bin/env bash
+echo /opt/dsc/dsc
+STUB
+  # Logs the AppleScript it read from stdin and the arguments passed to its
+  # run handler, one per line.
+  cat >"$BIN/osascript" <<'STUB'
+#!/usr/bin/env bash
+[ "$1" = - ] || exit 1
+shift
+cat >"$OSASCRIPT_LOG.script"
+printf '%s\n' "$@" >"$OSASCRIPT_LOG.argv"
+STUB
+  chmod +x "$BIN"/*
+}
+
+tearDown() {
+  rm -rf "$SANDBOX"
+}
+
+# Runs the rendered runner with no controlling terminal, as under an agent.
+# setsid refuses a process group leader, which perl may be depending on how
+# the suite was started, so a forked child takes the new session.
+run_without_terminal() {
+  local detach='if (fork) { wait; exit $? >> 8 } setsid() or die "setsid: $!"; exec @ARGV'
+  HOME="$SANDBOX" PATH="$BIN:$PATH" SUDO_LOG="$SUDO_LOG" OSASCRIPT_LOG="$OSASCRIPT_LOG" \
+    perl -MPOSIX=setsid -e "$detach" \
+    bash "$RENDERED" </dev/null >/dev/null 2>&1
+}
+
+# Runs the rendered runner on a pseudo-terminal, as from an interactive shell.
+run_on_terminal() {
+  if [ "$(uname -s)" = Darwin ]; then
+    HOME="$SANDBOX" PATH="$BIN:$PATH" SUDO_LOG="$SUDO_LOG" OSASCRIPT_LOG="$OSASCRIPT_LOG" \
+      script -q /dev/null bash "$RENDERED" </dev/null >/dev/null 2>&1
+  else
+    HOME="$SANDBOX" PATH="$BIN:$PATH" SUDO_LOG="$SUDO_LOG" OSASCRIPT_LOG="$OSASCRIPT_LOG" \
+      script -qec "bash '$RENDERED'" /dev/null </dev/null >/dev/null 2>&1
+  fi
+}
+
+# --- tests ------------------------------------------------------------------
+
+test_runs_dsc_apply_with_administrator_privileges_without_a_terminal() {
+  run_without_terminal
+  assertContains "$(cat "$OSASCRIPT_LOG.script")" \
+    'with administrator privileges'
+  assertEquals "$SANDBOX/.local/bin/dsc-apply"$'\n'/opt/dsc/dsc \
+    "$(head -n 2 "$OSASCRIPT_LOG.argv")"
+}
+
+test_runs_dsc_apply_in_a_clean_environment_without_a_terminal() {
+  run_without_terminal
+  assertContains "$(cat "$OSASCRIPT_LOG.script")" '"/usr/bin/env -i '
+}
+
+test_merges_dsc_apply_s_stderr_into_stdout_without_a_terminal() {
+  run_without_terminal
+  assertContains "$(cat "$OSASCRIPT_LOG.script")" '" 2>&1"'
+}
+
+test_names_the_command_in_the_administrator_dialog() {
+  local tilde='~'
+  run_without_terminal
+  assertContains "$(tail -n 1 "$OSASCRIPT_LOG.argv")" \
+    "$tilde/.local/bin/dsc-apply --dsc /opt/dsc/dsc --document"
+}
+
+test_leaves_the_prompt_to_sudo_on_a_terminal() {
+  run_on_terminal
+  assertEquals \
+    "args: $SANDBOX/.local/bin/dsc-apply --dsc /opt/dsc/dsc --document" \
+    "$(sed 's/ [^ ]*$//' "$SUDO_LOG")"
+}
+
+# shUnit2 takes over here: it discovers the test_* functions above and prints
+# the run summary.
+# shellcheck source=/dev/null
+. ./vendor/shunit2
