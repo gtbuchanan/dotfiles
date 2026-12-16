@@ -5,6 +5,7 @@
 #
 # Pinned to a preview for the `Microsoft.Filesystem.File/Content` and
 # `Microsoft.Windows.Filesystem/AccessControlList` resources, which no stable
-# release carries yet.
+# release carries yet. preview.5 ships their manifests without the
+# executables behind them (PowerShell/DSC#1863), so renovate.json refuses it.
 [tools]
-"github:PowerShell/DSC" = "3.4.0-preview.5"
+"github:PowerShell/DSC" = "3.4.0-preview.4"
