@@ -10,4 +10,5 @@ directives:
 resources:
 {{- if eq .chezmoi.os "windows" }}
 {{ includeTemplate "dsc/admin/sshd.yaml" . }}
+{{ includeTemplate "dsc/admin/visual-studio.yaml" . }}
 {{- end }}

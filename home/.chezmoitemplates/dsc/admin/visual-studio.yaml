@@ -1,0 +1,14 @@
+  # Visual Studio Installer: no background update downloads. Included by
+  # dsc/admin.yaml on Windows.
+  # Its BackgroundDownload task runs every 3 hours, extracts a fresh copy of
+  # the installer (125-175 MB) into a random %TEMP% directory each run, and
+  # never removes it; one host had 480 of them. This policy stops the task
+  # from downloading, which is also what stops the extraction. Updates still
+  # come from the installer UI or `winget upgrade`.
+  - name: visualStudioBackgroundDownloadDisabled
+    type: Microsoft.Windows/Registry
+    properties:
+      keyPath: HKLM\SOFTWARE\Policies\Microsoft\VisualStudio\Setup
+      valueName: BackgroundDownloadDisabled
+      valueData:
+        DWord: 1
