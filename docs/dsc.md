@@ -8,17 +8,19 @@ resources converge in seconds when `dsc` runs the document itself.
 
 ## File Map
 
-| File                                                                                                                                    | Role                                                                                  |
-| --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| [`home/.chezmoitemplates/dsc/admin.yaml`](../home/.chezmoitemplates/dsc/admin.yaml)                                                     | The admin document: resources that need elevation, assembled from its shards          |
-| [`home/.chezmoitemplates/dsc/admin/`](../home/.chezmoitemplates/dsc/admin)                                                              | One shard per concern, such as `sshd.yaml`                                            |
-| [`home/.chezmoitemplates/dsc/user.yaml`](../home/.chezmoitemplates/dsc/user.yaml)                                                       | The user document: resources the user applies to their own account                    |
-| [`home/.chezmoitemplates/dsc/user/`](../home/.chezmoitemplates/dsc/user)                                                                | Its shards, one per concern                                                           |
-| [`home/.chezmoiscripts/windows/run_onchange_after_zz-dsc.ps1.tmpl`](../home/.chezmoiscripts/windows/run_onchange_after_zz-dsc.ps1.tmpl) | Windows runner: the admin document through sudo, then the user document               |
-| [`home/.chezmoiscripts/darwin/run_onchange_after_zz-dsc.sh.tmpl`](../home/.chezmoiscripts/darwin/run_onchange_after_zz-dsc.sh.tmpl)     | macOS runner: the same, with one password prompt                                      |
-| [`home/dot_config/mise/conf.d/dsc.toml`](../home/dot_config/mise/conf.d/dsc.toml)                                                       | The `dsc` pin, and why it is a preview                                                |
-| [`crates/dsc-apply/`](../crates/dsc-apply)                                                                                              | Applies each document, and does everything an apply needs elevated                    |
-| [`crates/dsc-path-entry/`](../crates/dsc-path-entry)                                                                                    | `Dotfiles.Windows/PathEntry`: one PATH entry, present and optionally ahead of another |
+| File                                                                                                                                                | Role                                                                                  |
+| --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| [`home/.chezmoitemplates/dsc/admin.yaml`](../home/.chezmoitemplates/dsc/admin.yaml)                                                                 | The admin document: resources that need elevation, assembled from its shards          |
+| [`home/.chezmoitemplates/dsc/admin/`](../home/.chezmoitemplates/dsc/admin)                                                                          | One shard per concern, such as `sshd.yaml`                                            |
+| [`home/.chezmoitemplates/dsc/user.yaml`](../home/.chezmoitemplates/dsc/user.yaml)                                                                   | The user document: resources the user applies to their own account                    |
+| [`home/.chezmoitemplates/dsc/user/`](../home/.chezmoitemplates/dsc/user)                                                                            | Its shards, one per concern                                                           |
+| [`home/.chezmoiscripts/windows/run_onchange_after_zz-dsc-admin.ps1.tmpl`](../home/.chezmoiscripts/windows/run_onchange_after_zz-dsc-admin.ps1.tmpl) | Windows admin runner: the admin document through sudo                                 |
+| [`home/.chezmoiscripts/windows/run_onchange_after_zz-dsc-user.ps1.tmpl`](../home/.chezmoiscripts/windows/run_onchange_after_zz-dsc-user.ps1.tmpl)   | Windows user runner: the user document, unelevated                                    |
+| [`home/.chezmoiscripts/darwin/run_onchange_after_zz-dsc-admin.sh.tmpl`](../home/.chezmoiscripts/darwin/run_onchange_after_zz-dsc-admin.sh.tmpl)     | macOS admin runner: the same, with one password prompt                                |
+| [`home/.chezmoiscripts/darwin/run_onchange_after_zz-dsc-user.sh.tmpl`](../home/.chezmoiscripts/darwin/run_onchange_after_zz-dsc-user.sh.tmpl)       | macOS user runner                                                                     |
+| [`home/dot_config/mise/conf.d/dsc.toml`](../home/dot_config/mise/conf.d/dsc.toml)                                                                   | The `dsc` pin, and why it is a preview                                                |
+| [`crates/dsc-apply/`](../crates/dsc-apply)                                                                                                          | Applies each document, and does everything an apply needs elevated                    |
+| [`crates/dsc-path-entry/`](../crates/dsc-path-entry)                                                                                                | `Dotfiles.Windows/PathEntry`: one PATH entry, present and optionally ahead of another |
 
 ## Documents by Privilege
 
@@ -45,12 +47,14 @@ an elevated run, which on macOS and Linux would write into root's home.
 
 ## Windows Runner
 
-`run_onchange_after_zz-dsc.ps1.tmpl` renders both documents into itself, so
-`run_onchange_` re-runs it when either changes and at no other time.
-The `zz-` prefix orders it after `run_after_mise-install`, which installs `dsc`
-on a fresh host.
+Each document has its own runner, `run_onchange_after_zz-dsc-admin.ps1.tmpl`
+and `run_onchange_after_zz-dsc-user.ps1.tmpl`, which renders it into itself,
+so `run_onchange_` re-runs a runner only when its own document changes. A
+change to the user document alone raises no UAC prompt. The `zz-` prefix
+orders both after `run_after_mise-install`, which installs `dsc` on a fresh
+host, and chezmoi's alphabetical order runs the admin runner first.
 
-`dsc` cannot elevate itself, so the runner hands the document to `dsc-apply`
+`dsc` cannot elevate itself, so the admin runner hands its document to `dsc-apply`
 through `sudo`, which runs it in one elevated process. Inline sudo raises a
 UAC prompt on every call and caches nothing, so anything else an apply needs
 elevated, such as restarting a service a resource reconfigured, belongs in
@@ -71,19 +75,19 @@ shim, and a JSON-RPC resource started through one misses the 250ms `dsc`
 allows for its handshake. `dsc-apply` puts `dsc`'s directory first on the PATH
 it hands `dsc`.
 
-It then hands the user document to `dsc-apply` directly, without `sudo`.
+The user runner hands its document to `dsc-apply` directly, without `sudo`.
 
 Each run prints the resources that changed and the properties that moved.
 Nothing printed means the host was already in the documents' state.
 
 ## macOS Runner
 
-`run_onchange_after_zz-dsc.sh.tmpl` works as the Windows one does: it renders
-both documents into itself, runs after `run_after_mise-install`, and makes one
-elevated call to `dsc-apply` for the admin document, passing the real `dsc`
-from `mise which` because the elevated process searches a reset `PATH`, then
-applies the user document without elevation. On a terminal that elevated call
-is `sudo`, which asks for the password there.
+The macOS runners work as the Windows ones do: each renders its document into
+itself, and both run after `run_after_mise-install`. The admin runner makes one
+elevated call to `dsc-apply`, passing the real `dsc` from `mise which` because
+the elevated process searches a reset `PATH`, and the user runner applies its
+document without elevation. On a terminal that elevated call is `sudo`, which
+asks for the password there.
 
 An apply run by an agent has no terminal for sudo to read from, so there the
 runner raises macOS's authorization dialog instead, through `osascript`'s

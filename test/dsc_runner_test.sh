@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 #
-# Tests for the macOS DSC runner
-# (home/.chezmoiscripts/darwin/run_onchange_after_zz-dsc.sh.tmpl), which
-# applies the admin document as root in one step. What is asserted is how it
-# gets there: through sudo on a terminal, and through macOS's administrator
-# dialog when there is none, as when an agent runs `chezmoi apply`.
+# Tests for the macOS DSC runners
+# (home/.chezmoiscripts/darwin/run_onchange_after_zz-dsc-*.sh.tmpl). The admin
+# runner applies the admin document as root in one step, and what is asserted
+# is how it gets there: through sudo on a terminal, and through macOS's
+# administrator dialog when there is none, as when an agent runs
+# `chezmoi apply`. The user runner applies the user document without root.
 #
 # Rendered with `chezmoi execute-template`, which consults no .chezmoiignore,
 # so the suite runs on Linux too. Nothing real is reached: HOME points at a
@@ -19,7 +20,7 @@
 cd "$(dirname "$0")/.." || exit 1
 
 readonly ROOT="$PWD"
-readonly SOURCE="$ROOT/home/.chezmoiscripts/darwin/run_onchange_after_zz-dsc.sh.tmpl"
+readonly SCRIPTS="$ROOT/home/.chezmoiscripts/darwin"
 
 if ! command -v chezmoi >/dev/null 2>&1; then
   echo "SKIP: chezmoi not available"
@@ -32,16 +33,24 @@ fi
 
 # --- harness ----------------------------------------------------------------
 
-oneTimeSetUp() {
-  RENDERED=$(mktemp)
+# Renders a runner template into a temporary file and prints its path.
+render() {
+  local rendered
+  rendered=$(mktemp)
   if ! chezmoi execute-template --source "$ROOT/home" --no-tty \
-    <"$SOURCE" >"$RENDERED" 2>/dev/null; then
-    fail "could not render $SOURCE"
+    <"$SCRIPTS/$1" >"$rendered" 2>/dev/null; then
+    fail "could not render $1"
   fi
+  echo "$rendered"
+}
+
+oneTimeSetUp() {
+  ADMIN_RUNNER=$(render run_onchange_after_zz-dsc-admin.sh.tmpl)
+  USER_RUNNER=$(render run_onchange_after_zz-dsc-user.sh.tmpl)
 }
 
 oneTimeTearDown() {
-  [ -n "${RENDERED:-}" ] && rm -f "$RENDERED"
+  rm -f "${ADMIN_RUNNER:-}" "${USER_RUNNER:-}"
 }
 
 setUp() {
@@ -86,24 +95,26 @@ tearDown() {
   rm -rf "$SANDBOX"
 }
 
-# Runs the rendered runner with no controlling terminal, as under an agent.
+# Runs the rendered admin runner with no controlling terminal, as under an
+# agent.
 # setsid refuses a process group leader, which perl may be depending on how
 # the suite was started, so a forked child takes the new session.
 run_without_terminal() {
   local detach='if (fork) { wait; exit $? >> 8 } setsid() or die "setsid: $!"; exec @ARGV'
   HOME="$SANDBOX" PATH="$BIN:$PATH" SUDO_LOG="$SUDO_LOG" OSASCRIPT_LOG="$OSASCRIPT_LOG" DSC_APPLY_LOG="$DSC_APPLY_LOG" \
     perl -MPOSIX=setsid -e "$detach" \
-    bash "$RENDERED" </dev/null >/dev/null 2>&1
+    bash "$ADMIN_RUNNER" </dev/null >/dev/null 2>&1
 }
 
-# Runs the rendered runner on a pseudo-terminal, as from an interactive shell.
+# Runs a rendered runner on a pseudo-terminal, as from an interactive shell.
 run_on_terminal() {
+  local runner=$1
   if [ "$(uname -s)" = Darwin ]; then
     HOME="$SANDBOX" PATH="$BIN:$PATH" SUDO_LOG="$SUDO_LOG" OSASCRIPT_LOG="$OSASCRIPT_LOG" DSC_APPLY_LOG="$DSC_APPLY_LOG" \
-      script -q /dev/null bash "$RENDERED" </dev/null >/dev/null 2>&1
+      script -q /dev/null bash "$runner" </dev/null >/dev/null 2>&1
   else
     HOME="$SANDBOX" PATH="$BIN:$PATH" SUDO_LOG="$SUDO_LOG" OSASCRIPT_LOG="$OSASCRIPT_LOG" DSC_APPLY_LOG="$DSC_APPLY_LOG" \
-      script -qec "bash '$RENDERED'" /dev/null </dev/null >/dev/null 2>&1
+      script -qec "bash '$runner'" /dev/null </dev/null >/dev/null 2>&1
   fi
 }
 
@@ -135,15 +146,21 @@ test_names_the_command_in_the_administrator_dialog() {
 }
 
 test_leaves_the_prompt_to_sudo_on_a_terminal() {
-  run_on_terminal
+  run_on_terminal "$ADMIN_RUNNER"
   assertEquals \
     "args: $SANDBOX/.local/bin/dsc-apply --dsc /opt/dsc/dsc --document" \
     "$(sed 's/ [^ ]*$//' "$SUDO_LOG")"
 }
 
 test_applies_the_user_document_without_root() {
-  run_on_terminal
+  run_on_terminal "$USER_RUNNER"
   assertContains "$(cat "$DSC_APPLY_LOG.documents" 2>/dev/null)" \
+    'securityContext: restricted'
+}
+
+test_leaves_the_user_document_to_the_user_runner() {
+  run_on_terminal "$ADMIN_RUNNER"
+  assertNotContains "$(cat "$DSC_APPLY_LOG.documents" 2>/dev/null)" \
     'securityContext: restricted'
 }
 

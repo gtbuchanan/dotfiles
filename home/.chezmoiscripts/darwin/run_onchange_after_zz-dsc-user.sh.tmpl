@@ -1,0 +1,18 @@
+#!/bin/bash
+# Applies the DSC v3 user document; see docs/dsc.md. It is rendered into this
+# script, so run_onchange_ re-runs it only when the document changes. It runs
+# after the admin runner, since what it configures can depend on what the admin
+# document installs, and as the user, which its restricted security context
+# requires.
+
+set -euo pipefail
+
+dir=$(mktemp -d)
+trap 'rm -rf "$dir"' EXIT
+document="$dir/user.dsc.yaml"
+cat >"$document" <<'DOCUMENT'
+{{ includeTemplate "dsc/user.yaml" . }}
+DOCUMENT
+
+"$HOME/.local/bin/dsc-apply" --dsc "$(mise -C "$HOME" which dsc)" \
+  --document "$document"

@@ -1,15 +1,12 @@
-# Applies the DSC v3 admin and user documents; see docs/dsc.md. Each document
-# is rendered into this script, so run_onchange_ re-runs it whenever one
-# changes. The zz- prefix orders it after run_after_mise-install, which is what
-# installs dsc on a fresh host.
+# Applies the DSC v3 admin document; see docs/dsc.md. It is rendered into this
+# script, so run_onchange_ re-runs it, and raises the UAC prompt, only when the
+# document changes. The zz- prefix orders it after run_after_mise-install, which
+# is what installs dsc on a fresh host, and its -admin suffix before the user
+# runner.
 $ErrorActionPreference = 'Stop'
 
-$AdminDocument = @'
+$Document = @'
 {{ includeTemplate "dsc/admin.yaml" . }}
-'@
-
-$UserDocument = @'
-{{ includeTemplate "dsc/user.yaml" . }}
 '@
 
 # The real executable rather than mise's shim: dsc finds its resources in its
@@ -31,25 +28,15 @@ $RestartOnChange = 'sshd=sshdConfig,sshdKeysOnly,sshdPowerShell'
 
 $DscApply = Join-Path $HOME '.local/bin/dsc-apply.exe'
 $Path = Join-Path ([IO.Path]::GetTempPath()) "dsc-admin-$PID.dsc.yaml"
-$UserPath = Join-Path ([IO.Path]::GetTempPath()) "dsc-user-$PID.dsc.yaml"
 try {
-  Set-Content -Path $Path -Value $AdminDocument -Encoding utf8NoBOM
-  Set-Content -Path $UserPath -Value $UserDocument -Encoding utf8NoBOM
+  Set-Content -Path $Path -Value $Document -Encoding utf8NoBOM
   # Everything privileged goes through this one sudo call, because inline sudo
   # raises a UAC prompt on every call.
   sudo $DscApply --dsc $Dsc --document $Path --restart $RestartOnChange
   if ($LASTEXITCODE -ne 0) {
     throw "Applying the admin document failed, exit code $LASTEXITCODE."
   }
-
-  # The user document after the admin one, since what it configures can depend
-  # on what the admin document installs. It runs without elevation, which its
-  # restricted security context requires.
-  & $DscApply --dsc $Dsc --document $UserPath
-  if ($LASTEXITCODE -ne 0) {
-    throw "Applying the user document failed, exit code $LASTEXITCODE."
-  }
 }
 finally {
-  Remove-Item -Path $Path, $UserPath -ErrorAction SilentlyContinue
+  Remove-Item -Path $Path -ErrorAction SilentlyContinue
 }

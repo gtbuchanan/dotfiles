@@ -1,0 +1,28 @@
+# Applies the DSC v3 user document; see docs/dsc.md. It is rendered into this
+# script, so run_onchange_ re-runs it only when the document changes. It runs
+# after the admin runner, since what it configures can depend on what the admin
+# document installs, and without elevation, which its restricted security
+# context requires.
+$ErrorActionPreference = 'Stop'
+
+$Document = @'
+{{ includeTemplate "dsc/user.yaml" . }}
+'@
+
+$Dsc = mise -C $HOME which dsc
+if ($LASTEXITCODE -ne 0 -or -not $Dsc) {
+  throw 'dsc is not installed. See ~/.config/mise/conf.d/dsc.toml.'
+}
+
+$DscApply = Join-Path $HOME '.local/bin/dsc-apply.exe'
+$Path = Join-Path ([IO.Path]::GetTempPath()) "dsc-user-$PID.dsc.yaml"
+try {
+  Set-Content -Path $Path -Value $Document -Encoding utf8NoBOM
+  & $DscApply --dsc $Dsc --document $Path
+  if ($LASTEXITCODE -ne 0) {
+    throw "Applying the user document failed, exit code $LASTEXITCODE."
+  }
+}
+finally {
+  Remove-Item -Path $Path -ErrorAction SilentlyContinue
+}

@@ -1,8 +1,9 @@
 #!/bin/bash
-# Applies the DSC v3 admin and user documents; see docs/dsc.md. Each is
-# rendered into this script, so run_onchange_ re-runs it whenever one changes.
-# The zz- prefix orders it after run_after_mise-install, which is what installs
-# dsc on a fresh host.
+# Applies the DSC v3 admin document; see docs/dsc.md. It is rendered into this
+# script, so run_onchange_ re-runs it, and asks for the password, only when the
+# document changes. The zz- prefix orders it after run_after_mise-install, which
+# is what installs dsc on a fresh host, and its -admin suffix before the user
+# runner.
 
 set -euo pipefail
 
@@ -11,10 +12,6 @@ trap 'rm -rf "$dir"' EXIT
 document="$dir/admin.dsc.yaml"
 cat >"$document" <<'DOCUMENT'
 {{ includeTemplate "dsc/admin.yaml" . }}
-DOCUMENT
-user_document="$dir/user.dsc.yaml"
-cat >"$user_document" <<'DOCUMENT'
-{{ includeTemplate "dsc/user.yaml" . }}
 DOCUMENT
 
 # The real executable rather than mise's shim: sudo resets PATH, and dsc finds
@@ -48,8 +45,3 @@ on run {dscApply, dsc, docPath, message}
 end run
 APPLESCRIPT
 fi
-
-# The user document after the admin one, since what it configures can depend on
-# what the admin document installs. It runs as the user, which its restricted
-# security context requires.
-"$HOME/.local/bin/dsc-apply" --dsc "$dsc" --document "$user_document"
