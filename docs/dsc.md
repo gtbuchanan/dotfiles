@@ -1,0 +1,58 @@
+# DSC v3
+
+Machine configuration outside `$HOME` is moving from `winget configure` to
+[DSC v3](https://learn.microsoft.com/powershell/dsc/overview) documents that
+`dsc config set` applies directly. winget's own DSC processor spawns a `dsc`
+process per resource, and each one repeats resource discovery, so the same
+resources converge in seconds when `dsc` runs the document itself.
+
+## File Map
+
+| File                                                                                                                                    | Role                                                                         |
+| --------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| [`home/.chezmoitemplates/dsc/admin.yaml`](../home/.chezmoitemplates/dsc/admin.yaml)                                                     | The admin document: resources that need elevation, assembled from its shards |
+| [`home/.chezmoitemplates/dsc/admin/`](../home/.chezmoitemplates/dsc/admin)                                                              | One shard per concern                                                        |
+| [`home/.chezmoiscripts/windows/run_onchange_after_zz-dsc.ps1.tmpl`](../home/.chezmoiscripts/windows/run_onchange_after_zz-dsc.ps1.tmpl) | Windows runner: applies the admin document through sudo                      |
+| [`home/dot_config/mise/conf.d/dsc.toml`](../home/dot_config/mise/conf.d/dsc.toml)                                                       | The `dsc` pin, and why it is a preview                                       |
+| [`crates/dsc-apply/`](../crates/dsc-apply)                                                                                              | The elevated half of the runner: everything an apply does through sudo       |
+
+## Documents by Privilege
+
+Documents split by the privilege their resources need, not by OS. The admin
+document holds what only an elevated process can apply, such as files under
+`%ProgramData%`. A shard every OS shares picks its paths per OS.
+
+Each concern is a shard under `dsc/admin/`, a fragment of the document's
+`resources` list that `dsc/admin.yaml` includes for the OSes it applies to.
+The shards are joined before `dsc` sees them, so a run is still one
+document: one `dsc` process, one resource discovery and one UAC prompt, with
+`dependsOn` reaching across shards. DSC's own `Microsoft.DSC/Include` would
+run a nested `dsc` per included file, repeating discovery for each.
+
+`directives.securityContext: elevated` makes `dsc` refuse the document from
+a process that is not elevated, before any resource runs, rather than failing
+partway through.
+
+## Windows Runner
+
+`run_onchange_after_zz-dsc.ps1.tmpl` renders the admin document into itself,
+so `run_onchange_` re-runs it when the document changes and at no other time.
+The `zz-` prefix orders it after `run_after_mise-install`, which installs `dsc`
+on a fresh host.
+
+`dsc` cannot elevate itself, so the runner hands the document to `dsc-apply`
+through `sudo`, which runs it in one elevated process. Inline sudo raises a
+UAC prompt on every call and caches nothing, so anything else an apply needs
+elevated, such as restarting a service a resource reconfigured, belongs in
+`dsc-apply` rather than in a second `sudo`. It is a Rust crate rather than a
+script so every OS's runner can share it, and `install:binaries` builds it
+like the others.
+
+Inline sudo is what `bootstrap.ps1` turns on before the first apply; the
+runner stops with instructions on a host where it is off. It passes the real
+`dsc.exe` from `mise which` rather than mise's shim, because `dsc` finds its
+resources in its own directory and the elevated process has no other route to
+it.
+
+Each run prints the resources that changed and the properties that moved.
+Nothing printed means the host was already in the document's state.

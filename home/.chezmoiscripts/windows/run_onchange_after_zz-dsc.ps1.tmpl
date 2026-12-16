@@ -1,0 +1,35 @@
+# Applies the DSC v3 configuration documents; see docs/dsc.md. Each document
+# is rendered into this script, so run_onchange_ re-runs it whenever one
+# changes. The zz- prefix orders it after run_after_mise-install, which is what
+# installs dsc on a fresh host.
+$ErrorActionPreference = 'Stop'
+
+$AdminDocument = @'
+{{ includeTemplate "dsc/admin.yaml" . }}
+'@
+
+# The real executable rather than mise's shim: dsc finds its resources in its
+# own directory, which the elevated process has no other way to locate.
+$Dsc = mise -C $HOME which dsc
+if ($LASTEXITCODE -ne 0 -or -not $Dsc) {
+  throw 'dsc is not installed. See ~/.config/mise/conf.d/dsc.toml.'
+}
+# bootstrap.ps1 turns inline sudo on; a host provisioned before it did may not
+# have it.
+if ((sudo config 2>$null) -notmatch 'Inline') {
+  throw 'Inline sudo is off. Run `sudo config --enable normal` elevated, then apply again.'
+}
+
+$Path = Join-Path ([IO.Path]::GetTempPath()) "dsc-admin-$PID.dsc.yaml"
+try {
+  Set-Content -Path $Path -Value $AdminDocument -Encoding utf8NoBOM
+  # Everything privileged goes through this one sudo call, because inline sudo
+  # raises a UAC prompt on every call.
+  sudo (Join-Path $HOME '.local/bin/dsc-apply.exe') --dsc $Dsc --document $Path
+  if ($LASTEXITCODE -ne 0) {
+    throw "Applying the admin document failed, exit code $LASTEXITCODE."
+  }
+}
+finally {
+  Remove-Item -Path $Path -ErrorAction SilentlyContinue
+}

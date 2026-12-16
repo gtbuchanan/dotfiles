@@ -1,0 +1,10 @@
+{{- /*
+  The resources that only an elevated process can apply. Each shard under
+  dsc/admin/ holds one concern and is included here for the OSes it applies
+  to. The runner for the OS renders this into itself and applies it through
+  sudo. See docs/dsc.md.
+*/ -}}
+$schema: https://aka.ms/dsc/schemas/v3/bundled/config/document.json
+directives:
+  securityContext: elevated
+resources: []
