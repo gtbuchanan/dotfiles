@@ -3,11 +3,10 @@
 //! as `get`, `test` or `set`, passing the instance as JSON; see
 //! dsc-path-entry.dsc.resource.json beside this crate's manifest.
 
-mod resource;
 mod variable;
 
 use dotfiles_dsc_path_entry::{Desired, applied, in_desired_state, in_order, present};
-use resource::Resource;
+use dotfiles_dsc_resource::Resource;
 use serde::{Deserialize, Serialize};
 use std::process::ExitCode;
 use variable::Scope;
@@ -106,5 +105,5 @@ impl Resource for PathEntry {
 }
 
 fn main() -> ExitCode {
-    resource::run("dsc-path-entry", &PathEntry)
+    dotfiles_dsc_resource::run("dsc-path-entry", &PathEntry)
 }

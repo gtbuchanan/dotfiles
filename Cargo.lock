@@ -335,11 +335,19 @@ dependencies = [
 name = "dotfiles-dsc-path-entry"
 version = "0.0.0"
 dependencies = [
+ "dotfiles-dsc-resource",
+ "serde",
+ "windows-sys",
+ "winreg",
+]
+
+[[package]]
+name = "dotfiles-dsc-resource"
+version = "0.0.0"
+dependencies = [
  "clap",
  "serde",
  "serde_json",
- "windows-sys",
- "winreg",
 ]
 
 [[package]]

@@ -10,9 +10,8 @@ name = "dsc-path-entry"
 path = "src/main.rs"
 
 [dependencies]
-clap.workspace = true
+dotfiles-dsc-resource.workspace = true
 serde.workspace = true
-serde_json.workspace = true
 
 [target."cfg(windows)".dependencies]
 windows-sys = { workspace = true, features = ["Win32_System_Environment"] }

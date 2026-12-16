@@ -1,8 +1,8 @@
 //! The command-line contract every command-based DSC resource shares: dsc
 //! runs it as `get`, `test` or `set` with the instance as JSON in `--input`,
 //! and reads the state it reports back as JSON on stdout. Nothing here knows
-//! what a resource manages, so it can move to a crate of its own once a
-//! second resource needs it.
+//! what a resource manages: each resource crate implements `Resource` and
+//! hands it to `run`.
 
 use clap::{CommandFactory, FromArgMatches, Parser, Subcommand};
 use serde::{Serialize, de::DeserializeOwned};
