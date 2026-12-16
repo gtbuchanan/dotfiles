@@ -88,3 +88,30 @@ fn reports_that_dsc_failed() {
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(stderr.contains("dsc config set failed"), "{stderr}");
 }
+
+#[test]
+fn rejects_a_restart_missing_its_resources_before_running_dsc() {
+    let sandbox = Sandbox::new();
+    let dsc = sandbox.answering_stub("bin/dsc", RESULTS);
+
+    let _ = run(&sandbox, &dsc, &["--restart", "sshd"]);
+
+    assert_eq!(sandbox.recorded_args("bin/dsc"), None);
+}
+
+/* A host without the service, such as one without OpenSSH, has nothing to
+ * restart, so the restart is skipped rather than failing the apply. */
+#[cfg(windows)]
+#[test]
+fn leaves_a_service_that_is_not_installed_alone() {
+    let sandbox = Sandbox::new();
+    let dsc = sandbox.answering_stub("bin/dsc", RESULTS);
+
+    let output = run(
+        &sandbox,
+        &dsc,
+        &["--restart", "dotfiles-no-such-service=keys"],
+    );
+
+    assert!(output.status.success(), "{output:?}");
+}

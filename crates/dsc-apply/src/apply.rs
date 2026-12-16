@@ -23,12 +23,14 @@ pub enum Error {
     Output(serde_json::Error),
     /// The report couldn't be written.
     Report(std::io::Error),
+    /// A service couldn't be queried or restarted.
+    Service(String),
 }
 
 impl std::fmt::Display for Error {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Dsc(message) => f.write_str(message),
+            Self::Dsc(message) | Self::Service(message) => f.write_str(message),
             Self::Output(error) => write!(f, "dsc's output isn't its results: {error}"),
             Self::Report(error) => write!(f, "couldn't write the report: {error}"),
         }

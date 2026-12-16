@@ -14,6 +14,9 @@ clap.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 
+[target."cfg(windows)".dependencies]
+windows-service.workspace = true
+
 [dev-dependencies]
 dotfiles-test-utils.workspace = true
 

@@ -1,9 +1,12 @@
-//! `dsc-apply`: applies a DSC document in one elevated process. Each OS's DSC
-//! runner calls it through sudo, which elevates once per call, so everything
-//! privileged in an apply happens here. See docs/dsc.md.
+//! `dsc-apply`: applies a DSC document and restarts the services it
+//! reconfigured, in one elevated process. Each OS's DSC runner calls it
+//! through sudo, which elevates once per call, so everything privileged in an
+//! apply happens here. See docs/dsc.md.
+
+mod services;
 
 use clap::Parser;
-use dotfiles_dsc_apply::{Dsc, apply};
+use dotfiles_dsc_apply::{Dsc, Restart, apply, restart};
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode, Stdio};
 
@@ -17,6 +20,11 @@ struct Args {
     /// The rendered configuration document
     #[arg(long, value_name = "PATH")]
     document: PathBuf,
+    /// A service that reads its configuration only at start, and the
+    /// document's resources that configure it. A running service restarts
+    /// when one of them changed
+    #[arg(long, value_name = "SERVICE=RESOURCE,...")]
+    restart: Vec<Restart>,
 }
 
 /// `dsc` at a path, run as a child process.
@@ -45,8 +53,11 @@ impl Dsc for Process {
 
 fn main() -> ExitCode {
     let args = Args::parse();
-    match apply(&Process(args.dsc), &args.document, &mut std::io::stdout()) {
-        Ok(_) => ExitCode::SUCCESS,
+    let mut report = std::io::stdout();
+    let applied = apply(&Process(args.dsc), &args.document, &mut report)
+        .and_then(|changes| restart(&services::Native, &args.restart, &changes, &mut report));
+    match applied {
+        Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
             eprintln!("dsc-apply: {error}");
             ExitCode::FAILURE

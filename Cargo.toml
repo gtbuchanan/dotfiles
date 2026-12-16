@@ -27,6 +27,7 @@ serde_norway = "0.9.42"
 sha2 = "0.11.3"
 tempfile = "3.27.0"
 which = "8.0.7"
+windows-service = "0.8.1"
 
 [workspace.lints.clippy]
 pedantic = { level = "warn", priority = -1 }
