@@ -19,6 +19,11 @@ disable_tools = [
   # hosts sign in to it.
   "npm:@pnp/cli-microsoft365",
 {{- end }}
+{{- if and (ne .hosttype "personal") (ne .chezmoi.os "android") }}
+  # Work hosts don't use gt. Termux disables it for every host type in its
+  # own block below.
+  "forgejo:gitea/cli",
+{{- end }}
 {{- if or (ne .chezmoi.os "android") (ne .hosttype "personal") }}
   # logcli and promtool query through wrappers that read their token from the
   # vault, and those wrappers exist only on personal Termux hosts. A pin

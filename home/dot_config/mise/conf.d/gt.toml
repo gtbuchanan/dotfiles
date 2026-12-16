@@ -1,6 +1,7 @@
 # gt, Gitea's CLI, which replaced tea. Termux installs it out of band (see
 # .chezmoiscripts/android/run_onchange_after_install-gt.sh.tmpl), reading its
-# version from this file, and disables this entry in disable-tools.toml.tmpl.
+# version from this file. disable-tools.toml.tmpl disables this entry there and
+# on work hosts.
 #
 # Renovate's mise manager has no `forgejo` backend, so the `renovate:`
 # annotation hands the pin to a regex manager instead (see renovate.json).
