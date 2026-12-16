@@ -13,6 +13,7 @@ checked in.
 | ----------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | [`home/.chezmoiexternal.yaml.tmpl`](../home/.chezmoiexternal.yaml.tmpl)                                                             | Clones the private host inventory under `~/Code/gtbuchanan` on personal hosts                                          |
 | [`home/.chezmoiignore`](../home/.chezmoiignore)                                                                                     | Gates the `ssh-askpass-termux` link, the `gt` and `ssh` wrappers and the agent hook to Android, `*.pub` to personal    |
+| [`home/.chezmoitemplates/dsc/admin/sshd.yaml`](../home/.chezmoitemplates/dsc/admin/sshd.yaml)                                       | Windows: the login key in `administrators_authorized_keys`, locked to SYSTEM and Administrators                        |
 | [`home/.chezmoiscripts/android/run_after_ssh-agent-hook.sh`](../home/.chezmoiscripts/android/run_after_ssh-agent-hook.sh)           | Symlinks the agent start hook into `$PREFIX/etc/ssh`                                                                   |
 | [`home/.chezmoiscripts/android/run_onchange_before.sh.tmpl`](../home/.chezmoiscripts/android/run_onchange_before.sh.tmpl)           | Installs `openssh` from Termux's pkg repo                                                                              |
 | [`home/Library/LaunchAgents/local.ssh-add.plist`](../home/Library/LaunchAgents/local.ssh-add.plist)                                 | macOS: reloads keychain-held keys into the agent at login, for commit signing                                          |
@@ -240,11 +241,16 @@ type's agents serve: `primary.pub` on personal hosts, `ewn.pub` on work
 hosts. Any machine of the same type can then log in wherever an SSH
 server runs, with no per-client key to add.
 
-Windows OpenSSH skips this file for members of Administrators. Its
-default `sshd_config` ends in a `Match Group administrators` block that
-reads `%ProgramData%\ssh\administrators_authorized_keys` instead, so an
-admin account rejects the key until that block goes or the key is
-copied there.
+Windows OpenSSH skips this file for members of Administrators,
+including members through a nested domain group, whom UAC shows as
+standard users. Its default `sshd_config` ends in a
+`Match Group administrators` block that reads
+`%ProgramData%\ssh\administrators_authorized_keys` instead, so the
+[admin DSC document](dsc.md) writes the same key there and locks the
+file to SYSTEM and Administrators, without which sshd ignores it. Keep
+the block: a process running unelevated can write `~/.ssh`, and with
+the block gone a key it planted there would log in with a full admin
+token.
 
 ## Linux and macOS
 

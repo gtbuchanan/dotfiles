@@ -1,0 +1,30 @@
+  # Windows sshd: keys-only logins into pwsh, and the login key for admin
+  # accounts. Included by dsc/admin.yaml on Windows.
+  # sshd reads an admin's keys from this file instead of ~/.ssh, because a
+  # process running unelevated can write the latter and would get a full admin
+  # token from a key it planted. Admin by nested group counts, so this catches
+  # accounts that look standard under UAC.
+  - name: adminAuthorizedKeys
+    type: Microsoft.Filesystem.File/Content
+    properties:
+      path: "[concat(envvar('ProgramData'), '\\ssh\\administrators_authorized_keys')]"
+      content: |
+        {{ includeTemplate "ssh-authorized-key" . }}
+  # sshd ignores the file unless only SYSTEM and Administrators can reach it,
+  # so the list replaces whatever the file inherited.
+  - name: adminAuthorizedKeysAcl
+    type: Microsoft.Windows.Filesystem/AccessControlList
+    dependsOn:
+      - "[resourceId('Microsoft.Filesystem.File/Content', 'adminAuthorizedKeys')]"
+    properties:
+      path: "[concat(envvar('ProgramData'), '\\ssh\\administrators_authorized_keys')]"
+      accessControlList:
+        discretionaryProtected: true
+        discretionary:
+          # By SID, since the account names are localized.
+          - principal: S-1-5-18 # SYSTEM
+            type: allow
+            accessMask: [fullControl]
+          - principal: S-1-5-32-544 # Administrators
+            type: allow
+            accessMask: [fullControl]
