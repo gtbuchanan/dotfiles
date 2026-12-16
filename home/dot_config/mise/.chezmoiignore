@@ -1,0 +1,7 @@
+{{- /* Termux can't install a pipx: tool from a locked graph: mise installs it
+       with `uv sync --no-build`, and homeassistant-cli's native dependencies
+       publish no Android wheels. See docs/mise.md. */}}
+{{- if eq .chezmoi.os "android" }}
+mise.lock
+locks
+{{- end }}

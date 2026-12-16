@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+#MISE description="Lock the global mise tools that home/dot_config/mise deploys"
+#USAGE flag "--check" help="Fail if a pin differs from mise.lock, writing nothing"
+#
+# Writes home/dot_config/mise/mise.lock and the dependency graphs under
+# locks/, which chezmoi deploys beside the conf.d fragments so every host
+# but Termux installs the same graph. The lock-global-mise hk step runs it
+# when a pin changes, and --check in CI.
+#
+# Pointing MISE_CONFIG_DIR at the source directory makes mise's global config
+# read the fragments there and write the lockfile in place. mise skips the .tmpl
+# fragments, so disable-tools.toml.tmpl hides nothing and every tool is locked
+# for every platform. The empty working directory keeps this repo's own config
+# out of scope.
+#
+# On Termux, a new pipx: version is locked without its graph: mise stores one
+# only after checking that the host's Python installs it without building, and
+# some packages publish no Android wheels. mise warns rather than failing, so
+# lock that bump on another host.
+set -euo pipefail
+
+cd "$MISE_PROJECT_ROOT"
+export MISE_CONFIG_DIR="$PWD/home/dot_config/mise"
+empty=$(mktemp -d)
+trap 'rm -rf "$empty"' EXIT
+
+if [ "${usage_check:-false}" != "true" ]; then
+  mise -C "$empty" lock --global
+  exit
+fi
+
+# The dry run compares each pin with its locked version and writes nothing, so
+# it also works on CI's older mise, whose full lock would drop the npm
+# provenance blocks. It reports versions only, and --json prints [] when none
+# changed, exiting 0 either way.
+changes=$(mise -q -C "$empty" lock --global --dry-run --json)
+if [ "$changes" != "[]" ]; then
+  echo "Global mise pins differ from mise.lock; run \`mise run lock:global\`:" >&2
+  echo "$changes" >&2
+  exit 1
+fi

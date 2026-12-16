@@ -1,0 +1,12 @@
+{
+  "name": "mise-npm-install",
+  "private": true,
+  "aube": {
+    "allowBuilds": {
+      "keytar": true
+    }
+  },
+  "dependencies": {
+    "@pnp/cli-microsoft365": "12.1.0"
+  }
+}
