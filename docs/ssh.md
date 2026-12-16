@@ -27,12 +27,12 @@ checked in.
 | [`home/dot_local/bin/.chezmoiignore`](../home/dot_local/bin/.chezmoiignore)                                                         | Gates `ssh-agent-pipe` to WSL, the Bitwarden askpass to personal Windows                                            |
 | [`home/dot_local/bin/bw-session-windows.ps1`](../home/dot_local/bin/bw-session-windows.ps1)                                         | Windows: DPAPI-cached vault session, so unlocks are amortized                                                       |
 | [`home/dot_local/bin/executable_ssh-agent-pipe`](../home/dot_local/bin/executable_ssh-agent-pipe)                                   | WSL→Windows agent bridge (socat + npiperelay)                                                                       |
-| [`crates/ssh-askpass/`](../crates/ssh-askpass/)                                                                                     | Android SSH_ASKPASS via `termux-dialog`, installed by `install:binaries`                                            |
+| [`crates/ssh-askpass/`](../crates/ssh-askpass/README.md)                                                                            | Android SSH_ASKPASS via `termux-dialog`, installed by `install:binaries`                                            |
 | [`home/dot_local/bin/symlink_ssh-askpass-termux`](../home/dot_local/bin/symlink_ssh-askpass-termux)                                 | Its old name, for shells started before the rename                                                                  |
 | [`home/dot_local/bin/ssh-askpass-bw.cmd`](../home/dot_local/bin/ssh-askpass-bw.cmd)                                                 | Windows SSH_ASKPASS entry point; `SSH_ASKPASS` needs an executable                                                  |
 | [`home/dot_local/bin/ssh-askpass-bw.ps1`](../home/dot_local/bin/ssh-askpass-bw.ps1)                                                 | Resolves a host password from the vault, else prompts via a dialog                                                  |
 | [`home/dot_local/bin/symlink_ssh-keygena`](../home/dot_local/bin/symlink_ssh-keygena)                                               | Android: `ssh-keygen` under Termux's agent wrapper, for commit signing                                              |
-| [`crates/gt/`](../crates/gt/)                                                                                                       | Android: `gt` starts and seeds the agent, for logins that sign requests with an agent-held key                      |
+| [`crates/gt/`](../crates/gt/README.md)                                                                                              | Android: `gt` starts and seeds the agent, for logins that sign requests with an agent-held key                      |
 | [`home/dot_local/bin/wrappers/executable_ssh`](../home/dot_local/bin/wrappers/executable_ssh)                                       | Android: a plain `ssh` starts and seeds the agent, as `ssha` does                                                   |
 | [`home/dot_profile.tmpl`](../home/dot_profile.tmpl)                                                                                 | Wires `SSH_ASKPASS` + `SSH_ASKPASS_REQUIRE` on Android                                                              |
 | [`home/private_dot_ssh/config.tmpl`](../home/private_dot_ssh/config.tmpl)                                                           | Top-level config: both `Include`s, the tag-driven `Match` blocks, macOS keychain                                    |
@@ -41,7 +41,7 @@ checked in.
 | [`home/private_dot_ssh/primary.pub`](../home/private_dot_ssh/primary.pub)                                                           | Public half of the agent-held primary key, so `-Y sign` can select it                                               |
 | [`home/private_dot_ssh/private_authorized_keys.tmpl`](../home/private_dot_ssh/private_authorized_keys.tmpl)                         | The host type's agent-held key, the one login sshd accepts                                                          |
 | [`home/private_dot_ssh/start_agent.sh`](../home/private_dot_ssh/start_agent.sh)                                                     | Android: seeds ssh-agent from Bitwarden instead of disk                                                             |
-| [`crates/ssh-agent-seed/`](../crates/ssh-agent-seed/)                                                                               | Android: loads the vault's SSH keys into the agent for `start_agent.sh`, installed by `install:binaries`            |
+| [`crates/ssh-agent-seed/`](../crates/ssh-agent-seed/README.md)                                                                      | Android: loads the vault's SSH keys into the agent for `start_agent.sh`, installed by `install:binaries`            |
 | [`home/winget.yaml.tmpl`](../home/winget.yaml.tmpl)                                                                                 | Windows: installs the OpenSSH Preview build                                                                         |
 
 ## Shared ssh_config
@@ -574,47 +574,13 @@ terminal handling mangles the prompt, and Android password-manager
 autofill doesn't work against TTY input — it expects a native field.
 Routing through a native popup sidesteps both.
 
-`SSH_ASKPASS` points at `ssh-askpass`, built from `crates/ssh-askpass`,
-which raises the popup through `termux-dialog`. `SSH_ASKPASS_REQUIRE=force` makes
-OpenSSH always go through askpass even when a TTY is available —
-otherwise it would prefer the TTY prompt and the popup would never
-fire.
-
-Like the GPG pinentry, this depends on the **Termux:API** companion
-app from F-Droid for `termux-dialog` to surface UI.
-
-Because `force` routes _every_ prompt here, the askpass sorts them by
-shape rather than assuming each is a secret:
-
-- **Host keys.** `Are you sure you want to continue connecting
-(yes/no/[fingerprint])?` is a question, not a secret, so it gets a
-  confirm dialog, whose hint renders as body text — the host, address,
-  and full fingerprint wrapped and legible. ssh accepts a third answer,
-  the expected fingerprint, which a text field could return and two
-  buttons cannot; but `termux-dialog` draws a text field's hint as a
-  _placeholder_, truncated mid-fingerprint and erased the moment typing
-  starts, leaving nothing to compare against. Being able to read the key
-  beats being able to paste it, so `[fingerprint]` is stripped from the
-  question shown rather than offered and not delivered. Anything but an
-  explicit yes — a dismissed dialog included — declines. Windows refuses
-  these outright: its `.cmd` entry point truncates the multi-line
-  prompt, and approving a fingerprint you cannot read is worse than not
-  approving it.
-- **Host passwords.** `user@host's password:` and the
-  keyboard-interactive `(user@host) Password:` name a host, which is
-  looked up in the vault by the same client-side URI matching the
-  Windows helper uses (see [Bitwarden-Backed Passwords on
-  Windows](#bitwarden-backed-passwords-on-windows)), after a sync, so a
-  password rotated elsewhere is never served stale. A hit answers without
-  any dialog; a miss, an ambiguous match, or an unavailable vault falls
-  through to the masked field rather than failing, which would abort the
-  connection.
-- **Everything else.** Key passphrases and the like have no host to key
-  on and go straight to the masked field.
-
-The vault lookup degrades on its own: a missing `bw` wrapper counts as a
-miss, so no host-type gating is needed, and a host without a vault simply
-gets the dialog.
+`SSH_ASKPASS` points at `ssh-askpass`, built from `crates/ssh-askpass`, and
+`SSH_ASKPASS_REQUIRE=force` makes OpenSSH use it even when a TTY is available.
+Like the GPG pinentry, it needs the **Termux:API** companion app from F-Droid.
+The [`ssh-askpass` README](../crates/ssh-askpass/README.md) covers how it
+answers each kind of prompt and looks up host passwords in the vault, by the
+same client-side URI matching as the Windows helper (see
+[Bitwarden-Backed Passwords on Windows](#bitwarden-backed-passwords-on-windows)).
 
 Separately, Git on Android uses `core.sshCommand = ssha` —
 [Termux's wrapper](https://wiki.termux.com/wiki/Remote_Access#SSH_Agent)
@@ -628,12 +594,9 @@ the agent without knowing `ssha` exists. It names the binary by path
 because Termux's wrappers resolve the command by name, which from a
 file called `ssh` loops back to itself.
 
-`~/.local/bin/wrappers/gt` does the same for gt, the Gitea CLI. A login
-made with `gt auth login --ssh-agent-key` stores no token: it signs
-each request with the agent-held key, which gt finds only through
-`SSH_AUTH_SOCK`. gt has no Termux package, so the wrapper also runs its
-static release under proot to give it a resolver, the way `gh-stack`
-runs.
+`~/.local/bin/wrappers/gt` does the same for gt, the Gitea CLI, whose
+agent-signed logins need `SSH_AUTH_SOCK`. See the
+[`gt` README](../crates/gt/README.md#ssh-signed-logins).
 
 ### Bitwarden-Backed Keys on Android
 
@@ -643,12 +606,9 @@ agent from the Bitwarden vault. `ssha` sources Termux's
 `$PREFIX/etc/ssh/start_agent.sh` if it exists for the express purpose of
 letting `start_agent()` be replaced. `start_agent.sh` overrides it to
 start the agent and run `ssh-agent-seed`, built from
-[`crates/ssh-agent-seed`](../crates/ssh-agent-seed/), which lists every
-vault item carrying an SSH private key and streams each one into
-`ssh-add -` on stdin, so the key reaches the agent's memory without ever
-being written to disk. The vault session stays in that binary's process,
-out of the shell that sourced the hook. Because `ssha` is also Git's
-`core.sshCommand`, Git inherits this with no additional wiring.
+[`crates/ssh-agent-seed`](../crates/ssh-agent-seed/README.md), which loads the
+vault's SSH keys into the agent without writing them to disk. Because `ssha`
+is also Git's `core.sshCommand`, Git inherits this with no additional wiring.
 
 `source-ssh-agent.sh` also runs a bare `ssh-add` when the agent is up but
 holds no identities, which happens when the vault was unreachable as the
@@ -662,28 +622,9 @@ The hook lives at `~/.ssh/start_agent.sh` because chezmoi only manages
 prefix on every apply, which also restores it if a Termux reinstall wipes
 `$PREFIX`.
 
-Consequences worth knowing:
-
-- The seeding runs `bw sync` before listing items. The CLI serves a local
-  copy of the vault and refreshes it only on an explicit sync — not on
-  unlock, and not on list — so a key added from another device would
-  otherwise stay invisible indefinitely. The sync is best-effort, so an
-  offline cold start still proceeds from cache.
-- Keys are added with no lifetime; the agent's own lifetime bounds
-  exposure. An agent whose keys expired would be seeded again on the next
-  `ssh`, at the cost of a fingerprint prompt each time. For
-  per-use confirmation, add `-c` to the crate's `ssh-add` call;
-  `SSH_ASKPASS` already routes to a Termux popup, so every signature
-  would prompt.
-- Seeding unlocks the vault, so the first agent start of a session costs
-  a fingerprint prompt and a few seconds of `bw` startup. If the vault is
-  locked or unreachable, or holds no SSH key, `ssh-agent-seed` fails and
-  the hook falls back to a plain `ssh-add`, so behavior degrades to stock
-  rather than breaking `ssh`.
-
-The vault session itself comes from `bw session key`, served by the `bw`
-wrapper from its fingerprint-gated cache; see
-[`bitwarden.md`](bitwarden.md#session-cache-on-termux).
+The [`ssh-agent-seed` README](../crates/ssh-agent-seed/README.md) covers how
+the seeding behaves and fails. The vault session comes from the `bw` wrapper's
+cache; see the [`bw` README](../crates/bw/README.md#session-cache-and-its-keystore-binding).
 
 ## WezTerm
 

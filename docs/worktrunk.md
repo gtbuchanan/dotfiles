@@ -9,17 +9,17 @@ rules live in [`home/dot_config/AGENTS.md.tmpl`](../home/dot_config/AGENTS.md.tm
 
 ## File Map
 
-| File                                                                                                                                | Role                                                                |
-| ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| [`crates/wt-hooks/`](../crates/wt-hooks/)                                                                                           | `pre-start` and `post-start` hooks, installed by `install:binaries` |
-| [`home/.chezmoiexternal.yaml.tmpl`](../home/.chezmoiexternal.yaml.tmpl)                                                             | Skill archive → `~/.agents/skills/worktrunk/`                       |
-| [`home/.chezmoitemplates/worktrunk-config.toml`](../home/.chezmoitemplates/worktrunk-config.toml)                                   | Shared user-config template                                         |
-| [`home/AppData/Roaming/worktrunk/config.toml.tmpl`](../home/AppData/Roaming/worktrunk/config.toml.tmpl)                             | Renders shared config on Windows (`%APPDATA%`)                      |
-| [`home/dot_bashrc.tmpl`](../home/dot_bashrc.tmpl)                                                                                   | Bash shell integration                                              |
-| [`home/dot_config/mise/conf.d/worktrunk.toml`](../home/dot_config/mise/conf.d/worktrunk.toml)                                       | Pinned version, binary and skill (Renovate-tracked)                 |
-| [`home/dot_config/powershell/profile.d/40-integrations.ps1.tmpl`](../home/dot_config/powershell/profile.d/40-integrations.ps1.tmpl) | PowerShell shell integration                                        |
-| [`home/dot_config/worktrunk/config.toml.tmpl`](../home/dot_config/worktrunk/config.toml.tmpl)                                       | Renders shared config on Linux/macOS/Android (XDG)                  |
-| [`home/winget.yaml.tmpl`](../home/winget.yaml.tmpl)                                                                                 | App Execution Alias removal                                         |
+| File                                                                                                                                | Role                                                                                                               |
+| ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| [`crates/wt-hooks/`](../crates/wt-hooks/)                                                                                           | The [`wt-hooks`](../crates/wt-hooks/README.md) `pre-start` and `post-start` hooks, installed by `install:binaries` |
+| [`home/.chezmoiexternal.yaml.tmpl`](../home/.chezmoiexternal.yaml.tmpl)                                                             | Skill archive → `~/.agents/skills/worktrunk/`                                                                      |
+| [`home/.chezmoitemplates/worktrunk-config.toml`](../home/.chezmoitemplates/worktrunk-config.toml)                                   | Shared user-config template                                                                                        |
+| [`home/AppData/Roaming/worktrunk/config.toml.tmpl`](../home/AppData/Roaming/worktrunk/config.toml.tmpl)                             | Renders shared config on Windows (`%APPDATA%`)                                                                     |
+| [`home/dot_bashrc.tmpl`](../home/dot_bashrc.tmpl)                                                                                   | Bash shell integration                                                                                             |
+| [`home/dot_config/mise/conf.d/worktrunk.toml`](../home/dot_config/mise/conf.d/worktrunk.toml)                                       | Pinned version, binary and skill (Renovate-tracked)                                                                |
+| [`home/dot_config/powershell/profile.d/40-integrations.ps1.tmpl`](../home/dot_config/powershell/profile.d/40-integrations.ps1.tmpl) | PowerShell shell integration                                                                                       |
+| [`home/dot_config/worktrunk/config.toml.tmpl`](../home/dot_config/worktrunk/config.toml.tmpl)                                       | Renders shared config on Linux/macOS/Android (XDG)                                                                 |
+| [`home/winget.yaml.tmpl`](../home/winget.yaml.tmpl)                                                                                 | App Execution Alias removal                                                                                        |
 
 ## `wt` Resolution Per Platform
 
@@ -73,27 +73,15 @@ The config wires worktrunk `pre-start` to `wt-hooks pre-start`, a subcommand of 
 built from [`crates/wt-hooks`](../crates/wt-hooks/). It mirrors the primary worktree's untracked
 per-checkout files. Add new blocking steps there.
 
-It leaves trust in the worktree's mise config to mise, which extends the main checkout's trust to
-its worktrees and trusts a project's config on any mise command typed in its terminal.
+The [`wt-hooks` README](../crates/wt-hooks/README.md#pre-start-file-mirroring)
+lists the files it mirrors and why it leaves mise trust alone.
 
 ### Post-Start
 
 The config wires worktrunk `post-start` to `wt-hooks post-start`, a subcommand of the same
 binary. Add new slow, non-blocking steps there (e.g., dependency installation).
 
-When the worktree's mise config is untrusted, `wt-hooks post-start` runs no project setup — not
-the `prepare` task and not the package-manager fallback, whose install lifecycle scripts come
-from the same checkout — and reports the skip on stderr. A worktree lands there when its config
-needs trust and nothing has trusted the repository's main checkout, as in a fresh clone whose
-first act is `wt switch --create`. Read the config, then `mise trust` in the main checkout and
-run the setup by hand.
-
-It also skips the setup for a fork's pull request, which `wt switch pr:<n>` checks out with every
-step's code coming from the fork: mise extends the main checkout's trust to the worktree by path,
-and install scripts never consult trust. worktrunk passes the number as `--pr`, and the hook asks
-`gh pr view` whether the request crosses repositories; a failed lookup, or a GitLab `mr:<n>`,
-counts as a fork. A pull request from another branch of the same repository gets its setup, since
-push access is the boundary trusted here.
+It runs the mise task `prepare`, then `bootstrap`, and falls back to the package manager. It runs nothing in an untrusted checkout or for a fork's pull request; the [`wt-hooks` README](../crates/wt-hooks/README.md#post-start-project-setup) has the order and the skip rules.
 
 ## Skill
 

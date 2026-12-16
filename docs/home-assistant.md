@@ -8,8 +8,8 @@ hosts only**, on every platform this repo supports. Credentials are wired up on 
 
 | File                                                                                                                      | Role                                                                             |
 | ------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| [`crates/hass-cli/`](../crates/hass-cli/)                                                                                 | Scopes credentials to hass-cli's process on Termux; `install:binaries` builds it |
-| [`crates/vault/`](../crates/vault/)                                                                                       | Vault resolver + keystore-sealed cache on Termux; `vault hass` diagnoses it      |
+| [`crates/hass-cli/`](../crates/hass-cli/README.md)                                                                        | Scopes credentials to hass-cli's process on Termux; `install:binaries` builds it |
+| [`crates/vault/`](../crates/vault/README.md)                                                                              | Vault resolver + keystore-sealed cache on Termux; `vault hass` diagnoses it      |
 | [`home/.chezmoiremove`](../home/.chezmoiremove)                                                                           | Deletes the retired `[env]` fragment from hosts that already had it              |
 | [`home/.chezmoiscripts/android/run_onchange_before.sh.tmpl`](../home/.chezmoiscripts/android/run_onchange_before.sh.tmpl) | Installs Termux's native `uv`, the install engine on Android                     |
 | [`home/.chezmoitemplates/hass-cli-gitbash`](../home/.chezmoitemplates/hass-cli-gitbash)                                   | The Git Bash wrapper body, kept as plain shell                                   |
@@ -66,7 +66,7 @@ The script gates on the venv's interpreter rather than the OS, so a Linux or mac
 
 ## Credentials
 
-hass-cli takes its server and token from `HASS_SERVER` / `HASS_TOKEN` (or from flags) on **every** invocation. It has no config file and no hook for fetching a secret, so something has to put them in the environment. Both platforms now answer that the same way — a wrapper on PATH — and what remains different is what each platform can seal a cache with.
+hass-cli takes its server and token from `HASS_SERVER` / `HASS_TOKEN` (or from flags) on **every** invocation, so something has to put them in the environment; the [`hass-cli` README](../crates/hass-cli/README.md) says why. Both platforms now answer that the same way — a wrapper on PATH — and what remains different is what each platform can seal a cache with.
 
 |               | Windows                    | Termux                             |
 | ------------- | -------------------------- | ---------------------------------- |
@@ -96,7 +96,7 @@ The fix is ordering, and both mutations belong to this repo:
 
 It gets its own directory rather than putting `~/.local/bin` in front, which would change resolution for everything in there to win one name. Nothing in `~/.local/bin` collides with a shim today — but only because the tools that would (`pnpm`, `node`) are the ones Termux's `disable_tools` entries disable, so mise generates no shim for them. Should one leave that list later, it would start shadowing mise's copy by way of a PATH change made years earlier for hass-cli. A dedicated directory keeps the reordering scoped to what asked for it, and says so.
 
-**What this buys, beyond scoping the token:** the wrapper runs only because someone ran hass-cli. That dissolves the constraint behind most of the Windows design — mise cannot tell hass-cli from anything else it runs, but the wrapper does not have to. So the Termux resolver may prompt on a miss, since a fingerprint dialog is then exactly what the caller asked for, and it fails loudly, because the failure is hass-cli's alone rather than every mise command's.
+**What this buys, beyond scoping the token:** the wrapper runs only because someone ran hass-cli. That dissolves the constraint behind most of the Windows design — mise cannot tell hass-cli from anything else it runs, but the wrapper does not have to. The [`hass-cli` README](../crates/hass-cli/README.md#credential-handoff-and-failure-behavior) covers what that allows on Termux: it may prompt on a miss and it fails loudly.
 
 `disable_tools` would also drop the shim and free the name, and is not needed: the wrapper simply wins. It would additionally stop mise installing the tool, which is the pin's whole purpose.
 
@@ -153,21 +153,13 @@ That silence was the reason `[env]` needed `|| exit 0`: without it a locked vaul
 
 Whether mise shows an `[env]` exec's stderr **differed by platform**, which is worth recording since it is what made the two platforms unsafe to reason about interchangeably. On Windows it was swallowed, so a failed lookup really was silent and `hass-vault check` was the only way to see the reason. On Termux it was printed, once per variable — better, but it meant anything routine written there would repeat on every mise command, which is why the Termux resolver reserves stderr for genuine faults.
 
-`check` reports whether credentials resolve, and for which instance, without emitting either value; `status` answers which instances are cached without touching the keystore or the vault. On Termux they are `vault hass check` and `vault hass status`, and nothing prints the pair: the wrapper resolves it in its own process. On Windows they are `hass-vault check` and `hass-vault status`, and `hass-vault credential` exists for the wrapper and prints the pair, so it is not a command to run by hand.
+On Termux, `vault hass check` and `vault hass status` diagnose the credentials without printing them; the [vault README](../crates/vault/README.md#usage) describes both. On Windows they are `hass-vault check` and `hass-vault status`, and `hass-vault credential` exists for the wrapper and prints the pair, so it is not a command to run by hand.
 
 ### Vault Item
 
-The resolver expects one vault item per instance, each carrying:
+The resolver expects one vault item per instance: a login URI, a `CLI Token` custom field holding a [long-lived access token](https://www.home-assistant.io/docs/authentication/#your-account-profile), and a `CLI ID` custom field naming the instance (see [Multiple Home Assistant Instances](#multiple-home-assistant-instances)). The [vault README](../crates/vault/README.md#profiles-and-the-vault-items-they-search) covers how the search finds the item, the first-URI rule, the `bw sync`, and `HASS_VAULT_ITEM`. The item is found by search rather than by a fixed id, so it stays renameable and no vault identifier is committed here.
 
-- a **login URI** — the first one becomes `HASS_SERVER`; and
-- a **custom field named `CLI Token`** — a [long-lived access token](https://www.home-assistant.io/docs/authentication/#your-account-profile), which becomes `HASS_TOKEN`; and
-- a **custom field named `CLI ID`** — the instance label, see [Multiple Home Assistant Instances](#multiple-home-assistant-instances).
-
-The item is found by search rather than by a fixed id, so it stays renameable and no vault identifier is committed here. `bw`'s search matches names and URIs loosely, so it is only a prefilter: the result is narrowed to items that actually carry the `CLI Token` field, then to the one whose `CLI ID` matches the requested instance. **An ambiguous match is refused rather than guessed** — two items claiming one id is a vault mistake, and they are equally valid answers. Every cold resolve runs `bw sync` first, because the CLI serves a local copy of the vault that refreshes on nothing else — not on unlock, not on `list`.
-
-The default search term is `Home Assistant`; `HASS_VAULT_ITEM` overrides it.
-
-**The URI must be `https://`.** A long-lived token over cleartext is worth failing over, so a plain-`http` URI is refused rather than used — on both platforms. Home Assistant is commonly reached at `http://` on a LAN, which makes this a policy rather than a universal truth, but it is the right one where the URI comes from a vault item expected to be https, and a loud failure beats silently shipping the token in the clear if that item is ever edited. Reach the instance through TLS — Nabu Casa, a reverse proxy, or a tunnel — rather than pointing the item at a bare LAN address.
+**The URI must be `https://`**, on both platforms. Home Assistant is commonly reached at `http://` on a LAN, which makes this a policy rather than a universal truth, but a loud failure beats silently shipping a long-lived token in the clear if the vault item is ever edited. Reach the instance through TLS — Nabu Casa, a reverse proxy, or a tunnel — rather than pointing the item at a bare LAN address.
 
 ### Multiple Home Assistant Instances
 
@@ -195,34 +187,15 @@ pwsh -NoProfile -c '$env:HASS_VAULT_INSTANCE = "parents"; hass-cli entity list'
 
 Git Bash and Termux have the per-command form and need neither.
 
-**Selection is by field, not by name.** Every instance matches the same loose search term, so narrowing by name would refuse as ambiguous the moment a second item existed, and would break again on any rename — a vault item's name is prose that gets edited. `CLI ID` is the half of the item chosen to be depended on. Values are compared trimmed and case-folded, because they are typed into a vault UI by hand where a stray space is a typo rather than a different instance.
-
-Naming an id that no item carries fails loudly and **lists the ids that do exist**, so the fix does not require opening the vault. An id is a label rather than a secret, so listing them costs nothing:
-
-```text
-hass-cli: no vault item matching 'Home Assistant' has 'CLI ID' = 'nope'
-(available: home, parents); set HASS_VAULT_INSTANCE or pass --instance, or add
-the field to the item; run 'vault hass check'
-```
-
-An id is constrained to a plain lowercase label because it also **names the cache file** — otherwise one could traverse out of the cache directory or land on a dotfile. Lowercasing happens first, so `Home` and `home` cannot become two caches on Termux and one file on NTFS.
-
-**Each instance caches separately.** The read consults the cache before it ever reaches the vault, so a single shared slot would hand one instance's credentials to another for the rest of the idle window — silently talking to the wrong house rather than failing. Separate files also mean alternating between instances costs no vault round trip, which matters because a lookup is seconds. The instance is bound into the seal as well, so a cache file renamed between instances fails closed rather than opening.
-
-`check` names the instance it resolved. `status` reports the current instance first and then every other one it has cached — which instances _exist_ is vault knowledge it cannot reach without a lookup, so only ones that have resolved at least once appear:
-
-```text
-home (current): cached credentials valid for 604780s
-parents: cached credentials valid for 604790s
-```
+The [vault README](../crates/vault/README.md#instances-of-one-service) covers how an instance is selected by its `CLI ID` field, which ids are valid, and how each instance gets its own cache. Naming an id that no item carries fails and lists the ids that do exist.
 
 ### Rotating the Token
 
 Update the `CLI Token` field in the vault item, then run `refresh` — `vault hass refresh` on Termux, `hass-vault refresh` on Windows — with `HASS_VAULT_INSTANCE` set if the rotated token was not the default instance's.
 
-The epoch `refresh` advances is shared and sealed into every instance's cache, so the others are invalidated too. On Termux it removes them all; on Windows it removes only that instance's file, and the others fail to open on next use and are discarded then. Either way each costs one vault round trip. That is deliberate: refreshing the instance you asked for must not leave another serving a pair sealed under a superseded generation.
+`refresh` invalidates the other instances' caches too, so each costs one vault round trip afterward. On Termux it removes every cache of the profile; on Windows it removes only that instance's file, and the others fail to open on next use and are discarded then. That is deliberate: refreshing the instance you asked for must not leave another serving a pair sealed under a superseded generation. The [vault README](../crates/vault/README.md#refreshing-after-a-token-rotation) covers the epoch.
 
-The second step is not optional. Every cold resolve now syncs `bw`'s local copy before searching, so the _vault_ side is handled automatically — but a resolve never reaches `bw` while a valid cache holds, and the cache keeps serving the previous token for the rest of its idle window. `refresh` drops it so the next resolve fetches afresh.
+The second step is not optional. A resolve never reaches `bw` while a valid cache holds, so the cache keeps serving the previous token for the rest of its idle window until `refresh` drops it.
 
 The failure this prevents does not look like a stale credential. The lookup still finds the item, so the resolver returns a well-formed token and reports success, and only Home Assistant rejects it:
 
@@ -234,17 +207,15 @@ error: HTTPError: 401 Client Error: Unauthorized
 
 ### The Sealed Cache
 
-A vault lookup costs seconds and may prompt, so the resolver caches the pair. On Termux the vault crate's [`cache`](../crates/vault/src/cache.rs) wraps it against the Android hardware keystore exactly as the `bw` wrapper's session cache, [`session.rs`](../crates/bw/src/session.rs), wraps the vault session key: a KEK derived from a deterministic signature by a non-extractable key, AES-256-GCM, the expiry bound as additional authenticated data so editing it breaks decryption rather than extending the window. The cache is therefore inert on any other device, which DPAPI's binding to the user identity does not give.
+A vault lookup costs seconds and may prompt, so the resolver caches the pair. On Termux the vault crate seals it against the Android hardware keystore; the [vault README](../crates/vault/README.md#cache-layout-and-seal-binding) covers the construction and the keystore's missing-alias trap. The cache is inert on any other device, which DPAPI's binding to the user identity does not give.
 
 **Both platforms bind the search term as well**, alongside the expiry and the epoch — the AAD on Termux, the DPAPI entropy on Windows. A read consults the cache before it ever reaches the vault, so without it `HASS_VAULT_ITEM` pointed at a second item returns the _first_ item's credentials for the rest of the idle window. That failure is silent: the resolver reports success and hands over a perfectly valid credential for the wrong instance.
 
 The idle window slides, but only once more than half spent — rewriting costs another keystore round trip, and an idle timeout need not be exact. It stays under the session cache's, so the credential cache cannot outlive the session cache beneath it. A lapse costs a vault lookup, not a silent failure.
 
-**`termux-keystore` reports a missing alias by writing nothing and exiting 0.** A resolver that signs without checking therefore folds to the SHA-256 of the empty string and uses that public constant as its key — identically on write and read, so the cache round-trips perfectly while bound to nothing. The key is created up front on the write path, and that constant is refused. The test suite asserts the binding directly, because no assertion about behaviour can detect this.
-
 `refresh` discards the cached pair and resolves again — on both platforms, and the answer to a rotated token.
 
-`vault hass reset` is Termux-only and goes further: it drops the cache _and_ the hardware key, making any surviving copy permanently unreadable. Windows has no key to destroy, so it has no `reset`; there, `refresh` is the whole story.
+`vault hass reset` is Termux-only and also drops the hardware key. Windows has no key to destroy, so it has no `reset`; there, `refresh` is the whole story.
 
 ## Other Platforms
 

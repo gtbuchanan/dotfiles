@@ -7,18 +7,18 @@ chain that lets desktop toasts switch focus into the right psmux pane.
 
 ## File Map
 
-| File                                                                                                                                                            | Role                                                                                                                                                                                                                                                          |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`crates/command-guard/`](../crates/command-guard/)                                                                                                             | `PreToolUse` guard refusing the commands that print a vault secret or end PowerShell processes by name, built and installed as `~/.local/bin/deny-unsafe-commands` by the `install:binaries` mise task                                                        |
-| [`crates/statusline/`](../crates/statusline/)                                                                                                                   | Powerline-style status bar (model, dir, worktree, git state, context %, session cost), built and installed as `~/.local/bin/statusline` by the `install:binaries` mise task — see [Claude Code Statusline Cost Segment](#claude-code-statusline-cost-segment) |
-| [`home/.chezmoiscripts/android/run_onchange_after_claude-code-install.sh.tmpl`](../home/.chezmoiscripts/android/run_onchange_after_claude-code-install.sh.tmpl) | Termux install via the [`claude-code-termux`](https://github.com/gtbuchanan/claude-code-termux) apt package (Renovate-pinned launcher + Claude Code versions; `CLAUDE_CODE_SKIP_SETTINGS=1` so chezmoi keeps `settings.json`)                                 |
-| [`home/.chezmoiscripts/windows/run_onchange_after_claude-configure.ps1.tmpl`](../home/.chezmoiscripts/windows/run_onchange_after_claude-configure.ps1.tmpl)     | Plugin install, LSP `.cmd`-shim rewriting, `claude-pane://` URL-protocol registration                                                                                                                                                                         |
-| [`home/dot_claude/CLAUDE.md.tmpl`](../home/dot_claude/CLAUDE.md.tmpl)                                                                                           | Wrapper that includes shared user instructions + Claude-only sections                                                                                                                                                                                         |
-| [`home/dot_claude/focus-pane.ps1.tmpl`](../home/dot_claude/focus-pane.ps1.tmpl)                                                                                 | `claude-pane://` URL handler — switches psmux pane and brings WezTerm to front                                                                                                                                                                                |
-| [`home/dot_claude/notify-input.ps1.tmpl`](../home/dot_claude/notify-input.ps1.tmpl)                                                                             | Notification hook handler — emits a BurntToast with a `Focus` button                                                                                                                                                                                          |
-| [`crates/pane-session/`](../crates/pane-session/)                                                                                                               | SessionStart/SessionEnd hooks and `ccr` lookup, as `pane-session claude`: pairs a pane with the session started in it -- see [Pane Session Resume](#pane-session-resume)                                                                                      |
-| [`home/dot_claude/settings.json.tmpl`](../home/dot_claude/settings.json.tmpl)                                                                                   | Claude config (auto-allow MCP tools, plugin enablement, hooks, env, statusLine)                                                                                                                                                                               |
-| [`home/dot_claude/symlink_skills`](../home/dot_claude/symlink_skills)                                                                                           | `~/.claude/skills` → `~/.agents/skills` (see [`agent-config.md`](agent-config.md))                                                                                                                                                                            |
+| File                                                                                                                                                            | Role                                                                                                                                                                                                                          |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`crates/command-guard/`](../crates/command-guard/)                                                                                                             | `PreToolUse` guard refusing the commands that print a vault secret or end PowerShell processes by name, built and installed as `~/.local/bin/deny-unsafe-commands` by the `install:binaries` mise task                        |
+| [`crates/statusline/`](../crates/statusline/)                                                                                                                   | The [`statusline`](../crates/statusline/README.md) bar, built and installed as `~/.local/bin/statusline` by the `install:binaries` mise task; see [Claude Code Statusline Cost Segment](#claude-code-statusline-cost-segment) |
+| [`home/.chezmoiscripts/android/run_onchange_after_claude-code-install.sh.tmpl`](../home/.chezmoiscripts/android/run_onchange_after_claude-code-install.sh.tmpl) | Termux install via the [`claude-code-termux`](https://github.com/gtbuchanan/claude-code-termux) apt package (Renovate-pinned launcher + Claude Code versions; `CLAUDE_CODE_SKIP_SETTINGS=1` so chezmoi keeps `settings.json`) |
+| [`home/.chezmoiscripts/windows/run_onchange_after_claude-configure.ps1.tmpl`](../home/.chezmoiscripts/windows/run_onchange_after_claude-configure.ps1.tmpl)     | Plugin install, LSP `.cmd`-shim rewriting, `claude-pane://` URL-protocol registration                                                                                                                                         |
+| [`home/dot_claude/CLAUDE.md.tmpl`](../home/dot_claude/CLAUDE.md.tmpl)                                                                                           | Wrapper that includes shared user instructions + Claude-only sections                                                                                                                                                         |
+| [`home/dot_claude/focus-pane.ps1.tmpl`](../home/dot_claude/focus-pane.ps1.tmpl)                                                                                 | `claude-pane://` URL handler — switches psmux pane and brings WezTerm to front                                                                                                                                                |
+| [`home/dot_claude/notify-input.ps1.tmpl`](../home/dot_claude/notify-input.ps1.tmpl)                                                                             | Notification hook handler — emits a BurntToast with a `Focus` button                                                                                                                                                          |
+| [`crates/pane-session/`](../crates/pane-session/)                                                                                                               | [`pane-session`](../crates/pane-session/README.md) pairs a pane with the session started in it; see [Pane Session Resume](#pane-session-resume)                                                                               |
+| [`home/dot_claude/settings.json.tmpl`](../home/dot_claude/settings.json.tmpl)                                                                                   | Claude config (auto-allow MCP tools, plugin enablement, hooks, env, statusLine)                                                                                                                                               |
+| [`home/dot_claude/symlink_skills`](../home/dot_claude/symlink_skills)                                                                                           | `~/.claude/skills` → `~/.agents/skills` (see [`agent-config.md`](agent-config.md))                                                                                                                                            |
 
 ## Settings Drift
 
@@ -35,19 +35,10 @@ prompt injection.
 
 ## Claude Code Statusline Cost Segment
 
-The statusline closes with the session's spend (`cost.total_cost_usd`
-from the payload Claude Code writes to its stdin), but only where that
-figure is money. `ewn` is billed by usage; a `personal` host is on a
-subscription, where the same number is a notional API-equivalent price
-and would read as spend that never happens.
-
-The gate is a `--cost` argument the binary takes, and
-`settings.json.tmpl` decides whether to pass it, rather than the binary
-reading the hosttype itself. Both branches are then reachable from the
-one build, so the crate's tests
-([`tests/statusline/cost.rs`](../crates/statusline/tests/statusline/cost.rs))
-exercise them by argument, without rendering the template for a
-hosttype.
+The statusline shows the session's spend only on hosts billed by usage, and
+`settings.json.tmpl` decides whether to pass `--cost`. The
+[`statusline` README](../crates/statusline/README.md#cost-segment-gate) says why
+the flag is an argument.
 
 ## Windows: Plugins and LSP
 
@@ -121,29 +112,13 @@ One hook serves every platform because tmux and psmux both export
 `TMUX_PANE` into the pane and child processes inherit it, which is also
 why `ccr` exists in both shells.
 
-A server hands out pane ids from `%0` on each start, so a record
-outlives the pane it describes and that id can later belong to an
-unrelated pane. Each record stores the pane's directory and `--resolve`
-rejects one that no longer matches, which costs a stale pane a fallback
-to `--continue` rather than resuming a conversation from somewhere else.
-
-`--forget` only removes a record that still names the ending session,
-because a pane can start a second session before the first one's
-SessionEnd hook runs. `SessionEnd` itself is best-effort — a crash, a
-`kill -9`, or a power loss skips it — so `--record` also prunes any
-record older than 30 days on every call, bounding what an unreaped
-pane leaves behind.
-
 `notify-input.ps1` resolves its pane the older way, walking the process
 tree to a `#{pane_pid}`; reading `TMUX_PANE` would do the same job
 without the `Win32_Process` query.
 
-A successful `--record`/`--forget` also backgrounds a call to
-`psmux-layout snapshot`, a separate psmux-facing binary with no Claude
-knowledge, so this file stays scoped to pairing a pane with a session
-rather than also knowing how to enumerate a whole server. See
-[Layout Snapshot and Restore](tmux.md#layout-snapshot-and-restore) for
-what that snapshot is for and how it comes back after a reboot.
+A successful `--record` or `--forget` also backgrounds a snapshot. See
+[Layout Snapshot and Restore](tmux.md#layout-snapshot-and-restore) for what that
+snapshot is for and how it comes back after a reboot.
 
 ## Android: claude-code-termux Package
 

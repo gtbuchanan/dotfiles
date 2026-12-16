@@ -3,6 +3,7 @@ name = "dotfiles-promtool"
 version = "0.0.0"
 edition.workspace = true
 publish.workspace = true
+readme = "README.md"
 rust-version.workspace = true
 
 [[bin]]

@@ -19,9 +19,9 @@ resources converge in seconds when `dsc` runs the document itself.
 | [`home/.chezmoiscripts/darwin/run_onchange_after_zz-dsc-admin.sh.tmpl`](../home/.chezmoiscripts/darwin/run_onchange_after_zz-dsc-admin.sh.tmpl)     | macOS admin runner: the same, with one password prompt                                     |
 | [`home/.chezmoiscripts/darwin/run_onchange_after_zz-dsc-user.sh.tmpl`](../home/.chezmoiscripts/darwin/run_onchange_after_zz-dsc-user.sh.tmpl)       | macOS user runner                                                                          |
 | [`home/dot_config/mise/conf.d/dsc.toml`](../home/dot_config/mise/conf.d/dsc.toml)                                                                   | The `dsc` pin, and why it is a preview                                                     |
-| [`crates/dsc-apply/`](../crates/dsc-apply)                                                                                                          | Applies each document, and does everything an apply needs elevated                         |
+| [`crates/dsc-apply/`](../crates/dsc-apply)                                                                                                          | [`dsc-apply`](../crates/dsc-apply/README.md) applies each document in one process          |
 | [`crates/dsc-resource/`](../crates/dsc-resource)                                                                                                    | The [command-line contract](../crates/dsc-resource/README.md) the repo's resources share   |
-| [`crates/dsc-path-entry/`](../crates/dsc-path-entry)                                                                                                | `Dotfiles.Windows/PathEntry`: one PATH entry, present and optionally ahead of another      |
+| [`crates/dsc-path-entry/`](../crates/dsc-path-entry)                                                                                                | The [`Dotfiles.Windows/PathEntry`](../crates/dsc-path-entry/README.md) resource            |
 | [`crates/dsc-github-release-asset/`](../crates/dsc-github-release-asset)                                                                            | The [`Dotfiles/GitHubReleaseAsset`](../crates/dsc-github-release-asset/README.md) resource |
 
 ## Documents by Privilege
@@ -58,11 +58,11 @@ host, and chezmoi's alphabetical order runs the admin runner first.
 
 `dsc` cannot elevate itself, so the admin runner hands its document to `dsc-apply`
 through `sudo`, which runs it in one elevated process. Inline sudo raises a
-UAC prompt on every call and caches nothing, so anything else an apply needs
-elevated, such as restarting a service a resource reconfigured, belongs in
-`dsc-apply` rather than in a second `sudo`. It is a Rust crate rather than a
-script so every OS's runner can share it, and `install:binaries` builds it
-like the others.
+UAC prompt on every call and caches nothing, so `dsc-apply` does the rest of
+the elevated work in the same process; its
+[README](../crates/dsc-apply/README.md) covers what it does. It is a Rust
+crate rather than a script so every OS's runner can share it, and
+`install:binaries` builds it like the others.
 
 Inline sudo is what `bootstrap.ps1` turns on before the first apply; the
 runner stops with instructions on a host where it is off. It passes the real
@@ -70,17 +70,7 @@ runner stops with instructions on a host where it is off. It passes the real
 resources in its own directory and the elevated process has no other route to
 it.
 
-Finding a resource is not running it: a manifest names its executable bare,
-such as `registry`, and `dsc` resolves that through PATH. The elevated PATH
-holds mise's shims rather than `dsc`'s directory, so `registry` resolves to a
-shim, and a JSON-RPC resource started through one misses the 250ms `dsc`
-allows for its handshake. `dsc-apply` puts `dsc`'s directory first on the PATH
-it hands `dsc`.
-
 The user runner hands its document to `dsc-apply` directly, without `sudo`.
-
-Each run prints the resources that changed and the properties that moved.
-Nothing printed means the host was already in the documents' state.
 
 ## macOS Runner
 
@@ -99,31 +89,13 @@ it: `do shell script` hands root the caller's whole environment, which
 `env -i` resets, and it drains the command's stderr only at exit, so dsc
 blocks once its trace fills the pipe unless stderr goes to stdout.
 
-It passes no `--restart`. launchd starts a fresh sshd for each connection, so
-a login reads the configuration as it stands, and nothing on macOS so far
-reads its configuration only at start.
+The [`dsc-apply` README](../crates/dsc-apply/README.md#service-restarts-by-platform)
+says why the macOS runner asks for no service restart.
 
 ## Repo Resources
 
 Where DSC ships no resource that fits, the repo builds its own as a crate,
 installed by `install:binaries` beside `dsc-apply` with its
-`*.dsc.resource.json` manifest. `dsc-apply` puts its own directory on the
-PATH it hands `dsc`, right after `dsc`'s, so these resources are found even on
-a host whose PATH doesn't hold `~/.local/bin` yet, which is one of the things
-they set.
-
-`Dotfiles.Windows/PathEntry` owns one entry of a user or machine PATH-like
-variable. It asks only that the entry be present and, given `before`, that it
-precede that other entry when both are present, so each concern can own its
-own entry without contending with the others for a position.
-`Microsoft.Windows/EnvironmentPathVariable` places entries first or last
-instead, and two instances on one variable move each other on every run. The
-resource leaves every other entry alone, compares entries after Windows
-expands their `%NAME%`, and writes its own as given, keeping the variable's
-registry type. It reports `inOrder` beside `_exist`, so a set that only moves
-the entry still shows as a change.
-
-`Dotfiles/GitHubReleaseAsset` keeps a GitHub release asset's archive
-extracted into a directory and current with its tag, updating a program even
-while it runs; see the
-[`dsc-github-release-asset` README](../crates/dsc-github-release-asset/README.md).
+`*.dsc.resource.json` manifest. [`dsc-apply`](../crates/dsc-apply/README.md#path-the-child-dsc-receives)
+puts their directory on the PATH it hands `dsc`. The File Map links each
+resource's README.

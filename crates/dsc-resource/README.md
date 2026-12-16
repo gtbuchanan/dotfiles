@@ -1,6 +1,6 @@
 # dotfiles-dsc-resource
 
-The command-line contract the repo's [DSC v3](https://learn.microsoft.com/powershell/dsc/overview) resources share. A library, not a command.
+A library implementing the command-line contract that this repo's [DSC v3](https://learn.microsoft.com/powershell/dsc/overview) resources share.
 
 `dsc` runs a command-based resource once per instance and operation:
 
