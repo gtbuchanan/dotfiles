@@ -1,5 +1,10 @@
 //! Fixtures for testing a built wrapper in a temporary directory, against
-//! stub commands where the platform can run them.
+//! stub commands. [`Sandbox::answering_stub`] and [`Sandbox::failing_stub`]
+//! copy in a native program and run on every OS, so an integration test built
+//! on them runs on Windows too. `Sandbox::stub` and
+//! `Sandbox::recording_stub` take an sh body for behavior the native
+//! program lacks, and so run only on Unix; extend the native program rather
+//! than reach for them when a test should cover Windows.
 
 use std::ffi::OsString;
 use std::fs;
@@ -8,6 +13,8 @@ use std::process::{Command, Output, Stdio};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
+mod stub;
+
 /* A child forked while another thread holds a stub open for writing keeps
  * that descriptor until it execs, and exec of a file open for writing fails
  * with ETXTBSY. Writing a stub and spawning a child take this lock, so no
@@ -15,7 +22,7 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
  */
 static SPAWN: Mutex<()> = Mutex::new(());
 
-fn spawn_lock() -> MutexGuard<'static, ()> {
+pub(crate) fn spawn_lock() -> MutexGuard<'static, ()> {
     SPAWN.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
@@ -48,81 +55,6 @@ impl Sandbox {
     #[must_use]
     pub fn root(&self) -> &Path {
         &self.root
-    }
-
-    /// Writes an executable shell script at `relative`, creating its parent
-    /// directories. Termux has no /bin/sh, so the shebang names the sh on
-    /// PATH.
-    ///
-    /// # Panics
-    ///
-    /// When PATH holds no sh, or the script can't be written.
-    #[cfg(unix)]
-    pub fn stub(&self, relative: &str, body: &str) {
-        use std::os::unix::fs::PermissionsExt;
-
-        let sh = std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default())
-            .map(|dir| dir.join("sh"))
-            .find(|candidate| candidate.is_file())
-            .expect("an sh on PATH");
-        let path = self.root.join(relative);
-        fs::create_dir_all(path.parent().unwrap()).unwrap();
-        let _lock = spawn_lock();
-        fs::write(&path, format!("#!{}\n{body}", sh.display())).unwrap();
-        fs::set_permissions(&path, fs::Permissions::from_mode(0o755)).unwrap();
-    }
-
-    /// A stub at `relative` that records its arguments for
-    /// [`recorded_args`](Self::recorded_args), then runs `body`. Its path,
-    /// for a caller that runs it by name rather than through PATH.
-    ///
-    /// # Panics
-    ///
-    /// When the stub can't be written.
-    #[cfg(unix)]
-    #[must_use]
-    pub fn recording_stub(&self, relative: &str, body: &str) -> PathBuf {
-        /* The path is written in, since a stub may run outside the sandbox's
-         * environment. The list is renamed into place, so a test polling for
-         * a stub run in the background never reads it half written. */
-        let path = self.root.join(relative);
-        let args = path.with_added_extension("args").display().to_string();
-        self.stub(
-            relative,
-            &format!(
-                "for arg in \"$@\"; do printf '%s\\n' \"$arg\"; done >'{args}.partial'\nmv '{args}.partial' '{args}'\n{body}"
-            ),
-        );
-        path
-    }
-
-    /// A stub at `relative` that records its arguments for
-    /// [`recorded_args`](Self::recorded_args) and prints `answer` exactly,
-    /// quotes and missing newline included. Its path, for a caller that runs
-    /// it by name rather than through PATH.
-    ///
-    /// # Panics
-    ///
-    /// When the stub can't be written.
-    #[cfg(unix)]
-    #[must_use]
-    pub fn answering_stub(&self, relative: &str, answer: &str) -> PathBuf {
-        /* The answer is printed from a file rather than quoted into the
-         * script, so no character in it needs escaping. */
-        let answer_file = self.root.join(relative).with_added_extension("answer");
-        fs::create_dir_all(answer_file.parent().unwrap()).unwrap();
-        fs::write(&answer_file, answer).unwrap();
-        self.recording_stub(relative, &format!("cat '{}'\n", answer_file.display()))
-    }
-
-    /// The arguments the [`recording_stub`](Self::recording_stub) or
-    /// [`answering_stub`](Self::answering_stub) at `relative` last ran with,
-    /// or `None` when it never ran.
-    #[must_use]
-    pub fn recorded_args(&self, relative: &str) -> Option<Vec<String>> {
-        let args = fs::read_to_string(self.root.join(relative).with_added_extension("args"));
-        args.ok()
-            .map(|args| args.lines().map(str::to_owned).collect())
     }
 
     /// Copies the executable `from` to `relative`, creating its parent
@@ -222,79 +154,5 @@ impl Default for Sandbox {
 impl Drop for Sandbox {
     fn drop(&mut self) {
         let _ = fs::remove_dir_all(&self.root);
-    }
-}
-
-#[cfg(all(test, unix))]
-mod tests {
-    use super::Sandbox;
-
-    #[test]
-    fn copies_an_executable_that_runs() {
-        let sandbox = Sandbox::new();
-        sandbox.stub("from/hello", "echo hello");
-
-        sandbox.copy_executable(&sandbox.root().join("from/hello"), "to/hello");
-
-        let stdout = sandbox.spawning(|| {
-            std::process::Command::new(sandbox.root().join("to/hello"))
-                .output()
-                .ok()
-                .map(|output| output.stdout)
-        });
-        assert_eq!(stdout.as_deref(), Some(&b"hello\n"[..]));
-    }
-
-    fn run(sandbox: &Sandbox, program: &std::path::Path, args: &[&str]) -> Vec<u8> {
-        sandbox.spawning(|| {
-            std::process::Command::new(program)
-                .args(args)
-                .output()
-                .unwrap()
-                .stdout
-        })
-    }
-
-    #[test]
-    fn answers_exactly_what_it_was_given() {
-        let sandbox = Sandbox::new();
-        let stub = sandbox.answering_stub("bin/dialog", r#"{"text":"it's"}"#);
-        assert_eq!(run(&sandbox, &stub, &[]), br#"{"text":"it's"}"#.to_vec());
-    }
-
-    #[test]
-    fn records_each_argument_it_ran_with() {
-        let sandbox = Sandbox::new();
-        let stub = sandbox.answering_stub("bin/dialog", "");
-        let _ = run(&sandbox, &stub, &["text", "-i", "two words"]);
-        assert_eq!(
-            sandbox.recorded_args("bin/dialog"),
-            Some(vec!["text".into(), "-i".into(), "two words".into()]),
-        );
-    }
-
-    #[test]
-    fn records_the_arguments_before_running_its_body() {
-        let sandbox = Sandbox::new();
-        let stub = sandbox.recording_stub("bin/tool", "exit 3\n");
-        let _ = run(&sandbox, &stub, &["status"]);
-        assert_eq!(
-            sandbox.recorded_args("bin/tool"),
-            Some(vec!["status".into()])
-        );
-    }
-
-    #[test]
-    fn runs_its_body_after_recording() {
-        let sandbox = Sandbox::new();
-        let stub = sandbox.recording_stub("bin/tool", "printf '%s' \"$#\"\n");
-        assert_eq!(run(&sandbox, &stub, &["a", "b"]), b"2".to_vec());
-    }
-
-    #[test]
-    fn has_no_arguments_when_it_never_ran() {
-        let sandbox = Sandbox::new();
-        let _ = sandbox.answering_stub("bin/dialog", "");
-        assert_eq!(sandbox.recorded_args("bin/dialog"), None);
     }
 }

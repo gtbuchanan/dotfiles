@@ -17,6 +17,7 @@ dotfiles-pane-session = { path = "crates/pane-session" }
 dotfiles-termux = { path = "crates/termux" }
 dotfiles-test-utils = { path = "crates/test-utils" }
 dotfiles-vault = { path = "crates/vault" }
+escargot = "1.0.1"
 getrandom = "0.4.3"
 humantime = "2.4.0"
 libc = "0.2.191"

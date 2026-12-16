@@ -5,5 +5,14 @@ edition.workspace = true
 publish.workspace = true
 rust-version.workspace = true
 
+# The program behind the native stubs, which the library builds through
+# Cargo on first use and copies into each sandbox.
+[[bin]]
+name = "test-stub"
+path = "src/bin/test-stub.rs"
+
+[dependencies]
+escargot.workspace = true
+
 [lints]
 workspace = true

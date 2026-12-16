@@ -1,0 +1,53 @@
+//! The program behind `Sandbox`'s native stubs, which the library builds and
+//! each stub copies into its sandbox. A test sets its behavior through files
+//! beside the copy, named after it without `.exe`: `.answer` holds what it
+//! prints and `.exit` the code it exits with. It records its arguments to
+//! `.args`, one per line.
+
+use std::fs;
+use std::io::Write;
+use std::path::PathBuf;
+
+/// The copy's path without `.exe`, which the sidecar files extend. Only the
+/// suffix Windows needs is stripped, so a stub named `bin/tool.sh` keeps its
+/// own extension.
+fn base() -> PathBuf {
+    let exe = std::env::current_exe().expect("the stub's own path");
+    let suffix = std::env::consts::EXE_SUFFIX;
+    let name = exe.to_string_lossy();
+    PathBuf::from(name.strip_suffix(suffix).unwrap_or(&name).to_owned())
+}
+
+/// `base` with `extension` added after any it already has.
+fn sidecar(base: &std::path::Path, extension: &str) -> PathBuf {
+    let mut path = base.as_os_str().to_owned();
+    path.push(".");
+    path.push(extension);
+    PathBuf::from(path)
+}
+
+fn main() {
+    let base = base();
+
+    /* Renamed into place, so a test polling for a stub run in the
+     * background never reads the list half written. */
+    let list: String = std::env::args_os()
+        .skip(1)
+        .flat_map(|arg| [arg.to_string_lossy().into_owned(), "\n".to_owned()])
+        .collect();
+    let partial = sidecar(&base, "args.partial");
+    fs::write(&partial, list).expect("the argument list written");
+    fs::rename(&partial, sidecar(&base, "args")).expect("the argument list renamed into place");
+
+    if let Ok(answer) = fs::read(sidecar(&base, "answer")) {
+        std::io::stdout()
+            .write_all(&answer)
+            .expect("the answer printed");
+    }
+
+    let code = fs::read_to_string(sidecar(&base, "exit"))
+        .ok()
+        .and_then(|code| code.trim().parse().ok())
+        .unwrap_or(0);
+    std::process::exit(code);
+}
