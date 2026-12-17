@@ -27,15 +27,18 @@ pub fn installed(target: &Path, stamp: &str) -> Option<String> {
         .filter(|record| !record.is_empty())
 }
 
-/// Moves the build extracted into `staging` into `target`, removes what it no
-/// longer has, and stores `record` about it in the file `stamp`. The record
-/// goes last, so an install that fails partway is retried by the next set.
+/// Moves the build extracted into `staging` into `target`, removes what the
+/// previous install placed that this one lacks, and stores `record` about it
+/// in the file `stamp`. Files the program writes into `target` itself, such as
+/// runtime state, are left alone. The record goes last, so an install that
+/// fails partway is retried by the next set.
 ///
 /// # Errors
 ///
 /// When a file can't be moved or the record can't be stored.
 pub fn install(staging: &Path, target: &Path, stamp: &str, record: &str) -> io::Result<()> {
     let staged = files(staging)?;
+    let placed = placed(target, stamp);
     fs::create_dir_all(target)?;
     for relative in &staged {
         let destination = target.join(relative);
@@ -47,13 +50,59 @@ pub fn install(staging: &Path, target: &Path, stamp: &str, record: &str) -> io::
         }
         fs::rename(staging.join(relative), &destination)?;
     }
-    for relative in files(target)? {
-        if !staged.contains(&relative) && !is_kept(&relative, stamp) {
-            set_aside(&target.join(relative))?;
+    let previous = match placed {
+        Some(placed) => placed,
+        None if target.join(stamp).exists() => files(target)?
+            .into_iter()
+            .filter(|relative| !is_kept(relative, stamp))
+            .collect(),
+        None => BTreeSet::new(),
+    };
+    for relative in previous.difference(&staged) {
+        let path = target.join(relative);
+        if path.exists() {
+            set_aside(&path)?;
         }
     }
+    fs::write(target.join(list(stamp)), render_list(&staged))?;
     fs::write(target.join(stamp), record)?;
     sweep(target)
+}
+
+/// The file beside `stamp` that lists the files the install placed.
+fn list(stamp: &str) -> String {
+    format!("{stamp}.files")
+}
+
+/// The files the last install into `target` placed, or none when it kept no
+/// list. An install made before the list was kept has a record and no list,
+/// and `install` removes every file but the record from it once; a directory
+/// with neither came from outside the resource, so `install` removes nothing
+/// from it.
+fn placed(target: &Path, stamp: &str) -> Option<BTreeSet<PathBuf>> {
+    fs::read_to_string(target.join(list(stamp)))
+        .ok()
+        .map(|text| {
+            text.lines()
+                .filter(|line| !line.is_empty())
+                .map(PathBuf::from)
+                .collect()
+        })
+}
+
+/// `files` as the list stores them, a path per line with `/` between its
+/// components on every OS.
+fn render_list(files: &BTreeSet<PathBuf>) -> String {
+    files
+        .iter()
+        .map(|relative| {
+            let components: Vec<_> = relative
+                .components()
+                .map(|component| component.as_os_str().to_string_lossy())
+                .collect();
+            components.join("/") + "\n"
+        })
+        .collect()
 }
 
 /// Deletes what earlier installs set aside, leaving any file still in use.
@@ -97,10 +146,11 @@ fn is_aside(relative: &Path) -> bool {
         .is_some_and(|extension| extension == ASIDE)
 }
 
-/// What an install leaves alone among the files a new build lacks: its own
-/// record, and files set aside that are still in use.
+/// What an install with no list of its own files leaves alone among those a
+/// new build lacks: its record and list, and files set aside that are still
+/// in use.
 fn is_kept(relative: &Path, stamp: &str) -> bool {
-    relative == Path::new(stamp) || is_aside(relative)
+    relative == Path::new(stamp) || relative == Path::new(&list(stamp)) || is_aside(relative)
 }
 
 /// Every file under `root`, relative to it.
@@ -179,8 +229,9 @@ mod tests {
     }
 
     #[test]
-    fn removes_a_file_the_new_build_dropped() {
+    fn removes_a_file_the_new_build_dropped_from_a_recorded_install_with_no_list() {
         let f = fixture();
+        write(&f.target.join(STAMP), "legacy");
         write(&f.target.join("dropped.dll"), "old");
         write(&f.staging.join("wezterm.exe"), "new");
         install(&f.staging, &f.target, STAMP, "aa").unwrap();
@@ -194,6 +245,55 @@ mod tests {
         write(&f.staging.join("wezterm-gui.exe"), "new");
         install(&f.staging, &f.target, STAMP, "aa").unwrap();
         assert!(!f.target.join("wezterm-gui.exe.old").exists());
+    }
+
+    #[test]
+    fn keeps_the_files_of_a_directory_no_install_recorded() {
+        let f = fixture();
+        write(&f.target.join("run/12716.load"), "state");
+        write(&f.staging.join("ble.sh"), "v1");
+        install(&f.staging, &f.target, STAMP, "aa").unwrap();
+        assert_eq!(
+            fs::read_to_string(f.target.join("run/12716.load")).ok(),
+            Some("state".to_owned())
+        );
+    }
+
+    #[test]
+    fn keeps_a_file_the_install_did_not_place() {
+        let f = fixture();
+        write(&f.staging.join("ble.sh"), "v1");
+        install(&f.staging, &f.target, STAMP, "aa").unwrap();
+        write(&f.target.join("run/12716.load"), "state");
+        write(&f.staging.join("ble.sh"), "v2");
+        install(&f.staging, &f.target, STAMP, "bb").unwrap();
+        assert_eq!(
+            fs::read_to_string(f.target.join("run/12716.load")).ok(),
+            Some("state".to_owned())
+        );
+    }
+
+    #[test]
+    fn removes_a_placed_file_the_new_build_dropped() {
+        let f = fixture();
+        write(&f.staging.join("lib/old.sh"), "v1");
+        install(&f.staging, &f.target, STAMP, "aa").unwrap();
+        write(&f.staging.join("ble.sh"), "v2");
+        install(&f.staging, &f.target, STAMP, "bb").unwrap();
+        assert!(!f.target.join("lib/old.sh").exists());
+    }
+
+    #[test]
+    fn removes_a_file_an_update_placed_that_the_next_drops() {
+        let f = fixture();
+        write(&f.staging.join("ble.sh"), "v1");
+        install(&f.staging, &f.target, STAMP, "aa").unwrap();
+        write(&f.staging.join("ble.sh"), "v2");
+        write(&f.staging.join("lib/new.sh"), "v2");
+        install(&f.staging, &f.target, STAMP, "bb").unwrap();
+        write(&f.staging.join("ble.sh"), "v3");
+        install(&f.staging, &f.target, STAMP, "cc").unwrap();
+        assert!(!f.target.join("lib/new.sh").exists());
     }
 
     #[test]

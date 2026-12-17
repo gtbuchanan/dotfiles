@@ -7,7 +7,7 @@ A library for the repo's DSC resources that install a download into a directory,
 The download and a staging directory sit beside the install directory, so moving files into it is a rename on the same volume. Each file moves into place under these rules:
 
 1. Windows won't overwrite or delete an executable that is running, or a library one has loaded, but will rename either. Each file the new build replaces is renamed aside with an `.old` suffix first, then deleted if nothing holds it.
-1. A file the new build no longer has is removed the same way, apart from the resource's record.
+1. A file the previous install placed that the new build no longer has is removed the same way. Each install lists the files it placed in a `.files` file beside its record, so a file the program writes into its own directory, such as ble.sh's runtime state under `run/`, survives an update. An install made before the list was kept has a record and no list, so its first update removes every file the new build lacks apart from the record, then starts the list. A directory with neither, such as one a script installed into, loses nothing: the new build is laid over it.
 1. The record is written last, so an install that fails partway is retried by the next `set`.
 1. Each update deletes the `.old` files earlier ones left behind once nothing holds them.
 
