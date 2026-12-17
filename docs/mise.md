@@ -26,7 +26,8 @@ project's `mise.toml` (the canonical reference here is `gtbuchanan/tooling`'s
 | [`home/.chezmoitemplates/dsc/user/pkl.yaml`](../home/.chezmoitemplates/dsc/user/pkl.yaml)                                                                   | Termux out-of-band `pkl` install, from the DSC user document                                     |
 | [`home/dot_local/bin/executable_pkl`](../home/dot_local/bin/executable_pkl)                                                                                 | Termux: launches that `pkl` through `grun`                                                       |
 | [`home/.chezmoiscripts/android/run_onchange_after_seed-hk-pkl-cache.sh.tmpl`](../home/.chezmoiscripts/android/run_onchange_after_seed-hk-pkl-cache.sh.tmpl) | Fills pklr's cache for this repo's `hk.pkl` through the launcher                                 |
-| [`home/.chezmoiscripts/android/run_onchange_before.sh.tmpl`](../home/.chezmoiscripts/android/run_onchange_before.sh.tmpl)                                   | Termux mise + native-bionic linters (`pkg`)                                                      |
+| [`home/.chezmoiscripts/android/run_onchange_before.sh.tmpl`](../home/.chezmoiscripts/android/run_onchange_before.sh.tmpl)                                   | Termux mise and what the apply runs (`pkg`)                                                      |
+| [`home/.chezmoitemplates/dsc/user/packages.yaml`](../home/.chezmoitemplates/dsc/user/packages.yaml)                                                         | Termux native-bionic everyday tools and linters (`pkg`), from the DSC user document              |
 | [`home/.chezmoiscripts/darwin/run_onchange_before.sh.tmpl`](../home/.chezmoiscripts/darwin/run_onchange_before.sh.tmpl)                                     | macOS mise install (Homebrew formula)                                                            |
 | [`home/.chezmoiscripts/linux/run_onchange_before_install-mise.sh.tmpl`](../home/.chezmoiscripts/linux/run_onchange_before_install-mise.sh.tmpl)             | Linux pinned mise install (download + SHA256 verify)                                             |
 | [`home/.chezmoiscripts/windows/run_onchange_before_install-mise.ps1.tmpl`](../home/.chezmoiscripts/windows/run_onchange_before_install-mise.ps1.tmpl)       | Windows pinned mise install (download + SHA256 verify)                                           |
@@ -257,7 +258,9 @@ routes, both landing wrappers/symlinks in `~/.local/bin`:
 - **Native bionic builds from `pkg`** — tools Termux already packages are
   installed by
   [`run_onchange_before.sh`](../home/.chezmoiscripts/android/run_onchange_before.sh.tmpl)
-  and resolved from PATH (they're in `disable_tools`).
+  when the apply runs them, by the DSC user document's
+  [`packages` shard](../home/.chezmoitemplates/dsc/user/packages.yaml)
+  otherwise, and resolved from PATH (they're in `disable_tools`).
 - **Out-of-band release fetches** — tools with no Termux package are fetched
   by a chezmoi external where the release binary runs as downloaded, and by
   the Termux [DSC user document](dsc.md#termux-runner) where it needs patching

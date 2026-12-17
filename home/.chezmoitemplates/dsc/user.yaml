@@ -8,7 +8,7 @@
 {{- if eq .chezmoi.os "windows" -}}
 {{-   $shards = list "dark-mode" "explorer" "local-bin" "mise" "taskbar" "wezterm" -}}
 {{- else if eq .chezmoi.os "android" -}}
-{{-   $shards = list "gh-stack" "glibc" "pkl" "powershell" "ssh-agent-hook" "sshd" -}}
+{{-   $shards = list "gh-stack" "glibc" "packages" "pkl" "powershell" "ssh-agent-hook" "sshd" -}}
 {{- end -}}
 $schema: https://aka.ms/dsc/schemas/v3/bundled/config/document.json
 directives:

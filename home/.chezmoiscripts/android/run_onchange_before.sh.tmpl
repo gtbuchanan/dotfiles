@@ -1,64 +1,36 @@
 #!/data/data/com.termux/files/usr/bin/bash
-# Base Termux packages: the ones the apply itself needs, and the everyday
-# tools. A package one tool needs belongs beside that tool, as a
-# Dotfiles.Termux/Package instance in its shard of the DSC user document.
-# Claude Code's glibc deps are owned by the claude-code-termux package,
-# installed by run_onchange_after_claude-code-install.sh.tmpl.
+# The Termux packages the apply itself runs: chezmoi; mise, which provides
+# dsc; rust, its standard library, clang, nodejs-lts and turbo, which build
+# the repo's binaries; jq for the release helpers; openssh, which clones
+# the externals; and python and uv, which mise's pipx backend installs
+# through. Everyday tools are in the DSC user document's packages shard, and
+# a package one tool needs is in that tool's shard. Claude Code's glibc deps
+# are owned by the claude-code-termux package, installed by
+# run_onchange_after_claude-code-install.sh.tmpl.
 #
-# Several packages here stand in for tools mise would otherwise install:
-# age, chezmoi, fzf, gh, git-delta, jq, nodejs-lts, python, ripgrep, ruff,
-# rust, shellcheck, shfmt, sops, starship and uv. Each is in disable_tools in
-# dot_config/mise/conf.d/termux.toml, whose entries say why the native bionic
-# build serves better than the linux asset mise would fetch. clang is here for
-# clang-format, the same file's pipx:clang-format entry.
-#
-# chromium is the browser playwright-cli drives here (see
-# ~/.local/bin/wrappers/playwright-cli): Playwright publishes no android build.
-# It lives in x11-repo, which must be enabled before `pkg update` indexes it.
-#
-# docker-cli and docker-compose are clients only: the daemon they drive runs in
-# the Terminal app's VM (see ~/.local/bin/wrappers/docker and `avf provision`).
+# chezmoi, jq, nodejs-lts, python, rust and uv stand in for tools mise would
+# otherwise install. Each is in disable_tools in
+# dot_config/mise/conf.d/disable-tools.toml.tmpl, whose entries say why the
+# native bionic build serves better than the linux asset mise would fetch.
+# clang is here for clang-format, the same file's pipx:clang-format entry.
 #
 # rust's standard library is a package of its own, which rust depends on at any
 # version, so installing rust upgrades the compiler and leaves the library
 # behind; the two then refuse to work together. Naming it upgrades both.
 {{- $rustStd := dict "386" "i686-linux-android" "amd64" "x86-64-linux-android" "arm" "armv7-linux-androideabi" "arm64" "aarch64-linux-android" }}
 PKG_PACKAGES=(
-  "age"
-  "bash-completion"
   "chezmoi"
-  "chromium"
   "clang"
-  "docker-cli"
-  "docker-compose"
-  "eza"
-  "fzf"
-  "gh"
-  "git-delta"
-  "gnupg"
   "jq"
   "mise"
-  "ncurses-utils"
   "nodejs-lts"
   "openssh"
   "python"
-  "ripgrep"
-  "ruff"
   "rust"
   "rust-std-{{ index $rustStd .chezmoi.arch }}"
-  "shellcheck"
-  "shfmt"
-  "sops"
-  "starship"
-  "termux-api"
-  "termux-services"
-  "tmux"
-  "tudo"
   "turbo"
   "uv"
-  "vim"
 )
-pkg install -y x11-repo
 pkg update
 pkg install -y $(printf "%s " "${PKG_PACKAGES[@]}")
 

@@ -39,7 +39,7 @@ disable_tools = [
   # drift apart. An entry whose asset runs is disabled only because its install
   # hasn't moved back to mise yet.
   # aqua installs the static linux-arm64 Go build, which runs on bionic. The
-  # `pkg` build (run_onchange_before.sh) still supplies it, resolved from PATH.
+  # `pkg` build (dsc/user/packages.yaml) still supplies it, resolved from PATH.
   "age",
   # aqua installs the generic linux-arm64 Go binary, which fails network calls
   # twice over. Finding no /etc/resolv.conf, it sends DNS to localhost:53,
@@ -55,7 +55,7 @@ disable_tools = [
   "chezmoi",
   # aqua installs the aarch64-unknown-linux-gnu build, which needs a glibc
   # loader bionic lacks. Termux packages it as `git-delta`
-  # (run_onchange_before.sh), so let the pager and its completion generator
+  # (dsc/user/packages.yaml), so let the pager and its completion generator
   # resolve that from PATH.
   "delta",
   # gt (gt.toml): the `forgejo` backend installs the generic linux-arm64 Go
@@ -65,11 +65,11 @@ disable_tools = [
   # run_onchange_after_install-gt.sh), so skip the download.
   "forgejo:gitea/cli",
   # aqua installs the static linux_arm64 Go build, which runs on bionic. The
-  # `pkg` build (run_onchange_before.sh) still supplies it, resolved from PATH.
+  # `pkg` build (dsc/user/packages.yaml) still supplies it, resolved from PATH.
   "fzf",
   # aqua installs the linux_arm64 Go binary, a network client that fails the
   # way chezmoi's does. Termux packages gh
-  # natively, so it is installed from `pkg` (run_onchange_before.sh) and
+  # natively, so it is installed from `pkg` (dsc/user/packages.yaml) and
   # resolved from PATH.
   "gh",
   # `packslip:github.com/jdx/hk` picks the aarch64-unknown-linux-gnu build,
@@ -112,11 +112,11 @@ disable_tools = [
   # which takes every hk hook step with it.
   "python",
   # aqua installs the aarch64-unknown-linux-gnu build, which needs glibc.
-  # Termux packages ripgrep natively (run_onchange_before.sh), so `rg` resolves
+  # Termux packages ripgrep natively (dsc/user/packages.yaml), so `rg` resolves
   # from PATH.
   "ripgrep",
   # Same as ripgrep: aqua installs the gnu build. Termux packages ruff natively
-  # to bionic, so install from `pkg` (run_onchange_before.sh) and let hk
+  # to bionic, so install from `pkg` (dsc/user/packages.yaml) and let hk
   # resolve it from PATH.
   "ruff",
   # The repo's .config/mise.toml pins it for the crates. mise installs it
@@ -139,7 +139,7 @@ disable_tools = [
   "sops",
   # aqua installs the static aarch64 musl build, which runs on bionic. Termux
   # packages starship natively, so the prompt resolves the `pkg` build from
-  # PATH (installed in run_onchange_before.sh) instead of the pin every other
+  # PATH (installed in dsc/user/packages.yaml) instead of the pin every other
   # host uses.
   "starship",
   # aqua installs the aarch64-unknown-linux-gnu build, which needs glibc.
