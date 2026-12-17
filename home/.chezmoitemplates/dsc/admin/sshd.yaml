@@ -50,20 +50,8 @@
         Match Group administrators
           AuthorizedKeysFile __PROGRAMDATA__/ssh/administrators_authorized_keys
 {{- end }}
-  # authorized_keys, which chezmoi deploys before the runner runs, has to hold
-  # a key before this takes effect, or nothing can log in.
-  - name: sshdKeysOnly
-    type: Microsoft.Filesystem.File/Content
-    properties:
-{{- if eq .chezmoi.os "windows" }}
-      path: "[concat(envvar('ProgramData'), '\\ssh\\sshd_config.d\\200-keys-only.conf')]"
-{{- else }}
-      # The stock macOS sshd_config includes this directory before any setting.
-      path: /etc/ssh/sshd_config.d/200-keys-only.conf
-{{- end }}
-      content: |
-        PasswordAuthentication no
-        KbdInteractiveAuthentication no
+{{- /* Shared with the Termux user document, which owns sshd there. */}}
+{{ includeTemplate "dsc/shared/sshd-keys-only.yaml" . | trimSuffix "\n" }}
 {{- if eq .chezmoi.os "windows" }}
   # sshd runs a subsystem through the default shell, which pwsh parses as a
   # command line. A quoted path there is a string expression rather than a

@@ -14,6 +14,7 @@ resources converge in seconds when `dsc` runs the document itself.
 | [`home/.chezmoitemplates/dsc/admin/`](../home/.chezmoitemplates/dsc/admin)                                                                          | One shard per concern, such as `sshd.yaml`                                                 |
 | [`home/.chezmoitemplates/dsc/user.yaml`](../home/.chezmoitemplates/dsc/user.yaml)                                                                   | The user document: resources the user applies to their own account                         |
 | [`home/.chezmoitemplates/dsc/user/`](../home/.chezmoitemplates/dsc/user)                                                                            | Its shards, one per concern                                                                |
+| [`home/.chezmoitemplates/dsc/shared/`](../home/.chezmoitemplates/dsc/shared)                                                                        | Resources that shards in both documents include                                            |
 | [`home/.chezmoiscripts/windows/run_onchange_after_zz-dsc-admin.ps1.tmpl`](../home/.chezmoiscripts/windows/run_onchange_after_zz-dsc-admin.ps1.tmpl) | Windows admin runner: the admin document through sudo                                      |
 | [`home/.chezmoiscripts/windows/run_onchange_after_zz-dsc-user.ps1.tmpl`](../home/.chezmoiscripts/windows/run_onchange_after_zz-dsc-user.ps1.tmpl)   | Windows user runner: the user document, unelevated                                         |
 | [`home/.chezmoiscripts/darwin/run_onchange_after_zz-dsc-admin.sh.tmpl`](../home/.chezmoiscripts/darwin/run_onchange_after_zz-dsc-admin.sh.tmpl)     | macOS admin runner: the same, with one password prompt                                     |
@@ -44,6 +45,10 @@ and one resource discovery, with `dependsOn` reaching across its shards, and
 the admin document raises one elevation prompt. DSC's own
 `Microsoft.DSC/Include` would run a nested `dsc` per included file, repeating
 discovery for each.
+
+A resource that one OS applies from the admin document and another from the
+user document lives under `dsc/shared/`, and a shard in each includes it. On
+Termux, for one, the user owns what elsewhere needs elevation.
 
 `directives.securityContext: elevated` makes `dsc` refuse the admin document
 from a process that is not elevated, before any resource runs, rather than
