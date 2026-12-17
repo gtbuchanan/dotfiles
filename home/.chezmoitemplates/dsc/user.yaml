@@ -6,16 +6,16 @@
 */ -}}
 {{- $shards := list -}}
 {{- if eq .chezmoi.os "windows" -}}
-{{-   $shards = list "dark-mode" "explorer" "local-bin" "mise" "nerd-font" "taskbar" "wezterm" -}}
+{{-   $shards = list "dark-mode" "explorer" "local-bin" "mise" "nerd-font" "pnpm-globals" "taskbar" "wezterm" -}}
 {{-   if eq .hosttype "personal" -}}
 {{-     $shards = append $shards "bitwarden-cli" -}}
 {{-   end -}}
 {{- else if eq .chezmoi.os "darwin" -}}
-{{-   $shards = list "blesh" "nerd-font" -}}
+{{-   $shards = list "blesh" "nerd-font" "pnpm-globals" -}}
 {{- else if eq .chezmoi.os "linux" -}}
 {{-   $shards = list "blesh" "nerd-font" -}}
 {{- else if eq .chezmoi.os "android" -}}
-{{-   $shards = list "blesh" "gh-stack" "glibc" "gt" "nerd-font" "packages" "pkl" "powershell" "ssh-agent-hook" "sshd" -}}
+{{-   $shards = list "blesh" "gh-stack" "glibc" "gt" "nerd-font" "packages" "pkl" "pnpm-globals" "powershell" "ssh-agent-hook" "sshd" -}}
 {{- end -}}
 $schema: https://aka.ms/dsc/schemas/v3/bundled/config/document.json
 directives:

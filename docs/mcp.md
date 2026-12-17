@@ -9,17 +9,17 @@ Android only — Linux and macOS would need install scripts added.
 
 ## File Map
 
-| File                                                                                                                                                                | Role                                                                    |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| [`home/.chezmoiscripts/android/run_onchange_after_claude-configure.sh`](../home/.chezmoiscripts/android/run_onchange_after_claude-configure.sh)                     | Android: HTTP MCP registrations (microsoft-learn)                       |
-| [`home/.chezmoiscripts/android/run_onchange_after_mcp-readonly-install.sh.tmpl`](../home/.chezmoiscripts/android/run_onchange_after_mcp-readonly-install.sh.tmpl)   | Android: install + register `readonly-mcp` (stdio); `setsid` workaround |
-| [`home/.chezmoiscripts/windows/run_onchange_after_claude-configure.ps1.tmpl`](../home/.chezmoiscripts/windows/run_onchange_after_claude-configure.ps1.tmpl)         | Windows: HTTP MCP registrations (folded into Claude configure)          |
-| [`home/.chezmoiscripts/windows/run_onchange_after_mcp-readonly-install.ps1.tmpl`](../home/.chezmoiscripts/windows/run_onchange_after_mcp-readonly-install.ps1.tmpl) | Windows: install + register `readonly-mcp` (stdio)                      |
-| [`home/.chezmoitemplates/vscode_mcp.json`](../home/.chezmoitemplates/vscode_mcp.json)                                                                               | VS Code `servers` config, rendered into each OS's user `mcp.json`       |
-| [`home/dot_claude/settings.json.tmpl`](../home/dot_claude/settings.json.tmpl)                                                                                       | Claude permissions `allow` list — explicitly enumerates every MCP tool  |
-| [`home/dot_config/powershell/profile.d/10-functions.ps1.tmpl`](../home/dot_config/powershell/profile.d/10-functions.ps1.tmpl)                                       | `copilot` wrapper re-passing each server as `--allow-tool` (Windows)    |
-| [`home/dot_copilot/mcp-config.json`](../home/dot_copilot/mcp-config.json)                                                                                           | Copilot CLI `mcpServers` config (shared across OSes)                    |
-| [`pnpm-workspace.yaml`](../pnpm-workspace.yaml)                                                                                                                     | `@readonly-mcp/server` pin (`globals` catalog)                          |
+| File                                                                                                                                                                | Role                                                                   |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| [`home/.chezmoiscripts/android/run_onchange_after_claude-configure.sh`](../home/.chezmoiscripts/android/run_onchange_after_claude-configure.sh)                     | Android: HTTP MCP registrations (microsoft-learn)                      |
+| [`home/.chezmoiscripts/android/run_onchange_after_mcp-readonly-install.sh.tmpl`](../home/.chezmoiscripts/android/run_onchange_after_mcp-readonly-install.sh.tmpl)   | Android: register `readonly-mcp` (stdio); `setsid` workaround          |
+| [`home/.chezmoiscripts/windows/run_onchange_after_claude-configure.ps1.tmpl`](../home/.chezmoiscripts/windows/run_onchange_after_claude-configure.ps1.tmpl)         | Windows: HTTP MCP registrations (folded into Claude configure)         |
+| [`home/.chezmoiscripts/windows/run_onchange_after_mcp-readonly-install.ps1.tmpl`](../home/.chezmoiscripts/windows/run_onchange_after_mcp-readonly-install.ps1.tmpl) | Windows: register `readonly-mcp` (stdio)                               |
+| [`home/.chezmoitemplates/vscode_mcp.json`](../home/.chezmoitemplates/vscode_mcp.json)                                                                               | VS Code `servers` config, rendered into each OS's user `mcp.json`      |
+| [`home/dot_claude/settings.json.tmpl`](../home/dot_claude/settings.json.tmpl)                                                                                       | Claude permissions `allow` list — explicitly enumerates every MCP tool |
+| [`home/dot_config/powershell/profile.d/10-functions.ps1.tmpl`](../home/dot_config/powershell/profile.d/10-functions.ps1.tmpl)                                       | `copilot` wrapper re-passing each server as `--allow-tool` (Windows)   |
+| [`home/dot_copilot/mcp-config.json`](../home/dot_copilot/mcp-config.json)                                                                                           | Copilot CLI `mcpServers` config (shared across OSes)                   |
+| [`pnpm-workspace.yaml`](../pnpm-workspace.yaml)                                                                                                                     | `@readonly-mcp/server` pin (`globals` catalog)                         |
 
 ## Servers
 
@@ -30,10 +30,12 @@ exposes allowlisted read-only access to common CLI tools so agents can
 inspect state without `Bash` permission prompts. See the upstream repo
 for the current tool allowlist.
 
-Installed via the pnpm-globals template, then registered per client:
+Installed on Windows and Termux by the pnpm-globals DSC shard, and
+registered per client:
 
 - **Claude**: each OS's `mcp-readonly-install` script registers the
-  binary as a user-scope stdio MCP.
+  binary as a user-scope stdio MCP. It runs before the DSC user document
+  installs the binary, which registration doesn't need.
 - **VS Code**: a `servers.readonly` entry in the shared
   [`vscode_mcp.json`](../home/.chezmoitemplates/vscode_mcp.json) template, applied to every OS that deploys
   VS Code config.
@@ -44,7 +46,7 @@ Installed via the pnpm-globals template, then registered per client:
 The npm package `@readonly-mcp/server` is pinned in the `globals` catalog
 of [`pnpm-workspace.yaml`](../pnpm-workspace.yaml). See
 [`pnpm-globals.md`](pnpm-globals.md) for how catalog pins flow through the
-install template.
+shard.
 
 ### `microsoft-learn` (HTTP)
 

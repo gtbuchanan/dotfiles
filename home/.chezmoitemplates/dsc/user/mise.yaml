@@ -5,7 +5,8 @@
       entry: '%LOCALAPPDATA%\mise\shims'
 {{- if eq .hosttype "personal" }}
   # A wrapper shares its name with the tool it wraps, so it only works ahead
-  # of that tool's shim.
+  # of wherever that tool is found: mise's shims, or pnpm's global bin, which
+  # the pnpm-globals shard owns.
   - name: wrappersPath
     type: Dotfiles.Windows/PathEntry
     dependsOn:
@@ -14,4 +15,5 @@
       entry: '%USERPROFILE%\.local\bin\wrappers'
       before:
         - '%LOCALAPPDATA%\mise\shims'
+        - '%LOCALAPPDATA%\pnpm\bin'
 {{- end }}

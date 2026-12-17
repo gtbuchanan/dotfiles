@@ -2,8 +2,8 @@
 
 The JavaScript side of installing the global pnpm packages: today, the
 pnpmfile every `pnpm add -g` loads. See
-[`docs/pnpm-globals.md`](../../docs/pnpm-globals.md) for the catalog, the
-shared template and which script installs each global.
+[`docs/pnpm-globals.md`](../../docs/pnpm-globals.md) for the catalog and the
+DSC shard that installs each OS's globals.
 
 ## Global pnpmfile patches
 
@@ -11,17 +11,16 @@ shared template and which script installs each global.
 
 - `volar-service-emmet@0.0.64`'s GitHub-resolved `@emmetio/css-parser`
   dep is repointed to the npm-published version (pnpm 11 rejects the
-  fork). Pulled by `@vue/language-server`, installed by
-  `install-pnpm-globals`.
+  fork). Pulled by `@vue/language-server`, a Windows global.
 - `@bitwarden/cli` requires the `buffer` shim from its webpack bundle
   without declaring it, crashing `bw` at startup; the hook adds it.
   Latent until pnpm 11 started symlinking global packages into the store
   link farm, which puts the hoisted copy out of node's resolution walk.
-  Installed by `install-pnpm-globals` (`personal` only).
+  A Termux global on `personal` hosts.
 
-The template wires this file via `--config.global-pnpmfile=` on every
-`pnpm add -g`, so a global that needs a patch is covered without opting in
-per script; the hook is a no-op for packages that match neither name.
+The shard names this file as the `Dotfiles/PnpmGlobal` instance's
+`pnpmfile`, which the resource passes to every `pnpm add -g` it runs; the
+hook is a no-op for packages that match neither name.
 
 ## Global pnpmfile name and entry
 

@@ -85,10 +85,11 @@ script for a change that never touched it, then queues another re-run for the
 next apply from the usual source, which flips the path back. The winget script
 did this with `.chezmoi.sourceDir`
 (`home/.chezmoiscripts/windows/run_onchange_before_winget.ps1.tmpl`), and the
-`pnpm-globals` callers with `.chezmoi.workingTree`; both read the environment
-now, so no script under `.chezmoiscripts/` renders a source-dependent path.
-The rule is what keeps that true — the shared template takes the caller's
-shell expression for the working tree rather than the path itself.
+pnpm-globals install scripts with `.chezmoi.workingTree`; both read the
+environment now, so no script under `.chezmoiscripts/` renders a
+source-dependent path. The rule is what keeps that true — the pnpm-globals DSC
+shard, which the user runners render in, names its pnpmfile through
+`envvar('CHEZMOI_WORKING_TREE')` rather than the path itself.
 
 `--source` is still the wrong way to try a worktree's changes, for a separate
 reason: templates outside `.chezmoiscripts/` do render `.chezmoi.sourceDir`
@@ -152,7 +153,7 @@ home/
 ├── .chezmoiignore               # Platform-conditional file exclusions
 ├── .chezmoiremove               # Files to remove from target
 ├── .chezmoitemplates/
-│   ├── pnpm-globals             # Shared template: generates pnpm add -g commands
+│   ├── dsc/                     # DSC documents and their per-concern shards
 │   └── ...                      # Other reusable Go templates (VS Code settings, etc.)
 ├── .chezmoiscripts/
 │   ├── windows/                 # PowerShell scripts (run on Windows)
@@ -253,23 +254,20 @@ path, Claude symlink redirect, and pinning conventions.
 ## Global pnpm Packages
 
 Global pnpm package versions are centralized in the `globals` catalog of
-`pnpm-workspace.yaml` at the repo root. A shared chezmoi template
-(`home/.chezmoitemplates/pnpm-globals`) resolves each script's package names
-against that catalog and generates `pnpm add -g` commands. Each
-`run_onchange_after_` script declares which packages it needs via an include
-list, so a version bump only re-runs the scripts that use that package.
+`pnpm-workspace.yaml` at the repo root. The DSC user document installs them
+through the `home/.chezmoitemplates/dsc/user/pnpm-globals.yaml` shard, which
+names each OS's packages and resolves their versions against that catalog.
 
 To add a new package:
 
 1. Add the package and pinned version to the `globals` catalog in
    `pnpm-workspace.yaml`.
-1. Add the package name to the include list in exactly one script. Scripts that
-   need a package for post-install steps (e.g., MCP registration) install it
-   themselves to stay self-contained.
+1. Add the package name to the shard's list for each OS that takes it. A
+   step that has to follow it, such as MCP registration, goes in a script of
+   its own that doesn't need the package installed first.
 
-See [`docs/pnpm-globals.md`](docs/pnpm-globals.md) for the template internals,
-GitHub-spec handling, the `pnpmfile.cjs` hook, and the per-script
-package mapping.
+See [`docs/pnpm-globals.md`](docs/pnpm-globals.md) for the shard and the
+`pnpmfile.cjs` hook.
 
 ## User-Level Agent Preferences
 

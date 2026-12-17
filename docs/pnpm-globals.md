@@ -2,64 +2,39 @@
 
 Global pnpm packages installed across machines have pinned versions in the
 `globals` catalog of [`pnpm-workspace.yaml`](../pnpm-workspace.yaml) at the repo
-root. A shared chezmoi template renders `pnpm add -g` commands into per-script
-install scripts, so each script re-runs only when _its_ packages change — not
-when an unrelated package bumps.
+root. The DSC user document installs them on Windows, macOS and Termux; Linux
+takes none.
 
 ## File Map
 
-| File                                                                                                                                                                | Role                                                                                         |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| [`pnpmfile.cjs`](../packages/pnpm-globals/pnpmfile.cjs)                                                                                                             | Global pnpm hooks ([patches](#the-pnpmfile-hook) undeclared or unresolvable deps in globals) |
-| [`home/.chezmoiscripts/android/run_onchange_after_install-pnpm-globals.sh.tmpl`](../home/.chezmoiscripts/android/run_onchange_after_install-pnpm-globals.sh.tmpl)   | Termux installer                                                                             |
-| [`home/.chezmoiscripts/darwin/run_onchange_after_install-pnpm-globals.sh.tmpl`](../home/.chezmoiscripts/darwin/run_onchange_after_install-pnpm-globals.sh.tmpl)     | macOS installer                                                                              |
-| [`home/.chezmoiscripts/windows/run_onchange_after_install-pnpm-globals.ps1.tmpl`](../home/.chezmoiscripts/windows/run_onchange_after_install-pnpm-globals.ps1.tmpl) | Installs global npm packages                                                                 |
-| [`home/.chezmoiscripts/windows/run_onchange_after_mcp-readonly-install.ps1.tmpl`](../home/.chezmoiscripts/windows/run_onchange_after_mcp-readonly-install.ps1.tmpl) | Installs `@readonly-mcp/server` + Claude registration                                        |
-| [`home/.chezmoitemplates/pnpm-globals`](../home/.chezmoitemplates/pnpm-globals)                                                                                     | Shared template that renders `pnpm add -g <name@version> …`                                  |
-| [`pnpm-workspace.yaml`](../pnpm-workspace.yaml)                                                                                                                     | Pinned versions (`globals` catalog); Renovate-managed                                        |
+| File                                                                                                        | Role                                                                                         |
+| ----------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| [`pnpmfile.cjs`](../packages/pnpm-globals/pnpmfile.cjs)                                                     | Global pnpm hooks ([patches](#the-pnpmfile-hook) undeclared or unresolvable deps in globals) |
+| [`home/.chezmoitemplates/dsc/user/pnpm-globals.yaml`](../home/.chezmoitemplates/dsc/user/pnpm-globals.yaml) | The DSC shard: which globals each OS takes, and the `globalPackagesConfig` they're set with  |
+| [`crates/dsc-pnpm-global/`](../crates/dsc-pnpm-global)                                                      | The [`Dotfiles/PnpmGlobal`](../crates/dsc-pnpm-global/README.md) resource the shard uses     |
+| [`home/dot_bashrc.tmpl`](../home/dot_bashrc.tmpl)                                                           | `PNPM_HOME` and its `bin` on PATH for shells on macOS and Termux                             |
+| [`pnpm-workspace.yaml`](../pnpm-workspace.yaml)                                                             | Pinned versions (`globals` catalog); Renovate-managed                                        |
 
-## How the Template Renders
+## pnpm's Home Across OSes
 
-The template takes a `dict` with:
+The shard and the shell have to agree on pnpm's home, since the shard installs
+into it and the shell runs what lands in its `bin`.
 
-- `include` — list of package names to install on this invocation
-- `workingTree` — repo root, used to wire `--config.global-pnpmfile`
+| OS            | pnpm's home           | Its `bin` on the shell's PATH                    |
+| ------------- | --------------------- | ------------------------------------------------ |
+| Windows       | `%LOCALAPPDATA%\pnpm` | The shard's `pnpmBinPath` entry on the user PATH |
+| macOS, Termux | `~/.local/share/pnpm` | `.bashrc`, which also exports `PNPM_HOME`        |
 
-It resolves each `include` name against the `globals` catalog in
-[`pnpm-workspace.yaml`](../pnpm-workspace.yaml) and emits `pnpm add -g`, always
-passing [`pnpmfile.cjs`](../packages/pnpm-globals/pnpmfile.cjs) via
-`--config.global-pnpmfile`. Two version-spec branches:
+Windows uses pnpm's default home, so nothing exports `PNPM_HOME` there. macOS's
+default is under `~/Library`, which is why `.bashrc` names one.
 
-- `github:<owner>/<repo>#<sha>` → passed verbatim (pnpm understands the
-  spec); `name@version` would error because there is no published
-  version.
-- Everything else → `name@version` form.
-
-So a script declaring `include "@openai/codex"` renders to roughly:
-
-```sh
-pnpm add -g --config.global-pnpmfile=<root>/packages/pnpm-globals/pnpmfile.cjs @openai/codex@0.120.0
-```
-
-with the version baked into the rendered file content.
-
-## Why Include Lists Instead of Installing Everything
-
-Chezmoi's `run_onchange_*` mechanism hashes the _rendered_ script
-content. If every script installed every global, bumping any package
-would re-run every script (slow; some have non-trivial post-install
-steps like Claude plugin registration). With include lists, the rendered
-content only changes for scripts that actually use the bumped package.
-
-The trade-off: each package must belong to exactly one script. Scripts
-that need a package for post-install steps (e.g., the MCP install
-script needs `@readonly-mcp/server` before registering it with Claude)
-install that package themselves via the same template — making them
-self-contained, no ordering dependencies.
+On Windows the mise shard's `wrappersPath` stays ahead of pnpm's `bin` on the
+user PATH, so a wrapper such as `bw` outranks a global of the same name for
+processes that never activate mise.
 
 ## The pnpmfile Hook
 
-Every `pnpm add -g` the template renders loads
+Every global install loads
 [`pnpmfile.cjs`](../packages/pnpm-globals/pnpmfile.cjs), whose
 `readPackage` hook patches globals with broken manifests. The patches, and
 why the file is shaped as it is, are in the
@@ -69,8 +44,20 @@ why the file is shaped as it is, are in the
 
 1. Add the package + pinned version to the `globals` catalog in
    [`pnpm-workspace.yaml`](../pnpm-workspace.yaml).
-1. Add the name to the `include` list in exactly one script.
+1. Add the name to the list of each OS that takes it in
+   [`dsc/user/pnpm-globals.yaml`](../home/.chezmoitemplates/dsc/user/pnpm-globals.yaml).
+1. If it needs a build or skill permission, add it to the shard's `config`.
+1. If a step has to follow the install, such as registering an MCP server, put
+   it in a script that doesn't need the package installed yet, since the user
+   document runs after the scripts. `mcp-readonly-install` is one; see
+   [`mcp.md`](mcp.md).
 
-Renovate's pnpm-catalog support picks up version bumps and opens PRs. The
-shared template handles GitHub-spec packages automatically — pin them as
-`github:<owner>/<repo>#<sha>` in the catalog.
+Renovate's pnpm-catalog support picks up version bumps and opens PRs.
+
+## Retiring a Global Package
+
+Dropping a name from the shard's list only stops managing it: the global stays
+installed. To remove it from hosts that have it, also name it in the
+`retiredPnpmGlobals` instance, whose `_exist: false` has the resource uninstall
+each package listed there. Only Windows has that instance so far; another OS
+gets one of its own the same way.

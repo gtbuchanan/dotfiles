@@ -1,0 +1,77 @@
+{{- $catalog := (include "../pnpm-workspace.yaml" | fromYaml).catalogs.globals -}}
+{{- $names := list "@playwright/cli" -}}
+{{- if eq .chezmoi.os "android" -}}
+{{-   $names = concat $names (list "@openai/codex" "@readonly-mcp/server") -}}
+{{- else if eq .chezmoi.os "windows" -}}
+{{-   $names = concat $names (list "@readonly-mcp/server" "@vtsls/language-server" "@vue/language-server" "vscode-langservers-extracted") -}}
+{{- end -}}
+{{- /* Backs the bw wrapper, through which ssh-askpass serves passwords for
+       hosts that can't do key auth. Personal-only: work hosts have no such
+       hosts and use Dashlane.
+       Windows runs the standalone build, which the bitwarden-cli shard
+       installs. */ -}}
+{{- if and (eq .chezmoi.os "android") (eq .hosttype "personal") -}}
+{{-   $names = append $names "@bitwarden/cli" -}}
+{{- end }}
+{{- if eq .chezmoi.os "windows" }}
+  # pnpm's global bin on the user PATH, where .bashrc puts it elsewhere. The
+  # mise shard's wrappersPath names it as an entry to stay ahead of.
+  - name: pnpmBinPath
+    type: Dotfiles.Windows/PathEntry
+    properties:
+      entry: '%LOCALAPPDATA%\pnpm\bin'
+{{- end }}
+  # The pnpm globals, at the versions pinned in the globals catalog of the
+  # repo-root pnpm-workspace.yaml, with the pnpmfile beside the pnpm-globals
+  # package wired into each install. See docs/pnpm-globals.md.
+  - name: pnpmGlobals
+    type: Dotfiles/PnpmGlobal
+    properties:
+      # Set whole, since pnpm refuses a dotted key in `config set`, so it names
+      # every package's permissions, whether or not this host installs it.
+      config:
+        # pnpm fails an install that leaves any build undecided.
+        permissions:
+          # Links the playwright-cli skill at the installed CLI's version.
+          '@playwright/cli':
+            skills: true
+          # From @bitwarden/cli and vscode-langservers-extracted; its install
+          # script only prints a funding message.
+          core-js:
+            build: false
+        skills:
+          # ~/.claude/skills is a symlink to ~/.agents/skills, so naming both
+          # would link each skill twice.
+          dirs:
+            - .agents/skills
+      pnpmfile: "[path(envvar('CHEZMOI_WORKING_TREE'), 'packages', 'pnpm-globals', 'pnpmfile.cjs')]"
+      # The home the shell's PATH holds the bin of: on Windows pnpm's default,
+      # elsewhere the one .bashrc sets, which on macOS isn't. Given here, the
+      # resource also puts its bin on its own PATH, which pnpm add -g requires
+      # and which a first apply's PATH doesn't hold yet.
+{{- if eq .chezmoi.os "windows" }}
+      pnpmHome: "[path(envvar('LOCALAPPDATA'), 'pnpm')]"
+{{- else }}
+      pnpmHome: "[path(envvar('HOME'), '.local', 'share', 'pnpm')]"
+{{- end }}
+      packages:
+{{- range $name := sortAlpha $names }}
+{{-   $version := index $catalog $name }}
+{{-   if hasPrefix "github:" $version }}
+{{-     fail (printf "Dotfiles/PnpmGlobal takes no github: spec, as %s has" $name) }}
+{{-   end }}
+        - name: {{ $name | quote }}
+          version: {{ $version | quote }}
+{{- end }}
+{{- if eq .chezmoi.os "windows" }}
+  # Globals once installed here that must not stay. pnpm's bw is a batch
+  # shim, and the bw wrapper runs the standalone build, so a bw.cmd on PATH
+  # could stand in for the wrapper.
+  - name: retiredPnpmGlobals
+    type: Dotfiles/PnpmGlobal
+    properties:
+      _exist: false
+      pnpmHome: "[path(envvar('LOCALAPPDATA'), 'pnpm')]"
+      packages:
+        - name: "@bitwarden/cli"
+{{- end }}
