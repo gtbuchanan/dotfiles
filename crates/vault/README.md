@@ -74,7 +74,7 @@ Windows has no `bw` wrapper yet, so the session comes from `bw-session-windows.p
 
 ## Refreshing after a token rotation
 
-`refresh` bumps a profile-wide epoch that every seal binds, then removes all of the profile's caches, so every instance costs one vault round trip afterward. A resolve already in flight when the bump lands writes a cache no later read opens, and says so on stderr.
+`refresh` bumps a profile-wide epoch that every seal binds, then removes all of the profile's caches, so every instance costs one vault round trip afterward. A resolve already in flight when the bump lands writes a cache no later read opens, and says so on stderr. `reset` bumps the epoch before it removes anything, so a resolve in flight across it can't seal the credential it cleared under the key that replaces the old one.
 
 Run it after changing the token in the vault. Resolution never reaches `bw` while a valid cache holds, so the old token keeps being served until its window lapses, and the service answers 401. `check` still succeeds in that state, because it verifies that credentials resolve, not that the service accepts them.
 

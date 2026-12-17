@@ -130,9 +130,7 @@ impl Cache<'_> {
     /// When the epoch file can't be written, or the system can't supply a
     /// random value.
     pub fn bump_epoch(&self, now: u64) -> Result<(), String> {
-        let nonce = getrandom::u64().map_err(|error| error.to_string())?;
-        write_private(&self.epoch_file, &format!("{now}-{nonce:016x}"))
-            .map_err(|error| error.to_string())
+        bump_epoch(&self.epoch_file, now)
     }
 
     fn bound_with<'a>(&'a self, epoch: &'a str) -> Vec<&'a str> {
@@ -142,6 +140,17 @@ impl Cache<'_> {
             .chain(std::iter::once(epoch))
             .collect()
     }
+}
+
+/// Moves the profile whose epoch is `epoch_file` to a new generation, for a
+/// caller with no one instance's cache in hand.
+///
+/// # Errors
+///
+/// As [`Cache::bump_epoch`].
+pub fn bump_epoch(epoch_file: &Path, now: u64) -> Result<(), String> {
+    let nonce = getrandom::u64().map_err(|error| error.to_string())?;
+    write_private(epoch_file, &format!("{now}-{nonce:016x}")).map_err(|error| error.to_string())
 }
 
 /// Every cache file in a profile's `dir`, with its instance, in order.
