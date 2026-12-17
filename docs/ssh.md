@@ -542,20 +542,18 @@ without a cache every lookup means another unlock, and under
 window, and offers the same `get|check|lock|reset|status` surface as its
 Termux counterpart.
 
-The unlock itself comes from `bitwarden-cli-bio`, which asks the desktop
-app for a session over the IPC channel the browser extension uses. The
-official CLI has no biometric unlock, so the alternative is feeding it a
-master password. Bitwarden has an open PR adopting the same mechanism
-upstream; **this wrapper is a bridge until that lands**, at which point
-it should collapse back to plain `bw`.
+The unlock is plain `bw unlock`, which asks the desktop app for a
+Windows Hello unlock before it falls back to the master password. That
+needs "Allow browser integration" and Windows Hello unlock enabled in
+the desktop app.
 
 Two of its behaviours are worth knowing before changing anything.
-`--nointeraction` suppresses the biometric prompt as well as the
-master-password one, so the unlock must run without it and only the
-query carries it. And the unlock's exit code is unreliable — a denied
-prompt falls through to a master-password prompt that dies on closed
-stdin and still exits `0` — so success is judged by whether stdout holds
-something session-key shaped.
+`--nointeraction` skips the desktop app as well as the master-password
+prompt, so the unlock must run without it and only the query carries
+it. And success is judged by whether stdout holds something
+session-key shaped rather than by the exit code, since a denied prompt
+falls through to a master-password prompt that may die on a closed
+stdin.
 
 This is deliberately weaker than the Termux cache,
 [`crates/bw/src/session.rs`](../crates/bw/src/session.rs),

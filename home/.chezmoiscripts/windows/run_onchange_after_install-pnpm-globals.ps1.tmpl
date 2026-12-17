@@ -5,13 +5,10 @@ $ErrorActionPreference = 'Stop'
   "@vue/language-server"
   "vscode-langservers-extracted" -}}
 {{- /* Backs ssh-askpass-bw, which serves passwords for hosts that can't do key
-       auth. bitwarden-cli-bio wraps the official CLI to unlock via the desktop
-       app's biometrics rather than a master-password prompt; it needs
-       @bitwarden/cli on PATH. Personal-only -- work hosts have no such hosts
-       and use Dashlane. */ -}}
+       auth, and unlocks through the desktop app's Windows Hello prompt.
+       Personal-only -- work hosts have no such hosts and use Dashlane. */ -}}
 {{- if eq .hosttype "personal" }}
 {{-   $globals = append $globals "@bitwarden/cli" }}
-{{-   $globals = append $globals "bitwarden-cli-bio" }}
 {{- end }}
 
 # A chezmoi external used to deploy the playwright-cli skill as a real
@@ -29,4 +26,11 @@ if ($Existing -and -not $Existing.LinkType) {
 # `pnpm remove` errors on a missing dep, so guard on its presence.
 if (pnpm ls -g --depth 0 2>$null | Select-String -SimpleMatch '@openai/codex') {
   pnpm remove -g '@openai/codex'
+}
+
+# bitwarden-cli-bio unlocked through the desktop app's legacy IPC handshake,
+# which Desktop 2026.11 dropped; bw now unlocks through the desktop app itself.
+# Removed rather than left behind, since nothing should reach a dead unlock.
+if (pnpm ls -g --depth 0 2>$null | Select-String -SimpleMatch 'bitwarden-cli-bio') {
+  pnpm remove -g 'bitwarden-cli-bio'
 }

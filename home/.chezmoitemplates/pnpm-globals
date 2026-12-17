@@ -26,8 +26,8 @@
   Each build denial below names a dependency whose install script does
   nothing the package needs. pnpm 12 fails an install that leaves any build
   undecided (ERR_PNPM_IGNORED_BUILDS), so each needs a decision, and a host
-  type's globals bring their own: @bitwarden/cli and bitwarden-cli-bio are
-  personal-only and need only the core-js denial.
+  type's globals bring their own: @bitwarden/cli is personal-only and needs
+  only the core-js denial.
   - core-js (from @bitwarden/cli and vscode-langservers-extracted): its
     install script only prints a funding message.
   @playwright/cli ships the playwright-cli skill, which pnpm links at the

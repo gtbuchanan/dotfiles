@@ -45,11 +45,11 @@ Add-Type -AssemblyName System.Security -ErrorAction SilentlyContinue
 $script:CachePath = Join-Path $env:LOCALAPPDATA 'bw-session\cache'
 $script:IdleWindow = [TimeSpan]::FromHours(4)
 
-function Get-BwbioPath {
+function Get-BwPath {
   # The .cmd shim, not the .ps1 one pnpm also installs: through the .ps1 shim
-  # PowerShell folds bwbio's stderr into stdout, so its "Authenticate with
-  # Windows Hello" chatter would be parsed as the session key.
-  (Get-Command bwbio.cmd -ErrorAction SilentlyContinue).Source
+  # PowerShell folds bw's stderr into stdout, so its "Unlocking with
+  # biometrics..." line would be parsed as the session key.
+  (Get-Command bw.cmd -ErrorAction SilentlyContinue).Source
 }
 
 function Test-SessionKey {
@@ -106,14 +106,15 @@ function Get-Session {
     return $cached
   }
 
-  $bwbio = Get-BwbioPath
-  if (-not $bwbio) { throw 'bwbio.cmd not found on PATH' }
+  $bw = Get-BwPath
+  if (-not $bw) { throw 'bw.cmd not found on PATH' }
 
-  # No --nointeraction: it suppresses the biometric prompt as well as the
-  # master-password one, leaving no way to unlock at all. The exit code is
-  # unreliable here -- a denied prompt falls through to a master-password prompt
-  # that dies on closed stdin and still exits 0 -- so judge by the output shape.
-  $key = (& $bwbio unlock --raw 2>$null | Out-String).Trim()
+  # bw asks the desktop app for a Windows Hello unlock before it falls back to
+  # the master password. No --nointeraction: it skips the desktop app as well
+  # as the password prompt, leaving no way to unlock at all. Success is judged
+  # by the output's shape rather than the exit code, since a denied prompt falls
+  # through to a password prompt that may die on a closed stdin.
+  $key = (& $bw unlock --raw 2>$null | Out-String).Trim()
   if (-not (Test-SessionKey -Value $key)) { throw 'biometric unlock produced no session key' }
 
   Write-Cache -Key $key
@@ -126,7 +127,7 @@ switch ($Command) {
   'reset' { Remove-Cache; break }
   'lock' {
     Remove-Cache
-    $bw = (Get-Command bw.cmd -ErrorAction SilentlyContinue).Source
+    $bw = Get-BwPath
     if ($bw) { & $bw lock | Out-Null }
     break
   }
