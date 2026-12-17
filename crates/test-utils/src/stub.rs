@@ -128,6 +128,16 @@ impl Sandbox {
         args.ok()
             .map(|args| args.lines().map(str::to_owned).collect())
     }
+
+    /// How many times the [`answering_stub`](Self::answering_stub) or
+    /// [`failing_stub`](Self::failing_stub) at `relative` has run, for a test
+    /// that asserts a run happened or didn't, which `recorded_args` can't
+    /// tell apart from an earlier run.
+    #[must_use]
+    pub fn runs(&self, relative: &str) -> usize {
+        fs::read_to_string(self.root.join(relative).with_added_extension("runs"))
+            .map_or(0, |runs| runs.lines().count())
+    }
 }
 
 #[cfg(test)]
@@ -189,6 +199,25 @@ mod tests {
         let _ = sandbox.answering_stub("bin/dialog", "");
 
         assert_eq!(sandbox.recorded_args("bin/dialog"), None);
+    }
+
+    #[test]
+    fn counts_each_run() {
+        let sandbox = Sandbox::new();
+        let stub = sandbox.answering_stub("bin/tool", "");
+
+        let _ = run(&sandbox, &stub, &[]);
+        let _ = run(&sandbox, &stub, &[]);
+
+        assert_eq!(sandbox.runs("bin/tool"), 2);
+    }
+
+    #[test]
+    fn counts_no_runs_when_it_never_ran() {
+        let sandbox = Sandbox::new();
+        let _ = sandbox.failing_stub("bin/tool", 1);
+
+        assert_eq!(sandbox.runs("bin/tool"), 0);
     }
 
     #[test]
