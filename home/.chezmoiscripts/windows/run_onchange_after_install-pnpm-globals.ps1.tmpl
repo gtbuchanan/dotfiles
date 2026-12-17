@@ -4,12 +4,6 @@ $ErrorActionPreference = 'Stop'
   "@vtsls/language-server"
   "@vue/language-server"
   "vscode-langservers-extracted" -}}
-{{- /* Backs ssh-askpass-bw, which serves passwords for hosts that can't do key
-       auth, and unlocks through the desktop app's Windows Hello prompt.
-       Personal-only -- work hosts have no such hosts and use Dashlane. */ -}}
-{{- if eq .hosttype "personal" }}
-{{-   $globals = append $globals "@bitwarden/cli" }}
-{{- end }}
 
 # A chezmoi external used to deploy the playwright-cli skill as a real
 # directory, which would push pnpm's link to a fallback name.
@@ -33,4 +27,11 @@ if (pnpm ls -g --depth 0 2>$null | Select-String -SimpleMatch '@openai/codex') {
 # Removed rather than left behind, since nothing should reach a dead unlock.
 if (pnpm ls -g --depth 0 2>$null | Select-String -SimpleMatch 'bitwarden-cli-bio') {
   pnpm remove -g 'bitwarden-cli-bio'
+}
+
+# The bw wrapper runs the CLI's standalone build, which the DSC user document
+# installs, since pnpm's bw is a batch shim that cmd parses again. Removed
+# rather than left behind, so a bw.cmd on PATH can't stand in for the wrapper.
+if (pnpm ls -g --depth 0 2>$null | Select-String -SimpleMatch '@bitwarden/cli') {
+  pnpm remove -g '@bitwarden/cli'
 }
