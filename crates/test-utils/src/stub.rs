@@ -135,6 +135,34 @@ impl Sandbox {
             .map(|args| args.lines().map(str::to_owned).collect())
     }
 
+    /// Has the native stub at `relative` record the environment variable
+    /// `name` on each run, for [`recorded_env`](Self::recorded_env).
+    ///
+    /// # Panics
+    ///
+    /// When the list of names can't be written.
+    pub fn record_env(&self, relative: &str, name: &str) {
+        let path = self.root.join(relative).with_added_extension("record-env");
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        let mut names = fs::read_to_string(&path).unwrap_or_default();
+        names.push_str(name);
+        names.push('\n');
+        fs::write(path, names).unwrap();
+    }
+
+    /// The value the native stub at `relative` last ran with for `name`, one
+    /// [`record_env`](Self::record_env) asked it to record, or `None` when
+    /// that run didn't have it set, or the stub never ran.
+    #[must_use]
+    pub fn recorded_env(&self, relative: &str, name: &str) -> Option<String> {
+        let recorded = fs::read_to_string(self.root.join(relative).with_added_extension("env"));
+        recorded.ok()?.lines().find_map(|line| {
+            line.split_once('=')
+                .filter(|(recorded, _)| *recorded == name)
+                .map(|(_, value)| value.to_owned())
+        })
+    }
+
     /// How many times the [`answering_stub`](Self::answering_stub) or
     /// [`failing_stub`](Self::failing_stub) at `relative` has run, for a test
     /// that asserts a run happened or didn't, which `recorded_args` can't
@@ -205,6 +233,62 @@ mod tests {
         let _ = sandbox.answering_stub("bin/dialog", "");
 
         assert_eq!(sandbox.recorded_args("bin/dialog"), None);
+    }
+
+    #[test]
+    fn records_a_variable_it_was_asked_for() {
+        let sandbox = Sandbox::new();
+        let stub = sandbox.answering_stub("bin/tool", "");
+        sandbox.record_env("bin/tool", "TOOL_TOKEN");
+
+        let _ = sandbox.spawning(|| Command::new(&stub).env("TOOL_TOKEN", "t0k").output().ok());
+
+        assert_eq!(
+            sandbox.recorded_env("bin/tool", "TOOL_TOKEN").as_deref(),
+            Some("t0k")
+        );
+    }
+
+    #[test]
+    fn records_no_value_for_a_variable_that_was_unset() {
+        let sandbox = Sandbox::new();
+        let stub = sandbox.answering_stub("bin/tool", "");
+        sandbox.record_env("bin/tool", "TOOL_TOKEN");
+
+        let _ = sandbox.spawning(|| Command::new(&stub).env_remove("TOOL_TOKEN").output().ok());
+
+        assert_eq!(sandbox.recorded_env("bin/tool", "TOOL_TOKEN"), None);
+    }
+
+    #[test]
+    fn records_only_the_variables_it_was_asked_for() {
+        let sandbox = Sandbox::new();
+        let stub = sandbox.answering_stub("bin/tool", "");
+        sandbox.record_env("bin/tool", "TOOL_TOKEN");
+
+        let _ = sandbox.spawning(|| {
+            Command::new(&stub)
+                .env("TOOL_TOKEN", "t0k")
+                .env("TOOL_OTHER", "x")
+                .output()
+                .ok()
+        });
+
+        assert_eq!(sandbox.recorded_env("bin/tool", "TOOL_OTHER"), None);
+    }
+
+    #[test]
+    fn records_what_the_last_run_had() {
+        let sandbox = Sandbox::new();
+        let stub = sandbox.answering_stub("bin/tool", "");
+        sandbox.record_env("bin/tool", "TOOL_TOKEN");
+
+        let _ = sandbox.spawning(|| {
+            Command::new(&stub).env("TOOL_TOKEN", "first").output().ok();
+            Command::new(&stub).env_remove("TOOL_TOKEN").output().ok()
+        });
+
+        assert_eq!(sandbox.recorded_env("bin/tool", "TOOL_TOKEN"), None);
     }
 
     #[test]

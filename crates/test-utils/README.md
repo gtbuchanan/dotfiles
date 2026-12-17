@@ -6,7 +6,7 @@ Fixtures for testing a built wrapper in a temporary directory against stub comma
 
 ## Native and shell stubs
 
-- `answering_stub` and `failing_stub` copy in the `test-stub` binary and run on every OS, Windows included. The stub records its arguments, one per line, to a `.args` file beside it, read back with `recorded_args`. That file holds the last run alone, so each run also adds a line to a `.runs` file, which `runs` counts for a test asserting how often the stub ran, or that it didn't. A `.answer` file holds what it prints and a `.exit` file the code it exits with.
+- `answering_stub` and `failing_stub` copy in the `test-stub` binary and run on every OS, Windows included. The stub records its arguments, one per line, to a `.args` file beside it, read back with `recorded_args`. That file holds the last run alone, so each run also adds a line to a `.runs` file, which `runs` counts for a test asserting how often the stub ran, or that it didn't. `record_env` names an environment variable for it to record on each run, read back with `recorded_env`, for a test asserting what a wrapper put in the stub's environment. A `.answer` file holds what it prints and a `.exit` file the code it exits with.
 - `stub` and `recording_stub` take an sh body and run on Unix only. Extend `test-stub` rather than reach for them when a test should cover Windows.
 
 The library builds `test-stub` through Cargo with escargot on first use, because Cargo builds no binary of a dependency for a dependent's tests.

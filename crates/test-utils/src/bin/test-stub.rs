@@ -2,7 +2,9 @@
 //! each stub copies into its sandbox. A test sets its behavior through files
 //! beside the copy, named after it without `.exe`: `.answer` holds what it
 //! prints and `.exit` the code it exits with. It records its arguments to
-//! `.args`, one per line, and adds a line to `.runs` each time it runs.
+//! `.args`, one per line, and adds a line to `.runs` each time it runs. When
+//! `.record-env` names environment variables, one per line, it records the
+//! ones set to `.env`, as `NAME=value`.
 
 use std::fs;
 use std::io::Write;
@@ -47,6 +49,21 @@ fn main() {
         .open(sidecar(&base, "runs"))
         .and_then(|mut runs| runs.write_all(b"ran\n"))
         .expect("the run counted");
+
+    /* Each variable `.record-env` names, as `NAME=value`, when the run has it
+     * set. Rewritten whole each run, as the argument list is, so it describes
+     * the last one. */
+    if let Ok(names) = fs::read_to_string(sidecar(&base, "record-env")) {
+        let recorded: String = names
+            .lines()
+            .filter_map(|name| {
+                std::env::var_os(name).map(|value| format!("{name}={}\n", value.to_string_lossy()))
+            })
+            .collect();
+        let partial = sidecar(&base, "env.partial");
+        fs::write(&partial, recorded).expect("the environment written");
+        fs::rename(&partial, sidecar(&base, "env")).expect("the environment renamed into place");
+    }
 
     if let Ok(answer) = fs::read(sidecar(&base, "answer")) {
         std::io::stdout()
