@@ -65,6 +65,7 @@ if [ "$(uname -o 2>/dev/null)" = Android ]; then
     "dotfiles-dsc-github-release-asset dsc-github-release-asset .local/bin"
     "dotfiles-dsc-glibc-patch dsc-glibc-patch .local/bin"
     "dotfiles-dsc-symlink dsc-symlink .local/bin"
+    "dotfiles-dsc-termux-package dsc-termux-package .local/bin"
     "dotfiles-gh-stack gh-stack .local/share/gh/extensions/gh-stack"
     "dotfiles-gt gt .local/bin/wrappers"
     "dotfiles-hk hk .local/bin"

@@ -29,6 +29,7 @@ resources converge in seconds when `dsc` runs the document itself.
 | [`crates/dsc-glibc-patch/`](../crates/dsc-glibc-patch)                                                                                              | The [`Dotfiles.Termux/GlibcPatch`](../crates/dsc-glibc-patch/README.md) resource           |
 | [`crates/dsc-shortcut/`](../crates/dsc-shortcut)                                                                                                    | The [`Dotfiles.Windows/Shortcut`](../crates/dsc-shortcut/README.md) resource               |
 | [`crates/dsc-symlink/`](../crates/dsc-symlink)                                                                                                      | The [`Dotfiles/Symlink`](../crates/dsc-symlink/README.md) resource                         |
+| [`crates/dsc-termux-package/`](../crates/dsc-termux-package)                                                                                        | The [`Dotfiles.Termux/Package`](../crates/dsc-termux-package/README.md) resource           |
 
 ## Documents by Privilege
 

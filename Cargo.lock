@@ -404,6 +404,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "dotfiles-dsc-termux-package"
+version = "0.0.0"
+dependencies = [
+ "dotfiles-dsc-resource",
+ "serde",
+]
+
+[[package]]
 name = "dotfiles-fs"
 version = "0.0.0"
 dependencies = [
