@@ -42,4 +42,4 @@ GitHub's digest proves the download is the asset GitHub serves, but not that the
 
 ## Platform behavior
 
-curl downloads the asset and tar extracts it. On Windows both are the copies in System32, by full path: PATH can hold another tar, such as Git's GNU tar, which can't read a zip, and Windows' is bsdtar, which can. Elsewhere both come from PATH. Only Windows installs the binary so far.
+curl downloads the asset and tar extracts it. On Windows both are the copies in System32, by full path: PATH can hold another tar, such as Git's GNU tar, which can't read a zip, and Windows' is bsdtar, which can. Elsewhere both come from PATH. Windows and Termux install the binary.

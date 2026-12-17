@@ -91,10 +91,11 @@ disable_tools = [
   # downstream project's pin.
   "pipx:clang-format",
   # aqua installs `pkl-linux-aarch64`, which is glibc-dynamic and needs the
-  # glibc-runner (`grun`) loader shim to run on bionic, so install it and a grun
-  # wrapper out of band (run_onchange_after_install-pkl.sh). hk evaluates
-  # Pkl in-process; pkl is here for gtbuchanan/tooling, which calls it directly
-  # to author the hk-config package.
+  # glibc-runner (`grun`) loader shim to run on bionic, so the Termux DSC
+  # document installs and patches it (dsc/user/pkl.yaml), and a grun wrapper
+  # launches it. hk evaluates Pkl in-process; pkl is here for
+  # gtbuchanan/tooling, which calls it directly to author the hk-config
+  # package.
   "pkl",
   # aqua installs pnpm-linux-arm64, and the entry hard-links `pnpx` and `pnx`
   # onto the binary, which Android refuses. Install via `npm i -g pnpm` instead

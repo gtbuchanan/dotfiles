@@ -1,0 +1,19 @@
+  # pkl for gtbuchanan/tooling, which runs `pkl eval` and `pkl project
+  # package` to author the hk-config package; hk evaluates Pkl in-process and
+  # never runs it. mise's aqua build needs glibc, as Termux's pkg has none, so
+  # the release installs here, patched for glibc-runner, and ~/.local/bin/pkl
+  # launches it through grun. The pin is pkl_version in .chezmoidata/pkl.yaml.
+  - name: pkl
+    type: Dotfiles/GitHubReleaseAsset
+    properties:
+      repo: apple/pkl
+      tag: {{ .pkl_version | quote }}
+      asset: pkl-linux-aarch64
+      executable: pkl
+      path: "[path(envvar('HOME'), '.local', 'share', 'pkl')]"
+  - name: pklGlibc
+    type: Dotfiles.Termux/GlibcPatch
+    dependsOn:
+      - "[resourceId('Dotfiles/GitHubReleaseAsset', 'pkl')]"
+    properties:
+      path: "[path(envvar('HOME'), '.local', 'share', 'pkl', 'pkl')]"

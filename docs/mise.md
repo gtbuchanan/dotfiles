@@ -23,7 +23,8 @@ project's `mise.toml` (the canonical reference here is `gtbuchanan/tooling`'s
 | [`home/.chezmoidata/pkl.yaml`](../home/.chezmoidata/pkl.yaml)                                                                                               | Pinned `pkl` version for the Termux install (Renovate-tracked)                                   |
 | [`home/.chezmoiexternal.yaml.tmpl`](../home/.chezmoiexternal.yaml.tmpl)                                                                                     | `mise-guide` skill archive → `~/.agents/skills/mise-guide/`; Termux `hk` binary, checksum-pinned |
 | [`home/.chezmoiignore`](../home/.chezmoiignore)                                                                                                             | Gates the android scripts to Termux only                                                         |
-| [`home/.chezmoiscripts/android/run_onchange_after_install-pkl.sh.tmpl`](../home/.chezmoiscripts/android/run_onchange_after_install-pkl.sh.tmpl)             | Termux out-of-band `pkl` install                                                                 |
+| [`home/.chezmoitemplates/dsc/user/pkl.yaml`](../home/.chezmoitemplates/dsc/user/pkl.yaml)                                                                   | Termux out-of-band `pkl` install, from the DSC user document                                     |
+| [`home/dot_local/bin/executable_pkl`](../home/dot_local/bin/executable_pkl)                                                                                 | Termux: launches that `pkl` through `grun`                                                       |
 | [`home/.chezmoiscripts/android/run_onchange_after_seed-hk-pkl-cache.sh.tmpl`](../home/.chezmoiscripts/android/run_onchange_after_seed-hk-pkl-cache.sh.tmpl) | Fills pklr's cache for this repo's `hk.pkl` through the launcher                                 |
 | [`home/.chezmoiscripts/android/run_onchange_before.sh.tmpl`](../home/.chezmoiscripts/android/run_onchange_before.sh.tmpl)                                   | Termux mise + native-bionic linters (`pkg`)                                                      |
 | [`home/.chezmoiscripts/darwin/run_onchange_before.sh.tmpl`](../home/.chezmoiscripts/darwin/run_onchange_before.sh.tmpl)                                     | macOS mise install (Homebrew formula)                                                            |
@@ -259,13 +260,13 @@ routes, both landing wrappers/symlinks in `~/.local/bin`:
   and resolved from PATH (they're in `disable_tools`).
 - **Out-of-band release fetches** — tools with no Termux package are fetched
   by a chezmoi external where the release binary runs as downloaded, and by
-  their own `run_onchange_after_install-*` script where it needs patching
-  after download, so a version bump re-fires only the affected install:
+  the Termux [DSC user document](dsc.md#termux-runner) where it needs patching
+  after download:
   - `hk` is a static musl binary that runs as-is, so a chezmoi external in
     [`.chezmoiexternal.yaml.tmpl`](../home/.chezmoiexternal.yaml.tmpl) fetches
     it with its checksum pinned. pkl can't be exec'd directly on bionic, so
-    [`install-pkl.sh`](../home/.chezmoiscripts/android/run_onchange_after_install-pkl.sh.tmpl)
-    runs `grun -c` to patch its ELF interpreter and writes a wrapper that
+    [`dsc/user/pkl.yaml`](../home/.chezmoitemplates/dsc/user/pkl.yaml)
+    installs it and has `grun -c` patch its ELF interpreter, and a wrapper
     launches it through `grun` (provided by the `claude-code-termux` package;
     see [`claude-code.md`](claude-code.md)). hk stays native rather than taking the
     glibc build through `grun` too: `grun` unsets `LD_PRELOAD`, and hk runs
@@ -302,8 +303,8 @@ The out-of-band Termux installs are pinned where their install reads them:
   [`.chezmoiexternal.yaml.tmpl`](../home/.chezmoiexternal.yaml.tmpl), which
   Renovate's `github-release-attachments` manager moves together.
 - [`pkl.yaml`](../home/.chezmoidata/pkl.yaml) — `pkl_version`, carrying a
-  `renovate:` annotation (datasource `github-releases`), embedded in the
-  rendered `run_onchange` script so a bump re-fires it.
+  `renovate:` annotation (datasource `github-releases`), rendered into the
+  Termux DSC document, which installs a bumped tag on the next apply.
 
 Both are kept in sync with `gtbuchanan/tooling`'s `mise.toml` so local Termux
 hk runs match what CI installs through mise.
