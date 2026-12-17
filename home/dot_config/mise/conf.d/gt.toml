@@ -12,4 +12,4 @@
 # An exact pin installs even inside the minimum_release_age quarantine.
 [tools]
 # renovate: datasource=gitea-releases depName=gitea/cli
-"forgejo:gitea/cli" = { api_url = "https://gitea.com/api/v1", bin = "gt", version = "2.0.0" }
+"forgejo:gitea/cli" = { api_url = "https://gitea.com/api/v1", bin = "gt", version = "2.1.0" }
