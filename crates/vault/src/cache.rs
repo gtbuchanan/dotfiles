@@ -100,11 +100,7 @@ impl Cache<'_> {
         if self.epoch() != epoch {
             return Ok(Kept::Superseded);
         }
-        self.store.ensure_key()?;
-        let kek = self
-            .store
-            .kek()
-            .ok_or("could not sign with the hardware key")?;
+        let kek = self.store.ensure_kek()?;
         let sealed = seal::seal(
             &kek,
             now + self.idle,

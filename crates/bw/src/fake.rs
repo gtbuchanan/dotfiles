@@ -25,12 +25,12 @@ impl Store for FakeStore {
         self.kek
     }
 
-    fn ensure_key(&self) -> Result<(), String> {
-        if self.creatable {
-            Ok(())
-        } else {
-            Err("could not create the hardware key".into())
+    fn ensure_kek(&self) -> Result<Kek, String> {
+        if !self.creatable {
+            return Err("could not create the hardware key".into());
         }
+        self.kek
+            .ok_or_else(|| "could not sign with the hardware key".into())
     }
 
     fn delete_key(&self) -> Result<(), String> {

@@ -42,6 +42,25 @@ impl TermuxKeystore {
             .stderr(Stdio::null());
         command
     }
+
+    /* Probes with `list` rather than letting a sign fail: signing a missing
+     * alias costs an error notification and reports nothing. A validity
+     * window is opt-in: it expires relative to the last device unlock, so on
+     * a device left unlocked it strands the cache mid-session. */
+    fn ensure_key(&self) -> Result<(), String> {
+        if self.has_key() {
+            return Ok(());
+        }
+        let validity = self.validity.map(|seconds| seconds.to_string());
+        self.run(&["generate", &self.alias, "-a", "RSA", "-s", "2048"])
+            .args(validity.iter().flat_map(|seconds| ["-u", seconds]))
+            .stdout(Stdio::null())
+            .status()
+            .ok()
+            .filter(ExitStatus::success)
+            .map(|_| ())
+            .ok_or_else(|| "could not create the hardware key".into())
+    }
 }
 
 impl Store for TermuxKeystore {
@@ -62,23 +81,10 @@ impl Store for TermuxKeystore {
         (!signature.is_empty()).then(|| Sha256::digest(&signature).into())
     }
 
-    /* Probes with `list` rather than letting a sign fail: signing a missing
-     * alias costs an error notification and reports nothing. A validity
-     * window is opt-in: it expires relative to the last device unlock, so on
-     * a device left unlocked it strands the cache mid-session. */
-    fn ensure_key(&self) -> Result<(), String> {
-        if self.has_key() {
-            return Ok(());
-        }
-        let validity = self.validity.map(|seconds| seconds.to_string());
-        self.run(&["generate", &self.alias, "-a", "RSA", "-s", "2048"])
-            .args(validity.iter().flat_map(|seconds| ["-u", seconds]))
-            .stdout(Stdio::null())
-            .status()
-            .ok()
-            .filter(ExitStatus::success)
-            .map(|_| ())
-            .ok_or_else(|| "could not create the hardware key".into())
+    fn ensure_kek(&self) -> Result<Kek, String> {
+        self.ensure_key()?;
+        self.kek()
+            .ok_or_else(|| "could not sign with the hardware key".into())
     }
 
     fn delete_key(&self) -> Result<(), String> {

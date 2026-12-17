@@ -14,13 +14,14 @@ pub trait Store {
     /// not cause to mint one the cache was never sealed with.
     fn kek(&self) -> Option<Kek>;
 
-    /// Creates the store's key when it doesn't exist yet, so everything
-    /// sealed is sealed under a real one.
+    /// The key-encryption key, creating the store's key first when it
+    /// doesn't exist yet, so everything sealed is sealed under a real one.
     ///
     /// # Errors
     ///
-    /// When the key doesn't exist and can't be created.
-    fn ensure_key(&self) -> Result<(), String>;
+    /// When the key doesn't exist and can't be created, or exists and can't
+    /// sign.
+    fn ensure_kek(&self) -> Result<Kek, String>;
 
     /// Deletes the store's key, leaving every cache sealed under it
     /// permanently unreadable.
@@ -44,7 +45,7 @@ impl Store for Unsupported {
         None
     }
 
-    fn ensure_key(&self) -> Result<(), String> {
+    fn ensure_kek(&self) -> Result<Kek, String> {
         Err("this OS has no credential store yet".into())
     }
 
@@ -81,13 +82,12 @@ pub mod fake {
             self.kek
         }
 
-        fn ensure_key(&self) -> Result<(), String> {
+        fn ensure_kek(&self) -> Result<Kek, String> {
             self.ensured.set(self.ensured.get() + 1);
-            if self.creatable {
-                Ok(())
-            } else {
-                Err("no key".into())
+            if !self.creatable {
+                return Err("no key".into());
             }
+            self.kek.ok_or_else(|| "could not sign".into())
         }
 
         fn delete_key(&self) -> Result<(), String> {
