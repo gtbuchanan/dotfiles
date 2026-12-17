@@ -18,6 +18,7 @@ resources converge in seconds when `dsc` runs the document itself.
 | [`home/.chezmoiscripts/windows/run_onchange_after_zz-dsc-user.ps1.tmpl`](../home/.chezmoiscripts/windows/run_onchange_after_zz-dsc-user.ps1.tmpl)   | Windows user runner: the user document, unelevated                                         |
 | [`home/.chezmoiscripts/darwin/run_onchange_after_zz-dsc-admin.sh.tmpl`](../home/.chezmoiscripts/darwin/run_onchange_after_zz-dsc-admin.sh.tmpl)     | macOS admin runner: the same, with one password prompt                                     |
 | [`home/.chezmoiscripts/darwin/run_onchange_after_zz-dsc-user.sh.tmpl`](../home/.chezmoiscripts/darwin/run_onchange_after_zz-dsc-user.sh.tmpl)       | macOS user runner                                                                          |
+| [`home/.chezmoiscripts/android/run_onchange_after_zz-dsc-user.sh.tmpl`](../home/.chezmoiscripts/android/run_onchange_after_zz-dsc-user.sh.tmpl)     | Termux runner: the user document alone                                                     |
 | [`home/.chezmoitemplates/dsc-user-apply`](../home/.chezmoitemplates/dsc-user-apply)                                                                 | The body of every bash user runner                                                         |
 | [`home/dot_config/mise/conf.d/dsc.toml`](../home/dot_config/mise/conf.d/dsc.toml)                                                                   | The `dsc` pin, and why it is a preview                                                     |
 | [`crates/dsc-apply/`](../crates/dsc-apply)                                                                                                          | [`dsc-apply`](../crates/dsc-apply/README.md) applies each document in one process          |
@@ -93,6 +94,13 @@ blocks once its trace fills the pipe unless stderr goes to stdout.
 
 The [`dsc-apply` README](../crates/dsc-apply/README.md#service-restarts-by-platform)
 says why the macOS runner asks for no service restart.
+
+## Termux Runner
+
+Termux has no root, and the user owns everything under its prefix, including
+the files other OSes keep behind elevation, such as `sshd_config`. So Termux
+takes only the user document, and its one runner includes the same
+`dsc-user-apply` body as the macOS user runner.
 
 ## Repo Resources
 
