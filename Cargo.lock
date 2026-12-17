@@ -359,7 +359,7 @@ dependencies = [
  "dotfiles-dsc-symlink",
  "serde",
  "tempfile",
- "windows-sys",
+ "windows-sys 0.101.0",
  "winreg",
 ]
 
