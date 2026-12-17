@@ -6,8 +6,8 @@ use crate::parse::Invocation;
 
 /* Each vault family is an allowlist of its non-emitting subcommands, so a
  * subcommand added upstream is refused until someone has looked at it. An
- * empty subcommand is on none of them: bw-session-windows and sops-age-key
- * both default to the one that prints. bw is a denylist instead, since an
+ * empty subcommand is on none of them: sops-age-key and `bw session` both
+ * default to the one that prints. bw is a denylist instead, since an
  * allowlist would refuse `bw sync`, `bw generate` and the rest for no
  * secrecy gain, and friction with no payoff teaches an agent to route around
  * a guard. create and edit print the item they wrote, and receive prints a
@@ -29,13 +29,10 @@ pub fn verdict(invocation: &Invocation) -> Option<Denial> {
     } = *invocation;
     let unless_safe = |safe: &[&str], denial| (!safe.contains(&subcommand)).then_some(denial);
     match binary {
-        "bw-session-windows" => unless_safe(BW_SESSION_SAFE, Denial::BwSessionHelper),
         "sops-age-key" => unless_safe(SOPS_AGE_KEY_SAFE, Denial::SopsAgeKey),
-        "bwbio" => Some(Denial::Bwbio),
         "ssh-askpass" | "ssh-askpass-bw" | "ssh-askpass-termux" => Some(Denial::Askpass),
         /* `bw session` is the wrapper's own subcommand, managing the cached
-         * session, with an allowlist beneath it like the bw-session-windows
-         * helper's. */
+         * session, with an allowlist beneath it. */
         "bw" if subcommand == "session" => {
             (!BW_SESSION_SAFE.contains(&action)).then_some(Denial::BwSession)
         }
@@ -65,27 +62,6 @@ mod tests {
     }
 
     #[test]
-    fn bw_session_helper_get_is_refused() {
-        assert_eq!(decide("bw-session-windows"), Some(Denial::BwSessionHelper));
-        assert_eq!(
-            decide("bw-session-windows get"),
-            Some(Denial::BwSessionHelper)
-        );
-    }
-
-    #[test]
-    fn bw_session_helper_diagnostics_are_allowed() {
-        for command in [
-            "bw-session-windows check",
-            "bw-session-windows status",
-            "bw-session-windows lock",
-            "bw-session-windows reset",
-        ] {
-            assert_allowed(command);
-        }
-    }
-
-    #[test]
     fn sops_age_key_bare_is_refused() {
         // sops invokes it bare, so the default subcommand is the one that prints.
         assert_eq!(decide("sops-age-key"), Some(Denial::SopsAgeKey));
@@ -99,11 +75,6 @@ mod tests {
     #[test]
     fn sops_age_key_check_is_allowed() {
         assert_allowed("sops-age-key check");
-    }
-
-    #[test]
-    fn bwbio_is_refused() {
-        assert_eq!(decide("bwbio"), Some(Denial::Bwbio));
     }
 
     #[test]

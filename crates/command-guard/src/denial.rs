@@ -6,8 +6,6 @@ pub enum Denial {
     Askpass,
     BwEmits,
     BwSession,
-    BwSessionHelper,
-    Bwbio,
     PatternTermination,
     SopsAgeKey,
     Termination,
@@ -37,18 +35,6 @@ impl Denial {
                  whole vault and would persist in the transcript. Run bw itself (the wrapper \
                  hands it the session in its own process) or use bw session check, status, \
                  lock or reset, none of which emits a value."
-            }
-            Self::BwSessionHelper => {
-                "Blocked: this prints the Bitwarden session key, which decrypts the whole \
-                 vault and would persist in the transcript. A bare invocation is the get \
-                 subcommand: it is the default. Use check for whether the cache is warm, or \
-                 status for how long it has left; neither emits a value."
-            }
-            Self::Bwbio => {
-                "Blocked: this performs a biometric unlock and prints the resulting Bitwarden \
-                 session key, which decrypts the whole vault and would persist in the \
-                 transcript. It exists for bw-session-windows.ps1 to read; use that script's \
-                 status subcommand to inspect the cache instead."
             }
             Self::PatternTermination => {
                 "Blocked: this ends processes matching a pattern, which can reach PowerShell \

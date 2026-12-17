@@ -20,10 +20,10 @@ Failures close rather than open:
 
 Vault commands are refused when they print a credential.
 
-- **Allowlists.** For `bw-session-windows` and `sops-age-key`, only the subcommands that report shape pass (`check`, `status` and the like). An empty subcommand is on no list, because these helpers default to the one that prints. A subcommand added upstream stays refused until someone has reviewed it.
+- **Allowlist.** For `sops-age-key`, only `check` passes, since it reports shape. An empty subcommand is refused, because the helper defaults to the one that prints. A subcommand added upstream stays refused until someone has reviewed it.
 - **`bw session`.** Only `check`, `lock`, `reset` and `status` pass, so `key` and a bare `bw session` are refused.
 - **`bw` itself** is a denylist: `create`, `edit`, `export`, `get`, `list`, `login`, `receive`, `serve` and `unlock`. An allowlist would also refuse `bw sync` and `bw generate` for no secrecy gain, and friction with no payoff teaches an agent to route around a guard.
-- **`bwbio`** and the `ssh-askpass`, `ssh-askpass-bw` and `ssh-askpass-termux` helpers are refused outright, since each writes a secret to stdout for another program to read.
+- **The `ssh-askpass`, `ssh-askpass-bw` and `ssh-askpass-termux` helpers** are refused outright, since each writes a secret to stdout for another program to read.
 
 Termination commands (`kill`, `killall`, `pkill`, `Stop-Process`, `taskkill`, `spps`, a `.Kill()` call, a CIM or WMI `Terminate`) are refused when they name a PowerShell process anywhere in the command, or any glob or regex pattern. A name or pattern kill reaches every pwsh on the machine: other agent sessions, the user's terminals and the harness's own shell host. Killing by exact pid stays allowed.
 
