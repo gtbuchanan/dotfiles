@@ -1,0 +1,11 @@
+  # The Bitwarden CLI's standalone build, which the bw wrapper (crates/bw)
+  # runs by path: pnpm's bw is a batch shim, and cmd parses its arguments
+  # again. The release is mutable, so the digest pins the build.
+  - name: bitwardenCli
+    type: Dotfiles/GitHubReleaseAsset
+    properties:
+      repo: bitwarden/clients
+      tag: {{ .bitwarden_cli.tag | quote }}
+      asset: {{ printf "bw-bit-windows-%s.zip" (trimPrefix "cli-v" .bitwarden_cli.tag) | quote }}
+      digest: {{ .bitwarden_cli.sha256 | quote }}
+      path: "[path(envvar('LOCALAPPDATA'), 'Programs', 'Bitwarden CLI')]"

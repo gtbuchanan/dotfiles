@@ -6,11 +6,12 @@ Windows still keeps its session cache in `bw-session-windows.ps1`, described in 
 
 ## File Map
 
-| File                                                         | Role                                                                     |
-| ------------------------------------------------------------ | ------------------------------------------------------------------------ |
-| [`crates/bw/`](../crates/bw/README.md)                       | Runs `bw` with the cached session, and serves the cache as `session`     |
-| [`crates/command-guard/`](../crates/command-guard/README.md) | Refuses agents the commands that print a session or vault contents       |
-| [`crates/vault/`](../crates/vault/README.md)                 | How readers take one session, scope it to `bw`, search, and seal a cache |
+| File                                                                                                          | Role                                                                     |
+| ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| [`crates/bw/`](../crates/bw/README.md)                                                                        | Runs `bw` with the cached session, and serves the cache as `session`     |
+| [`crates/command-guard/`](../crates/command-guard/README.md)                                                  | Refuses agents the commands that print a session or vault contents       |
+| [`crates/vault/`](../crates/vault/README.md)                                                                  | How readers take one session, scope it to `bw`, search, and seal a cache |
+| [`home/.chezmoitemplates/dsc/user/bitwarden-cli.yaml`](../home/.chezmoitemplates/dsc/user/bitwarden-cli.yaml) | Installs the CLI's standalone build on Windows                           |
 
 ## Rules for Vault Readers
 

@@ -7,6 +7,9 @@
 {{- $shards := list -}}
 {{- if eq .chezmoi.os "windows" -}}
 {{-   $shards = list "dark-mode" "explorer" "local-bin" "mise" "nerd-font" "taskbar" "wezterm" -}}
+{{-   if eq .hosttype "personal" -}}
+{{-     $shards = append $shards "bitwarden-cli" -}}
+{{-   end -}}
 {{- else if eq .chezmoi.os "darwin" -}}
 {{-   $shards = list "blesh" "nerd-font" -}}
 {{- else if eq .chezmoi.os "linux" -}}

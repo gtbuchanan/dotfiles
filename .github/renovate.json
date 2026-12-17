@@ -17,7 +17,17 @@
         "/^home/\\.chezmoidata/.+\\.ya?ml$/"
       ],
       "matchStrings": [
-        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\s*\\n[ \\t]*\\S+:\\s*[\"']?(?<currentValue>[^\"'\\s]+)[\"']?"
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\s*\\n[ \\t]*\\S+:[ \\t]*[\"']?(?<currentValue>[^\"'\\s]+)[\"']?"
+      ]
+    },
+    {
+      "customType": "regex",
+      "description": "Release assets pinned by digest in .chezmoidata. A `# renovate:` annotation names the datasource, the package and, where the tags need it, the versioning, above a map of the asset's sha256 and its tag, which move as one unit: a tag bumped without its digest would fail every apply after it. The keys are kept sorted, so sha256 comes first.",
+      "managerFilePatterns": [
+        "/^home/\\.chezmoidata/.+\\.ya?ml$/"
+      ],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)(?: versioning=(?<versioning>\\S+))?[ \\t]*\\n[ \\t]*\\S+:[ \\t]*\\n[ \\t]+sha256:[ \\t]*[\"']?(?<currentDigest>[a-f0-9]{64})[\"']?[ \\t]*\\n[ \\t]+tag:[ \\t]*[\"']?(?<currentValue>[^\"'\\s]+)[\"']?"
       ]
     },
     {

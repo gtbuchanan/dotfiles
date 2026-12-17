@@ -1,0 +1,8 @@
+# The release is mutable, so the asset's sha256 pins the build, and Renovate
+# moves the two together.
+#
+---
+# renovate: datasource=github-release-attachments depName=bitwarden/clients versioning=regex:^cli-v(?<major>\d+)\.(?<minor>\d+)\.(?<patch>\d+)$
+bitwarden_cli:
+  sha256: '01badda1fdf7242dc76df6d059f44fca9be888133868a87cd8af2c21e6d6fd09'
+  tag: 'cli-v2026.11.2'
