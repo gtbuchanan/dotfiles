@@ -167,6 +167,16 @@ AppData/Roaming/wt
 .local/bin/wrappers/hass-cli.ps1
 {{- end }}
 
+# Windows' PowerShell resolver had no caller left once hass-cli resolved
+# through the vault crate, which keeps its own cache under
+# ~/.local/state/vault. The resolver, its .cmd shim and the cache it sealed
+# go; vault hass check, status and refresh do what its subcommands did.
+{{- if eq .chezmoi.os "windows" }}
+.local/bin/hass-vault.cmd
+.local/bin/hass-vault.ps1
+AppData/Local/hass-vault
+{{- end }}
+
 # Claude Code ships the LSP support tweakcc's fix-lsp-support patch added, so
 # tweakcc goes. Dropping its mise pin from the source only stops chezmoi
 # managing it, so a host that already has the fragment would keep installing

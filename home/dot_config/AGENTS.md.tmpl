@@ -328,12 +328,6 @@
   Assistant on the local network, the wrapper was bypassed and nothing
   supplied credentials at all; that happens when the binary is invoked
   directly rather than found on PATH, so run plain `hass-cli`.
-{{- if eq .chezmoi.os "windows" }}
-- Never run `hass-vault credential` — and note that a bare `hass-vault` is that
-  same command, since `credential` is the default subcommand. It prints the
-  token in full for the wrapper to read, so running it persists a long-lived
-  credential in the transcript.
-{{- end }}
 - Use `vault hass check` for whether credentials resolve and
   `vault hass status` for whether any are cached; neither emits a value.
   Both report per instance, and `status` lists every instance it has cached.
@@ -361,8 +355,7 @@
 ## Vault Secrets
 
 - Never run a command whose output is a credential. The ones that do are the
-  `credential` subcommand of `hass-vault`, the `get` subcommand of
-  `bw-session-windows.ps1`, `bw session key`, the `identity` subcommand of
+  `get` subcommand of `bw-session-windows.ps1`, `bw session key`, the `identity` subcommand of
   `sops-age-key`, `bwbio`, the `ssh-askpass*` helpers, and the `bw`
   subcommands that read vault contents
   (`get`, `list`, `export`, `unlock`, `login`). Each exists so that a wrapper
@@ -370,13 +363,13 @@
   credential into the transcript — which deleting the message does not
   unwrite. The remedy at that point is rotating the secret, so the only good
   outcome is not running it.
-- A bare invocation counts. `hass-vault`, `bw-session-windows.ps1` and
-  `sops-age-key` all default to the subcommand that emits the secret, so
-  omitting it is not the safe form.
+- A bare invocation counts. `bw-session-windows.ps1` and `sops-age-key` both
+  default to the subcommand that emits the secret, so omitting it is not the
+  safe form.
 - Diagnose with the subcommands that report shape rather than value: `check`
-  for whether a credential resolves, `status` for whether one is cached. On
-  Termux, `vault <profile> check|status` does this for every profile and has
-  no subcommand that prints one. If you need to characterize a secret, print
+  for whether a credential resolves, `status` for whether one is cached.
+  Where it is installed, `vault <profile> check|status` does this for every
+  profile and has no subcommand that prints one. If you need to characterize a secret, print
   its length, never its value.
 - A `PreToolUse` hook refuses all of the above rather than leaving it to this
   instruction (`~/.local/bin/deny-unsafe-commands`). Treat a refusal as the answer

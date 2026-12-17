@@ -4,8 +4,8 @@
 # `mise run test:pester`, which runs every suite under test/.
 #
 # Suites that cannot apply to the host skip themselves rather than failing, so
-# this is safe to run anywhere -- on a non-Windows host the DPAPI-backed
-# hass-vault suite reports as skipped and the run still passes.
+# this is safe to run anywhere -- on a non-Windows host the rdp suite reports
+# as skipped and the run still passes.
 #
 # Filters are declared parameters rather than a raw passthrough to Invoke-Pester.
 # Splatting a [string[]] binds its elements positionally, so `-FilterName x`

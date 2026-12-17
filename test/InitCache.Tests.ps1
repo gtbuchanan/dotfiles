@@ -3,9 +3,7 @@
 # spawning the tool.
 #
 # The part is dot-sourced rather than run as a child process: it only defines
-# functions and has no side effects, so they can be exercised directly. That is
-# the opposite of test/HassVault.Tests.ps1, which spawns its subject because the
-# whole point there is which stream a value reaches.
+# functions and has no side effects, so they can be exercised directly.
 #
 # Every case drives a real cache directory under the temp sandbox and a real
 # stand-in "binary" file, because the cache key is derived from the binary's

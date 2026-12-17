@@ -7,21 +7,6 @@ android-patch-claude-code-tmpdir
 tsgolint
 {{- end }}
 
-{{- /* Resolves the Home Assistant CLI's server and token from the Bitwarden
-       vault on Windows, wrapped with DPAPI; Termux resolves it in the Rust
-       hass-cli wrapper instead. Personal because hass-cli is only deployed
-       there.
-
-       A pair because a .ps1 is not executable: the wrapper invokes
-       `hass-vault` as a bare command and the .cmd shim is how a .ps1 becomes
-       one. Both live here rather than in wrappers/, which holds only commands
-       that must outrank a mise shim of the same name. */}}
-{{- if or (ne .chezmoi.os "windows") (ne .hosttype "personal") }}
-hass-vault.cmd
-hass-vault.ps1
-{{- end }}
-
-
 {{- /* The hass-cli pin's postinstall names this on every personal host, so both
        halves are gated only by OS: the shell script everywhere but Windows, the
        .cmd there. A missing one would fail `mise install`. */}}
