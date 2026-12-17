@@ -44,6 +44,7 @@ if [ -n "$windows" ]; then
     # DSC resources, which dsc-apply finds beside itself; see docs/dsc.md.
     "dotfiles-dsc-github-release-asset dsc-github-release-asset .local/bin"
     "dotfiles-dsc-path-entry dsc-path-entry .local/bin"
+    "dotfiles-dsc-shortcut dsc-shortcut .local/bin"
     # psmux is the multiplexer on Windows alone, where .chezmoiignore deploys
     # ~/.psmux.
     "dotfiles-psmux-layout psmux-layout .local/bin"

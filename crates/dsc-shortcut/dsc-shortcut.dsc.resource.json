@@ -1,0 +1,67 @@
+{
+  "$schema": "https://aka.ms/dsc/schemas/v3/bundled/resource/manifest.json",
+  "description": "One shell link (.lnk) file, pointing at a target, such as a Start menu entry.",
+  "exitCodes": {
+    "0": "Success",
+    "1": "Error"
+  },
+  "get": {
+    "args": [
+      "get",
+      { "jsonInputArg": "--input", "mandatory": true }
+    ],
+    "executable": "dsc-shortcut"
+  },
+  "schema": {
+    "embedded": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "_exist": {
+          "default": true,
+          "type": "boolean"
+        },
+        "_inDesiredState": {
+          "readOnly": true,
+          "type": "boolean"
+        },
+        "path": {
+          "description": "The link file, its .lnk extension included.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "target": {
+          "description": "The file the link opens.",
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "target"
+      ],
+      "title": "Shortcut",
+      "type": "object"
+    }
+  },
+  "set": {
+    "args": [
+      "set",
+      { "jsonInputArg": "--input", "mandatory": true }
+    ],
+    "executable": "dsc-shortcut",
+    "handlesExist": true,
+    "implementsPretest": true,
+    "return": "state"
+  },
+  "test": {
+    "args": [
+      "test",
+      { "jsonInputArg": "--input", "mandatory": true }
+    ],
+    "executable": "dsc-shortcut",
+    "return": "state"
+  },
+  "type": "Dotfiles.Windows/Shortcut",
+  "version": "0.1.0"
+}

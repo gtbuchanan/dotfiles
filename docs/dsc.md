@@ -23,6 +23,7 @@ resources converge in seconds when `dsc` runs the document itself.
 | [`crates/dsc-resource/`](../crates/dsc-resource)                                                                                                    | The [command-line contract](../crates/dsc-resource/README.md) the repo's resources share   |
 | [`crates/dsc-path-entry/`](../crates/dsc-path-entry)                                                                                                | The [`Dotfiles.Windows/PathEntry`](../crates/dsc-path-entry/README.md) resource            |
 | [`crates/dsc-github-release-asset/`](../crates/dsc-github-release-asset)                                                                            | The [`Dotfiles/GitHubReleaseAsset`](../crates/dsc-github-release-asset/README.md) resource |
+| [`crates/dsc-shortcut/`](../crates/dsc-shortcut)                                                                                                    | The [`Dotfiles.Windows/Shortcut`](../crates/dsc-shortcut/README.md) resource               |
 
 ## Documents by Privilege
 
