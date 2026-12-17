@@ -14,7 +14,7 @@ fn main() {
 
     let prefix = prefix();
     let home = installed_home("gt", "gt");
-    let program = home.join(".local/share/gitea-cli/gt");
+    let program = home.join(".local/share/gitea-cli/release/gt");
 
     let config = config_home(var("XDG_CONFIG_HOME"), Some(&home))
         .map(|dir| dir.join("gitea-cli/hosts.yml"))

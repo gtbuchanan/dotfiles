@@ -1,6 +1,6 @@
 # gt
 
-Termux launcher for the Gitea CLI. Termux packages no `gt`, so the launcher runs the static linux-arm64 release installed under `~/.local/share/gitea-cli/gt`. On non-Unix targets it exits 1.
+Termux launcher for the Gitea CLI. Termux packages no `gt`, so the launcher runs the static linux-arm64 release that the DSC user document installs as `~/.local/share/gitea-cli/release/gt`. On non-Unix targets it exits 1.
 
 ## Name resolution and CA bundle
 

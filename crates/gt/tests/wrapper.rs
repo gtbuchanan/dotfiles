@@ -64,7 +64,7 @@ fn runs_the_installed_gt_under_proot_with_the_resolver_bound() {
         Some(owned(&[
             "-b",
             &format!("{root}/prefix/etc/resolv.conf:/etc/resolv.conf"),
-            &format!("{root}/home/.local/share/gitea-cli/gt"),
+            &format!("{root}/home/.local/share/gitea-cli/release/gt"),
             "pr",
             "view",
             "1",

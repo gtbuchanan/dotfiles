@@ -1,0 +1,21 @@
+{{- $gt := index (include "dot_config/mise/conf.d/gt.toml" | fromToml).tools "forgejo:gitea/cli" -}}
+{{- $base := printf "https://gitea.com/gitea/cli/releases/download/v%s" $gt.version }}
+  # gt, Gitea's CLI, which Termux doesn't package. Its static linux-arm64
+  # release installs into release/ beside where the launcher
+  # (~/.local/bin/wrappers/gt, crates/gt) expects it, and the launcher runs it
+  # under proot to resolve names and verify TLS. gitea.com isn't GitHub, so a
+  # plain download checked against the release's checksums.txt installs it.
+  # The version is the mise pin in dot_config/mise/conf.d/gt.toml, which
+  # Renovate tracks, so every platform runs the same gt.
+  - name: gtPackages
+    type: Dotfiles.Termux/Package
+    properties:
+      packages:
+        - proot
+  - name: gt
+    type: Dotfiles/Download
+    properties:
+      url: {{ printf "%s/gitea-cli-%s-linux-arm64" $base $gt.version | quote }}
+      checksums: {{ printf "%s/checksums.txt" $base | quote }}
+      executable: gt
+      path: "[path(envvar('HOME'), '.local', 'share', 'gitea-cli', 'release')]"
