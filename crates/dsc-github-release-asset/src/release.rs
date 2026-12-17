@@ -70,6 +70,21 @@ pub fn asset(release: &str, name: &str, immutability: Immutability) -> Result<As
     })
 }
 
+/// `asset`, when its sha256 is `pinned` or nothing is pinned.
+///
+/// # Errors
+///
+/// When GitHub serves a build other than the one pinned.
+pub fn verified(asset: Asset, pinned: Option<&str>) -> Result<Asset, String> {
+    match pinned {
+        Some(pinned) if !asset.digest.eq_ignore_ascii_case(pinned) => Err(format!(
+            "GitHub serves a build with sha256 {}, not the pinned {pinned}",
+            asset.digest
+        )),
+        _ => Ok(asset),
+    }
+}
+
 /// What the latest asset is, as far as the resource could find out.
 #[derive(Clone, Copy)]
 pub enum Latest<'a> {
@@ -179,6 +194,35 @@ mod tests {
                 immutable: true,
             })
         );
+    }
+
+    fn served(digest: &str) -> Asset {
+        Asset {
+            url: "https://example.test/bw.zip".to_owned(),
+            digest: digest.to_owned(),
+            immutable: false,
+        }
+    }
+
+    #[test]
+    fn accepts_the_build_pinned() {
+        assert_eq!(verified(served("aa"), Some("aa")), Ok(served("aa")));
+    }
+
+    #[test]
+    fn accepts_a_pin_in_upper_case() {
+        // GitHub's digests come back lowercased; a pin may not be written so.
+        assert_eq!(verified(served("aa"), Some("AA")), Ok(served("aa")));
+    }
+
+    #[test]
+    fn refuses_a_build_other_than_the_one_pinned() {
+        assert!(verified(served("aa"), Some("bb")).is_err());
+    }
+
+    #[test]
+    fn accepts_any_build_with_nothing_pinned() {
+        assert_eq!(verified(served("aa"), None), Ok(served("aa")));
     }
 
     #[test]

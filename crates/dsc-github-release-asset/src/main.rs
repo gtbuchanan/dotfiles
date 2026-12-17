@@ -42,8 +42,10 @@ struct Instance {
     check_every: Option<String>,
     #[serde(rename = "_exist", default = "yes")]
     exist: bool,
-    /// Reported, never asked for: the sha256 of the installed build, so a set
-    /// that updates it shows as a change.
+    /// The sha256 the asset must match. When set, only that exact build is
+    /// installed, even from a release whose assets could be replaced. In what
+    /// the resource reports back, it's the sha256 of the installed build, so
+    /// an update shows up as a change.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     digest: Option<String>,
     #[serde(
@@ -75,18 +77,35 @@ impl Instance {
         }
     }
 
+    /* A pin fixes the bytes whatever the release, so it needs no
+     * immutability. */
     fn immutability(&self) -> release::Immutability {
-        if self.require_immutable {
+        if self.require_immutable && self.pinned().is_none() {
             release::Immutability::Required
         } else {
             release::Immutability::Optional
         }
     }
 
+    /// The pinned sha256, without the `sha256:` prefix GitHub writes before
+    /// it.
+    fn pinned(&self) -> Option<&str> {
+        self.digest
+            .as_deref()
+            .map(|digest| digest.strip_prefix("sha256:").unwrap_or(digest))
+    }
+
     /// The asset GitHub serves now, or none when it can't be reached.
+    ///
+    /// # Errors
+    ///
+    /// When GitHub serves a build other than the one pinned, among the
+    /// reasons `release::asset` gives.
     fn latest(&self) -> Result<Option<release::Asset>, String> {
         match fetch::release(&self.repo, &self.tag) {
-            Ok(json) => release::asset(&json, &self.asset, self.immutability()).map(Some),
+            Ok(json) => release::asset(&json, &self.asset, self.immutability())
+                .and_then(|asset| release::verified(asset, self.pinned()))
+                .map(Some),
             Err(error) => {
                 eprintln!("dsc-github-release-asset: {error}");
                 Ok(None)
@@ -125,6 +144,7 @@ impl Instance {
                 &self.tag,
                 SystemTime::now(),
                 check_every,
+                self.pinned(),
             )
     }
 
@@ -143,9 +163,13 @@ impl Instance {
             })
     }
 
-    /// Whether the install matches `latest`.
+    /// Whether the install matches the pin, or without one, `latest`.
     fn in_desired_state(&self, latest: Option<&release::Asset>) -> bool {
-        let latest = latest.map_or(Latest::Unreachable, |asset| Latest::Known(&asset.digest));
+        let latest = match (self.pinned(), latest) {
+            (Some(pinned), _) => Latest::Known(pinned),
+            (None, Some(asset)) => Latest::Known(&asset.digest),
+            (None, None) => Latest::Unreachable,
+        };
         let installed = self.installed();
         let digest = installed.as_ref().map(Installed::digest);
         in_desired_state(self.exist, digest, latest)
@@ -191,7 +215,9 @@ impl Resource for GitHubReleaseAsset {
             state.in_desired_state = Some(true);
             return Ok(state);
         }
-        let latest = if instance.exist {
+        /* A pin names the desired build, so only an unpinned test asks
+         * GitHub which build is current. */
+        let latest = if instance.exist && instance.pinned().is_none() {
             instance.latest()?
         } else {
             None
@@ -216,7 +242,8 @@ impl Resource for GitHubReleaseAsset {
         }
         let latest = instance.latest()?;
         if !instance.in_desired_state(latest.as_ref()) {
-            let asset = latest.ok_or("GitHub can't be reached, and nothing is installed")?;
+            let asset =
+                latest.ok_or("GitHub can't be reached, and the desired build isn't installed")?;
             update(instance, &asset)?;
         } else if latest.is_some() && check_every.is_some() {
             instance.confirm()?;

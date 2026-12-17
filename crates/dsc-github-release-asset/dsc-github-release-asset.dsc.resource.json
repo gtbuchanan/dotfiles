@@ -45,8 +45,8 @@
           "type": "string"
         },
         "digest": {
-          "description": "The sha256 of the installed asset.",
-          "readOnly": true,
+          "description": "The sha256 the asset must match, in hex, with or without GitHub's sha256: prefix. When set, only that exact build is installed, and GitHub isn't asked again once it is. In output, the sha256 of the installed asset.",
+          "pattern": "^(sha256:)?[0-9a-fA-F]{64}$",
           "type": "string"
         },
         "executable": {

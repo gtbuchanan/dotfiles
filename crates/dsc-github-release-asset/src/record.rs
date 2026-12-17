@@ -79,19 +79,25 @@ impl Installed {
 }
 
 /// Whether `installed` is settled at `tag` as of `now`, so GitHub needn't be
-/// asked: recorded from an immutable release of that tag, which can't have
-/// changed since, or confirmed by GitHub less than `check_every` ago.
+/// asked. With a `pinned` digest, it is when it's that build. Without one,
+/// when it's recorded from an immutable release of that tag, which can't
+/// have changed since, or confirmed by GitHub less than `check_every` ago.
 #[must_use]
 pub fn settled(
     installed: Option<&Installed>,
     tag: &str,
     now: SystemTime,
     check_every: Option<Duration>,
+    pinned: Option<&str>,
 ) -> bool {
     let Some(Installed::Recorded(record)) = installed else {
         return false;
     };
-    record.tag == tag && (record.immutable || recently_checked(record, now, check_every))
+    record.tag == tag
+        && match pinned {
+            Some(pinned) => record.digest.eq_ignore_ascii_case(pinned),
+            None => record.immutable || recently_checked(record, now, check_every),
+        }
 }
 
 /// Whether GitHub confirmed `record` less than `check_every` before `now`. A
@@ -197,6 +203,7 @@ mod tests {
             Some(&record("0.33.1", true)),
             "0.33.1",
             at(0),
+            None,
             None
         ));
     }
@@ -207,6 +214,7 @@ mod tests {
             Some(&record("0.33.1", true)),
             "0.34.0",
             at(0),
+            None,
             None
         ));
     }
@@ -217,6 +225,7 @@ mod tests {
             Some(&record("nightly", false)),
             "nightly",
             at(0),
+            None,
             None
         ));
     }
@@ -226,12 +235,12 @@ mod tests {
         let legacy = Installed::Legacy {
             digest: "aa".to_owned(),
         };
-        assert!(!settled(Some(&legacy), "0.33.1", at(0), None));
+        assert!(!settled(Some(&legacy), "0.33.1", at(0), None, None));
     }
 
     #[test]
     fn is_unsettled_with_nothing_installed() {
-        assert!(!settled(None, "0.33.1", at(0), None));
+        assert!(!settled(None, "0.33.1", at(0), None, None));
     }
 
     #[test]
@@ -265,7 +274,8 @@ mod tests {
             Some(&checked("nightly", now - HOUR)),
             "nightly",
             now,
-            Some(DAY)
+            Some(DAY),
+            None
         ));
     }
 
@@ -276,7 +286,8 @@ mod tests {
             Some(&checked("nightly", now - 2 * DAY)),
             "nightly",
             now,
-            Some(DAY)
+            Some(DAY),
+            None
         ));
     }
 
@@ -287,7 +298,8 @@ mod tests {
             Some(&checked("v0.3.0", now - HOUR)),
             "v0.4.0",
             now,
-            Some(DAY)
+            Some(DAY),
+            None
         ));
     }
 
@@ -298,6 +310,7 @@ mod tests {
             Some(&checked("nightly", now - HOUR)),
             "nightly",
             now,
+            None,
             None
         ));
     }
@@ -309,7 +322,8 @@ mod tests {
             Some(&checked("nightly", now + HOUR)),
             "nightly",
             now,
-            Some(DAY)
+            Some(DAY),
+            None
         ));
     }
 
@@ -320,7 +334,43 @@ mod tests {
             Some(&record("nightly", false)),
             "nightly",
             now,
-            Some(DAY)
+            Some(DAY),
+            None
+        ));
+    }
+
+    #[test]
+    fn is_settled_at_the_pinned_digest_of_a_mutable_release() {
+        /* A pin fixes the bytes, as immutability does, so GitHub needn't be
+         * asked again. */
+        assert!(settled(
+            Some(&record("cli-v1", false)),
+            "cli-v1",
+            at(0),
+            None,
+            Some("aa")
+        ));
+    }
+
+    #[test]
+    fn is_unsettled_away_from_the_pinned_digest() {
+        assert!(!settled(
+            Some(&record("cli-v1", false)),
+            "cli-v1",
+            at(0),
+            None,
+            Some("bb")
+        ));
+    }
+
+    #[test]
+    fn is_unsettled_away_from_the_pin_even_from_an_immutable_release() {
+        assert!(!settled(
+            Some(&record("0.33.1", true)),
+            "0.33.1",
+            at(0),
+            None,
+            Some("bb")
         ));
     }
 
