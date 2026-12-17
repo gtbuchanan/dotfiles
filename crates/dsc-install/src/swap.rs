@@ -11,32 +11,30 @@ use std::io;
 use std::path::{Path, PathBuf};
 use walkdir::WalkDir;
 
-/// The file in the install directory that records the installed build.
-pub const STAMP: &str = ".github-release-asset";
-
 const ASIDE: &str = "old";
 
 /// How many copies of one file can be set aside at once: one per update made
 /// while an older copy is still running.
 const ASIDE_LIMIT: u32 = 100;
 
-/// What `target` records about the build installed in it, if one is.
+/// What `target`'s `stamp` file records about the build installed in it, if
+/// one is.
 #[must_use]
-pub fn installed(target: &Path) -> Option<String> {
-    fs::read_to_string(target.join(STAMP))
+pub fn installed(target: &Path, stamp: &str) -> Option<String> {
+    fs::read_to_string(target.join(stamp))
         .ok()
         .map(|record| record.trim().to_owned())
         .filter(|record| !record.is_empty())
 }
 
 /// Moves the build extracted into `staging` into `target`, removes what it no
-/// longer has, and stores `record` about it. The record goes last, so an
-/// install that fails partway is retried by the next set.
+/// longer has, and stores `record` about it in the file `stamp`. The record
+/// goes last, so an install that fails partway is retried by the next set.
 ///
 /// # Errors
 ///
 /// When a file can't be moved or the record can't be stored.
-pub fn install(staging: &Path, target: &Path, record: &str) -> io::Result<()> {
+pub fn install(staging: &Path, target: &Path, stamp: &str, record: &str) -> io::Result<()> {
     let staged = files(staging)?;
     fs::create_dir_all(target)?;
     for relative in &staged {
@@ -50,11 +48,11 @@ pub fn install(staging: &Path, target: &Path, record: &str) -> io::Result<()> {
         fs::rename(staging.join(relative), &destination)?;
     }
     for relative in files(target)? {
-        if !staged.contains(&relative) && !is_kept(&relative) {
+        if !staged.contains(&relative) && !is_kept(&relative, stamp) {
             set_aside(&target.join(relative))?;
         }
     }
-    fs::write(target.join(STAMP), record)?;
+    fs::write(target.join(stamp), record)?;
     sweep(target)
 }
 
@@ -101,8 +99,8 @@ fn is_aside(relative: &Path) -> bool {
 
 /// What an install leaves alone among the files a new build lacks: its own
 /// record, and files set aside that are still in use.
-fn is_kept(relative: &Path) -> bool {
-    relative == Path::new(STAMP) || is_aside(relative)
+fn is_kept(relative: &Path, stamp: &str) -> bool {
+    relative == Path::new(stamp) || is_aside(relative)
 }
 
 /// Every file under `root`, relative to it.
@@ -133,6 +131,8 @@ mod tests {
     use super::*;
     use std::fs;
     use tempfile::TempDir;
+
+    const STAMP: &str = ".stamp";
 
     struct Fixture {
         _root: TempDir,
@@ -165,7 +165,7 @@ mod tests {
     fn installs_nested_files_into_an_empty_directory() {
         let f = fixture();
         write(&f.staging.join("mesa/opengl32.dll"), "gl");
-        install(&f.staging, &f.target, "aa").unwrap();
+        install(&f.staging, &f.target, STAMP, "aa").unwrap();
         assert_eq!(read(&f.target.join("mesa/opengl32.dll")), "gl");
     }
 
@@ -174,7 +174,7 @@ mod tests {
         let f = fixture();
         write(&f.target.join("wezterm.exe"), "old");
         write(&f.staging.join("wezterm.exe"), "new");
-        install(&f.staging, &f.target, "aa").unwrap();
+        install(&f.staging, &f.target, STAMP, "aa").unwrap();
         assert_eq!(read(&f.target.join("wezterm.exe")), "new");
     }
 
@@ -183,7 +183,7 @@ mod tests {
         let f = fixture();
         write(&f.target.join("dropped.dll"), "old");
         write(&f.staging.join("wezterm.exe"), "new");
-        install(&f.staging, &f.target, "aa").unwrap();
+        install(&f.staging, &f.target, STAMP, "aa").unwrap();
         assert!(!f.target.join("dropped.dll").exists());
     }
 
@@ -192,7 +192,7 @@ mod tests {
         let f = fixture();
         write(&f.target.join("wezterm-gui.exe.old"), "older");
         write(&f.staging.join("wezterm-gui.exe"), "new");
-        install(&f.staging, &f.target, "aa").unwrap();
+        install(&f.staging, &f.target, STAMP, "aa").unwrap();
         assert!(!f.target.join("wezterm-gui.exe.old").exists());
     }
 
@@ -200,8 +200,8 @@ mod tests {
     fn records_the_installed_digest() {
         let f = fixture();
         write(&f.staging.join("wezterm.exe"), "new");
-        install(&f.staging, &f.target, "aa").unwrap();
-        assert_eq!(installed(&f.target).as_deref(), Some("aa"));
+        install(&f.staging, &f.target, STAMP, "aa").unwrap();
+        assert_eq!(installed(&f.target, STAMP).as_deref(), Some("aa"));
     }
 
     /// A copy of `PING.EXE` stands in for a running `WezTerm`: it runs for
@@ -220,7 +220,7 @@ mod tests {
             .spawn()
             .unwrap();
         write(&f.staging.join("wezterm-gui.exe"), "new");
-        let installed = install(&f.staging, &f.target, "aa");
+        let installed = install(&f.staging, &f.target, STAMP, "aa");
         let _ = child.kill();
         let _ = child.wait();
         installed.unwrap();
@@ -231,6 +231,6 @@ mod tests {
     fn reports_nothing_installed_without_a_record() {
         let f = fixture();
         write(&f.target.join("wezterm.exe"), "unrecorded");
-        assert_eq!(installed(&f.target), None);
+        assert_eq!(installed(&f.target, STAMP), None);
     }
 }

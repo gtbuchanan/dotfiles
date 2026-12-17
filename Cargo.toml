@@ -12,6 +12,7 @@ rust-version = "1.100"
 aes-gcm = "0.11.1"
 clap = { version = "4.6.10", features = ["derive"] }
 ctrlc = "3.5.3"
+dotfiles-dsc-install = { path = "crates/dsc-install" }
 dotfiles-dsc-resource = { path = "crates/dsc-resource" }
 dotfiles-fs = { path = "crates/fs" }
 dotfiles-pane-session = { path = "crates/pane-session" }

@@ -8,14 +8,17 @@ mod fetch;
 
 use dotfiles_dsc_github_release_asset::record::{self, Installed};
 use dotfiles_dsc_github_release_asset::release::{self, Latest, in_desired_state};
-use dotfiles_dsc_github_release_asset::swap;
-use dotfiles_dsc_github_release_asset::unpack::{self, Unpack};
+use dotfiles_dsc_install::swap;
+use dotfiles_dsc_install::unpack::{self, Unpack};
 use dotfiles_dsc_resource::Resource;
 use serde::{Deserialize, Serialize};
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::process::ExitCode;
 use std::time::{Duration, SystemTime};
+
+/// The file in the install directory that records the installed build.
+const STAMP: &str = ".github-release-asset";
 
 fn yes() -> bool {
     true
@@ -109,7 +112,7 @@ impl Instance {
 
     /// What the install directory records about the build in it.
     fn installed(&self) -> Option<Installed> {
-        swap::installed(&self.path).and_then(|text| Installed::parse(&text))
+        swap::installed(&self.path, STAMP).and_then(|text| Installed::parse(&text))
     }
 
     /// Whether GitHub needn't be asked about the install: it's from an
@@ -135,7 +138,7 @@ impl Instance {
             .checked_at(SystemTime::now())
             .render()
             .and_then(|record| {
-                fs::write(self.path.join(swap::STAMP), record)
+                fs::write(self.path.join(STAMP), record)
                     .map_err(|error| format!("couldn't record the check: {error}"))
             })
     }
@@ -149,43 +152,25 @@ impl Instance {
     }
 }
 
-/// Where a set stages its work: beside the install directory, so that moving
-/// files into it is a rename on the same volume.
-fn scratch(path: &Path, suffix: &str) -> PathBuf {
-    let mut name = path.as_os_str().to_owned();
-    name.push(suffix);
-    PathBuf::from(name)
-}
-
 /// Downloads `asset`, extracts it, and swaps it into `instance.path`.
 fn update(instance: &Instance, asset: &release::Asset) -> Result<(), String> {
     let unpack = instance.unpack()?;
-    let archive = scratch(&instance.path, ".download");
-    let staging = scratch(&instance.path, ".staging");
-    let _ = fs::remove_dir_all(&staging);
-    fs::create_dir_all(&staging).map_err(|error| format!("couldn't stage the build: {error}"))?;
-    let installed = fetch::download(&asset.url, &archive, &asset.digest)
-        .and_then(|()| match &unpack {
-            Unpack::Archive { strip } => fetch::extract(&archive, &staging, *strip),
-            Unpack::Executable { name } => unpack::place(&archive, &staging, name)
-                .map_err(|error| format!("couldn't place {name}: {error}")),
-        })
-        .and_then(|()| {
-            let record = record::Record {
-                digest: asset.digest.clone(),
-                tag: instance.tag.clone(),
-                immutable: asset.immutable,
-                checked: None,
-            }
-            .checked_at(SystemTime::now());
-            record.render().and_then(|record| {
-                swap::install(&staging, &instance.path, &record)
-                    .map_err(|error| format!("couldn't install the build: {error}"))
-            })
-        });
-    let _ = fs::remove_file(&archive);
-    let _ = fs::remove_dir_all(&staging);
-    installed
+    let record = record::Record {
+        digest: asset.digest.clone(),
+        tag: instance.tag.clone(),
+        immutable: asset.immutable,
+        checked: None,
+    }
+    .checked_at(SystemTime::now())
+    .render()?;
+    dotfiles_dsc_install::update(
+        &instance.path,
+        STAMP,
+        &asset.url,
+        &asset.digest,
+        &unpack,
+        &record,
+    )
 }
 
 /// The resource: one release asset extracted into a directory, as `Instance`

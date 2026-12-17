@@ -32,12 +32,7 @@ A mutable release can change under its tag, so `set` asks about it again once `c
 
 ## Update rules
 
-`set` downloads the asset beside the install directory, checks it against the digest, extracts it into a staging directory there, and moves each file into place:
-
-1. Windows won't overwrite or delete an executable that is running, or a library one has loaded, but will rename either. Each file the new build replaces is renamed aside with an `.old` suffix first, then deleted if nothing holds it.
-1. A file the new build no longer has is removed the same way.
-1. The digest is recorded last, so an install that fails partway is retried by the next `set`.
-1. Each `set` deletes the `.old` files earlier ones left behind once nothing holds them.
+`set` downloads the asset, checks it against GitHub's digest, extracts it, and moves it into place as [`dotfiles-dsc-install`'s update rules](../dsc-install/README.md#update-rules) describe. The record is the file written last.
 
 ## Immutable releases
 
@@ -45,4 +40,4 @@ GitHub's digest proves the download is the asset GitHub serves, but not that the
 
 ## Platform behavior
 
-curl downloads the asset and tar extracts it. On Windows both are the copies in System32, by full path: PATH can hold another tar, such as Git's GNU tar, which can't read a zip, and Windows' is bsdtar, which can. Elsewhere both come from PATH. Windows and Termux install the binary.
+curl and tar come from System32 on Windows and from PATH elsewhere, for the reasons in [`dotfiles-dsc-install`](../dsc-install/README.md#platform-behavior). Windows and Termux install the binary.

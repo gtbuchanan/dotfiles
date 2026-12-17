@@ -345,14 +345,11 @@ dependencies = [
 name = "dotfiles-dsc-github-release-asset"
 version = "0.0.0"
 dependencies = [
+ "dotfiles-dsc-install",
  "dotfiles-dsc-resource",
- "hex",
  "humantime",
  "serde",
  "serde_json",
- "sha2",
- "tempfile",
- "walkdir",
 ]
 
 [[package]]
@@ -363,6 +360,16 @@ dependencies = [
  "elf",
  "serde",
  "tempfile",
+]
+
+[[package]]
+name = "dotfiles-dsc-install"
+version = "0.0.0"
+dependencies = [
+ "hex",
+ "sha2",
+ "tempfile",
+ "walkdir",
 ]
 
 [[package]]

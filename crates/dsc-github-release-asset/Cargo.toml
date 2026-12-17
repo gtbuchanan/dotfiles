@@ -11,16 +11,11 @@ name = "dsc-github-release-asset"
 path = "src/main.rs"
 
 [dependencies]
+dotfiles-dsc-install.workspace = true
 dotfiles-dsc-resource.workspace = true
-hex.workspace = true
 humantime.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-sha2.workspace = true
-walkdir.workspace = true
-
-[dev-dependencies]
-tempfile.workspace = true
 
 [lints]
 workspace = true
