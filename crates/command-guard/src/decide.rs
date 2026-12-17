@@ -31,12 +31,12 @@ mod tests {
     #[test]
     fn a_vault_command_anywhere_in_command_position_is_refused() {
         for command in [
-            "HASS_VAULT_INSTANCE=parents hass-vault",
-            "cd /tmp && hass-vault credential",
-            r#"pwsh -c "hass-vault credential""#,
-            r"C:\Users\me\.local\bin\hass-vault.cmd credential",
+            "SOPS_AGE_KEY_FILE=x sops-age-key",
+            "cd /tmp && sops-age-key identity",
+            r#"pwsh -c "sops-age-key identity""#,
+            r"C:\Users\me\.local\bin\sops-age-key.cmd identity",
         ] {
-            assert_eq!(decide(command), Some(Denial::HassVault), "{command}");
+            assert_eq!(decide(command), Some(Denial::SopsAgeKey), "{command}");
         }
     }
 
@@ -51,22 +51,22 @@ mod tests {
     #[test]
     fn case_does_not_change_the_verdict() {
         assert_eq!(decide("STOP-PROCESS -NAME PWSH"), Some(Denial::Termination));
-        assert_eq!(decide("Hass-Vault Credential"), Some(Denial::HassVault));
+        assert_eq!(decide("Sops-Age-Key Identity"), Some(Denial::SopsAgeKey));
         assert_eq!(decide("BW SESSION KEY"), Some(Denial::BwSession));
     }
 
     #[test]
     fn a_diagnostic_behind_an_environment_assignment_is_allowed() {
-        assert_allowed("HASS_VAULT_INSTANCE=parents hass-vault check");
+        assert_allowed("SOPS_AGE_KEY_FILE=x sops-age-key check");
     }
 
     #[test]
     fn reading_or_searching_these_files_is_allowed() {
         for command in [
             "cat home/dot_claude/deny-unsafe-commands",
-            "cat home/dot_local/bin/hass-vault.ps1",
-            "grep -n credential home/dot_local/bin/hass-vault.ps1",
-            "chezmoi apply --no-tty ~/.local/bin/hass-vault",
+            "cat home/dot_local/bin/sops-age-key.ps1",
+            "grep -n identity home/dot_local/bin/sops-age-key.ps1",
+            "chezmoi apply --no-tty ~/.local/bin/sops-age-key",
         ] {
             assert_allowed(command);
         }
@@ -77,8 +77,8 @@ mod tests {
         /* The cost of cutting on quotes: a refused echo is recoverable and a
          * leaked token is not. */
         assert_eq!(
-            decide(r#"echo "hass-vault credential is forbidden""#),
-            Some(Denial::HassVault)
+            decide(r#"echo "sops-age-key identity is forbidden""#),
+            Some(Denial::SopsAgeKey)
         );
     }
 }

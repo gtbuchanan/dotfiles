@@ -1,10 +1,10 @@
 //! The commands a command string runs, read in command position: the string
 //! is cut at every character that can end a command, so each fragment begins
-//! where a command name would. That keeps `cat .../hass-vault.ps1` and
+//! where a command name would. That keeps `cat .../sops-age-key.ps1` and
 //! `grep credential ...` from reading as the commands they name, while still
-//! reaching `foo && hass-vault`.
+//! reaching `foo && sops-age-key`.
 
-/* Quotes are cut on too, which is how `pwsh -c "hass-vault credential"` is
+/* Quotes are cut on too, which is how `pwsh -c "sops-age-key identity"` is
  * reached. Prose inside a quoted argument then reads as a command: a refused
  * echo is recoverable and a leaked token is not. */
 const SEPARATORS: &[char] = &[
@@ -92,7 +92,7 @@ fn is_flag(binary: &str, word: &str) -> bool {
 }
 
 /// The name `word` resolves to: its last path component, without a Windows
-/// launcher extension, so hass-vault, hass-vault.ps1 and hass-vault.cmd are
+/// launcher extension, so sops-age-key, sops-age-key.ps1 and sops-age-key.cmd are
 /// one command.
 fn basename(word: &str) -> &str {
     let name = word.rsplit(['/', '\\']).next().unwrap_or(word);
@@ -140,111 +140,111 @@ mod tests {
     #[test]
     fn every_separator_starts_a_command() {
         for command in [
-            "cd /tmp && hass-vault",
-            "echo hi; hass-vault",
-            "true | hass-vault",
-            "token=$(hass-vault)",
-            "echo hi\nhass-vault",
-            "echo \"hass-vault\"",
-            "echo 'hass-vault'",
+            "cd /tmp && sops-age-key",
+            "echo hi; sops-age-key",
+            "true | sops-age-key",
+            "token=$(sops-age-key)",
+            "echo hi\nsops-age-key",
+            "echo \"sops-age-key\"",
+            "echo 'sops-age-key'",
         ] {
-            assert_eq!(binaries(command).last(), Some(&"hass-vault"), "{command}");
+            assert_eq!(binaries(command).last(), Some(&"sops-age-key"), "{command}");
         }
     }
 
     #[test]
     fn an_argument_is_not_a_command() {
         assert_eq!(
-            binaries("chezmoi apply --no-tty ~/.local/bin/hass-vault"),
+            binaries("chezmoi apply --no-tty ~/.local/bin/sops-age-key"),
             ["chezmoi"]
         );
-        assert_eq!(binaries("grep -n credential hass-vault.ps1"), ["grep"]);
+        assert_eq!(binaries("grep -n credential sops-age-key.ps1"), ["grep"]);
     }
 
     #[test]
     fn environment_assignments_and_prefix_words_are_skipped() {
         assert_eq!(
-            binaries("hass_vault_instance=parents sudo env nohup hass-vault"),
-            ["hass-vault"]
+            binaries("sops_age_key_file=x sudo env nohup sops-age-key"),
+            ["sops-age-key"]
         );
     }
 
     #[test]
     fn cmd_reads_a_slash_switch_as_an_option() {
-        for command in ["cmd /c hass-vault", "cmd.exe /d /c hass-vault"] {
-            assert_eq!(binaries(command), ["hass-vault"], "{command}");
+        for command in ["cmd /c sops-age-key", "cmd.exe /d /c sops-age-key"] {
+            assert_eq!(binaries(command), ["sops-age-key"], "{command}");
         }
     }
 
     #[test]
     fn a_slash_elsewhere_starts_a_path() {
-        assert_eq!(binaries("sudo /usr/bin/hass-vault"), ["hass-vault"]);
-        assert_eq!(binaries("pwsh /home/me/hass-vault.ps1"), ["hass-vault"]);
+        assert_eq!(binaries("sudo /usr/bin/sops-age-key"), ["sops-age-key"]);
+        assert_eq!(binaries("pwsh /home/me/sops-age-key.ps1"), ["sops-age-key"]);
     }
 
     #[test]
     fn a_dash_like_powershell_reads_starts_an_option() {
         for command in [
-            "pwsh \u{2013}c hass-vault",
-            "pwsh \u{2014}command hass-vault",
+            "pwsh \u{2013}c sops-age-key",
+            "pwsh \u{2014}command sops-age-key",
         ] {
-            assert_eq!(binaries(command), ["hass-vault"], "{command}");
+            assert_eq!(binaries(command), ["sops-age-key"], "{command}");
         }
     }
 
     #[test]
     fn a_sourced_script_is_the_command() {
-        for command in [". ~/.local/bin/hass-vault.ps1", "source hass-vault.sh"] {
-            assert_eq!(binaries(command), ["hass-vault"], "{command}");
+        for command in [". ~/.local/bin/sops-age-key.ps1", "source sops-age-key.sh"] {
+            assert_eq!(binaries(command), ["sops-age-key"], "{command}");
         }
     }
 
     #[test]
     fn a_control_keyword_is_not_a_command() {
         for command in [
-            "if hass-vault; then :; fi",
-            "if true; then hass-vault; fi",
-            "if false; then :; elif hass-vault; then :; fi",
-            "if false; then :; else hass-vault; fi",
-            "while hass-vault; do :; done",
-            "until hass-vault; do :; done",
-            "for x in 1; do hass-vault; done",
-            "! hass-vault",
+            "if sops-age-key; then :; fi",
+            "if true; then sops-age-key; fi",
+            "if false; then :; elif sops-age-key; then :; fi",
+            "if false; then :; else sops-age-key; fi",
+            "while sops-age-key; do :; done",
+            "until sops-age-key; do :; done",
+            "for x in 1; do sops-age-key; done",
+            "! sops-age-key",
         ] {
-            assert!(binaries(command).contains(&"hass-vault"), "{command}");
+            assert!(binaries(command).contains(&"sops-age-key"), "{command}");
         }
     }
 
     #[test]
     fn an_interpreter_reads_as_the_command_it_runs() {
         for command in [
-            "bash -c hass-vault",
-            "pwsh -noprofile -c hass-vault",
-            "powershell -command hass-vault",
+            "bash -c sops-age-key",
+            "pwsh -noprofile -c sops-age-key",
+            "powershell -command sops-age-key",
         ] {
-            assert_eq!(binaries(command), ["hass-vault"], "{command}");
+            assert_eq!(binaries(command), ["sops-age-key"], "{command}");
         }
     }
 
     #[test]
     fn nested_interpreters_stop_at_a_depth() {
         // Bounded so a pathological string cannot recurse without end.
-        assert_eq!(binaries("sh sh sh hass-vault"), ["hass-vault"]);
-        assert_eq!(binaries("sh sh sh sh sh hass-vault"), Vec::<&str>::new());
+        assert_eq!(binaries("sh sh sh sops-age-key"), ["sops-age-key"]);
+        assert_eq!(binaries("sh sh sh sh sh sops-age-key"), Vec::<&str>::new());
     }
 
     #[test]
     fn a_path_and_launcher_extension_are_dropped() {
         for command in [
-            "~/.local/bin/hass-vault",
-            "/data/data/com.termux/files/home/.local/bin/hass-vault",
-            "& $home/.local/bin/hass-vault.ps1",
-            r"c:\users\me\.local\bin\hass-vault.cmd",
-            "hass-vault.exe",
-            "hass-vault.bat",
-            "hass-vault.sh",
+            "~/.local/bin/sops-age-key",
+            "/data/data/com.termux/files/home/.local/bin/sops-age-key",
+            "& $home/.local/bin/sops-age-key.ps1",
+            r"c:\users\me\.local\bin\sops-age-key.cmd",
+            "sops-age-key.exe",
+            "sops-age-key.bat",
+            "sops-age-key.sh",
         ] {
-            assert_eq!(binaries(command), ["hass-vault"], "{command}");
+            assert_eq!(binaries(command), ["sops-age-key"], "{command}");
         }
     }
 }

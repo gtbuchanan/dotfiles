@@ -31,9 +31,9 @@ Termination commands (`kill`, `killall`, `pkill`, `Stop-Process`, `taskkill`, `s
 
 The guard sees the command the agent asked to run, never what that command spawns, and it is no sandbox: a determined caller can obfuscate past any string matcher. It guards against the accident.
 
-The command is lowercased once, since PowerShell resolves names case-insensitively. It is then cut at every character that can end a command, quotes included, so each fragment starts where a command name would. That reaches `foo && hass-vault`, `pwsh -c "hass-vault credential"` and a command behind an environment assignment, `sudo`, `env` or a nested shell (to three levels). It also leaves `cat .../hass-vault.ps1` and `grep credential ...` alone, because the tool name is not in command position. The binary name is the last path component without `.bat`, `.cmd`, `.exe`, `.ps1` or `.sh`.
+The command is lowercased once, since PowerShell resolves names case-insensitively. It is then cut at every character that can end a command, quotes included, so each fragment starts where a command name would. That reaches `foo && sops-age-key`, `pwsh -c "sops-age-key identity"` and a command behind an environment assignment, `sudo`, `env` or a nested shell (to three levels). It also leaves `cat .../sops-age-key.ps1` and `grep identity ...` alone, because the tool name is not in command position. The binary name is the last path component without `.bat`, `.cmd`, `.exe`, `.ps1` or `.sh`.
 
-Cutting on quotes means prose inside a quoted argument reads as a command, so `echo "hass-vault credential"` is refused. A refused echo is recoverable and a leaked token is not.
+Cutting on quotes means prose inside a quoted argument reads as a command, so `echo "sops-age-key identity"` is refused. A refused echo is recoverable and a leaked token is not.
 
 ## Adding a guarded command
 

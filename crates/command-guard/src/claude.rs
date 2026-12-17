@@ -55,15 +55,14 @@ mod tests {
 
     #[test]
     fn the_tool_input_command_is_read() {
-        let payload =
-            r#"{"tool_name":"Bash","tool_input":{"command":"hass-vault check","description":"x"}}"#;
-        assert_eq!(read(payload), ["hass-vault check"]);
+        let payload = r#"{"tool_name":"Bash","tool_input":{"command":"sops-age-key check","description":"x"}}"#;
+        assert_eq!(read(payload), ["sops-age-key check"]);
     }
 
     #[test]
     fn escapes_in_a_command_are_decoded() {
-        let payload = r#"{"tool_input":{"command":"echo \"a\"\nhass-vault"}}"#;
-        assert_eq!(read(payload), ["echo \"a\"\nhass-vault"]);
+        let payload = r#"{"tool_input":{"command":"echo \"a\"\nsops-age-key"}}"#;
+        assert_eq!(read(payload), ["echo \"a\"\nsops-age-key"]);
     }
 
     #[test]
@@ -79,7 +78,7 @@ mod tests {
     #[test]
     fn the_description_is_not_read() {
         // Model-authored prose that is never executed.
-        let payload = r#"{"tool_input":{"command":"ls","description":"hass-vault credential"}}"#;
+        let payload = r#"{"tool_input":{"command":"ls","description":"sops-age-key identity"}}"#;
         assert_eq!(read(payload), ["ls"]);
     }
 
@@ -114,13 +113,13 @@ mod tests {
 
     #[test]
     fn a_deny_is_the_pretooluse_decision_with_its_reason() {
-        let output: Value = serde_json::from_str(&deny(Denial::HassVault)).unwrap();
+        let output: Value = serde_json::from_str(&deny(Denial::SopsAgeKey)).unwrap();
         let decision = &output["hookSpecificOutput"];
         assert_eq!(decision["hookEventName"], "PreToolUse");
         assert_eq!(decision["permissionDecision"], "deny");
         assert_eq!(
             decision["permissionDecisionReason"],
-            Denial::HassVault.reason()
+            Denial::SopsAgeKey.reason()
         );
     }
 }

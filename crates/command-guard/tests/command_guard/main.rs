@@ -24,7 +24,7 @@ fn stdout(output: &Output) -> String {
 
 #[test]
 fn a_refused_command_prints_a_deny() {
-    let output = guard(&["claude"], &payload("hass-vault credential"));
+    let output = guard(&["claude"], &payload("sops-age-key identity"));
     let decision: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
     assert_eq!(decision["hookSpecificOutput"]["permissionDecision"], "deny");
 }
@@ -32,7 +32,7 @@ fn a_refused_command_prints_a_deny() {
 #[test]
 fn an_allowed_command_prints_nothing() {
     // Silence lets the agent's own permission handling continue.
-    let output = guard(&["claude"], &payload("hass-vault check"));
+    let output = guard(&["claude"], &payload("sops-age-key check"));
     assert_eq!(stdout(&output), "");
 }
 
@@ -40,7 +40,7 @@ fn an_allowed_command_prints_nothing() {
 fn a_deny_exits_zero() {
     /* The decision travels in the JSON; under Claude Code, exit 2 is a
      * different, cruder block and any other code a broken hook. */
-    let output = guard(&["claude"], &payload("hass-vault credential"));
+    let output = guard(&["claude"], &payload("sops-age-key identity"));
     assert_eq!(output.status.code(), Some(0));
 }
 
@@ -59,7 +59,7 @@ fn input_that_is_not_json_prints_a_deny() {
 
 #[test]
 fn nothing_is_written_to_stderr() {
-    for command in ["hass-vault credential", "hass-cli state get sun.sun"] {
+    for command in ["sops-age-key identity", "hass-cli state get sun.sun"] {
         let output = guard(&["claude"], &payload(command));
         assert_eq!(String::from_utf8_lossy(&output.stderr), "", "{command}");
     }
@@ -107,7 +107,7 @@ fn a_deny_that_cannot_be_written_exits_two() {
         .stdin
         .take()
         .unwrap()
-        .write_all(payload("hass-vault credential").as_bytes())
+        .write_all(payload("sops-age-key identity").as_bytes())
         .unwrap();
     assert_eq!(child.wait().unwrap().code(), Some(2));
 }

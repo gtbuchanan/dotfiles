@@ -216,6 +216,6 @@ mod tests {
     #[test]
     fn a_binary_is_matched_whole_not_by_prefix() {
         assert_allowed("bwrap --version");
-        assert_allowed("hass-vaultx credential");
+        assert_allowed("sops-age-keyx identity");
     }
 }
