@@ -16,7 +16,7 @@ resources converge in seconds when `dsc` runs the document itself.
 | [`home/.chezmoitemplates/dsc/user/`](../home/.chezmoitemplates/dsc/user)                                                                            | Its shards, one per concern                                                                |
 | [`home/.chezmoitemplates/dsc/shared/`](../home/.chezmoitemplates/dsc/shared)                                                                        | Resources that shards in both documents include                                            |
 | [`home/.chezmoiscripts/windows/run_onchange_after_zz-dsc-admin.ps1.tmpl`](../home/.chezmoiscripts/windows/run_onchange_after_zz-dsc-admin.ps1.tmpl) | Windows admin runner: the admin document through sudo                                      |
-| [`home/.chezmoiscripts/windows/run_onchange_after_zz-dsc-user.ps1.tmpl`](../home/.chezmoiscripts/windows/run_onchange_after_zz-dsc-user.ps1.tmpl)   | Windows user runner: the user document, unelevated                                         |
+| [`home/.chezmoiscripts/windows/run_after_zz-dsc-user.ps1.tmpl`](../home/.chezmoiscripts/windows/run_after_zz-dsc-user.ps1.tmpl)                     | Windows user runner: the user document, unelevated                                         |
 | [`home/.chezmoiscripts/darwin/run_onchange_after_zz-dsc-admin.sh.tmpl`](../home/.chezmoiscripts/darwin/run_onchange_after_zz-dsc-admin.sh.tmpl)     | macOS admin runner: the same, with one password prompt                                     |
 | [`home/.chezmoiscripts/darwin/run_onchange_after_zz-dsc-user.sh.tmpl`](../home/.chezmoiscripts/darwin/run_onchange_after_zz-dsc-user.sh.tmpl)       | macOS user runner                                                                          |
 | [`home/.chezmoiscripts/linux/run_onchange_after_zz-dsc-user.sh.tmpl`](../home/.chezmoiscripts/linux/run_onchange_after_zz-dsc-user.sh.tmpl)         | Linux runner: the user document alone                                                      |
@@ -66,9 +66,11 @@ an elevated run, which on macOS and Linux would write into root's home.
 ## Windows Runner
 
 Each document has its own runner, `run_onchange_after_zz-dsc-admin.ps1.tmpl`
-and `run_onchange_after_zz-dsc-user.ps1.tmpl`, which renders it into itself,
-so `run_onchange_` re-runs a runner only when its own document changes. A
-change to the user document alone raises no UAC prompt. The `zz-` prefix
+and `run_after_zz-dsc-user.ps1.tmpl`, which renders it into itself. The admin
+runner is `run_onchange_`, so it re-runs, and raises its UAC prompt, only when
+its own document changes. The user runner raises none, so it is `run_after_`
+and applies on every apply: WezTerm's nightly picks up a new build within a
+day of GitHub serving it, and a setting Windows resets is put back. The `zz-` prefix
 orders both after `run_after_mise-install`, which installs `dsc` on a fresh
 host, and chezmoi's alphabetical order runs the admin runner first.
 
