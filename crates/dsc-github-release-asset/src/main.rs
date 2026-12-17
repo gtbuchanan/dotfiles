@@ -9,6 +9,7 @@ mod fetch;
 use dotfiles_dsc_github_release_asset::record::{self, Installed};
 use dotfiles_dsc_github_release_asset::release::{self, Latest, in_desired_state};
 use dotfiles_dsc_github_release_asset::swap;
+use dotfiles_dsc_github_release_asset::unpack::{self, Unpack};
 use dotfiles_dsc_resource::Resource;
 use serde::{Deserialize, Serialize};
 use std::fs;
@@ -27,8 +28,10 @@ struct Instance {
     tag: String,
     asset: String,
     path: PathBuf,
-    #[serde(default)]
-    strip_components: u32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    strip_components: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    executable: Option<String>,
     #[serde(default = "yes")]
     require_immutable: bool,
     #[serde(rename = "_exist", default = "yes")]
@@ -57,6 +60,7 @@ impl Instance {
             asset: self.asset.clone(),
             path: self.path.clone(),
             strip_components: self.strip_components,
+            executable: self.executable.clone(),
             require_immutable: self.require_immutable,
             exist: digest.is_some(),
             digest,
@@ -81,6 +85,11 @@ impl Instance {
                 Ok(None)
             }
         }
+    }
+
+    /// How this instance's asset becomes its files.
+    fn unpack(&self) -> Result<Unpack, String> {
+        unpack::unpack(self.strip_components, self.executable.as_deref())
     }
 
     /// What the install directory records about the build in it.
@@ -113,12 +122,17 @@ fn scratch(path: &Path, suffix: &str) -> PathBuf {
 
 /// Downloads `asset`, extracts it, and swaps it into `instance.path`.
 fn update(instance: &Instance, asset: &release::Asset) -> Result<(), String> {
+    let unpack = instance.unpack()?;
     let archive = scratch(&instance.path, ".download");
     let staging = scratch(&instance.path, ".staging");
     let _ = fs::remove_dir_all(&staging);
     fs::create_dir_all(&staging).map_err(|error| format!("couldn't stage the build: {error}"))?;
     let installed = fetch::download(&asset.url, &archive, &asset.digest)
-        .and_then(|()| fetch::extract(&archive, &staging, instance.strip_components))
+        .and_then(|()| match &unpack {
+            Unpack::Archive { strip } => fetch::extract(&archive, &staging, *strip),
+            Unpack::Executable { name } => unpack::place(&archive, &staging, name)
+                .map_err(|error| format!("couldn't place {name}: {error}")),
+        })
         .and_then(|()| {
             let record = record::Record {
                 digest: asset.digest.clone(),
@@ -147,6 +161,7 @@ impl Resource for GitHubReleaseAsset {
     }
 
     fn test(&self, instance: &Instance) -> Result<Instance, String> {
+        instance.unpack()?;
         if instance.settled() {
             let mut state = instance.actual();
             state.in_desired_state = Some(true);
@@ -163,6 +178,7 @@ impl Resource for GitHubReleaseAsset {
     }
 
     fn set(&self, instance: &Instance) -> Result<Instance, String> {
+        instance.unpack()?;
         if !instance.exist {
             if instance.path.exists() {
                 fs::remove_dir_all(&instance.path)

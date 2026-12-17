@@ -8,7 +8,10 @@
   "get": {
     "args": [
       "get",
-      { "jsonInputArg": "--input", "mandatory": true }
+      {
+        "jsonInputArg": "--input",
+        "mandatory": true
+      }
     ],
     "executable": "dsc-github-release-asset"
   },
@@ -16,6 +19,12 @@
     "embedded": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
+      "not": {
+        "required": [
+          "executable",
+          "stripComponents"
+        ]
+      },
       "properties": {
         "_exist": {
           "default": true,
@@ -33,6 +42,11 @@
         "digest": {
           "description": "The sha256 of the installed asset.",
           "readOnly": true,
+          "type": "string"
+        },
+        "executable": {
+          "description": "Install the asset as it is, an executable with this name, rather than extract it.",
+          "minLength": 1,
           "type": "string"
         },
         "path": {
@@ -75,7 +89,10 @@
   "set": {
     "args": [
       "set",
-      { "jsonInputArg": "--input", "mandatory": true }
+      {
+        "jsonInputArg": "--input",
+        "mandatory": true
+      }
     ],
     "executable": "dsc-github-release-asset",
     "handlesExist": true,
@@ -85,7 +102,10 @@
   "test": {
     "args": [
       "test",
-      { "jsonInputArg": "--input", "mandatory": true }
+      {
+        "jsonInputArg": "--input",
+        "mandatory": true
+      }
     ],
     "executable": "dsc-github-release-asset",
     "return": "state"

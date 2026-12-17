@@ -12,8 +12,9 @@ The manifest's embedded schema and the `Instance` struct in `src/main.rs` descri
 
 1. `repo` (required) is the repository, as `owner/name`.
 1. `tag` (required) is the release's tag. A rolling tag such as `nightly` is followed as its asset changes.
-1. `asset` (required) is the asset's name, a zip or tarball.
+1. `asset` (required) is the asset's name: a zip or tarball, or a bare executable with `executable`.
 1. `path` (required) is the directory to extract into. DSC's expression functions build it, such as `[path(envvar('LOCALAPPDATA'), 'Programs', 'WezTerm')]`.
+1. `executable` installs the asset as it is, as an executable file of that name in `path`, rather than extract it. It can't be combined with `stripComponents`.
 1. `stripComponents` drops that many leading components from each path in the archive, as tar's `--strip-components`. It defaults to 0.
 1. `requireImmutable` refuses a release GitHub doesn't report as immutable. It defaults to true, and a rolling tag such as WezTerm's `nightly` turns it off.
 1. `_exist` defaults to true.
