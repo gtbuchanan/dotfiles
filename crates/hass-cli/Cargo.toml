@@ -10,10 +10,14 @@ rust-version.workspace = true
 name = "hass-cli"
 path = "src/main.rs"
 
-# Only the Unix main wraps hass-cli for now; Windows keeps its own wrappers.
+[dependencies]
+dotfiles-vault.workspace = true
+
 [target."cfg(unix)".dependencies]
 dotfiles-termux.workspace = true
-dotfiles-vault.workspace = true
+
+[target."cfg(windows)".dependencies]
+ctrlc.workspace = true
 
 [dev-dependencies]
 dotfiles-test-utils.workspace = true

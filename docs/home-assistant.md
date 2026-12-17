@@ -6,28 +6,22 @@ hosts only**, on every platform this repo supports. Credentials are wired up on 
 
 ## File Map
 
-| File                                                                                                                      | Role                                                                             |
-| ------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| [`crates/hass-cli/`](../crates/hass-cli/README.md)                                                                        | Scopes credentials to hass-cli's process on Termux; `install:binaries` builds it |
-| [`crates/vault/`](../crates/vault/README.md)                                                                              | Vault resolver + keystore-sealed cache on Termux; `vault hass` diagnoses it      |
-| [`home/.chezmoiremove`](../home/.chezmoiremove)                                                                           | Deletes the retired `[env]` fragment from hosts that already had it              |
-| [`home/.chezmoiscripts/android/run_onchange_before.sh.tmpl`](../home/.chezmoiscripts/android/run_onchange_before.sh.tmpl) | Installs Termux's native `uv`, the install engine on Android                     |
-| [`home/.chezmoitemplates/hass-cli-gitbash`](../home/.chezmoitemplates/hass-cli-gitbash)                                   | The Git Bash wrapper body, kept as plain shell                                   |
-| [`home/dot_config/mise/conf.d/home-assistant.toml`](../home/dot_config/mise/conf.d/home-assistant.toml)                   | The version pin, personal hosts                                                  |
-| [`home/dot_config/mise/conf.d/uv.toml`](../home/dot_config/mise/conf.d/uv.toml)                                           | uv, the engine mise's `pipx:` backend installs through                           |
-| [`home/dot_config/mise/conf.d/wrappers.toml`](../home/dot_config/mise/conf.d/wrappers.toml)                               | Puts `wrappers/` ahead of mise's install directories                             |
-| [`home/dot_local/bin/executable_hass-cli-postinstall`](../home/dot_local/bin/executable_hass-cli-postinstall)             | Event-loop shim for Python 3.14 venvs, run by the pin's postinstall              |
-| [`home/dot_local/bin/hass-cli-postinstall.cmd`](../home/dot_local/bin/hass-cli-postinstall.cmd)                           | Windows no-op, so the shared pin's postinstall resolves there                    |
-| [`home/dot_local/bin/hass-vault.cmd`](../home/dot_local/bin/hass-vault.cmd)                                               | Shim, so the wrapper can name `hass-vault` as a bare command                     |
-| [`home/dot_local/bin/hass-vault.ps1`](../home/dot_local/bin/hass-vault.ps1)                                               | Vault resolver + DPAPI-wrapped cache, Windows                                    |
-| [`home/dot_local/bin/wrappers/executable_hass-cli.tmpl`](../home/dot_local/bin/wrappers/executable_hass-cli.tmpl)         | Scopes credentials to hass-cli's process in Git Bash                             |
-| [`home/dot_local/bin/wrappers/hass-cli.cmd`](../home/dot_local/bin/wrappers/hass-cli.cmd)                                 | Scopes credentials to hass-cli's process, Windows                                |
-| [`home/dot_local/bin/wrappers/hass-cli.ps1`](../home/dot_local/bin/wrappers/hass-cli.ps1)                                 | Scopes credentials to hass-cli's process, PowerShell                             |
-| [`home/dot_profile.tmpl`](../home/dot_profile.tmpl)                                                                       | Puts `wrappers/` ahead of the mise shims                                         |
-| [`home/winget.yaml.tmpl`](../home/winget.yaml.tmpl)                                                                       | Puts `wrappers/` ahead of the mise shims on the user PATH                        |
-| [`test/HassCliWrapper.Tests.ps1`](../test/HassCliWrapper.Tests.ps1)                                                       | Pester suite for the PowerShell wrapper, in CI                                   |
-| [`test/HassVault.Tests.ps1`](../test/HassVault.Tests.ps1)                                                                 | Pester suite, Windows (`mise run test:pester`), in CI                            |
-| [`test/hass_cli_gitbash_test.sh`](../test/hass_cli_gitbash_test.sh)                                                       | shUnit2 suite for the Git Bash wrapper, in CI                                    |
+| File                                                                                                                      | Role                                                                   |
+| ------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| [`crates/hass-cli/`](../crates/hass-cli/README.md)                                                                        | Scopes credentials to hass-cli's process; `install:binaries` builds it |
+| [`crates/vault/`](../crates/vault/README.md)                                                                              | Vault resolver + sealed cache; `vault hass` diagnoses it               |
+| [`home/.chezmoiremove`](../home/.chezmoiremove)                                                                           | Deletes the retired `[env]` fragment from hosts that already had it    |
+| [`home/.chezmoiscripts/android/run_onchange_before.sh.tmpl`](../home/.chezmoiscripts/android/run_onchange_before.sh.tmpl) | Installs Termux's native `uv`, the install engine on Android           |
+| [`home/dot_config/mise/conf.d/home-assistant.toml`](../home/dot_config/mise/conf.d/home-assistant.toml)                   | The version pin, personal hosts                                        |
+| [`home/dot_config/mise/conf.d/uv.toml`](../home/dot_config/mise/conf.d/uv.toml)                                           | uv, the engine mise's `pipx:` backend installs through                 |
+| [`home/dot_config/mise/conf.d/wrappers.toml`](../home/dot_config/mise/conf.d/wrappers.toml)                               | Puts `wrappers/` ahead of mise's install directories                   |
+| [`home/dot_local/bin/executable_hass-cli-postinstall`](../home/dot_local/bin/executable_hass-cli-postinstall)             | Event-loop shim for Python 3.14 venvs, run by the pin's postinstall    |
+| [`home/dot_local/bin/hass-cli-postinstall.cmd`](../home/dot_local/bin/hass-cli-postinstall.cmd)                           | Windows no-op, so the shared pin's postinstall resolves there          |
+| [`home/dot_local/bin/hass-vault.cmd`](../home/dot_local/bin/hass-vault.cmd)                                               | Shim, so the wrapper can name `hass-vault` as a bare command           |
+| [`home/dot_local/bin/hass-vault.ps1`](../home/dot_local/bin/hass-vault.ps1)                                               | Vault resolver + DPAPI-wrapped cache, Windows                          |
+| [`home/dot_profile.tmpl`](../home/dot_profile.tmpl)                                                                       | Puts `wrappers/` ahead of the mise shims                               |
+| [`home/winget.yaml.tmpl`](../home/winget.yaml.tmpl)                                                                       | Puts `wrappers/` ahead of the mise shims on the user PATH              |
+| [`test/HassVault.Tests.ps1`](../test/HassVault.Tests.ps1)                                                                 | Pester suite, Windows (`mise run test:pester`), in CI                  |
 
 ## Installation
 
@@ -102,21 +96,13 @@ It gets its own directory rather than putting `~/.local/bin` in front, which wou
 
 ### The Windows Wrapper
 
-Same idea, spread over several files, because each Windows shell looks up a bare command name its own way.
+The same binary, built for Windows. `install:binaries` puts `hass-cli.exe` in `wrappers/` on personal hosts, and every shell finds it under the bare name: cmd and PowerShell through `PATHEXT`, Git Bash because MSYS tries a name with `.exe` appended. It resolves the pair through the vault crate in its own process, as on Termux, from a cache sealed under a DPAPI-protected key; the [vault README](../crates/vault/README.md#sealing-the-cache-on-windows) covers that store.
 
-[`hass-cli.cmd`](../home/dot_local/bin/wrappers/hass-cli.cmd) is the wrapper proper, and it is `cmd` rather than a `.ps1` behind a shim because `hass-vault` is already a `.cmd` that starts pwsh — routing this through pwsh as well would put a second interpreter startup in front of every call. `setlocal` scopes both variables to the wrapper and its children, so they are gone when it exits. cmd has no `exec`, so unlike Termux the wrapper stays as a parent holding the same values; that is untidy rather than weaker, since reading them there needs the access that reading the child's environment already needs.
+Windows has no `exec`, so the wrapper stays as a parent holding the same values until hass-cli exits, then exits with its code. That is untidy rather than weaker, since reading them there needs the access that reading the child's environment already needs. Ctrl+C reaches every process on the console, so the wrapper claims it and keeps waiting while hass-cli handles it; left to the default, it would die at once and hand the prompt back with hass-cli still writing.
 
-`hass-vault` is invoked by path (`%~dp0..\hass-vault.cmd`) rather than by name, because **cmd.exe searches the caller's current directory before PATH**. A stray `hass-vault.cmd` in whatever directory hass-cli happened to be run from would otherwise be executed and its output taken as the credentials. Demonstrated with a decoy: by name the decoy wins, by path it does not. The Termux wrapper needs no equivalent, since a POSIX PATH does not include the current directory.
+**It runs the installed binary, never mise's shim.** The shim dispatches through `mise x`, which finds `hass-cli` by name on a PATH that [`conf.d/wrappers.toml`](../home/dot_config/mise/conf.d/wrappers.toml) leads with `wrappers/`, so it lands on the wrapper again and the two start each other without end. The wrapper asks `mise which hass-cli` for the install's path instead.
 
-**A batch file cannot forward arbitrary arguments safely**, so the `.cmd` serves only cmd callers, who already escape for cmd. It runs hass-cli as `"%SHIM%" %*`, and cmd parses that line again after expanding `%*`. A JSON argument needs its inner quotes written as `\"` to survive hass-cli.exe's own parser, but cmd does not treat `\"` as an escape: each one toggles its quote state, and a `|`, `&`, `<` or `>` that lands outside a quoted span becomes an operator. `--json '{"template": "{{ 2.6 | round }}"}'` ran `round` as a command. This is the class of problem behind the BatBadBut advisories, and escaping for cmd would couple every caller to its parse rules, including the separate handling `%` and `!` need.
-
-PowerShell callers therefore get their own wrapper. [`hass-cli.ps1`](../home/dot_local/bin/wrappers/hass-cli.ps1) runs `hass-vault.ps1` in-process, sets the pair in its process environment around a direct call to hass-cli.exe, and puts back whatever the caller had there under `finally`. PowerShell resolves a `.ps1` ahead of a `.cmd`, so it wins the name in pwsh and nowhere else. It has to set the pair process-wide because PowerShell has no per-child environment, which leaves the token visible to anything else running in that pwsh process for the length of the call. That is the cost of a second credential implementation, and the price of keeping cmd out of the argument path. It also sets `$PSNativeCommandArgumentPassing = 'Standard'` for its own scope, so a caller's `Legacy` setting cannot strip a JSON argument's inner quotes. [`test/HassCliWrapper.Tests.ps1`](../test/HassCliWrapper.Tests.ps1) runs it against a stub resolver and a stub binary, so it needs no instance; on Windows the stub is a compiled executable, so arguments are split by the same C runtime rules hass-cli.exe uses.
-
-Worth noting for anyone re-testing this: the harness process here sets `NoDefaultCurrentDirectoryInExePath=1`, which disables that search and masks the vector entirely. It has to be cleared to reproduce, and `where` lists the decoy first regardless of whether it would actually be executed.
-
-The extensionless file exists because **MSYS bash does not honour `PATHEXT`**. A bare `hass-cli` in Git Bash never matches a `.cmd` no matter where `wrappers/` sits on PATH — bash walks straight past it to mise's shim and runs with no credentials, failing over to zeroconf exactly as before. Measured: the full entity list through the wrapper, and the zeroconf failure without it.
-
-The extensionless [`hass-cli`](../home/dot_local/bin/wrappers/executable_hass-cli.tmpl) runs hass-cli.exe itself rather than handing off to the `.cmd`. MSYS writes a JSON argument's inner quotes as `\"`, which is right for hass-cli.exe and wrong for cmd: cmd re-parses the `.cmd`'s `"%SHIM%" %*` line, each `\"` toggles its quote state, and a `|`, `&`, `<` or `>` left outside a quoted span becomes an operator. It reads the pair from the resolver's output over a pipe and exports it for hass-cli alone. Two Windows details matter there: `LOCALAPPDATA` goes through `cygpath` to become a path bash can exec, and the CRs cmd puts on the resolver's output are stripped before they can end up in the token. One source serves both platforms, so it is a template, and the Git Bash body lives in the [`hass-cli-gitbash`](../home/.chezmoitemplates/hass-cli-gitbash) partial as plain shell. That keeps it within reach of shellcheck and of [`test/hass_cli_gitbash_test.sh`](../test/hass_cli_gitbash_test.sh), which runs it against stubs on every OS. On Windows that suite's stub binary is a compiled executable, so MSYS's quoting meets the same C runtime parser hass-cli.exe uses.
+**No shell parses the arguments a second time.** The wrapper starts that `.exe` directly, quoting each argument for the C runtime parser hass-cli.exe uses. The scripts it replaced each fought a second parse. A `.cmd` runs `"%SHIM%" %*`, which cmd parses again after expanding it, and cmd does not treat `\"` as an escape: each one toggles its quote state, and a `|`, `&`, `<` or `>` left outside a quoted span becomes an operator. `--json '{"template": "{{ 2.6 | round }}"}'` ran `round` as a command. Working around that took a `.cmd` for cmd, a `.ps1` for PowerShell and an extensionless script for Git Bash, each resolving credentials its own way; one executable retires all three.
 
 PATH ordering takes two mutations here as well, mirroring `.profile` and the mise fragment:
 the user DSC document's `mise` shard puts `wrappers/` on the **user** PATH ahead of the mise shims, for callers that never activate mise, and
@@ -153,7 +139,7 @@ That silence was the reason `[env]` needed `|| exit 0`: without it a locked vaul
 
 Whether mise shows an `[env]` exec's stderr **differed by platform**, which is worth recording since it is what made the two platforms unsafe to reason about interchangeably. On Windows it was swallowed, so a failed lookup really was silent and `hass-vault check` was the only way to see the reason. On Termux it was printed, once per variable — better, but it meant anything routine written there would repeat on every mise command, which is why the Termux resolver reserves stderr for genuine faults.
 
-On Termux, `vault hass check` and `vault hass status` diagnose the credentials without printing them; the [vault README](../crates/vault/README.md#usage) describes both. On Windows they are `hass-vault check` and `hass-vault status`, and `hass-vault credential` exists for the wrapper and prints the pair, so it is not a command to run by hand.
+`vault hass check` and `vault hass status` diagnose the credentials without printing them, on both platforms; the [vault README](../crates/vault/README.md#usage) describes both.
 
 ### Vault Item
 
@@ -191,9 +177,9 @@ The [vault README](../crates/vault/README.md#instances-of-one-service) covers ho
 
 ### Rotating the Token
 
-Update the `CLI Token` field in the vault item, then run `refresh` — `vault hass refresh` on Termux, `hass-vault refresh` on Windows — with `HASS_VAULT_INSTANCE` set if the rotated token was not the default instance's.
+Update the `CLI Token` field in the vault item, then run `vault hass refresh`, with `HASS_VAULT_INSTANCE` set if the rotated token was not the default instance's.
 
-`refresh` invalidates the other instances' caches too, so each costs one vault round trip afterward. On Termux it removes every cache of the profile; on Windows it removes only that instance's file, and the others fail to open on next use and are discarded then. That is deliberate: refreshing the instance you asked for must not leave another serving a pair sealed under a superseded generation. The [vault README](../crates/vault/README.md#refreshing-after-a-token-rotation) covers the epoch.
+`refresh` removes every cache of the profile, so each instance costs one vault round trip afterward. That is deliberate: refreshing the instance you asked for must not leave another serving a pair sealed under a superseded generation. The [vault README](../crates/vault/README.md#refreshing-after-a-token-rotation) covers the epoch.
 
 The second step is not optional. A resolve never reaches `bw` while a valid cache holds, so the cache keeps serving the previous token for the rest of its idle window until `refresh` drops it.
 
@@ -207,15 +193,15 @@ error: HTTPError: 401 Client Error: Unauthorized
 
 ### The Sealed Cache
 
-A vault lookup costs seconds and may prompt, so the resolver caches the pair. On Termux the vault crate seals it against the Android hardware keystore; the [vault README](../crates/vault/README.md#cache-layout-and-seal-binding) covers the construction and the keystore's missing-alias trap. The cache is inert on any other device, which DPAPI's binding to the user identity does not give.
+A vault lookup costs seconds and may prompt, so the resolver caches the pair. The vault crate seals it on both platforms, under a key derived inside the Android hardware keystore on Termux and a DPAPI-protected one on Windows; the [vault README](../crates/vault/README.md#cache-layout-and-seal-binding) covers the construction and the keystore's missing-alias trap. On Termux the cache is inert on any other device, which DPAPI's binding to the user identity does not give.
 
-**Both platforms bind the search term as well**, alongside the expiry and the epoch — the AAD on Termux, the DPAPI entropy on Windows. A read consults the cache before it ever reaches the vault, so without it `HASS_VAULT_ITEM` pointed at a second item returns the _first_ item's credentials for the rest of the idle window. That failure is silent: the resolver reports success and hands over a perfectly valid credential for the wrong instance.
+**The seal binds the search term as well**, alongside the expiry, the instance and the epoch. A read consults the cache before it ever reaches the vault, so without it `HASS_VAULT_ITEM` pointed at a second item returns the _first_ item's credentials for the rest of the idle window. That failure is silent: the resolver reports success and hands over a perfectly valid credential for the wrong instance.
 
-The idle window slides, but only once more than half spent — rewriting costs another keystore round trip, and an idle timeout need not be exact. It stays under the session cache's, so the credential cache cannot outlive the session cache beneath it. A lapse costs a vault lookup, not a silent failure.
+The idle window slides, but only once more than half spent — rewriting costs another round trip to the store, and an idle timeout need not be exact. It stays under the session cache's, so the credential cache cannot outlive the session cache beneath it. A lapse costs a vault lookup, not a silent failure.
 
 `refresh` discards the cached pair and resolves again — on both platforms, and the answer to a rotated token.
 
-`vault hass reset` is Termux-only and also drops the hardware key. Windows has no key to destroy, so it has no `reset`; there, `refresh` is the whole story.
+`vault hass reset` also deletes the store's key: the hardware key on Termux, `kek.dpapi` on Windows.
 
 ## Other Platforms
 
@@ -223,9 +209,8 @@ Linux and macOS install the CLI but have no credential store, so they get no cre
 
 ## Git Bash Path Arguments
 
-Credentials resolve the same in Git Bash as in PowerShell, once the
-extensionless wrapper described above is on PATH. What differs is argument
-handling: MSYS2 rewrites arguments that look like Unix paths into Windows
+Credentials resolve the same in Git Bash as in PowerShell. What differs is
+argument handling: MSYS2 rewrites arguments that look like Unix paths into Windows
 paths, so
 
 ```sh

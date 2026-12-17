@@ -157,6 +157,16 @@ AppData/Roaming/wt
 .local/bin/coderabbit.bat
 {{- end }}
 
+# Windows' hass-cli wrapper is a native binary now (crates/hass-cli), which
+# install:binaries puts in ~/.local/bin/wrappers. pwsh would find the .ps1
+# ahead of hass-cli.exe and Git Bash the extensionless script, so all three
+# scripts go. On Termux, ~/.local/bin/wrappers/hass-cli is the binary itself.
+{{- if eq .chezmoi.os "windows" }}
+.local/bin/wrappers/hass-cli
+.local/bin/wrappers/hass-cli.cmd
+.local/bin/wrappers/hass-cli.ps1
+{{- end }}
+
 # Claude Code ships the LSP support tweakcc's fix-lsp-support patch added, so
 # tweakcc goes. Dropping its mise pin from the source only stops chezmoi
 # managing it, so a host that already has the fragment would keep installing

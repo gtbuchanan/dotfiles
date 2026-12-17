@@ -307,12 +307,6 @@
   (`--project` is not supported by `az devops invoke`)
 {{- end }}
 {{- if and (or (eq .chezmoi.os "windows") (eq .chezmoi.os "android")) (eq .hosttype "personal") }}
-{{- /* The diagnostic command differs by platform until Windows moves to the
-       Rust resolver: the vault CLI on Termux, hass-vault on Windows. */}}
-{{- $hassDiag := "hass-vault" }}
-{{- if eq .chezmoi.os "android" }}
-{{-   $hassDiag = "vault hass" }}
-{{- end }}
 
 ## Home Assistant
 
@@ -326,10 +320,10 @@
   no per-command form, and `& { $env:… = … }` does NOT contain it: that opens
   a scope, while `$env:` writes to the process. Clear it under `finally`, or
   use a child `pwsh -c`. Never guess an id: if you need one you don't know,
-  `{{ $hassDiag }} check` with a wrong id lists the available ones, and they
+  `vault hass check` with a wrong id lists the available ones, and they
   are labels rather than secrets.
 - Two different failures, easily confused. A message telling you to run
-  `{{ $hassDiag }} check` means the vault lookup failed and hass-cli never ran,
+  `vault hass check` means the vault lookup failed and hass-cli never ran,
   and that command gives the reason. If it instead reports it can't find Home
   Assistant on the local network, the wrapper was bypassed and nothing
   supplied credentials at all; that happens when the binary is invoked
@@ -340,25 +334,28 @@
   token in full for the wrapper to read, so running it persists a long-lived
   credential in the transcript.
 {{- end }}
-- Use `{{ $hassDiag }} check` for whether credentials resolve and
-  `{{ $hassDiag }} status` for whether any are cached; neither emits a value.
+- Use `vault hass check` for whether credentials resolve and
+  `vault hass status` for whether any are cached; neither emits a value.
   Both report per instance, and `status` lists every instance it has cached.
   See Vault Secrets below.
 - If it authenticates but the server returns 401, the cached credential is
   stale — the token was rotated and the cache is still serving the old one.
-  `{{ $hassDiag }} refresh` re-resolves it; tell me rather than reaching
+  `vault hass refresh` re-resolves it; tell me rather than reaching
   further. It refreshes the instance you name, so pass `HASS_VAULT_INSTANCE`
   if the 401 came from one other than mine.
 - The token is not in your environment: a wrapper puts it into hass-cli's
   process alone, so the risk is printing one rather than holding one. If you
   need to inspect a credential, print its length, never its value.
 {{- if eq .chezmoi.os "android" }}
-- `{{ $hassDiag }} check` may raise a fingerprint prompt, and a
-  master-password one behind it. Run it once and wait for me, rather than
-  retrying — a second run just raises a second dialog.
-  `{{ $hassDiag }} status` answers "are credentials cached?" without prompting
-  at all.
+- `vault hass check` may raise a fingerprint prompt, and a master-password one
+  behind it.
+{{- else }}
+- `vault hass check` may raise a Windows Hello prompt through the Bitwarden
+  app.
 {{- end }}
+  Run it once and wait for me, rather than retrying — a second run just raises
+  a second dialog. `vault hass status` answers "are credentials cached?"
+  without prompting at all.
 {{- end }}
 
 ## Vault Secrets

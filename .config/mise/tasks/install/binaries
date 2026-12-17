@@ -57,9 +57,9 @@ if [ -n "$windows" ]; then
 fi
 
 # The service wrappers go to personal hosts only, as their .chezmoiignore
-# gates the wrappers and pins they serve, and so does vault on Windows, where
-# they are all it serves. Termux installs vault on every host, for bw and
-# ssh-askpass. An apply passes the host type; a run by hand asks chezmoi.
+# gates the pins they serve, and so does vault on Windows, where they are all
+# it serves. Termux installs vault on every host, for bw and ssh-askpass. An
+# apply passes the host type; a run by hand asks chezmoi.
 hosttype=
 if [ -n "$windows" ] || [ "$(uname -o 2>/dev/null)" = Android ]; then
   hosttype=${DOTFILES_HOSTTYPE:-$(chezmoi execute-template '{{ .hosttype }}' 2>/dev/null || true)}
@@ -69,7 +69,10 @@ if [ -n "$windows" ] || [ "$(uname -o 2>/dev/null)" = Android ]; then
 fi
 
 if [ -n "$windows" ] && [ "$hosttype" = personal ]; then
-  crates+=("dotfiles-vault vault .local/bin")
+  crates+=(
+    "dotfiles-hass-cli hass-cli .local/bin/wrappers"
+    "dotfiles-vault vault .local/bin"
+  )
 fi
 if [ "$(uname -o 2>/dev/null)" = Android ]; then
   crates+=(

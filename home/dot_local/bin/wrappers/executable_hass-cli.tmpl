@@ -1,4 +1,0 @@
-{{- /* Git Bash. A partial so it stays plain shell, which the shell linters
-       and test/hass_cli_gitbash_test.sh can read without rendering. Termux
-       runs the binary install:binaries builds from crates/hass-cli. */ -}}
-{{ includeTemplate "hass-cli-gitbash" . | trimSuffix "\n" }}
