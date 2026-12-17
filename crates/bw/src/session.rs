@@ -133,15 +133,15 @@ impl Session<'_> {
         format!("vault:     {vault}\nkey alias: {key}\ncache:     {cache}\n")
     }
 
-    /* The key is derived before the password is asked for, so a keystore
+    /* The key is derived before the user is asked to unlock, so a keystore
      * that can't sign fails before the user spends a password on a session
      * that can't be cached. termux-keystore reports a failed sign by
      * printing nothing, and the store refuses that rather than seal under a
      * key anyone can compute. */
     fn unlock(&self, err: &mut dyn Write) -> Result<String, String> {
         self.cache.store.ensure_kek()?;
-        let password = self.prompts.master_password()?.ok_or("unlock cancelled")?;
-        let key = self.bw.unlock(&password)?;
+        let proof = self.prompts.proof()?.ok_or("unlock cancelled")?;
+        let key = self.bw.unlock(&proof)?;
         /* The vault is unlocked either way; a cache that can't be written
          * costs the next call another password, not this one its session. */
         if let Err(problem) = self.cache.keep(&key, EPOCH, self.now) {

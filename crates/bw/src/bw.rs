@@ -1,16 +1,17 @@
 //! The Bitwarden CLI this wrapper wraps, as far as the session cache uses it.
 
+use crate::prompt::Proof;
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
 
 /// What the session cache asks of the Bitwarden CLI.
 pub trait Cli {
-    /// The session key the master password unlocks.
+    /// The session key `proof` unlocks.
     ///
     /// # Errors
     ///
     /// When bw can't run, or doesn't unlock.
-    fn unlock(&self, password: &str) -> Result<String, String>;
+    fn unlock(&self, proof: &Proof) -> Result<String, String>;
 
     /// Whether the vault accepts `key` as a session.
     fn accepts(&self, key: &str) -> bool;
@@ -43,13 +44,20 @@ impl Program {
 }
 
 impl Cli for Program {
-    /* The password reaches bw through its environment alone; on the command
-     * line it would show in any process listing. bw's own diagnostics, such
+    /* A password reaches bw through its environment alone; on the command
+     * line it would show in any process listing. With none, bw asks the
+     * desktop app, which raises its own prompt. bw's own diagnostics, such
      * as a wrong password, keep the caller's stderr. */
-    fn unlock(&self, password: &str) -> Result<String, String> {
-        let output = self
-            .run(&["unlock", "--passwordenv", "BW_PASSWORD", "--raw"])
-            .env("BW_PASSWORD", password)
+    fn unlock(&self, proof: &Proof) -> Result<String, String> {
+        let mut unlock = match proof {
+            Proof::Password(password) => {
+                let mut command = self.run(&["unlock", "--passwordenv", "BW_PASSWORD", "--raw"]);
+                command.env("BW_PASSWORD", password);
+                command
+            }
+            Proof::Desktop => self.run(&["unlock", "--raw"]),
+        };
+        let output = unlock
             .stdout(Stdio::piped())
             .stderr(Stdio::inherit())
             .output()
@@ -89,7 +97,7 @@ impl Cli for Program {
 
 #[cfg(all(test, unix))]
 mod tests {
-    use super::{Cli, Program};
+    use super::{Cli, Program, Proof};
     use dotfiles_test_utils::Sandbox;
 
     /* A bw stub that records each call as `args|BW_SESSION|BW_PASSWORD`.
@@ -146,7 +154,10 @@ esac
     fn unlocks_to_the_session_bw_prints() {
         let sandbox = Sandbox::new();
         let bw = program(&sandbox, &STUB);
-        assert_eq!(sandbox.spawning(|| bw.unlock("hunter2")), Ok("KEY".into()));
+        assert_eq!(
+            sandbox.spawning(|| bw.unlock(&Proof::Password("hunter2".into()))),
+            Ok("KEY".into())
+        );
     }
 
     #[test]
@@ -154,7 +165,7 @@ esac
         let sandbox = Sandbox::new();
         let bw = program(&sandbox, &STUB);
 
-        let _ = sandbox.spawning(|| bw.unlock("hunter2"));
+        let _ = sandbox.spawning(|| bw.unlock(&Proof::Password("hunter2".into())));
 
         assert_eq!(
             calls(&sandbox),
@@ -172,7 +183,11 @@ esac
                 ..STUB
             },
         );
-        assert!(sandbox.spawning(|| bw.unlock("hunter2")).is_err());
+        assert!(
+            sandbox
+                .spawning(|| bw.unlock(&Proof::Password("hunter2".into())))
+                .is_err()
+        );
     }
 
     #[test]
@@ -185,7 +200,11 @@ esac
                 ..STUB
             },
         );
-        assert!(sandbox.spawning(|| bw.unlock("hunter2")).is_err());
+        assert!(
+            sandbox
+                .spawning(|| bw.unlock(&Proof::Password("hunter2".into())))
+                .is_err()
+        );
     }
 
     #[test]
@@ -194,7 +213,11 @@ esac
         let bw = Program {
             path: sandbox.root().join("bin/absent"),
         };
-        assert!(sandbox.spawning(|| bw.unlock("hunter2")).is_err());
+        assert!(
+            sandbox
+                .spawning(|| bw.unlock(&Proof::Password("hunter2".into())))
+                .is_err()
+        );
     }
 
     #[test]

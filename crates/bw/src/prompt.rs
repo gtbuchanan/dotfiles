@@ -9,6 +9,15 @@ use dotfiles_termux::dialog;
 use std::path::PathBuf;
 use std::process::Command;
 
+/// How the user proves to bw that they may unlock the vault.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Proof {
+    /// The master password, which bw reads from its environment.
+    Password(String),
+    /// The Bitwarden desktop app's own prompt, which bw raises itself.
+    Desktop,
+}
+
 /// What the session cache asks of the user.
 pub trait Prompts {
     /// Succeeds once the user touches the sensor.
@@ -18,12 +27,12 @@ pub trait Prompts {
     /// When authentication fails or can't be asked for.
     fn fingerprint(&self) -> Result<(), String>;
 
-    /// The master password, or `None` when the dialog was cancelled.
+    /// How the user will unlock the vault, or `None` when they cancelled.
     ///
     /// # Errors
     ///
     /// When the dialog can't be raised.
-    fn master_password(&self) -> Result<Option<String>, String>;
+    fn proof(&self) -> Result<Option<Proof>, String>;
 }
 
 /// Whether a cached session needs a fingerprint before it's used.
@@ -66,18 +75,19 @@ impl Prompts for Termux {
             .ok_or_else(|| "fingerprint authentication failed".into())
     }
 
-    fn master_password(&self) -> Result<Option<String>, String> {
+    fn proof(&self) -> Result<Option<Proof>, String> {
         dialog::text(
             &self.dialog,
             &["text", "-p", "-t", "Bitwarden", "-i", "Master password"],
         )
+        .map(|password| password.map(Proof::Password))
         .map_err(|_| "could not ask for the master password (pkg install termux-api)".into())
     }
 }
 
 #[cfg(all(test, unix))]
 mod tests {
-    use super::{Fingerprint, Prompts, Termux};
+    use super::{Fingerprint, Prompts, Proof, Termux};
     use dotfiles_test_utils::Sandbox;
 
     fn termux(sandbox: &Sandbox, fingerprint: &str, dialog: &str) -> Termux {
@@ -135,8 +145,8 @@ mod tests {
         let sandbox = Sandbox::new();
         let prompts = termux(&sandbox, "", r#"{"code":-1,"text":"hunter2"}"#);
         assert_eq!(
-            sandbox.spawning(|| prompts.master_password()),
-            Ok(Some("hunter2".into()))
+            sandbox.spawning(|| prompts.proof()),
+            Ok(Some(Proof::Password("hunter2".into())))
         );
     }
 
@@ -145,7 +155,7 @@ mod tests {
         let sandbox = Sandbox::new();
         let prompts = termux(&sandbox, "", r#"{"code":-1,"text":"hunter2"}"#);
 
-        let _ = sandbox.spawning(|| prompts.master_password());
+        let _ = sandbox.spawning(|| prompts.proof());
 
         assert_eq!(
             sandbox.recorded_args("bin/dialog"),
@@ -164,14 +174,14 @@ mod tests {
     fn has_no_password_when_the_dialog_is_cancelled() {
         let sandbox = Sandbox::new();
         let prompts = termux(&sandbox, "", r#"{"code":-2,"text":""}"#);
-        assert_eq!(sandbox.spawning(|| prompts.master_password()), Ok(None));
+        assert_eq!(sandbox.spawning(|| prompts.proof()), Ok(None));
     }
 
     #[test]
     fn has_no_password_when_the_dialog_reports_nothing() {
         let sandbox = Sandbox::new();
         let prompts = termux(&sandbox, "", "");
-        assert_eq!(sandbox.spawning(|| prompts.master_password()), Ok(None));
+        assert_eq!(sandbox.spawning(|| prompts.proof()), Ok(None));
     }
 
     #[test]
@@ -181,6 +191,6 @@ mod tests {
             fingerprint: Fingerprint::Skipped,
             dialog: sandbox.root().join("bin/absent"),
         };
-        assert!(sandbox.spawning(|| prompts.master_password()).is_err());
+        assert!(sandbox.spawning(|| prompts.proof()).is_err());
     }
 }

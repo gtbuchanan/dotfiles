@@ -2,7 +2,7 @@
 //! bw, each recording what was asked of it.
 
 use crate::bw::Cli;
-use crate::prompt::Prompts;
+use crate::prompt::{Prompts, Proof};
 use crate::session::Session;
 use dotfiles_test_utils::Sandbox;
 use dotfiles_vault::cache::Cache;
@@ -58,7 +58,7 @@ pub fn store(kek: Option<Kek>) -> FakeStore {
 
 pub struct FakePrompts {
     pub touch: Result<(), String>,
-    pub password: Result<Option<String>, String>,
+    pub password: Result<Option<Proof>, String>,
     pub touches: Cell<u32>,
     pub passwords: Cell<u32>,
 }
@@ -69,7 +69,7 @@ impl Prompts for FakePrompts {
         self.touch.clone()
     }
 
-    fn master_password(&self) -> Result<Option<String>, String> {
+    fn proof(&self) -> Result<Option<Proof>, String> {
         self.passwords.set(self.passwords.get() + 1);
         self.password.clone()
     }
@@ -78,7 +78,7 @@ impl Prompts for FakePrompts {
 pub fn prompts() -> FakePrompts {
     FakePrompts {
         touch: Ok(()),
-        password: Ok(Some("hunter2".into())),
+        password: Ok(Some(Proof::Password("hunter2".into()))),
         touches: Cell::new(0),
         passwords: Cell::new(0),
     }
@@ -112,8 +112,11 @@ impl FakeBw {
 }
 
 impl Cli for FakeBw {
-    fn unlock(&self, password: &str) -> Result<String, String> {
-        self.record(format!("unlock {password}"));
+    fn unlock(&self, proof: &Proof) -> Result<String, String> {
+        self.record(match proof {
+            Proof::Password(password) => format!("unlock {password}"),
+            Proof::Desktop => "unlock desktop".into(),
+        });
         self.unlocked.clone()
     }
 
