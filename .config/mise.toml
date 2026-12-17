@@ -44,4 +44,4 @@ powershell = { version = "7.7.1", postinstall = "pwsh -NoProfile -File scripts/p
 # package (see conf.d/termux.toml).
 rust = { components = "clippy,rustfmt", profile = "minimal", version = "1.100.1" }
 shellcheck = "0.12.0"
-shfmt = "3.14.1"
+shfmt = "3.15.0"
