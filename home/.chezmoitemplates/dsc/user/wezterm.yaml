@@ -11,8 +11,10 @@
       path: "[path(envvar('LOCALAPPDATA'), 'Programs', 'WezTerm')]"
       stripComponents: 1
       # A rolling tag moves with every build, so no nightly release is
-      # immutable.
+      # immutable. The runner applies on every chezmoi apply, so GitHub is
+      # asked about a newer build once a day rather than each time.
       requireImmutable: false
+      checkEvery: 1d
   - name: wezTermPath
     type: Dotfiles.Windows/PathEntry
     dependsOn:
