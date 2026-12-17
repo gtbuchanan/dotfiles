@@ -406,6 +406,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "dotfiles-dsc-pnpm-global"
+version = "0.0.0"
+dependencies = [
+ "dotfiles-dsc-resource",
+ "serde",
+ "serde_json",
+ "which",
+]
+
+[[package]]
 name = "dotfiles-dsc-resource"
 version = "0.0.0"
 dependencies = [

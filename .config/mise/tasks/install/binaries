@@ -34,8 +34,9 @@ crates=(
   "dotfiles-command-guard deny-unsafe-commands .local/bin"
   # dsc-apply serves the DSC runners, which every OS has; see docs/dsc.md.
   "dotfiles-dsc-apply dsc-apply .local/bin"
-  # A DSC resource, which dsc-apply finds beside itself; see docs/dsc.md.
+  # DSC resources, which dsc-apply finds beside itself; see docs/dsc.md.
   "dotfiles-dsc-download dsc-download .local/bin"
+  "dotfiles-dsc-pnpm-global dsc-pnpm-global .local/bin"
   "dotfiles-pane-session pane-session .local/bin"
   "dotfiles-statusline statusline .local/bin"
   "dotfiles-wt-hooks wt-hooks .local/bin"
