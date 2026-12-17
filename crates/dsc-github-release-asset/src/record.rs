@@ -2,6 +2,7 @@
 //! settles the install without asking GitHub.
 
 use serde::{Deserialize, Serialize};
+use std::time::{Duration, SystemTime};
 
 /// What an install directory records about the build in it.
 #[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -12,6 +13,9 @@ pub struct Record {
     pub tag: String,
     /// Whether GitHub reported that release immutable.
     pub immutable: bool,
+    /// When GitHub last confirmed the build, in seconds since the Unix epoch.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub checked: Option<u64>,
 }
 
 impl Record {
@@ -24,6 +28,17 @@ impl Record {
         serde_json::to_string(self)
             .map(|json| format!("{json}\n"))
             .map_err(|error| format!("couldn't record the install: {error}"))
+    }
+
+    /// This record, confirmed by GitHub at `now`. A `now` before the Unix
+    /// epoch records no check.
+    #[must_use]
+    pub fn checked_at(self, now: SystemTime) -> Record {
+        let checked = now
+            .duration_since(SystemTime::UNIX_EPOCH)
+            .ok()
+            .map(|since| since.as_secs());
+        Record { checked, ..self }
     }
 }
 
@@ -63,26 +78,66 @@ impl Installed {
     }
 }
 
-/// Whether `installed` is settled at `tag`: recorded from an immutable
-/// release of that tag, which can't have changed since, so GitHub needn't be
-/// asked.
+/// Whether `installed` is settled at `tag` as of `now`, so GitHub needn't be
+/// asked: recorded from an immutable release of that tag, which can't have
+/// changed since, or confirmed by GitHub less than `check_every` ago.
 #[must_use]
-pub fn settled(installed: Option<&Installed>, tag: &str) -> bool {
-    matches!(
-        installed,
-        Some(Installed::Recorded(record)) if record.immutable && record.tag == tag
-    )
+pub fn settled(
+    installed: Option<&Installed>,
+    tag: &str,
+    now: SystemTime,
+    check_every: Option<Duration>,
+) -> bool {
+    let Some(Installed::Recorded(record)) = installed else {
+        return false;
+    };
+    record.tag == tag && (record.immutable || recently_checked(record, now, check_every))
+}
+
+/// Whether GitHub confirmed `record` less than `check_every` before `now`. A
+/// check recorded after `now` counts as stale, so a clock set back can't
+/// stretch the cache.
+fn recently_checked(record: &Record, now: SystemTime, check_every: Option<Duration>) -> bool {
+    let (Some(checked), Some(check_every)) = (record.checked, check_every) else {
+        return false;
+    };
+    let checked = SystemTime::UNIX_EPOCH + Duration::from_secs(checked);
+    now.duration_since(checked)
+        .is_ok_and(|age| age < check_every)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
+    const DAY: Duration = Duration::from_hours(24);
+    const HOUR: Duration = Duration::from_hours(1);
+
     fn record(tag: &str, immutable: bool) -> Installed {
         Installed::Recorded(Record {
             digest: "aa".to_owned(),
             tag: tag.to_owned(),
             immutable,
+            checked: None,
+        })
+    }
+
+    /// The time `seconds` after the Unix epoch.
+    fn at(seconds: u64) -> SystemTime {
+        SystemTime::UNIX_EPOCH + Duration::from_secs(seconds)
+    }
+
+    /// A mutable release of `tag` that GitHub confirmed at `checked`.
+    fn checked(tag: &str, checked: SystemTime) -> Installed {
+        let seconds = checked
+            .duration_since(SystemTime::UNIX_EPOCH)
+            .expect("after the epoch")
+            .as_secs();
+        Installed::Recorded(Record {
+            digest: "aa".to_owned(),
+            tag: tag.to_owned(),
+            immutable: false,
+            checked: Some(seconds),
         })
     }
 
@@ -92,6 +147,7 @@ mod tests {
             digest: "aa".to_owned(),
             tag: "0.33.1".to_owned(),
             immutable: true,
+            checked: None,
         };
         assert_eq!(
             record.render(),
@@ -137,17 +193,32 @@ mod tests {
 
     #[test]
     fn is_settled_at_the_immutable_tag_installed() {
-        assert!(settled(Some(&record("0.33.1", true)), "0.33.1"));
+        assert!(settled(
+            Some(&record("0.33.1", true)),
+            "0.33.1",
+            at(0),
+            None
+        ));
     }
 
     #[test]
     fn is_unsettled_at_another_tag() {
-        assert!(!settled(Some(&record("0.33.1", true)), "0.34.0"));
+        assert!(!settled(
+            Some(&record("0.33.1", true)),
+            "0.34.0",
+            at(0),
+            None
+        ));
     }
 
     #[test]
     fn is_unsettled_for_a_mutable_release() {
-        assert!(!settled(Some(&record("nightly", false)), "nightly"));
+        assert!(!settled(
+            Some(&record("nightly", false)),
+            "nightly",
+            at(0),
+            None
+        ));
     }
 
     #[test]
@@ -155,11 +226,115 @@ mod tests {
         let legacy = Installed::Legacy {
             digest: "aa".to_owned(),
         };
-        assert!(!settled(Some(&legacy), "0.33.1"));
+        assert!(!settled(Some(&legacy), "0.33.1", at(0), None));
     }
 
     #[test]
     fn is_unsettled_with_nothing_installed() {
-        assert!(!settled(None, "0.33.1"));
+        assert!(!settled(None, "0.33.1", at(0), None));
+    }
+
+    #[test]
+    fn renders_when_github_last_confirmed_the_build() {
+        let record = Record {
+            digest: "aa".to_owned(),
+            tag: "nightly".to_owned(),
+            immutable: false,
+            checked: Some(1_800_000_000),
+        };
+        assert_eq!(
+            record.render(),
+            Ok("{\"digest\":\"aa\",\"tag\":\"nightly\",\"immutable\":false,\"checked\":1800000000}\n".to_owned())
+        );
+    }
+
+    #[test]
+    fn parses_when_github_last_confirmed_the_build() {
+        assert_eq!(
+            Installed::parse(
+                r#"{"digest":"aa","tag":"nightly","immutable":false,"checked":1800000000}"#
+            ),
+            Some(checked("nightly", at(1_800_000_000)))
+        );
+    }
+
+    #[test]
+    fn is_settled_within_check_every_of_the_last_check() {
+        let now = at(1_800_000_000);
+        assert!(settled(
+            Some(&checked("nightly", now - HOUR)),
+            "nightly",
+            now,
+            Some(DAY)
+        ));
+    }
+
+    #[test]
+    fn is_unsettled_once_check_every_has_passed() {
+        let now = at(1_800_000_000);
+        assert!(!settled(
+            Some(&checked("nightly", now - 2 * DAY)),
+            "nightly",
+            now,
+            Some(DAY)
+        ));
+    }
+
+    #[test]
+    fn is_unsettled_within_check_every_at_another_tag() {
+        let now = at(1_800_000_000);
+        assert!(!settled(
+            Some(&checked("v0.3.0", now - HOUR)),
+            "v0.4.0",
+            now,
+            Some(DAY)
+        ));
+    }
+
+    #[test]
+    fn is_unsettled_by_a_recent_check_without_check_every() {
+        let now = at(1_800_000_000);
+        assert!(!settled(
+            Some(&checked("nightly", now - HOUR)),
+            "nightly",
+            now,
+            None
+        ));
+    }
+
+    #[test]
+    fn is_unsettled_by_a_check_from_the_future() {
+        let now = at(1_800_000_000);
+        assert!(!settled(
+            Some(&checked("nightly", now + HOUR)),
+            "nightly",
+            now,
+            Some(DAY)
+        ));
+    }
+
+    #[test]
+    fn is_unsettled_by_check_every_when_never_checked() {
+        let now = at(1_800_000_000);
+        assert!(!settled(
+            Some(&record("nightly", false)),
+            "nightly",
+            now,
+            Some(DAY)
+        ));
+    }
+
+    #[test]
+    fn records_when_github_confirmed_the_build() {
+        let record = Record {
+            digest: "aa".to_owned(),
+            tag: "nightly".to_owned(),
+            immutable: false,
+            checked: None,
+        };
+        assert_eq!(
+            record.checked_at(at(1_800_000_000)).checked,
+            Some(1_800_000_000)
+        );
     }
 }

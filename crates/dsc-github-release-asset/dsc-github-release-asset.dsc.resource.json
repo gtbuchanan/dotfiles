@@ -39,6 +39,11 @@
           "minLength": 1,
           "type": "string"
         },
+        "checkEvery": {
+          "description": "How long GitHub's confirmation of a mutable release's build stands before set asks again, as a duration such as 1d or 12h. Without it, set asks on every run.",
+          "minLength": 1,
+          "type": "string"
+        },
         "digest": {
           "description": "The sha256 of the installed asset.",
           "readOnly": true,

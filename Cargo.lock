@@ -347,6 +347,7 @@ version = "0.0.0"
 dependencies = [
  "dotfiles-dsc-resource",
  "hex",
+ "humantime",
  "serde",
  "serde_json",
  "sha2",
