@@ -3,15 +3,13 @@
   - name: sshdKeysOnly
     type: Microsoft.Filesystem.File/Content
     properties:
-{{- if eq .chezmoi.os "windows" }}
-      path: "[path(envvar('ProgramData'), 'ssh', 'sshd_config.d', '200-keys-only.conf')]"
-{{- else if eq .chezmoi.os "android" }}
-      # Termux's stock sshd_config includes this directory before any setting.
-      path: "[path(envvar('PREFIX'), 'etc', 'ssh', 'sshd_config.d', '200-keys-only.conf')]"
-{{- else }}
-      # The stock macOS sshd_config includes this directory before any setting.
-      path: /etc/ssh/sshd_config.d/200-keys-only.conf
+{{- $etc := "'/etc'" }}
+{{- if eq .chezmoi.os "windows" }}{{ $etc = "envvar('ProgramData')" }}
+{{- else if eq .chezmoi.os "android" }}{{ $etc = "path(envvar('PREFIX'), 'etc')" }}
 {{- end }}
+      # sshd_config includes this directory before any setting: the stock file
+      # on macOS and Termux, and on Windows the one the admin document writes.
+      path: "[path({{ $etc }}, 'ssh', 'sshd_config.d', '200-keys-only.conf')]"
       content: |
         PasswordAuthentication no
         KbdInteractiveAuthentication no
