@@ -6,4 +6,5 @@
     properties:
       scope: allUsers
       entry: '%PROGRAMFILES%\Git\bin'
-      before: '%SystemRoot%\system32'
+      before:
+        - '%SystemRoot%\system32'

@@ -12,5 +12,6 @@
       - "[resourceId('Dotfiles.Windows/PathEntry', 'miseShimsPath')]"
     properties:
       entry: '%USERPROFILE%\.local\bin\wrappers'
-      before: '%LOCALAPPDATA%\mise\shims'
+      before:
+        - '%LOCALAPPDATA%\mise\shims'
 {{- end }}

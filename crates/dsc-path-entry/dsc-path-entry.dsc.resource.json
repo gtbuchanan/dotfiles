@@ -26,9 +26,12 @@
           "type": "boolean"
         },
         "before": {
-          "description": "An entry this one must precede when both are present.",
-          "minLength": 1,
-          "type": "string"
+          "description": "The entries this one must precede, each when both are present.",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": "array"
         },
         "entry": {
           "description": "The entry, written as given. %NAME% expands when entries are compared.",

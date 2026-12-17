@@ -8,8 +8,8 @@
 pub struct Desired<'a> {
     /// The entry, written to the variable as given.
     pub entry: &'a str,
-    /// An entry this one must precede when both are present.
-    pub before: Option<&'a str>,
+    /// The entries this one must precede, each when both are present.
+    pub before: &'a [String],
     /// Whether the entry should be present at all.
     pub exist: bool,
 }
@@ -48,24 +48,39 @@ pub fn present(entries: &[String], entry: &str, expand: impl Fn(&str) -> String)
     !positions(entries, entry, &expand).is_empty()
 }
 
-/// Whether `entry` comes before `before` in `entries`: true unless both are
-/// present and the entry's first copy is behind the anchor's.
+/// The index in `entries` of the anchor `before` names that comes first, if
+/// any of them is present.
+fn anchor(
+    entries: &[String],
+    before: &[String],
+    expand: &impl Fn(&str) -> String,
+) -> Option<usize> {
+    before
+        .iter()
+        .filter_map(|before| positions(entries, before, expand).first().copied())
+        .min()
+}
+
+/// Whether `entry` comes before every anchor in `before` that `entries`
+/// holds: true unless the entry is present and its first copy is behind one.
 #[must_use]
 pub fn in_order(
     entries: &[String],
     entry: &str,
-    before: Option<&str>,
+    before: &[String],
     expand: impl Fn(&str) -> String,
 ) -> bool {
-    let first = |entry: &str| positions(entries, entry, &expand).first().copied();
-    match (first(entry), before.and_then(first)) {
+    match (
+        positions(entries, entry, &expand).first().copied(),
+        anchor(entries, before, &expand),
+    ) {
         (Some(index), Some(anchor)) => index < anchor,
         _ => true,
     }
 }
 
 /// Whether `entries` already satisfies `desired`: present exactly once, and
-/// ahead of its anchor when the anchor is present too; or absent, when it
+/// ahead of each of its anchors that is present too; or absent, when it
 /// shouldn't exist.
 #[must_use]
 pub fn in_desired_state(
@@ -81,9 +96,9 @@ pub fn in_desired_state(
 }
 
 /// `entries` with `desired` applied, every other entry left as it was. A
-/// present entry ahead of its anchor keeps its place and the text it is
-/// stored as, losing only later copies of itself. One behind its anchor, or
-/// missing, goes in just before the anchor, or last without one.
+/// present entry ahead of its anchors keeps its place and the text it is
+/// stored as, losing only later copies of itself. One behind any anchor, or
+/// missing, goes in just before the first anchor present, or last without one.
 #[must_use]
 pub fn applied(
     entries: &[String],
@@ -102,19 +117,13 @@ pub fn applied(
     if !desired.exist {
         return without(entries, &found);
     }
-    let anchor = desired
-        .before
-        .and_then(|before| positions(entries, before, &expand).first().copied());
     if let Some(&first) = found.first()
-        && anchor.is_none_or(|anchor| first < anchor)
+        && anchor(entries, desired.before, &expand).is_none_or(|anchor| first < anchor)
     {
         return without(entries, &found[1..]);
     }
     let mut rest = without(entries, &found);
-    let at = desired
-        .before
-        .and_then(|before| positions(&rest, before, &expand).first().copied())
-        .unwrap_or(rest.len());
+    let at = anchor(&rest, desired.before, &expand).unwrap_or(rest.len());
     rest.insert(at, desired.entry.to_owned());
     rest
 }
@@ -135,17 +144,21 @@ mod tests {
     fn present_entry(entry: &str) -> Desired<'_> {
         Desired {
             entry,
-            before: None,
+            before: &[],
             exist: true,
         }
     }
 
-    fn entry_before<'a>(entry: &'a str, before: &'a str) -> Desired<'a> {
+    fn entry_before<'a>(entry: &'a str, before: &'a [String]) -> Desired<'a> {
         Desired {
             entry,
-            before: Some(before),
+            before,
             exist: true,
         }
+    }
+
+    fn anchors(names: &[&str]) -> Vec<String> {
+        names.iter().map(|&name| name.to_owned()).collect()
     }
 
     #[test]
@@ -170,7 +183,7 @@ mod tests {
         assert_eq!(
             applied(
                 &entries(r"C:\a;C:\shims;C:\b"),
-                &entry_before(r"C:\wrappers", r"C:\shims"),
+                &entry_before(r"C:\wrappers", &anchors(&[r"C:\shims"])),
                 expand
             ),
             entries(r"C:\a;C:\wrappers;C:\shims;C:\b")
@@ -181,7 +194,7 @@ mod tests {
     fn an_entry_after_its_anchor_is_not_in_its_desired_state() {
         assert!(!in_desired_state(
             &entries(r"C:\shims;C:\wrappers"),
-            &entry_before(r"C:\wrappers", r"C:\shims"),
+            &entry_before(r"C:\wrappers", &anchors(&[r"C:\shims"])),
             expand
         ));
     }
@@ -191,7 +204,7 @@ mod tests {
         assert_eq!(
             applied(
                 &entries(r"C:\a;C:\shims;C:\b;C:\wrappers"),
-                &entry_before(r"C:\wrappers", r"C:\shims"),
+                &entry_before(r"C:\wrappers", &anchors(&[r"C:\shims"])),
                 expand
             ),
             entries(r"C:\a;C:\wrappers;C:\shims;C:\b")
@@ -202,7 +215,7 @@ mod tests {
     fn an_entry_anywhere_before_its_anchor_is_in_its_desired_state() {
         assert!(in_desired_state(
             &entries(r"C:\wrappers;C:\a;C:\shims"),
-            &entry_before(r"C:\wrappers", r"C:\shims"),
+            &entry_before(r"C:\wrappers", &anchors(&[r"C:\shims"])),
             expand
         ));
     }
@@ -211,7 +224,7 @@ mod tests {
     fn an_absent_anchor_asks_only_for_presence() {
         assert!(in_desired_state(
             &entries(r"C:\a;C:\wrappers"),
-            &entry_before(r"C:\wrappers", r"C:\shims"),
+            &entry_before(r"C:\wrappers", &anchors(&[r"C:\shims"])),
             expand
         ));
     }
@@ -262,7 +275,7 @@ mod tests {
     fn an_absent_entry_is_removed_with_every_copy() {
         let desired = Desired {
             entry: r"C:\vim",
-            before: None,
+            before: &[],
             exist: false,
         };
 
@@ -277,9 +290,43 @@ mod tests {
         assert!(!in_order(
             &entries(r"C:\shims;C:\wrappers"),
             r"C:\wrappers",
-            Some(r"C:\shims"),
+            &anchors(&[r"C:\shims"]),
             expand
         ));
+    }
+
+    #[test]
+    fn an_entry_behind_a_later_named_anchor_is_out_of_order() {
+        assert!(!in_order(
+            &entries(r"C:\pnpm;C:\wrappers;C:\shims"),
+            r"C:\wrappers",
+            &anchors(&[r"C:\shims", r"C:\pnpm"]),
+            expand
+        ));
+    }
+
+    #[test]
+    fn an_entry_behind_an_anchor_moves_just_before_the_first_anchor() {
+        assert_eq!(
+            applied(
+                &entries(r"C:\a;C:\pnpm;C:\b;C:\wrappers;C:\shims"),
+                &entry_before(r"C:\wrappers", &anchors(&[r"C:\shims", r"C:\pnpm"])),
+                expand
+            ),
+            entries(r"C:\a;C:\wrappers;C:\pnpm;C:\b;C:\shims")
+        );
+    }
+
+    #[test]
+    fn a_missing_entry_skips_an_absent_anchor() {
+        assert_eq!(
+            applied(
+                &entries(r"C:\a;C:\shims"),
+                &entry_before(r"C:\wrappers", &anchors(&[r"C:\pnpm", r"C:\shims"])),
+                expand
+            ),
+            entries(r"C:\a;C:\wrappers;C:\shims")
+        );
     }
 
     #[test]
@@ -287,7 +334,7 @@ mod tests {
         assert!(in_order(
             &entries(r"C:\wrappers;C:\shims"),
             r"C:\wrappers",
-            Some(r"C:\shims"),
+            &anchors(&[r"C:\shims"]),
             expand
         ));
     }

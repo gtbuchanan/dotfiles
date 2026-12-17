@@ -28,8 +28,9 @@ struct Instance {
     #[serde(default = "path")]
     variable: String,
     entry: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    before: Option<String>,
+    /// The entries this one must precede, each when both are present.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    before: Vec<String>,
     #[serde(rename = "_exist", default = "yes")]
     exist: bool,
     /// Reported, never asked for: whether the entry precedes its anchor, so a
@@ -48,7 +49,7 @@ impl Instance {
     fn desired(&self) -> Desired<'_> {
         Desired {
             entry: &self.entry,
-            before: self.before.as_deref(),
+            before: &self.before,
             exist: self.exist,
         }
     }
@@ -66,7 +67,7 @@ fn actual(instance: &Instance) -> Result<Instance, String> {
         in_order: Some(in_order(
             &entries,
             &instance.entry,
-            instance.before.as_deref(),
+            &instance.before,
             variable::expand,
         )),
         in_desired_state: None,
