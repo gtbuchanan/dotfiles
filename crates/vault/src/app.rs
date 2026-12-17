@@ -113,7 +113,7 @@ fn reset(dir: &Path, store: &dyn Store, out: &mut dyn Write, err: &mut dyn Write
     1
 }
 
-#[cfg(all(test, unix))]
+#[cfg(test)]
 mod tests {
     use super::{World, run};
     use crate::bw::Vault;
@@ -136,8 +136,10 @@ mod tests {
         err: String,
     }
 
-    /* Stub vault programs that record their calls, and a store whose clones
-     * share what they record, so one test can watch a cache warm. */
+    /* Native stub vault programs, so these run on Windows too, and a store
+     * whose clones share what they record, so one test can watch a cache
+     * warm. bw answers its sync with the items as well, which the vault
+     * discards. */
     struct Fixture {
         sandbox: Sandbox,
         vault: Vault,
@@ -147,22 +149,11 @@ mod tests {
 
     fn fixture() -> Fixture {
         let sandbox = Sandbox::new();
-        let root = sandbox.root().display().to_string();
-        sandbox.stub(
-            "bin/session",
-            &format!("echo call >>'{root}/session.calls'\nprintf s3ss\n"),
-        );
-        sandbox.stub(
-            "bin/bw",
-            &format!("[ \"$1\" = list ] && printf '%s' '{ITEMS}'\nexit 0\n"),
-        );
-        let vault = Vault::through_wrapper(
-            sandbox.root().join("bin/session"),
-            sandbox.root().join("bin/bw"),
-        );
+        let session = sandbox.answering_stub("bin/session", "s3ss");
+        let bw = sandbox.answering_stub("bin/bw", ITEMS);
         Fixture {
             sandbox,
-            vault,
+            vault: Vault::through_wrapper(session, bw),
             store: store(Some([3; 32])),
             env: HashMap::new(),
         }
@@ -193,9 +184,7 @@ mod tests {
         }
 
         fn sessions(&self) -> usize {
-            self.sandbox
-                .read("session.calls")
-                .map_or(0, |calls| calls.lines().count())
+            self.sandbox.runs("bin/session")
         }
 
         fn cached(&self, instance: &str) -> bool {
