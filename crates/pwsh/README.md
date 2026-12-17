@@ -1,6 +1,6 @@
 # pwsh
 
-Termux's `pwsh` launcher. Microsoft ships PowerShell for Linux only as a glibc build, none for Termux's bionic. The install script patches the binary to glibc-runner's loader and points `~/.local/share/powershell/current` at the pinned version; this launcher runs `current/pwsh` with the caller's arguments. It replaces itself with that process, so signals and exit codes pass through.
+Termux's `pwsh` launcher. Microsoft ships PowerShell for Linux only as a glibc build, none for Termux's bionic. The Termux DSC document installs the pinned release into `~/.local/share/powershell/release` and patches the binary to glibc-runner's loader; this launcher runs `release/pwsh` with the caller's arguments. It replaces itself with that process, so signals and exit codes pass through.
 
 ## What the launcher changes
 

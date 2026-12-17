@@ -1,0 +1,21 @@
+  # PowerShell. Microsoft ships no bionic build, and aarch64 has no musl one,
+  # so the glibc linux-arm64 tarball installs into release/ and is patched for
+  # glibc-runner; ~/.local/bin/pwsh (crates/pwsh) launches it. The pin is
+  # powershell_version in .chezmoidata/powershell.yaml. Its releases aren't
+  # immutable, so GitHub's word on the build is taken once a day rather than
+  # on every apply.
+  - name: powerShell
+    type: Dotfiles/GitHubReleaseAsset
+    properties:
+      repo: PowerShell/PowerShell
+      tag: {{ printf "v%s" .powershell_version | quote }}
+      asset: {{ printf "powershell-%s-linux-arm64.tar.gz" .powershell_version | quote }}
+      requireImmutable: false
+      checkEvery: 1d
+      path: "[path(envvar('HOME'), '.local', 'share', 'powershell', 'release')]"
+  - name: powerShellGlibc
+    type: Dotfiles.Termux/GlibcPatch
+    dependsOn:
+      - "[resourceId('Dotfiles/GitHubReleaseAsset', 'powerShell')]"
+    properties:
+      path: "[path(envvar('HOME'), '.local', 'share', 'powershell', 'release', 'pwsh')]"

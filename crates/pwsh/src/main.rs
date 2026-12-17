@@ -1,6 +1,7 @@
 //! Termux's `pwsh`: runs PowerShell's glibc linux-arm64 build, since
-//! Microsoft ships none for bionic. Its install script patches the binary to
-//! glibc-runner's loader and points `current` at the pinned version.
+//! Microsoft ships none for bionic. The Termux DSC document installs the
+//! pinned release into `release` and patches the binary to glibc-runner's
+//! loader.
 
 #[cfg(unix)]
 fn main() {
@@ -8,7 +9,7 @@ fn main() {
 
     let prefix = dotfiles_termux::prefix();
     let home = dotfiles_termux::installed_home("pwsh", "PowerShell");
-    let binary = home.join(".local/share/powershell/current/pwsh");
+    let binary = home.join(".local/share/powershell/release/pwsh");
     let tmp =
         dotfiles_termux::var("TMPDIR").map_or_else(|| prefix.join("tmp"), std::path::PathBuf::from);
     let args: Vec<_> = std::env::args_os().skip(1).collect();

@@ -9,7 +9,7 @@ use std::process::{Command, Output};
 fn fixture() -> Sandbox {
     let sandbox = Sandbox::new();
     let _ = sandbox.recording_stub(
-        "home/.local/share/powershell/current/pwsh",
+        "home/.local/share/powershell/release/pwsh",
         r#"printf '%s\n' "${LD_PRELOAD-<unset>}" >"$SANDBOX/pwsh.preload"
 exit "${STUB_PWSH_EXIT:-0}"
 "#,
@@ -32,13 +32,13 @@ fn run(sandbox: &Sandbox, command: &mut Command) -> Output {
 }
 
 #[test]
-fn runs_the_current_install_with_the_arguments() {
+fn runs_the_release_with_the_arguments() {
     let sandbox = fixture();
 
     let _ = run(&sandbox, &mut pwsh(&sandbox, &["-c", "Get-Date"]));
 
     assert_eq!(
-        sandbox.recorded_args("home/.local/share/powershell/current/pwsh"),
+        sandbox.recorded_args("home/.local/share/powershell/release/pwsh"),
         Some(vec!["-c".into(), "Get-Date".into()])
     );
 }
