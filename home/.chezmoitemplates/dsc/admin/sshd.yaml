@@ -8,7 +8,7 @@
   - name: adminAuthorizedKeys
     type: Microsoft.Filesystem.File/Content
     properties:
-      path: "[concat(envvar('ProgramData'), '\\ssh\\administrators_authorized_keys')]"
+      path: "[path(envvar('ProgramData'), 'ssh', 'administrators_authorized_keys')]"
       content: |
         {{ includeTemplate "ssh-authorized-key" . }}
   # sshd ignores the file unless only SYSTEM and Administrators can reach it,
@@ -18,7 +18,7 @@
     dependsOn:
       - "[resourceId('Microsoft.Filesystem.File/Content', 'adminAuthorizedKeys')]"
     properties:
-      path: "[concat(envvar('ProgramData'), '\\ssh\\administrators_authorized_keys')]"
+      path: "[path(envvar('ProgramData'), 'ssh', 'administrators_authorized_keys')]"
       accessControlList:
         discretionaryProtected: true
         discretionary:
@@ -39,7 +39,7 @@
   - name: sshdConfig
     type: Microsoft.Filesystem.File/Content
     properties:
-      path: "[concat(envvar('ProgramData'), '\\ssh\\sshd_config')]"
+      path: "[path(envvar('ProgramData'), 'ssh', 'sshd_config')]"
       content: |
         Include sshd_config.d/*.conf
 
@@ -60,12 +60,12 @@
   - name: sshdPowerShell
     type: Microsoft.Filesystem.File/Content
     properties:
-      path: "[concat(envvar('ProgramData'), '\\ssh\\sshd_config.d\\300-powershell.conf')]"
+      path: "[path(envvar('ProgramData'), 'ssh', 'sshd_config.d', '300-powershell.conf')]"
       content: |
         Subsystem powershell pwsh.exe -sshs -NoLogo
   # sshd reads this per session, so it needs no restart.
   - name: sshdDefaultShell
     type: Microsoft.OpenSSH.SSHD/Windows
     properties:
-      shell: "[concat(envvar('ProgramFiles'), '\\PowerShell\\7\\pwsh.exe')]"
+      shell: "[path(envvar('ProgramFiles'), 'PowerShell', '7', 'pwsh.exe')]"
 {{- end }}
