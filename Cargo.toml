@@ -18,6 +18,7 @@ dotfiles-pane-session = { path = "crates/pane-session" }
 dotfiles-termux = { path = "crates/termux" }
 dotfiles-test-utils = { path = "crates/test-utils" }
 dotfiles-vault = { path = "crates/vault" }
+elf = { version = "0.8.0", default-features = false, features = ["std"] }
 escargot = "1.0.1"
 getrandom = "0.4.3"
 hex = "0.4.3"

@@ -1,0 +1,70 @@
+{
+  "$schema": "https://aka.ms/dsc/schemas/v3/bundled/resource/manifest.json",
+  "description": "One glibc binary, its ELF interpreter pointed at glibc-runner's loader, as grun -c patches it.",
+  "exitCodes": {
+    "0": "Success",
+    "1": "Error"
+  },
+  "get": {
+    "args": [
+      "get",
+      {
+        "jsonInputArg": "--input",
+        "mandatory": true
+      }
+    ],
+    "executable": "dsc-glibc-patch"
+  },
+  "schema": {
+    "embedded": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "_inDesiredState": {
+          "readOnly": true,
+          "type": "boolean"
+        },
+        "interpreter": {
+          "description": "The interpreter the binary names now.",
+          "readOnly": true,
+          "type": "string"
+        },
+        "path": {
+          "description": "The binary to patch.",
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "title": "GlibcPatch",
+      "type": "object"
+    }
+  },
+  "set": {
+    "args": [
+      "set",
+      {
+        "jsonInputArg": "--input",
+        "mandatory": true
+      }
+    ],
+    "executable": "dsc-glibc-patch",
+    "implementsPretest": true,
+    "return": "state"
+  },
+  "test": {
+    "args": [
+      "test",
+      {
+        "jsonInputArg": "--input",
+        "mandatory": true
+      }
+    ],
+    "executable": "dsc-glibc-patch",
+    "return": "state"
+  },
+  "type": "Dotfiles.Termux/GlibcPatch",
+  "version": "0.1.0"
+}
