@@ -1,5 +1,4 @@
-# Termux only, read by
-# .chezmoiscripts/android/run_onchange_after_install-gh-stack.sh.tmpl.
+# Termux only, read by .chezmoitemplates/dsc/user/gh-stack.yaml.
 # `gh extension install` can't resolve an android asset, and
 # `gh extension upgrade` can't manage the hand-placed install, so the version
 # is pinned here instead.

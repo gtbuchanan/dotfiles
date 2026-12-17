@@ -45,11 +45,14 @@ fn proot_args(sandbox: &Sandbox) -> Vec<String> {
 }
 
 fn release(sandbox: &Sandbox) -> PathBuf {
-    sandbox.root().join(EXTENSION).join("gh-stack-linux-arm64")
+    sandbox
+        .root()
+        .join(EXTENSION)
+        .join("release/gh-stack-linux-arm64")
 }
 
 #[test]
-fn runs_the_release_beside_it_with_the_arguments() {
+fn runs_the_release_in_its_release_directory_with_the_arguments() {
     let sandbox = fixture();
 
     let _ = sandbox.output(&mut gh_stack(&sandbox, &["view", "--json"]));

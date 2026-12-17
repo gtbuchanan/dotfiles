@@ -1,6 +1,6 @@
 # gh-stack
 
-Termux launcher for the `gh stack` extension. The extension publishes only a static linux-arm64 release, which sits beside this launcher in gh's extension directory as `gh-stack-linux-arm64`. The launcher finds it from its own executable path and exits 127 when it cannot determine that path. On non-Unix targets it exits 1.
+Termux launcher for the `gh stack` extension. The extension publishes only a static linux-arm64 release, which the Termux DSC document installs as `release/gh-stack-linux-arm64` beside this launcher in gh's extension directory. The launcher finds it from its own executable path and exits 127 when it cannot determine that path. On non-Unix targets it exits 1.
 
 ## Name resolution and CA bundle
 

@@ -1,6 +1,6 @@
 //! Termux's `gh stack`: runs gh-stack's static linux-arm64 release, the only
-//! arm64 build it publishes. The release sits beside this launcher in gh's
-//! extension directory. It can't resolve names through Android, so the
+//! arm64 build it publishes. The release sits in a `release` directory beside
+//! this launcher in gh's extension directory. It can't resolve names through Android, so the
 //! servers gh is logged in to are resolved here and handed to it as a hosts
 //! file, and it looks for CA roots at the standard paths, so it gets
 //! Termux's bundle.
@@ -16,7 +16,7 @@ fn main() {
         eprintln!("gh-stack: can't find the extension directory this launcher runs from");
         std::process::exit(127);
     };
-    let release = launcher.with_file_name("gh-stack-linux-arm64");
+    let release = dotfiles_gh_stack::release(&launcher);
 
     /* Where gh itself looks. */
     let config = var("GH_CONFIG_DIR")

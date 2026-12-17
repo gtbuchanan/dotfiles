@@ -164,3 +164,9 @@ AppData/Roaming/wt
 # binary it backed up, which nothing reads any more.
 .config/mise/conf.d/tweakcc.toml
 .tweakcc
+
+# gh-stack's release moved into release/ beside its Termux launcher, which the
+# DSC user document keeps; the copy the install script put beside it is unused.
+{{- if eq .chezmoi.os "android" }}
+.local/share/gh/extensions/gh-stack/gh-stack-linux-arm64
+{{- end }}

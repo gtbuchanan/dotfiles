@@ -1,4 +1,16 @@
-//! What Termux's `gh stack` reads from gh's config.
+//! What Termux's `gh stack` reads from gh's config, and where it finds the
+//! release it launches.
+
+use std::path::{Path, PathBuf};
+
+/// The release the launcher at `launcher` runs: in a `release` directory
+/// beside it, which the Termux DSC document keeps to itself.
+#[must_use]
+pub fn release(launcher: &Path) -> PathBuf {
+    launcher
+        .with_file_name("release")
+        .join("gh-stack-linux-arm64")
+}
 
 /// The hosts gh-stack reaches for the servers gh is logged in to, from gh's
 /// `hosts.yml`, whose top-level keys are those servers.
@@ -21,7 +33,18 @@ pub fn hosts(hosts_yml: &str) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::hosts;
+    use super::{hosts, release};
+    use std::path::Path;
+
+    #[test]
+    fn finds_the_release_in_the_release_directory_beside_the_launcher() {
+        assert_eq!(
+            release(Path::new(
+                "/home/.local/share/gh/extensions/gh-stack/gh-stack"
+            )),
+            Path::new("/home/.local/share/gh/extensions/gh-stack/release/gh-stack-linux-arm64")
+        );
+    }
 
     #[test]
     fn reads_each_server() {
