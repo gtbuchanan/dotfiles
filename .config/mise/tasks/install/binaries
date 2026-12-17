@@ -32,6 +32,8 @@ esac
 # its .chezmoiignore does.
 crates=(
   "dotfiles-command-guard deny-unsafe-commands .local/bin"
+  # dsc-apply serves the DSC runners, which every OS has; see docs/dsc.md.
+  "dotfiles-dsc-apply dsc-apply .local/bin"
   "dotfiles-pane-session pane-session .local/bin"
   "dotfiles-statusline statusline .local/bin"
   "dotfiles-wt-hooks wt-hooks .local/bin"
@@ -49,11 +51,6 @@ if [ -n "$windows" ]; then
     # ~/.psmux.
     "dotfiles-psmux-layout psmux-layout .local/bin"
   )
-fi
-# dsc-apply serves the DSC runners, which Windows, macOS and Termux have.
-if [ -n "$windows" ] || [ "$(uname -s)" = Darwin ] ||
-  [ "$(uname -o 2>/dev/null)" = Android ]; then
-  crates+=("dotfiles-dsc-apply dsc-apply .local/bin")
 fi
 if [ "$(uname -o 2>/dev/null)" = Android ]; then
   crates+=(
