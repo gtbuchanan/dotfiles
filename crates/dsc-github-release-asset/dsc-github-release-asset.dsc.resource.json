@@ -45,6 +45,11 @@
           "pattern": "^[^/]+/[^/]+$",
           "type": "string"
         },
+        "requireImmutable": {
+          "default": true,
+          "description": "Whether to refuse a release GitHub doesn't report as immutable. Turn it off for a rolling tag such as nightly.",
+          "type": "boolean"
+        },
         "stripComponents": {
           "default": 0,
           "description": "How many leading components to drop from each path in the archive, as tar's --strip-components.",

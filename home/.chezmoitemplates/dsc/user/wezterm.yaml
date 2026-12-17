@@ -10,6 +10,9 @@
       asset: WezTerm-windows-nightly.zip
       path: "[path(envvar('LOCALAPPDATA'), 'Programs', 'WezTerm')]"
       stripComponents: 1
+      # A rolling tag moves with every build, so no nightly release is
+      # immutable.
+      requireImmutable: false
   - name: wezTermPath
     type: Dotfiles.Windows/PathEntry
     dependsOn:

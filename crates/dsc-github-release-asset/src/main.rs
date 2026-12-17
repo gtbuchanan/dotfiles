@@ -28,6 +28,8 @@ struct Instance {
     path: PathBuf,
     #[serde(default)]
     strip_components: u32,
+    #[serde(default = "yes")]
+    require_immutable: bool,
     #[serde(rename = "_exist", default = "yes")]
     exist: bool,
     /// Reported, never asked for: the sha256 of the installed build, so a set
@@ -52,16 +54,25 @@ impl Instance {
             asset: self.asset.clone(),
             path: self.path.clone(),
             strip_components: self.strip_components,
+            require_immutable: self.require_immutable,
             exist: digest.is_some(),
             digest,
             in_desired_state: None,
         }
     }
 
+    fn immutability(&self) -> release::Immutability {
+        if self.require_immutable {
+            release::Immutability::Required
+        } else {
+            release::Immutability::Optional
+        }
+    }
+
     /// The asset GitHub serves now, or none when it can't be reached.
     fn latest(&self) -> Result<Option<release::Asset>, String> {
         match fetch::release(&self.repo, &self.tag) {
-            Ok(json) => release::asset(&json, &self.asset).map(Some),
+            Ok(json) => release::asset(&json, &self.asset, self.immutability()).map(Some),
             Err(error) => {
                 eprintln!("dsc-github-release-asset: {error}");
                 Ok(None)

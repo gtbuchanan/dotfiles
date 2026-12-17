@@ -15,6 +15,7 @@ The manifest's embedded schema and the `Instance` struct in `src/main.rs` descri
 1. `asset` (required) is the asset's name, a zip or tarball.
 1. `path` (required) is the directory to extract into. DSC's expression functions build it, such as `[path(envvar('LOCALAPPDATA'), 'Programs', 'WezTerm')]`.
 1. `stripComponents` drops that many leading components from each path in the archive, as tar's `--strip-components`. It defaults to 0.
+1. `requireImmutable` refuses a release GitHub doesn't report as immutable. It defaults to true, and a rolling tag such as WezTerm's `nightly` turns it off.
 1. `_exist` defaults to true.
 
 `get` and `test` also report `digest`, the sha256 of the installed asset, so a `set` that updates the build shows as a change. `test` adds `_inDesiredState`.
@@ -29,6 +30,10 @@ The install directory holds a `.github-release-asset` file recording the digest 
 1. A file the new build no longer has is removed the same way.
 1. The digest is recorded last, so an install that fails partway is retried by the next `set`.
 1. Each `set` deletes the `.old` files earlier ones left behind once nothing holds them.
+
+## Immutable releases
+
+GitHub's digest proves the download is the asset GitHub serves, but not that the asset is the one the tag first published: a mutable release's assets can be replaced, and its tag moved. An immutable release allows neither, so pinning its tag pins the bytes. `requireImmutable` makes `test` and `set` fail on any other release rather than install from it.
 
 ## Platform behavior
 
