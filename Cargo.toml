@@ -14,6 +14,7 @@ clap = { version = "4.6.10", features = ["derive"] }
 ctrlc = "3.5.3"
 dotfiles-dsc-install = { path = "crates/dsc-install" }
 dotfiles-dsc-resource = { path = "crates/dsc-resource" }
+dotfiles-dsc-symlink = { path = "crates/dsc-symlink" }
 dotfiles-fs = { path = "crates/fs" }
 dotfiles-pane-session = { path = "crates/pane-session" }
 dotfiles-termux = { path = "crates/termux" }
