@@ -1,4 +1,4 @@
 # Worktrunk, which provides both `wt` and `git-wt`, on every host. The worktrunk
 # skill archive in .chezmoiexternal reads its version from this pin too.
 [tools]
-worktrunk = "0.83.0"
+worktrunk = "0.85.1"
