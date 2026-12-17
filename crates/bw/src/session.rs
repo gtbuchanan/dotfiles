@@ -139,8 +139,7 @@ impl Session<'_> {
      * printing nothing, and the store refuses that rather than seal under a
      * key anyone can compute. */
     fn unlock(&self, err: &mut dyn Write) -> Result<String, String> {
-        self.cache.store.ensure_key()?;
-        self.cache.store.kek().ok_or(SIGN_FAILED)?;
+        self.cache.store.ensure_kek()?;
         let password = self.prompts.master_password()?.ok_or("unlock cancelled")?;
         let key = self.bw.unlock(&password)?;
         /* The vault is unlocked either way; a cache that can't be written

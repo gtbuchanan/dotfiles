@@ -2,7 +2,7 @@
 //! each stub copies into its sandbox. A test sets its behavior through files
 //! beside the copy, named after it without `.exe`: `.answer` holds what it
 //! prints and `.exit` the code it exits with. It records its arguments to
-//! `.args`, one per line.
+//! `.args`, one per line, and adds a line to `.runs` each time it runs.
 
 use std::fs;
 use std::io::Write;
@@ -38,6 +38,15 @@ fn main() {
     let partial = sidecar(&base, "args.partial");
     fs::write(&partial, list).expect("the argument list written");
     fs::rename(&partial, sidecar(&base, "args")).expect("the argument list renamed into place");
+
+    /* One line per run, appended, so a run that never happened shows where
+     * the overwritten argument list can't. */
+    fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(sidecar(&base, "runs"))
+        .and_then(|mut runs| runs.write_all(b"ran\n"))
+        .expect("the run counted");
 
     if let Ok(answer) = fs::read(sidecar(&base, "answer")) {
         std::io::stdout()

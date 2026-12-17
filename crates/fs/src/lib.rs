@@ -21,10 +21,51 @@ pub fn replace(path: &Path, contents: &[u8]) -> std::io::Result<()> {
     Ok(())
 }
 
+/// Writes `contents` to `path` only when nothing is there yet, as `replace`
+/// does but refusing to overwrite, so of two writers racing to create the
+/// same file exactly one wins and the other learns it lost.
+///
+/// # Errors
+///
+/// `AlreadyExists` when `path` exists, and otherwise as `replace`.
+pub fn create(path: &Path, contents: &[u8]) -> std::io::Result<()> {
+    let mut temporary = NamedTempFile::new_in(path.parent().unwrap_or(Path::new(".")))?;
+    temporary.write_all(contents)?;
+    temporary.persist_noclobber(path)?;
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
-    use super::replace;
+    use super::{create, replace};
     use dotfiles_test_utils::Sandbox;
+
+    #[test]
+    fn creates_a_file_that_did_not_exist() {
+        let sandbox = Sandbox::new();
+        create(&sandbox.root().join("new.json"), b"{}").unwrap();
+        assert_eq!(sandbox.read("new.json").as_deref(), Some("{}"));
+    }
+
+    #[test]
+    fn refuses_to_create_a_file_that_exists() {
+        let sandbox = Sandbox::new();
+        let path = sandbox.root().join("file.json");
+        std::fs::write(&path, "old").unwrap();
+        assert_eq!(
+            create(&path, b"new").map_err(|error| error.kind()),
+            Err(std::io::ErrorKind::AlreadyExists)
+        );
+    }
+
+    #[test]
+    fn leaves_a_file_it_refused_to_create_over() {
+        let sandbox = Sandbox::new();
+        let path = sandbox.root().join("file.json");
+        std::fs::write(&path, "old").unwrap();
+        let _ = create(&path, b"new");
+        assert_eq!(sandbox.read("file.json").as_deref(), Some("old"));
+    }
 
     #[test]
     fn writes_a_file_that_did_not_exist() {

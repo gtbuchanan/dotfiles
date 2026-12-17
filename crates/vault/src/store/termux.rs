@@ -1,39 +1,11 @@
-//! The platform's credential store, which derives the key the cache is sealed
-//! under from a key that never leaves it.
+//! The Android hardware keystore, through Termux:API's `termux-keystore`.
 
+use super::Store;
 use crate::seal::Kek;
 use sha2::{Digest, Sha256};
 use std::io::Write;
 use std::path::PathBuf;
 use std::process::{Command, ExitStatus, Stdio};
-
-/// What the cache needs from a platform's credential store.
-pub trait Store {
-    /// The key-encryption key, or `None` when the store's key is missing or
-    /// can't sign. Never creates the key: on a read, a missing key is a miss,
-    /// not cause to mint one the cache was never sealed with.
-    fn kek(&self) -> Option<Kek>;
-
-    /// Creates the store's key when it doesn't exist yet, so everything
-    /// sealed is sealed under a real one.
-    ///
-    /// # Errors
-    ///
-    /// When the key doesn't exist and can't be created.
-    fn ensure_key(&self) -> Result<(), String>;
-
-    /// Deletes the store's key, leaving every cache sealed under it
-    /// permanently unreadable.
-    ///
-    /// # Errors
-    ///
-    /// When the key exists and can't be deleted.
-    fn delete_key(&self) -> Result<(), String>;
-
-    /// Whether the store holds its key, asked without signing, so it never
-    /// raises a prompt or an error notification.
-    fn has_key(&self) -> bool;
-}
 
 /// The Android hardware keystore, through Termux:API's `termux-keystore`.
 /// The key is a non-extractable RSA key, and the KEK is the SHA-256 of its
@@ -70,6 +42,25 @@ impl TermuxKeystore {
             .stderr(Stdio::null());
         command
     }
+
+    /* Probes with `list` rather than letting a sign fail: signing a missing
+     * alias costs an error notification and reports nothing. A validity
+     * window is opt-in: it expires relative to the last device unlock, so on
+     * a device left unlocked it strands the cache mid-session. */
+    fn ensure_key(&self) -> Result<(), String> {
+        if self.has_key() {
+            return Ok(());
+        }
+        let validity = self.validity.map(|seconds| seconds.to_string());
+        self.run(&["generate", &self.alias, "-a", "RSA", "-s", "2048"])
+            .args(validity.iter().flat_map(|seconds| ["-u", seconds]))
+            .stdout(Stdio::null())
+            .status()
+            .ok()
+            .filter(ExitStatus::success)
+            .map(|_| ())
+            .ok_or_else(|| "could not create the hardware key".into())
+    }
 }
 
 impl Store for TermuxKeystore {
@@ -90,23 +81,10 @@ impl Store for TermuxKeystore {
         (!signature.is_empty()).then(|| Sha256::digest(&signature).into())
     }
 
-    /* Probes with `list` rather than letting a sign fail: signing a missing
-     * alias costs an error notification and reports nothing. A validity
-     * window is opt-in: it expires relative to the last device unlock, so on
-     * a device left unlocked it strands the cache mid-session. */
-    fn ensure_key(&self) -> Result<(), String> {
-        if self.has_key() {
-            return Ok(());
-        }
-        let validity = self.validity.map(|seconds| seconds.to_string());
-        self.run(&["generate", &self.alias, "-a", "RSA", "-s", "2048"])
-            .args(validity.iter().flat_map(|seconds| ["-u", seconds]))
-            .stdout(Stdio::null())
-            .status()
-            .ok()
-            .filter(ExitStatus::success)
-            .map(|_| ())
-            .ok_or_else(|| "could not create the hardware key".into())
+    fn ensure_kek(&self) -> Result<Kek, String> {
+        self.ensure_key()?;
+        self.kek()
+            .ok_or_else(|| "could not sign with the hardware key".into())
     }
 
     fn delete_key(&self) -> Result<(), String> {
@@ -129,88 +107,6 @@ impl Store for TermuxKeystore {
             .ok()
             .and_then(|output| serde_json::from_slice::<Vec<Entry>>(&output.stdout).ok())
             .is_some_and(|entries| entries.iter().any(|entry| entry.alias == self.alias))
-    }
-}
-
-/// The store on an OS with none built yet: nothing derives a key, so every
-/// read misses and every keep fails with the reason.
-pub struct Unsupported;
-
-impl Store for Unsupported {
-    fn kek(&self) -> Option<Kek> {
-        None
-    }
-
-    fn ensure_key(&self) -> Result<(), String> {
-        Err("this OS has no credential store yet".into())
-    }
-
-    fn delete_key(&self) -> Result<(), String> {
-        Ok(())
-    }
-
-    fn has_key(&self) -> bool {
-        false
-    }
-}
-
-/// A store held in memory, for tests of what uses one.
-#[cfg(test)]
-pub mod fake {
-    use super::Store;
-    use crate::seal::Kek;
-    use std::cell::Cell;
-    use std::rc::Rc;
-
-    /// Clones share what they record, so a test can hand one to code that
-    /// takes ownership and still read what happened.
-    #[derive(Clone)]
-    pub struct FakeStore {
-        pub kek: Option<Kek>,
-        pub creatable: bool,
-        pub deletable: bool,
-        pub ensured: Rc<Cell<u32>>,
-        pub deleted: Rc<Cell<bool>>,
-    }
-
-    impl Store for FakeStore {
-        fn kek(&self) -> Option<Kek> {
-            self.kek
-        }
-
-        fn ensure_key(&self) -> Result<(), String> {
-            self.ensured.set(self.ensured.get() + 1);
-            if self.creatable {
-                Ok(())
-            } else {
-                Err("no key".into())
-            }
-        }
-
-        fn delete_key(&self) -> Result<(), String> {
-            if self.deletable {
-                self.deleted.set(true);
-                Ok(())
-            } else {
-                Err("could not delete the key".into())
-            }
-        }
-
-        fn has_key(&self) -> bool {
-            self.kek.is_some()
-        }
-    }
-
-    /// A store whose key derives to `kek` and can always be created.
-    #[must_use]
-    pub fn store(kek: Option<Kek>) -> FakeStore {
-        FakeStore {
-            kek,
-            creatable: true,
-            deletable: true,
-            ensured: Rc::new(Cell::new(0)),
-            deleted: Rc::new(Cell::new(false)),
-        }
     }
 }
 

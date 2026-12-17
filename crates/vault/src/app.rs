@@ -39,7 +39,7 @@ pub fn run(args: &[String], world: &World, out: &mut dyn Write, err: &mut dyn Wr
     let store = (world.store)(profile);
     let dir = world.state.join(profile.name);
     if invocation.command == Command::Reset {
-        return reset(&dir, store.as_ref(), out, err);
+        return reset(&dir, store.as_ref(), world.now, out, err);
     }
     let instance = match invocation.instance(world.var) {
         Ok(instance) => instance,
@@ -92,19 +92,22 @@ fn report(error: &clap::Error, out: &mut dyn Write, err: &mut dyn Write) -> i32 
 }
 
 /// Every instance's cache, since the key they share is about to go: leaving
-/// their files would only make that state look recoverable.
-fn reset(dir: &Path, store: &dyn Store, out: &mut dyn Write, err: &mut dyn Write) -> i32 {
-    let mut failures: Vec<String> = cache::files(dir)
+/// their files would only make that state look recoverable. The epoch moves
+/// first, as `refresh` moves it, so a resolve already in flight can't seal
+/// what it read under the key that replaces this one.
+fn reset(dir: &Path, store: &dyn Store, now: u64, out: &mut dyn Write, err: &mut dyn Write) -> i32 {
+    let mut failures: Vec<String> = cache::bump_epoch(&dir.join("epoch"), now)
+        .err()
         .into_iter()
-        .filter_map(|(_, path)| {
-            std::fs::remove_file(&path)
-                .err()
-                .map(|error| format!("could not remove {}: {error}", path.display()))
-        })
         .collect();
+    failures.extend(cache::files(dir).into_iter().filter_map(|(_, path)| {
+        std::fs::remove_file(&path)
+            .err()
+            .map(|error| format!("could not remove {}: {error}", path.display()))
+    }));
     failures.extend(store.delete_key().err());
     if failures.is_empty() {
-        let _ = writeln!(out, "caches and hardware key removed");
+        let _ = writeln!(out, "caches and key removed");
         return 0;
     }
     for failure in failures {
@@ -113,7 +116,7 @@ fn reset(dir: &Path, store: &dyn Store, out: &mut dyn Write, err: &mut dyn Write
     1
 }
 
-#[cfg(all(test, unix))]
+#[cfg(test)]
 mod tests {
     use super::{World, run};
     use crate::bw::Vault;
@@ -136,8 +139,10 @@ mod tests {
         err: String,
     }
 
-    /* Stub vault programs that record their calls, and a store whose clones
-     * share what they record, so one test can watch a cache warm. */
+    /* Native stub vault programs, so these run on Windows too, and a store
+     * whose clones share what they record, so one test can watch a cache
+     * warm. bw answers its sync with the items as well, which the vault
+     * discards. */
     struct Fixture {
         sandbox: Sandbox,
         vault: Vault,
@@ -147,22 +152,11 @@ mod tests {
 
     fn fixture() -> Fixture {
         let sandbox = Sandbox::new();
-        let root = sandbox.root().display().to_string();
-        sandbox.stub(
-            "bin/session",
-            &format!("echo call >>'{root}/session.calls'\nprintf s3ss\n"),
-        );
-        sandbox.stub(
-            "bin/bw",
-            &format!("[ \"$1\" = list ] && printf '%s' '{ITEMS}'\nexit 0\n"),
-        );
-        let vault = Vault {
-            session_program: sandbox.root().join("bin/session"),
-            bw: sandbox.root().join("bin/bw"),
-        };
+        let session = sandbox.answering_stub("bin/session", "s3ss");
+        let bw = sandbox.answering_stub("bin/bw", ITEMS);
         Fixture {
             sandbox,
-            vault,
+            vault: Vault::through_wrapper(session, bw),
             store: store(Some([3; 32])),
             env: HashMap::new(),
         }
@@ -193,9 +187,7 @@ mod tests {
         }
 
         fn sessions(&self) -> usize {
-            self.sandbox
-                .read("session.calls")
-                .map_or(0, |calls| calls.lines().count())
+            self.sandbox.runs("bin/session")
         }
 
         fn cached(&self, instance: &str) -> bool {
@@ -373,9 +365,25 @@ mod tests {
 
         let run = fixture.run(&["hass", "reset"]);
 
-        assert_eq!(run.out, "caches and hardware key removed\n");
+        assert_eq!(run.out, "caches and key removed\n");
         assert!(fixture.store.deleted.get());
         assert!(!fixture.cached("home") && !fixture.cached("parents"));
+    }
+
+    #[test]
+    fn reset_leaves_a_cache_sealed_before_it_unreadable() {
+        /* As a resolve already in flight when the reset lands would write
+         * one back, under the key that replaces the deleted one. */
+        let fixture = fixture();
+        fixture.run(&["hass", "check"]);
+        let cache = fixture.sandbox.root().join("state/hass/cache-home.json");
+        let sealed_before = std::fs::read(&cache).unwrap();
+        fixture.run(&["hass", "reset"]);
+        std::fs::write(&cache, sealed_before).unwrap();
+
+        fixture.run(&["hass", "check"]);
+
+        assert_eq!(fixture.sessions(), 2);
     }
 
     #[test]

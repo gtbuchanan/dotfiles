@@ -1,30 +1,46 @@
 //! Reaching the Bitwarden vault through the bw CLI.
 
 use crate::select::Item;
+use std::ffi::OsString;
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
 
 /// The programs that reach the vault.
 pub struct Vault {
-    /// The bw wrapper, whose `session key` prints the cached session and may
-    /// raise a fingerprint or master-password dialog to unlock it.
+    /// What prints the cached session, and may raise a fingerprint,
+    /// biometric or master-password dialog to unlock it.
     pub session_program: PathBuf,
+    pub session_args: Vec<OsString>,
     pub bw: PathBuf,
 }
 
 impl Vault {
+    /// The vault reached through the bw wrapper at `wrapper`, whose
+    /// `session key` holds the session, and the bw CLI at `bw`.
+    #[must_use]
+    pub fn through_wrapper(wrapper: PathBuf, bw: PathBuf) -> Self {
+        Self {
+            session_program: wrapper,
+            session_args: vec!["session".into(), "key".into()],
+            bw,
+        }
+    }
+
     /// The session key, unlocking the vault when the session cache is cold.
-    /// The wrapper's prompts and diagnostics keep the caller's stderr.
+    /// The session program's prompts and diagnostics keep the caller's
+    /// stderr.
     ///
     /// # Errors
     ///
     /// When no session comes back.
     pub fn session(&self) -> Result<String, String> {
         let output = Command::new(&self.session_program)
-            .args(["session", "key"])
+            .args(&self.session_args)
             .stderr(Stdio::inherit())
             .output()
-            .map_err(|error| format!("could not run the bw wrapper: {error}"))?;
+            .map_err(|error| {
+                format!("could not run {}: {error}", self.session_program.display())
+            })?;
         let session = output.status.success().then_some(output.stdout);
         session
             .and_then(|session| String::from_utf8(session).ok())
@@ -122,10 +138,10 @@ exit {list_exit}
 "#
             ),
         );
-        Vault {
-            session_program: sandbox.root().join("bin/session"),
-            bw: sandbox.root().join("bin/bw"),
-        }
+        Vault::through_wrapper(
+            sandbox.root().join("bin/session"),
+            sandbox.root().join("bin/bw"),
+        )
     }
 
     fn bw_calls(sandbox: &Sandbox) -> Vec<String> {

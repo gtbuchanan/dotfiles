@@ -206,10 +206,10 @@ mod tests {
             &format!("printf 'user u\\nhostname {hostname}\\nport 22\\n'\n"),
         );
         VaultPasswords {
-            vault: Vault {
-                session_program: sandbox.root().join("bin/session"),
-                bw: sandbox.root().join("bin/bw"),
-            },
+            vault: Vault::through_wrapper(
+                sandbox.root().join("bin/session"),
+                sandbox.root().join("bin/bw"),
+            ),
             ssh: sandbox.root().join("bin/ssh"),
         }
     }

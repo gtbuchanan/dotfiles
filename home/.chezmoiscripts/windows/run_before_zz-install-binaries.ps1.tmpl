@@ -10,7 +10,17 @@ $ErrorActionPreference = 'Stop'
 #
 # A before script, so a failed build aborts the apply before settings.json
 # runs a missing binary. zz- sorts it after the bootstraps it needs.
-mise -C $env:CHEZMOI_WORKING_TREE run --quiet install:binaries
+#
+# The host type decides which vault readers the task installs. It goes in from
+# here because the task can't ask chezmoi while an apply holds its state, and
+# it is cleared under `finally` since $env: writes to the whole process.
+$env:DOTFILES_HOSTTYPE = {{ .hosttype | squote }}
+try {
+  mise -C $env:CHEZMOI_WORKING_TREE run --quiet install:binaries
+}
+finally {
+  Remove-Item Env:DOTFILES_HOSTTYPE -ErrorAction SilentlyContinue
+}
 if ($LASTEXITCODE -ne 0) {
   throw "install:binaries failed with exit code $LASTEXITCODE"
 }

@@ -12,9 +12,16 @@ use crate::store::Store;
 use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-/// The sliding idle window, a week. A lapse costs a vault lookup, not a
-/// failure.
+/* A lapse costs a vault lookup, not a failure. Windows keeps the four hours
+ * its PowerShell resolver had: DPAPI unseals for any process running as the
+ * user, with no presence check like the keystore's, so the window is what
+ * bounds exposure there. */
+/// The sliding idle window: a week, or four hours on Windows.
+#[cfg(not(windows))]
 pub const IDLE: u64 = 7 * 24 * 60 * 60;
+/// The sliding idle window: a week, or four hours on Windows.
+#[cfg(windows)]
+pub const IDLE: u64 = 4 * 60 * 60;
 
 /// The environment variable `name`, when it's set and not empty.
 #[must_use]
@@ -22,23 +29,35 @@ pub fn var(name: &str) -> Option<String> {
     std::env::var(name).ok().filter(|value| !value.is_empty())
 }
 
-/* One hardware key per profile, so resetting one leaves the others' caches
- * intact. Changing the alias or the context orphans the key and makes every
- * cache sealed under it unreadable. */
+/* One key per profile, so resetting one leaves the others' caches intact.
+ * Changing the alias or the context orphans the key and makes every cache
+ * sealed under it unreadable. */
 /// The store holding `profile`'s key on this OS.
 #[must_use]
 pub fn store(profile: &Profile) -> Box<dyn Store> {
+    let alias = format!("vault-{}-kek", profile.name);
     #[cfg(target_os = "android")]
     {
-        let alias = format!("vault-{}-kek", profile.name);
         Box::new(crate::store::TermuxKeystore::new(
             &alias,
             &format!("{alias}/v1"),
         ))
     }
-    #[cfg(not(target_os = "android"))]
+    /* Beside the profile's caches, under a name no instance's cache file can
+     * take. */
+    #[cfg(windows)]
     {
-        let _ = profile;
+        match state() {
+            Ok(dir) => Box::new(crate::store::Dpapi {
+                file: dir.join(profile.name).join("kek.dpapi"),
+                context: format!("{alias}/v1"),
+            }),
+            Err(_) => Box::new(crate::store::Unsupported),
+        }
+    }
+    #[cfg(not(any(target_os = "android", windows)))]
+    {
+        let _ = alias;
         Box::new(crate::store::Unsupported)
     }
 }
@@ -56,15 +75,42 @@ pub fn state() -> Result<PathBuf, String> {
     Ok(base.join("vault"))
 }
 
-/// bw, and the wrapper that holds its session.
+/// bw, and what holds its session.
 ///
 /// # Errors
 ///
-/// When the home directory the wrapper is installed under isn't known.
+/// When the home directory the session's holder is installed under isn't
+/// known.
+#[cfg(not(windows))]
 pub fn vault() -> Result<Vault, String> {
+    Ok(Vault::through_wrapper(
+        home()?.join(".local/bin/wrappers/bw"),
+        PathBuf::from("bw"),
+    ))
+}
+
+/* Windows has no bw wrapper yet, so the session comes from the PowerShell
+ * script that caches it, and bw is pnpm's shim, which Command finds only by
+ * its full name. */
+/// bw, and what holds its session.
+///
+/// # Errors
+///
+/// When the home directory the session's holder is installed under isn't
+/// known.
+#[cfg(windows)]
+pub fn vault() -> Result<Vault, String> {
+    let script = home()?.join(".local/bin/bw-session-windows.ps1");
     Ok(Vault {
-        session_program: home()?.join(".local/bin/wrappers/bw"),
-        bw: PathBuf::from("bw"),
+        session_program: PathBuf::from("pwsh"),
+        session_args: vec![
+            "-NoProfile".into(),
+            "-NonInteractive".into(),
+            "-File".into(),
+            script.into(),
+            "get".into(),
+        ],
+        bw: PathBuf::from("bw.cmd"),
     })
 }
 

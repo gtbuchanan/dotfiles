@@ -100,11 +100,7 @@ impl Cache<'_> {
         if self.epoch() != epoch {
             return Ok(Kept::Superseded);
         }
-        self.store.ensure_key()?;
-        let kek = self
-            .store
-            .kek()
-            .ok_or("could not sign with the hardware key")?;
+        let kek = self.store.ensure_kek()?;
         let sealed = seal::seal(
             &kek,
             now + self.idle,
@@ -134,9 +130,7 @@ impl Cache<'_> {
     /// When the epoch file can't be written, or the system can't supply a
     /// random value.
     pub fn bump_epoch(&self, now: u64) -> Result<(), String> {
-        let nonce = getrandom::u64().map_err(|error| error.to_string())?;
-        write_private(&self.epoch_file, &format!("{now}-{nonce:016x}"))
-            .map_err(|error| error.to_string())
+        bump_epoch(&self.epoch_file, now)
     }
 
     fn bound_with<'a>(&'a self, epoch: &'a str) -> Vec<&'a str> {
@@ -146,6 +140,17 @@ impl Cache<'_> {
             .chain(std::iter::once(epoch))
             .collect()
     }
+}
+
+/// Moves the profile whose epoch is `epoch_file` to a new generation, for a
+/// caller with no one instance's cache in hand.
+///
+/// # Errors
+///
+/// As [`Cache::bump_epoch`].
+pub fn bump_epoch(epoch_file: &Path, now: u64) -> Result<(), String> {
+    let nonce = getrandom::u64().map_err(|error| error.to_string())?;
+    write_private(epoch_file, &format!("{now}-{nonce:016x}")).map_err(|error| error.to_string())
 }
 
 /// Every cache file in a profile's `dir`, with its instance, in order.
@@ -171,8 +176,9 @@ pub fn expiry_of(path: &Path) -> u64 {
     std::fs::read_to_string(path).map_or(0, |sealed| seal::expiry(&sealed))
 }
 
-/* In a directory only its owner can enter, replaced whole, so a reader never
- * sees a half-written file or one anyone else can read. */
+/* Replaced whole, so a reader never sees a half-written file, and on Unix in
+ * a directory only its owner can enter. On Windows the directory keeps the
+ * ACL it inherits, and the seal is what keeps another account out. */
 fn write_private(path: &Path, contents: &str) -> std::io::Result<()> {
     let directory = path.parent().unwrap_or(Path::new("."));
     std::fs::create_dir_all(directory)?;
