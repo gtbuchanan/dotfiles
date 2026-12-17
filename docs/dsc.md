@@ -27,6 +27,7 @@ resources converge in seconds when `dsc` runs the document itself.
 | [`crates/dsc-path-entry/`](../crates/dsc-path-entry)                                                                                                | The [`Dotfiles.Windows/PathEntry`](../crates/dsc-path-entry/README.md) resource            |
 | [`crates/dsc-github-release-asset/`](../crates/dsc-github-release-asset)                                                                            | The [`Dotfiles/GitHubReleaseAsset`](../crates/dsc-github-release-asset/README.md) resource |
 | [`crates/dsc-shortcut/`](../crates/dsc-shortcut)                                                                                                    | The [`Dotfiles.Windows/Shortcut`](../crates/dsc-shortcut/README.md) resource               |
+| [`crates/dsc-symlink/`](../crates/dsc-symlink)                                                                                                      | The [`Dotfiles/Symlink`](../crates/dsc-symlink/README.md) resource                         |
 
 ## Documents by Privilege
 

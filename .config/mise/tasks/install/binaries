@@ -61,6 +61,8 @@ if [ "$(uname -o 2>/dev/null)" = Android ]; then
     "dotfiles-bw bw .local/bin/wrappers"
     "dotfiles-docker docker .local/bin/wrappers"
     "dotfiles-docker-buildx docker-buildx .docker/cli-plugins"
+    # A DSC resource, which dsc-apply finds beside itself; see docs/dsc.md.
+    "dotfiles-dsc-symlink dsc-symlink .local/bin"
     "dotfiles-gh-stack gh-stack .local/share/gh/extensions/gh-stack"
     "dotfiles-gt gt .local/bin/wrappers"
     "dotfiles-hk hk .local/bin"

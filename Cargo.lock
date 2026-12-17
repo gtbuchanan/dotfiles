@@ -384,6 +384,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "dotfiles-dsc-symlink"
+version = "0.0.0"
+dependencies = [
+ "dotfiles-dsc-resource",
+ "serde",
+ "tempfile",
+]
+
+[[package]]
 name = "dotfiles-fs"
 version = "0.0.0"
 dependencies = [
