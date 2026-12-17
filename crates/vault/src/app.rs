@@ -104,7 +104,7 @@ fn reset(dir: &Path, store: &dyn Store, out: &mut dyn Write, err: &mut dyn Write
         .collect();
     failures.extend(store.delete_key().err());
     if failures.is_empty() {
-        let _ = writeln!(out, "caches and hardware key removed");
+        let _ = writeln!(out, "caches and key removed");
         return 0;
     }
     for failure in failures {
@@ -373,7 +373,7 @@ mod tests {
 
         let run = fixture.run(&["hass", "reset"]);
 
-        assert_eq!(run.out, "caches and hardware key removed\n");
+        assert_eq!(run.out, "caches and key removed\n");
         assert!(fixture.store.deleted.get());
         assert!(!fixture.cached("home") && !fixture.cached("parents"));
     }

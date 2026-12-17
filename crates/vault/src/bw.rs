@@ -38,7 +38,9 @@ impl Vault {
             .args(&self.session_args)
             .stderr(Stdio::inherit())
             .output()
-            .map_err(|error| format!("could not run the bw wrapper: {error}"))?;
+            .map_err(|error| {
+                format!("could not run {}: {error}", self.session_program.display())
+            })?;
         let session = output.status.success().then_some(output.stdout);
         session
             .and_then(|session| String::from_utf8(session).ok())

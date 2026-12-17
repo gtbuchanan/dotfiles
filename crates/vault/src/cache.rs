@@ -167,8 +167,9 @@ pub fn expiry_of(path: &Path) -> u64 {
     std::fs::read_to_string(path).map_or(0, |sealed| seal::expiry(&sealed))
 }
 
-/* In a directory only its owner can enter, replaced whole, so a reader never
- * sees a half-written file or one anyone else can read. */
+/* Replaced whole, so a reader never sees a half-written file, and on Unix in
+ * a directory only its owner can enter. On Windows the directory keeps the
+ * ACL it inherits, and the seal is what keeps another account out. */
 fn write_private(path: &Path, contents: &str) -> std::io::Result<()> {
     let directory = path.parent().unwrap_or(Path::new("."));
     std::fs::create_dir_all(directory)?;

@@ -1,10 +1,14 @@
 //! The platform's credential store, which derives the key the cache is sealed
 //! under from a key that never leaves it.
 
+#[cfg(windows)]
+mod dpapi;
 mod termux;
 
 use crate::seal::Kek;
 
+#[cfg(windows)]
+pub use dpapi::Dpapi;
 pub use termux::TermuxKeystore;
 
 /// What the cache needs from a platform's credential store.

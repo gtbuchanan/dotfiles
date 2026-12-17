@@ -28,7 +28,7 @@ pub enum Command {
     Status,
     /// Drops the caches, then resolves the credential from the vault
     Refresh,
-    /// Removes every cache and the hardware key
+    /// Removes every cache and the store's key
     Reset,
 }
 
