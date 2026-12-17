@@ -1,0 +1,10 @@
+  # Termux's source-ssh-agent.sh sources $PREFIX/etc/ssh/start_agent.sh when
+  # present, to let the agent's key-loading step be overridden. chezmoi
+  # deploys the hook in ~/.ssh, before the runner runs, and this links it into
+  # the prefix. A link rather than a copy keeps the repo authoritative across
+  # `pkg upgrade openssh`, which owns that directory.
+  - name: sshAgentHook
+    type: Dotfiles/Symlink
+    properties:
+      path: "[path(envvar('PREFIX'), 'etc', 'ssh', 'start_agent.sh')]"
+      target: "[path(envvar('HOME'), '.ssh', 'start_agent.sh')]"

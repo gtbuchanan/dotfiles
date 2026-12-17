@@ -16,8 +16,8 @@ checked in.
 | [`home/.chezmoitemplates/dsc/admin/openssh-client.yaml`](../home/.chezmoitemplates/dsc/admin/openssh-client.yaml)                   | Windows: removes the built-in OpenSSH client, sets the agent service per host type and `GIT_SSH`                           |
 | [`home/.chezmoitemplates/dsc/admin/sshd.yaml`](../home/.chezmoitemplates/dsc/admin/sshd.yaml)                                       | Windows and macOS sshd: the keys-only drop-in; on Windows also its config, pwsh login and `administrators_authorized_keys` |
 | [`home/.chezmoitemplates/dsc/shared/sshd-keys-only.yaml`](../home/.chezmoitemplates/dsc/shared/sshd-keys-only.yaml)                 | The keys-only sshd drop-in, per OS, which both DSC documents share                                                         |
+| [`home/.chezmoitemplates/dsc/user/ssh-agent-hook.yaml`](../home/.chezmoitemplates/dsc/user/ssh-agent-hook.yaml)                     | Termux: links the agent start hook into `$PREFIX/etc/ssh`                                                                  |
 | [`home/.chezmoitemplates/dsc/user/sshd.yaml`](../home/.chezmoitemplates/dsc/user/sshd.yaml)                                         | Termux: the keys-only drop-in, from the user document                                                                      |
-| [`home/.chezmoiscripts/android/run_after_ssh-agent-hook.sh`](../home/.chezmoiscripts/android/run_after_ssh-agent-hook.sh)           | Symlinks the agent start hook into `$PREFIX/etc/ssh`                                                                       |
 | [`home/.chezmoiscripts/android/run_onchange_before.sh.tmpl`](../home/.chezmoiscripts/android/run_onchange_before.sh.tmpl)           | Installs `openssh` from Termux's pkg repo                                                                                  |
 | [`home/Library/LaunchAgents/local.ssh-add.plist`](../home/Library/LaunchAgents/local.ssh-add.plist)                                 | macOS: reloads keychain-held keys into the agent at login, for commit signing                                              |
 | [`home/dot_bash_profile.tmpl`](../home/dot_bash_profile.tmpl)                                                                       | Starts the WSL→Windows agent bridge on WSL hosts                                                                           |
@@ -633,7 +633,7 @@ arguments and passes any other call to the binary. dash expands the alias
 in the commands it reads after sourcing the hook.
 
 The hook lives at `~/.ssh/start_agent.sh` because chezmoi only manages
-`$HOME`; the `run_after_ssh-agent-hook.sh` script symlinks it into the
+`$HOME`. The [user DSC document](dsc.md#termux-runner) links it into the
 prefix on every apply, which also restores it if a Termux reinstall wipes
 `$PREFIX`.
 
