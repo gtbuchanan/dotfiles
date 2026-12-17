@@ -17,7 +17,7 @@ min_version = "2026.11.15"
 [tools]
 # Backs the hk render-templates step; also lets CI render templates without a
 # separate chezmoi install.
-chezmoi = "2.74.2"
+chezmoi = "2.75.0"
 hk = "2.15.0"
 jactionlint = "v2.7.2"
 node = "26.14.0"
