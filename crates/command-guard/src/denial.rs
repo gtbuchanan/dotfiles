@@ -8,8 +8,6 @@ pub enum Denial {
     BwSession,
     BwSessionHelper,
     Bwbio,
-    GrafanaVault,
-    HassVault,
     PatternTermination,
     SopsAgeKey,
     Termination,
@@ -52,23 +50,6 @@ impl Denial {
                  transcript. It exists for bw-session-windows.ps1 to read; use that script's \
                  status subcommand to inspect the cache instead."
             }
-            Self::GrafanaVault => {
-                "Blocked: this would print the Grafana service-account token that reads \
-                 Loki, which would persist in the transcript. The logcli and promtool \
-                 wrappers resolve it in their own process: run them directly, or diagnose \
-                 with vault grafana check (does it resolve) and vault grafana status (is \
-                 anything cached), neither of which emits the token."
-            }
-            Self::HassVault => {
-                "Blocked: this prints the Home Assistant long-lived token in full, putting a \
-                 credential into the transcript permanently. It exists for the hass-cli \
-                 wrapper to read, not for a human or an agent. Run hass-cli directly (the \
-                 wrapper supplies the credential inside its own process) or diagnose with \
-                 vault hass check (do credentials resolve) and vault hass status (is anything \
-                 cached) on Termux, or hass-vault check and hass-vault status on Windows, none \
-                 of which emits a value. Note that a bare hass-vault is the credential \
-                 subcommand: it is the default."
-            }
             Self::PatternTermination => {
                 "Blocked: this ends processes matching a pattern, which can reach PowerShell \
                  processes without naming them (the pwsh hosts of other agent sessions, \
@@ -108,27 +89,6 @@ impl Denial {
 #[cfg(test)]
 mod tests {
     use super::Denial;
-
-    #[test]
-    fn a_hass_vault_deny_names_the_windows_diagnostics() {
-        let reason = Denial::HassVault.reason();
-        assert!(reason.contains("hass-vault check"), "{reason}");
-        assert!(reason.contains("hass-vault status"), "{reason}");
-    }
-
-    #[test]
-    fn a_hass_vault_deny_names_the_termux_diagnostics() {
-        let reason = Denial::HassVault.reason();
-        assert!(reason.contains("vault hass check"), "{reason}");
-        assert!(reason.contains("vault hass status"), "{reason}");
-    }
-
-    #[test]
-    fn a_grafana_vault_deny_names_the_vault_diagnostics() {
-        let reason = Denial::GrafanaVault.reason();
-        assert!(reason.contains("vault grafana check"), "{reason}");
-        assert!(reason.contains("vault grafana status"), "{reason}");
-    }
 
     #[test]
     fn a_pattern_termination_deny_names_the_pid_form() {

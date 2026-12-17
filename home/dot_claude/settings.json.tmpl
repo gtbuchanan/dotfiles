@@ -90,9 +90,9 @@
   PowerShell guard's rules into this one removed that from the front of every
   Bash and PowerShell call.
 
-  Unconditional because the commands it guards are: hass-vault and bw-session-*
-  ship on Windows and Termux both, and a resolver built for linux or darwin
-  later is then already covered rather than quietly unguarded. The termination
+  Unconditional because the commands it guards are: bw-session-windows ships on
+  Windows and bw and sops-age-key on Termux, and a helper built for linux or
+  darwin later is then already covered rather than quietly unguarded. The termination
   rules are inert where pwsh is not installed. The native binary install:binaries
   builds from crates/command-guard, before this file is written.
 */}}

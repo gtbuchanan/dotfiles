@@ -6,16 +6,15 @@ use crate::parse::Invocation;
 
 /* Each vault family is an allowlist of its non-emitting subcommands, so a
  * subcommand added upstream is refused until someone has looked at it. An
- * empty subcommand is on none of them: hass-vault, bw-session-windows and
- * sops-age-key all default to the one that prints. bw is a denylist instead,
- * since an allowlist would refuse `bw sync`, `bw generate` and the rest for
- * no secrecy gain, and friction with no payoff teaches an agent to route
- * around a guard. create and edit print the item they wrote, and receive
- * prints a Send's contents. */
-const HASS_VAULT_SAFE: &[&str] = &["check", "refresh", "reset", "status"];
+ * empty subcommand is on none of them: bw-session-windows and sops-age-key
+ * both default to the one that prints. bw is a denylist instead, since an
+ * allowlist would refuse `bw sync`, `bw generate` and the rest for no
+ * secrecy gain, and friction with no payoff teaches an agent to route around
+ * a guard. create and edit print the item they wrote, and receive prints a
+ * Send's contents. The vault CLI needs no entry: none of its subcommands
+ * prints a credential. */
 const BW_SESSION_SAFE: &[&str] = &["check", "lock", "reset", "status"];
 const SOPS_AGE_KEY_SAFE: &[&str] = &["check"];
-const GRAFANA_VAULT_SAFE: &[&str] = &["check", "refresh", "reset", "status"];
 const BW_EMITS: &[&str] = &[
     "create", "edit", "export", "get", "list", "login", "receive", "serve", "unlock",
 ];
@@ -30,10 +29,8 @@ pub fn verdict(invocation: &Invocation) -> Option<Denial> {
     } = *invocation;
     let unless_safe = |safe: &[&str], denial| (!safe.contains(&subcommand)).then_some(denial);
     match binary {
-        "hass-vault" => unless_safe(HASS_VAULT_SAFE, Denial::HassVault),
         "bw-session-windows" => unless_safe(BW_SESSION_SAFE, Denial::BwSessionHelper),
         "sops-age-key" => unless_safe(SOPS_AGE_KEY_SAFE, Denial::SopsAgeKey),
-        "grafana-vault" => unless_safe(GRAFANA_VAULT_SAFE, Denial::GrafanaVault),
         "bwbio" => Some(Denial::Bwbio),
         "ssh-askpass" | "ssh-askpass-bw" | "ssh-askpass-termux" => Some(Denial::Askpass),
         /* `bw session` is the wrapper's own subcommand, managing the cached
@@ -59,29 +56,6 @@ mod tests {
 
     fn assert_allowed(command: &str) {
         assert_eq!(decide(command), None, "expected an allow: {command}");
-    }
-
-    #[test]
-    fn hass_vault_bare_is_refused() {
-        // The default subcommand is `credential`.
-        assert_eq!(decide("hass-vault"), Some(Denial::HassVault));
-    }
-
-    #[test]
-    fn hass_vault_credential_is_refused() {
-        assert_eq!(decide("hass-vault credential"), Some(Denial::HassVault));
-    }
-
-    #[test]
-    fn hass_vault_diagnostics_are_allowed() {
-        for command in [
-            "hass-vault check",
-            "hass-vault status",
-            "hass-vault refresh",
-            "hass-vault reset",
-        ] {
-            assert_allowed(command);
-        }
     }
 
     #[test]
@@ -125,32 +99,6 @@ mod tests {
     #[test]
     fn sops_age_key_check_is_allowed() {
         assert_allowed("sops-age-key check");
-    }
-
-    #[test]
-    fn grafana_vault_credential_is_refused() {
-        assert_eq!(
-            decide("grafana-vault credential"),
-            Some(Denial::GrafanaVault)
-        );
-    }
-
-    #[test]
-    fn grafana_vault_bare_is_refused() {
-        // It prints usage today, but an allowlist refuses what it has not vetted.
-        assert_eq!(decide("grafana-vault"), Some(Denial::GrafanaVault));
-    }
-
-    #[test]
-    fn grafana_vault_diagnostics_are_allowed() {
-        for command in [
-            "grafana-vault check",
-            "grafana-vault status",
-            "grafana-vault refresh",
-            "grafana-vault reset",
-        ] {
-            assert_allowed(command);
-        }
     }
 
     #[test]
