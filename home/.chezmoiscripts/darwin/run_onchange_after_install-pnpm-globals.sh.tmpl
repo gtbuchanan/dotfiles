@@ -7,10 +7,6 @@ set -euo pipefail
 export PNPM_HOME="$HOME/.local/share/pnpm"
 export PATH="$PNPM_HOME/bin:$PATH"
 
-# Linking a global package's skill needs pnpm 12.24, and the Homebrew
-# formulas script installs without upgrading what is already present.
-brew upgrade pnpm
-
 # A chezmoi external used to deploy the playwright-cli skill as a real
 # directory, which would push pnpm's link to a fallback name.
 skill="$HOME/.agents/skills/playwright-cli"

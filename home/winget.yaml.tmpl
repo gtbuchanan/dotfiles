@@ -490,13 +490,17 @@ properties:
       settings:
         id: FireDaemon.OpenSSL
         source: winget
+    # pnpm comes from mise now, pinned in dot_config/mise/conf.d/pnpm.toml --
+    # winget's went unpinned and never upgraded. Removing the package keeps a
+    # stale copy from shadowing the pinned one on PATH.
     - resource: Microsoft.WinGet.DSC/WinGetPackage
       directives:
-        description: Install pnpm
-      id: pnpm
+        description: Remove the winget pnpm package
+      id: pnpmWinGetAbsent
       settings:
         id: pnpm.pnpm
         source: winget
+        Ensure: Absent
     - resource: Microsoft.WinGet.DSC/WinGetPackage
       directives:
         description: Install psmux
