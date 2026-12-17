@@ -16,3 +16,12 @@
       - "[resourceId('Dotfiles/GitHubReleaseAsset', 'wezTerm')]"
     properties:
       entry: '%LOCALAPPDATA%\Programs\WezTerm'
+  # The zip has no installer to add WezTerm to the Start menu, which is where
+  # Windows Search looks for it.
+  - name: wezTermStartMenu
+    type: Dotfiles.Windows/Shortcut
+    dependsOn:
+      - "[resourceId('Dotfiles/GitHubReleaseAsset', 'wezTerm')]"
+    properties:
+      path: "[path(envvar('APPDATA'), 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'WezTerm.lnk')]"
+      target: "[path(envvar('LOCALAPPDATA'), 'Programs', 'WezTerm', 'wezterm-gui.exe')]"
