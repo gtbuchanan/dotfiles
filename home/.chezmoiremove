@@ -177,3 +177,10 @@ AppData/Roaming/wt
 .local/share/powershell/current
 .local/share/powershell/[0-9]*
 {{- end }}
+
+# pkl installs into release/ through the DSC user document, as gh-stack and
+# PowerShell do; the build and record it kept one level up are unused.
+{{- if eq .chezmoi.os "android" }}
+.local/share/pkl/pkl
+.local/share/pkl/.github-release-asset
+{{- end }}

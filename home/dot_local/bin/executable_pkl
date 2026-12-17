@@ -3,4 +3,4 @@
 # (dsc/user/pkl.yaml). Patching points its ELF interpreter at glibc-runner's
 # loader, but exec'ing it directly still fails on bionic's libc.so, so grun
 # launches it.
-exec grun "$HOME/.local/share/pkl/pkl" "$@"
+exec grun "$HOME/.local/share/pkl/release/pkl" "$@"

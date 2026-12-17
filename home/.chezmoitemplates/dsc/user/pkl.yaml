@@ -10,10 +10,10 @@
       tag: {{ .pkl_version | quote }}
       asset: pkl-linux-aarch64
       executable: pkl
-      path: "[path(envvar('HOME'), '.local', 'share', 'pkl')]"
+      path: "[path(envvar('HOME'), '.local', 'share', 'pkl', 'release')]"
   - name: pklGlibc
     type: Dotfiles.Termux/GlibcPatch
     dependsOn:
       - "[resourceId('Dotfiles/GitHubReleaseAsset', 'pkl')]"
     properties:
-      path: "[path(envvar('HOME'), '.local', 'share', 'pkl', 'pkl')]"
+      path: "[path(envvar('HOME'), '.local', 'share', 'pkl', 'release', 'pkl')]"

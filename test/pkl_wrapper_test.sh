@@ -40,7 +40,7 @@ run_wrapper() {
 
 test_runs_the_installed_pkl_through_grun() {
   run_wrapper --version
-  assertEquals "$SANDBOX/.local/share/pkl/pkl" \
+  assertEquals "$SANDBOX/.local/share/pkl/release/pkl" \
     "$(head -n 1 "$SANDBOX/grun.log" 2>/dev/null)"
 }
 
