@@ -35,7 +35,7 @@ walkdir = "3.1.1"
 which = "8.0.7"
 windows = "0.101.0"
 windows-service = "0.8.1"
-windows-sys = "0.61.2"
+windows-sys = "0.101.0"
 winreg = "0.56.0"
 
 [workspace.lints.clippy]

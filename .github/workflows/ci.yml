@@ -52,7 +52,7 @@ jobs:
   # alone: on x86_64, unrs-resolver has no binding and ESLint cannot load.
   test-termux:
     name: Test (android)
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-26.04-arm
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
