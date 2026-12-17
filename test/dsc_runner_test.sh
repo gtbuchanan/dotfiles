@@ -8,9 +8,10 @@
 # `chezmoi apply`. The user runner applies the user document without root.
 #
 # Rendered with `chezmoi execute-template`, which consults no .chezmoiignore,
-# so the suite runs on Linux too. Nothing real is reached: HOME points at a
-# sandbox, and stubs stand in for sudo, mise and osascript, each logging what
-# it was asked to run.
+# so the suite runs on Linux too. A shard may read the font names, which CI has
+# no chezmoi config to supply, so the render supplies them. Nothing real is
+# reached: HOME points at a sandbox, and stubs stand in for sudo, mise and
+# osascript, each logging what it was asked to run.
 #
 #   mise run test:shunit2 [-- shUnit2 args, e.g. a test_* name filter]
 #
@@ -38,6 +39,7 @@ render() {
   local rendered
   rendered=$(mktemp)
   if ! chezmoi execute-template --source "$ROOT/home" --no-tty \
+    --override-data '{"font":"CaskaydiaCove NF","fontpack":"CascadiaCode"}' \
     <"$SCRIPTS/$1" >"$rendered" 2>/dev/null; then
     fail "could not render $1"
   fi

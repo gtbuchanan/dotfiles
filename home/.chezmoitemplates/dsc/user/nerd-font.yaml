@@ -1,0 +1,36 @@
+{{- $base := printf "https://github.com/ryanoasis/nerd-fonts/releases/download/v%s" .nerd_fonts_version -}}
+{{- /* The pack's files are named for the family's first word, which .font
+       starts with on every OS: CaskaydiaCove. */ -}}
+{{- $stem := index (splitList " " .font) 0 }}
+  # The Nerd Font pack, from the release pinned in .chezmoidata/nerd-fonts.yaml
+  # and checked against the SHA-256.txt published beside it. Every OS finds
+  # fonts in a subdirectory of its font folder, so the pack gets a directory of
+  # its own there, which an update replaces.
+  - name: nerdFont
+    type: Dotfiles/Download
+    properties:
+      url: {{ printf "%s/%s.tar.xz" $base .fontpack | quote }}
+      checksums: {{ printf "%s/SHA-256.txt" $base | quote }}
+{{- if eq .chezmoi.os "darwin" }}
+      path: "[path(envvar('HOME'), 'Library', 'Fonts', '{{ .fontpack }}')]"
+{{- else if eq .chezmoi.os "windows" }}
+      path: "[path(envvar('LOCALAPPDATA'), 'Microsoft', 'Windows', 'Fonts', '{{ .fontpack }}')]"
+{{- else }}
+      path: "[path(envvar('HOME'), '.local', 'share', 'fonts', '{{ .fontpack }}')]"
+{{- end }}
+{{- if or (eq .chezmoi.os "windows") (eq .chezmoi.os "android") }}
+  # Windows loads only the fonts registered with the user, and Termux renders
+  # only ~/.termux/font.ttf, here a link to the pack's Mono Regular that Termux
+  # reloads whenever the download's digest changes.
+  - name: nerdFontRegistration
+    type: Dotfiles/Font
+    dependsOn:
+      - "[resourceId('Dotfiles/Download', 'nerdFont')]"
+    properties:
+      path: "[reference(resourceId('Dotfiles/Download', 'nerdFont')).path]"
+{{- if eq .chezmoi.os "android" }}
+      # A test before the first install finds no digest to read.
+      revision: "[coalesce(tryGet(reference(resourceId('Dotfiles/Download', 'nerdFont')), 'digest'), '')]"
+      termuxFont: "{{ $stem }}NerdFontMono-Regular.ttf"
+{{- end }}
+{{- end }}

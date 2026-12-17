@@ -6,10 +6,9 @@
 # resolves an annotation's datasource against nuget.org, which is the wrong
 # feed, so these keys carry no annotation and are matched by name instead.
 #
-# BurntToast and NerdFonts are Windows-only; PSFzf and posh-git are imported by
+# BurntToast is Windows-only; PSFzf and posh-git are imported by
 # profile.d/30-modules on every platform that has PowerShell.
 ps_modules:
   BurntToast: '1.1.0'
-  NerdFonts: '1.1.2'
   PSFzf: '2.7.12'
   posh-git: '1.1.0'

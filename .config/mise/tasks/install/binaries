@@ -34,6 +34,8 @@ crates=(
   "dotfiles-command-guard deny-unsafe-commands .local/bin"
   # dsc-apply serves the DSC runners, which every OS has; see docs/dsc.md.
   "dotfiles-dsc-apply dsc-apply .local/bin"
+  # A DSC resource, which dsc-apply finds beside itself; see docs/dsc.md.
+  "dotfiles-dsc-download dsc-download .local/bin"
   "dotfiles-pane-session pane-session .local/bin"
   "dotfiles-statusline statusline .local/bin"
   "dotfiles-wt-hooks wt-hooks .local/bin"
@@ -52,10 +54,6 @@ if [ -n "$windows" ]; then
     # ~/.psmux.
     "dotfiles-psmux-layout psmux-layout .local/bin"
   )
-fi
-if [ -z "$windows" ]; then
-  # A DSC resource, which dsc-apply finds beside itself; see docs/dsc.md.
-  crates+=("dotfiles-dsc-download dsc-download .local/bin")
 fi
 if [ "$(uname -o 2>/dev/null)" = Android ]; then
   crates+=(

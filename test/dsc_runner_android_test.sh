@@ -7,7 +7,8 @@
 #
 # Rendered with `chezmoi execute-template`, which consults no .chezmoiignore,
 # so the suite runs off Termux too. A shard for the host's OS may read the host
-# type, which CI has no chezmoi config to supply, so the render supplies it.
+# type and the font names, which CI has no chezmoi config to supply, so the
+# render supplies them.
 # Nothing real is reached: HOME points at a
 # sandbox, and stubs stand in for mise and dsc-apply.
 #
@@ -31,7 +32,7 @@ fi
 oneTimeSetUp() {
   USER_RUNNER=$(mktemp)
   if ! chezmoi execute-template --source "$ROOT/home" --no-tty \
-    --override-data '{"hosttype":"personal"}' \
+    --override-data '{"font":"CaskaydiaCove NF","fontpack":"CascadiaCode","hosttype":"personal"}' \
     <"$SCRIPTS/run_after_zz-dsc-user.sh.tmpl" \
     >"$USER_RUNNER" 2>/dev/null; then
     fail "could not render the user runner"

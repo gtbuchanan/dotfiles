@@ -425,35 +425,6 @@ properties:
         id: mRemoteNG.mRemoteNG
         source: winget
 {{- end }}
-    - resource: PowerShellGet/PSModule
-      dependsOn: [pwsh]
-      directives:
-        description: Install NerdFonts Module
-      id: nerdFonts
-      settings:
-        Name: NerdFonts
-        InstallationPolicy: Trusted
-        RequiredVersion: {{ index .ps_modules "NerdFonts" }}
-    - resource: xPSDesiredStateConfiguration/xScript
-      dependsOn: [nerdFonts]
-      directives:
-        description: Install Nerd Font
-      id: caskaydiaCoveFont
-      settings:
-        GetScript: |
-          Add-Type -AssemblyName System.Drawing
-          $Fonts = (New-Object System.Drawing.Text.InstalledFontCollection).Families | `
-            Where-Object Name -Like "{{ .font }}" | `
-            Select-Object -ExpandProperty Name
-          ${ Result = $Fonts }
-        TestScript: |
-          Add-Type -AssemblyName System.Drawing
-          $Fonts = (New-Object System.Drawing.Text.InstalledFontCollection).Families | `
-            Select-Object -ExpandProperty Name
-          $Fonts.Contains("{{ .font }}")
-        SetScript: |
-          Import-Module -Name NerdFonts
-          Install-NerdFont -Name '{{ .fontpack }}'
     - resource: Microsoft.WinGet.DSC/WinGetPackage
       directives:
         description: Install NextCloud Desktop
