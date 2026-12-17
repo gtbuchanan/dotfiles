@@ -61,5 +61,7 @@ pkg install -y x11-repo
 pkg update
 pkg install -y $(printf "%s " "${PKG_PACKAGES[@]}")
 
-# Install pnpm
-npm i -g pnpm
+# Install pnpm. npm blocks install scripts it isn't told to allow, and pnpm's
+# swaps its Node.js placeholder for the native binary, which starts about three
+# times faster.
+npm i -g --allow-scripts=pnpm pnpm
