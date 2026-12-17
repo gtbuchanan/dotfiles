@@ -1,8 +1,8 @@
-# Applies the DSC v3 user document; see docs/dsc.md. It is rendered into this
-# script, so run_onchange_ re-runs it only when the document changes. It runs
-# as the user, which the document's restricted security context requires, and
-# after the admin runner where the OS has one, since what it configures can
-# depend on what the admin document installs.
+# Applies the DSC v3 user document; see docs/dsc.md. It is rendered into its
+# runner, so a run_onchange_ runner re-runs only when the document changes. It
+# runs as the user, which the document's restricted security context requires,
+# and after the admin runner where the OS has one, since what it configures
+# can depend on what the admin document installs.
 
 dir=$(mktemp -d)
 trap 'rm -rf "$dir"' EXIT

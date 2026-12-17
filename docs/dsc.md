@@ -19,7 +19,7 @@ resources converge in seconds when `dsc` runs the document itself.
 | [`home/.chezmoiscripts/windows/run_onchange_after_zz-dsc-user.ps1.tmpl`](../home/.chezmoiscripts/windows/run_onchange_after_zz-dsc-user.ps1.tmpl)   | Windows user runner: the user document, unelevated                                         |
 | [`home/.chezmoiscripts/darwin/run_onchange_after_zz-dsc-admin.sh.tmpl`](../home/.chezmoiscripts/darwin/run_onchange_after_zz-dsc-admin.sh.tmpl)     | macOS admin runner: the same, with one password prompt                                     |
 | [`home/.chezmoiscripts/darwin/run_onchange_after_zz-dsc-user.sh.tmpl`](../home/.chezmoiscripts/darwin/run_onchange_after_zz-dsc-user.sh.tmpl)       | macOS user runner                                                                          |
-| [`home/.chezmoiscripts/android/run_onchange_after_zz-dsc-user.sh.tmpl`](../home/.chezmoiscripts/android/run_onchange_after_zz-dsc-user.sh.tmpl)     | Termux runner: the user document alone                                                     |
+| [`home/.chezmoiscripts/android/run_after_zz-dsc-user.sh.tmpl`](../home/.chezmoiscripts/android/run_after_zz-dsc-user.sh.tmpl)                       | Termux runner: the user document alone                                                     |
 | [`home/.chezmoitemplates/dsc-user-apply`](../home/.chezmoitemplates/dsc-user-apply)                                                                 | The body of every bash user runner                                                         |
 | [`home/dot_config/mise/conf.d/dsc.toml`](../home/dot_config/mise/conf.d/dsc.toml)                                                                   | The `dsc` pin, and why it is a preview                                                     |
 | [`crates/dsc-apply/`](../crates/dsc-apply)                                                                                                          | [`dsc-apply`](../crates/dsc-apply/README.md) applies each document in one process          |
@@ -106,6 +106,12 @@ Termux has no root, and the user owns everything under its prefix, including
 the files other OSes keep behind elevation, such as `sshd_config`. So Termux
 takes only the user document, and its one runner includes the same
 `dsc-user-apply` body as the macOS user runner.
+
+The runner is `run_after_` rather than `run_onchange_`, so it applies the
+document on every apply. A Termux reinstall can wipe the prefix while `$HOME`
+survives, and chezmoi's state in `$HOME` would then keep a `run_onchange_`
+runner from restoring what the prefix lost. A no-op apply takes under a
+second, and Termux has no elevation prompt to spare.
 
 ## Repo Resources
 

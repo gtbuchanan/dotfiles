@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Tests for the Termux DSC runner
-# (home/.chezmoiscripts/android/run_onchange_after_zz-dsc-user.sh.tmpl).
+# (home/.chezmoiscripts/android/run_after_zz-dsc-user.sh.tmpl).
 # Termux has no root, and everything it configures is the user's own, so the
 # runner applies the user document alone and without elevation.
 #
@@ -32,7 +32,7 @@ oneTimeSetUp() {
   USER_RUNNER=$(mktemp)
   if ! chezmoi execute-template --source "$ROOT/home" --no-tty \
     --override-data '{"hosttype":"personal"}' \
-    <"$SCRIPTS/run_onchange_after_zz-dsc-user.sh.tmpl" \
+    <"$SCRIPTS/run_after_zz-dsc-user.sh.tmpl" \
     >"$USER_RUNNER" 2>/dev/null; then
     fail "could not render the user runner"
   fi
