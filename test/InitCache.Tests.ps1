@@ -136,8 +136,11 @@ Describe 'init cache' {
   }
 
   It 'keeps separate entries per name' {
-    Get-CachedInitScript @script:call -Name 'alpha' | Out-Null
-    Get-CachedInitScript @script:call -Name 'beta' | Out-Null
+    foreach ($name in 'alpha', 'beta') {
+      $call = $script:call.Clone()
+      $call.Name = $name
+      Get-CachedInitScript @call | Out-Null
+    }
 
     $script:calls | Should -Be 2
     Join-Path $script:cacheDir 'alpha' | Should -Exist
