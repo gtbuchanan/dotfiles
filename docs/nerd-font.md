@@ -9,17 +9,15 @@ config files.
 
 ## File Map
 
-| File                                                                                                                                                                                            | Role                                                  |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| [`home/.chezmoi.yaml.tmpl`](../home/.chezmoi.yaml.tmpl)                                                                                                                                         | Defines `.font` and `.fontpack` — the canonical names |
-| [`home/.chezmoidata/nerd-fonts.yaml`](../home/.chezmoidata/nerd-fonts.yaml)                                                                                                                     | Pinned Nerd Fonts release (Renovate-tracked)          |
-| [`home/.chezmoiscripts/*/run_onchange_before_install-nerd-font.sh.tmpl`](../home/.chezmoiscripts/linux/run_onchange_before_install-nerd-font.sh.tmpl)                                           | Per-platform wrapper over the shared install body     |
-| [`home/.chezmoitemplates/kdiff3rc.cmm`](../home/.chezmoitemplates/kdiff3rc.cmm)                                                                                                                 | KDiff3 font (merge tool)                              |
-| [`home/.chezmoitemplates/nerd-font-install`](../home/.chezmoitemplates/nerd-font-install)                                                                                                       | Download, checksum, unpack, and the Termux TTF step   |
-| [`home/.chezmoitemplates/vscode_settings.json`](../home/.chezmoitemplates/vscode_settings.json)                                                                                                 | Sets `editor.fontFamily` (with Consolas fallback)     |
-| [`home/AppData/Local/Packages/Microsoft.WindowsTerminal_*/LocalState/settings.json.tmpl`](../home/AppData/Local/Packages/Microsoft.WindowsTerminal_8wekyb3d8bbwe/LocalState/settings.json.tmpl) | Windows Terminal profile font                         |
-| [`home/dot_config/wezterm/wezterm.lua.tmpl`](../home/dot_config/wezterm/wezterm.lua.tmpl)                                                                                                       | WezTerm font                                          |
-| [`home/winget.yaml.tmpl`](../home/winget.yaml.tmpl)                                                                                                                                             | Windows install via the `NerdFonts` PowerShell module |
+| File                                                                                                                                                                                            | Role                                                   |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| [`home/.chezmoi.yaml.tmpl`](../home/.chezmoi.yaml.tmpl)                                                                                                                                         | Defines `.font` and `.fontpack` — the canonical names  |
+| [`home/.chezmoidata/nerd-fonts.yaml`](../home/.chezmoidata/nerd-fonts.yaml)                                                                                                                     | Pinned Nerd Fonts release (Renovate-tracked)           |
+| [`home/.chezmoitemplates/dsc/user/nerd-font.yaml`](../home/.chezmoitemplates/dsc/user/nerd-font.yaml)                                                                                           | Download and checksum; Windows and Termux registration |
+| [`home/.chezmoitemplates/kdiff3rc.cmm`](../home/.chezmoitemplates/kdiff3rc.cmm)                                                                                                                 | KDiff3 font (merge tool)                               |
+| [`home/.chezmoitemplates/vscode_settings.json`](../home/.chezmoitemplates/vscode_settings.json)                                                                                                 | Sets `editor.fontFamily` (with Consolas fallback)      |
+| [`home/AppData/Local/Packages/Microsoft.WindowsTerminal_*/LocalState/settings.json.tmpl`](../home/AppData/Local/Packages/Microsoft.WindowsTerminal_8wekyb3d8bbwe/LocalState/settings.json.tmpl) | Windows Terminal profile font                          |
+| [`home/dot_config/wezterm/wezterm.lua.tmpl`](../home/dot_config/wezterm/wezterm.lua.tmpl)                                                                                                       | WezTerm font                                           |
 
 ## Two Variables
 
@@ -43,42 +41,53 @@ truth and makes swapping fonts a two-line edit in
 
 ## Platform Installers
 
-- **Linux, macOS, Termux** download `.fontpack` straight from the Nerd Fonts
-  release pinned in
-  [`nerd-fonts.yaml`](../home/.chezmoidata/nerd-fonts.yaml) and verify the
-  archive against the `SHA-256.txt` published in the same release, failing the
-  apply on a mismatch or a renamed asset. One shared body
-  ([`nerd-font-install`](../home/.chezmoitemplates/nerd-font-install)) is
-  included by a thin per-platform script, so a version bump re-fires the font
-  install alone rather than the whole package pass.
-- **Windows** uses the [`NerdFonts`](https://github.com/PSModule/NerdFonts)
-  PowerShell module — same job, different ecosystem. The winget DSC
-  manifest installs the module, then a DSC script invokes
-  `Install-NerdFont` with `.fontpack`. That module takes no version, so
-  Windows is the one platform the pin above does not reach.
+Every OS downloads `.fontpack` straight from the Nerd Fonts release pinned in
+[`nerd-fonts.yaml`](../home/.chezmoidata/nerd-fonts.yaml) and verifies the
+archive against the `SHA-256.txt` published in the same release, failing the
+apply on a mismatch or a renamed asset. The DSC user document does this
+through a `Dotfiles/Download` resource in its
+[`nerd-font`](../home/.chezmoitemplates/dsc/user/nerd-font.yaml) shard, which
+reaches the network only when the pinned URL changes.
+
+Windows and Termux need more than the files, which a
+[`Dotfiles/Font`](../crates/dsc-font/README.md) resource in the same shard
+supplies:
+
+- **Windows** loads only the fonts registered with the user, so the resource
+  points each file's value under `HKCU\Software\Microsoft\Windows
+NT\CurrentVersion\Fonts` at the pack and loads it into the session.
+- **Termux** renders only `~/.termux/font.ttf`; see
+  [Termux Quirk](#termux-quirk).
 
 ## Nerd Font Install Directory
 
-Where the pack lands differs because the two font systems search differently:
+The pack gets a directory of its own, `<pack>`, inside the user's font
+folder, which each OS finds fonts beneath:
 
 - **Linux and Termux** — `~/.local/share/fonts/<pack>`. fontconfig recurses,
-  so the pack gets a directory of its own and is replaced wholesale on a bump,
-  leaving nothing stale behind. `fc-cache` refreshes the index afterwards.
-- **macOS** — `~/Library/Fonts`, flat. CoreText reads that directory and is not
-  documented to recurse, and it needs no cache refresh. Files from an older
-  release stay put: they carry the version in their names, so they don't
-  collide, and the rest of that directory isn't ours to delete.
+  and notices the changed directory on its own, so no `fc-cache` runs.
+- **Windows** — `%LOCALAPPDATA%\Microsoft\Windows\Fonts\<pack>`. Each
+  registration holds a full path, so a subfolder works. The copies the
+  `NerdFonts` PowerShell module left in the font folder itself are removed
+  through `.chezmoiremove`.
+- **macOS** — `~/Library/Fonts/<pack>`. CoreText finds fonts in subfolders,
+  which is where [getnf](https://github.com/getnf/getnf) installs them too,
+  and notices new files within seconds.
+
+A bump replaces only the files the previous install placed, which the install
+directory lists.
 
 ## Termux Quirk
 
 Termux doesn't read system font directories — it renders whatever TTF
-sits at `~/.termux/font.ttf`. After unpacking, the Android script picks the
-Mono Regular variant out of the pack (falling back to plain Regular if no Mono
-variant exists), copies it to that fixed path, and broadcasts the Termux
-reload intent so the change applies without a restart.
+sits at `~/.termux/font.ttf`. The `Dotfiles/Font` resource links that path
+to the pack's Mono Regular, so a bump moves the font with no copy, and runs
+`termux-reload-settings` whenever the download's digest changes, so open
+sessions pick the new font up.
 
 ## Adding a New Consumer
 
 Anywhere a new tool's config takes a font name, reference `{{ .font }}`
-from a `.tmpl` file. Install stays a `run_onchange_before_*` script, so the
-font is on disk before chezmoi writes any target file that references it.
+from a `.tmpl` file. The DSC runner installs the font after chezmoi writes
+the files that name it, so on a fresh host a tool started mid-apply falls
+back to another font until the apply finishes.

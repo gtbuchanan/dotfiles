@@ -1,0 +1,89 @@
+{
+  "$schema": "https://aka.ms/dsc/schemas/v3/bundled/resource/manifest.json",
+  "description": "The font files in a directory, made available to the OS: registered with the user on Windows, and on Termux, the one named made the terminal's font. Elsewhere the font system finds the directory itself.",
+  "exitCodes": {
+    "0": "Success",
+    "1": "Error"
+  },
+  "get": {
+    "args": [
+      "get",
+      {
+        "jsonInputArg": "--input",
+        "mandatory": true
+      }
+    ],
+    "executable": "dsc-font"
+  },
+  "schema": {
+    "embedded": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "_inDesiredState": {
+          "readOnly": true,
+          "type": "boolean"
+        },
+        "path": {
+          "description": "The directory holding the font files.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "registered": {
+          "description": "On Windows, whether every font in path is registered with the user, and no font gone from it still is.",
+          "readOnly": true,
+          "type": "boolean"
+        },
+        "revision": {
+          "description": "What identifies the fonts' current build, such as the digest of the download that placed them. Termux reloads its font whenever this changes.",
+          "type": "string"
+        },
+        "termuxFont": {
+          "description": "On Termux only, a font file directly in path for Termux to use: ~/.termux/font.ttf links to it, and Termux reloads it whenever the link or revision changes. Elsewhere it is an error.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "termuxLinked": {
+          "description": "Whether ~/.termux/font.ttf links to termuxFont. Reported only for an instance that names one.",
+          "readOnly": true,
+          "type": "boolean"
+        },
+        "termuxReloaded": {
+          "description": "Whether Termux has reloaded termuxFont at revision. Reported only for an instance that names one.",
+          "readOnly": true,
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "title": "Font",
+      "type": "object"
+    }
+  },
+  "set": {
+    "args": [
+      "set",
+      {
+        "jsonInputArg": "--input",
+        "mandatory": true
+      }
+    ],
+    "executable": "dsc-font",
+    "implementsPretest": true,
+    "return": "state"
+  },
+  "test": {
+    "args": [
+      "test",
+      {
+        "jsonInputArg": "--input",
+        "mandatory": true
+      }
+    ],
+    "executable": "dsc-font",
+    "return": "state"
+  },
+  "type": "Dotfiles/Font",
+  "version": "0.1.0"
+}

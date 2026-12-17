@@ -352,6 +352,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "dotfiles-dsc-font"
+version = "0.0.0"
+dependencies = [
+ "dotfiles-dsc-resource",
+ "dotfiles-dsc-symlink",
+ "serde",
+ "tempfile",
+ "windows-sys",
+ "winreg",
+]
+
+[[package]]
 name = "dotfiles-dsc-github-release-asset"
 version = "0.0.0"
 dependencies = [

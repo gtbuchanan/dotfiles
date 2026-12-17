@@ -34,6 +34,8 @@ crates=(
   "dotfiles-command-guard deny-unsafe-commands .local/bin"
   # dsc-apply serves the DSC runners, which every OS has; see docs/dsc.md.
   "dotfiles-dsc-apply dsc-apply .local/bin"
+  # A DSC resource, which dsc-apply finds beside itself; see docs/dsc.md.
+  "dotfiles-dsc-download dsc-download .local/bin"
   "dotfiles-pane-session pane-session .local/bin"
   "dotfiles-statusline statusline .local/bin"
   "dotfiles-wt-hooks wt-hooks .local/bin"
@@ -44,6 +46,7 @@ if [ -n "$windows" ]; then
     # in WSL; elsewhere the CLI's own installer puts it in ~/.local/bin.
     "dotfiles-coderabbit coderabbit .local/bin"
     # DSC resources, which dsc-apply finds beside itself; see docs/dsc.md.
+    "dotfiles-dsc-font dsc-font .local/bin"
     "dotfiles-dsc-github-release-asset dsc-github-release-asset .local/bin"
     "dotfiles-dsc-path-entry dsc-path-entry .local/bin"
     "dotfiles-dsc-shortcut dsc-shortcut .local/bin"
@@ -51,10 +54,6 @@ if [ -n "$windows" ]; then
     # ~/.psmux.
     "dotfiles-psmux-layout psmux-layout .local/bin"
   )
-fi
-if [ -z "$windows" ]; then
-  # A DSC resource, which dsc-apply finds beside itself; see docs/dsc.md.
-  crates+=("dotfiles-dsc-download dsc-download .local/bin")
 fi
 
 # The service wrappers go to personal hosts only, as their .chezmoiignore
@@ -79,6 +78,7 @@ if [ "$(uname -o 2>/dev/null)" = Android ]; then
     "dotfiles-docker docker .local/bin/wrappers"
     "dotfiles-docker-buildx docker-buildx .docker/cli-plugins"
     # DSC resources, which dsc-apply finds beside itself; see docs/dsc.md.
+    "dotfiles-dsc-font dsc-font .local/bin"
     "dotfiles-dsc-github-release-asset dsc-github-release-asset .local/bin"
     "dotfiles-dsc-glibc-patch dsc-glibc-patch .local/bin"
     "dotfiles-dsc-symlink dsc-symlink .local/bin"
