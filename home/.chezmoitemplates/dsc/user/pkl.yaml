@@ -15,5 +15,6 @@
     type: Dotfiles.Termux/GlibcPatch
     dependsOn:
       - "[resourceId('Dotfiles/GitHubReleaseAsset', 'pkl')]"
+      - "[resourceId('Dotfiles.Termux/Package', 'glibcRunner')]"
     properties:
       path: "[path(envvar('HOME'), '.local', 'share', 'pkl', 'release', 'pkl')]"

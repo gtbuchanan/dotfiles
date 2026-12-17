@@ -13,9 +13,20 @@
       requireImmutable: false
       checkEvery: 1d
       path: "[path(envvar('HOME'), '.local', 'share', 'powershell', 'release')]"
+  # ICU backs .NET globalization, and pwsh aborts without it unless that's
+  # invariant; proot gives the interactive REPL a writable /tmp.
+  - name: powerShellPackages
+    type: Dotfiles.Termux/Package
+    dependsOn:
+      - "[resourceId('Dotfiles.Termux/Package', 'glibcRepo')]"
+    properties:
+      packages:
+        - libicu-glibc
+        - proot
   - name: powerShellGlibc
     type: Dotfiles.Termux/GlibcPatch
     dependsOn:
       - "[resourceId('Dotfiles/GitHubReleaseAsset', 'powerShell')]"
+      - "[resourceId('Dotfiles.Termux/Package', 'glibcRunner')]"
     properties:
       path: "[path(envvar('HOME'), '.local', 'share', 'powershell', 'release', 'pwsh')]"

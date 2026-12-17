@@ -5,6 +5,11 @@
   # launcher (crates/gh-stack, from install:binaries), which runs it under
   # proot to resolve names and verify TLS. Its releases aren't immutable, so
   # GitHub's word on the build is taken once a day rather than on every apply.
+  - name: ghStackPackages
+    type: Dotfiles.Termux/Package
+    properties:
+      packages:
+        - proot
   - name: ghStack
     type: Dotfiles/GitHubReleaseAsset
     properties:

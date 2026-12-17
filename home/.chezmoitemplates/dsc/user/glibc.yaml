@@ -1,0 +1,16 @@
+  # glibc-runner, whose grun patches and launches the glibc builds the pkl
+  # and PowerShell shards install. It comes from glibc-repo, which apt can't
+  # resolve from until the repo's own package is installed, so the repo is an
+  # instance of its own. claude-code-termux depends on both too.
+  - name: glibcRepo
+    type: Dotfiles.Termux/Package
+    properties:
+      packages:
+        - glibc-repo
+  - name: glibcRunner
+    type: Dotfiles.Termux/Package
+    dependsOn:
+      - "[resourceId('Dotfiles.Termux/Package', 'glibcRepo')]"
+    properties:
+      packages:
+        - glibc-runner

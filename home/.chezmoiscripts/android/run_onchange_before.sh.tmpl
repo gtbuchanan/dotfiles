@@ -1,8 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/bash
-# Base Termux packages. glibc-repo is enabled here so glibc builds such as
-# libicu-glibc can be listed; claude-code-termux's install enables it too, and
-# its package owns Claude Code's other glibc deps (glibc-runner,
-# patchelf-glibc), installed by run_onchange_after_claude-code-install.sh.tmpl.
+# Base Termux packages: the ones the apply itself needs, and the everyday
+# tools. A package one tool needs belongs beside that tool, as a
+# Dotfiles.Termux/Package instance in its shard of the DSC user document.
+# Claude Code's glibc deps are owned by the claude-code-termux package,
+# installed by run_onchange_after_claude-code-install.sh.tmpl.
 #
 # Several packages here stand in for tools mise would otherwise install:
 # age, chezmoi, fzf, gh, git-delta, jq, nodejs-lts, python, ripgrep, ruff,
@@ -36,14 +37,10 @@ PKG_PACKAGES=(
   "git-delta"
   "gnupg"
   "jq"
-  # ICU for the PowerShell the DSC user document installs: .NET aborts
-  # without it unless globalization is invariant.
-  "libicu-glibc"
   "mise"
   "ncurses-utils"
   "nodejs-lts"
   "openssh"
-  "proot"
   "python"
   "ripgrep"
   "ruff"
@@ -61,7 +58,7 @@ PKG_PACKAGES=(
   "uv"
   "vim"
 )
-pkg install -y glibc-repo x11-repo
+pkg install -y x11-repo
 pkg update
 pkg install -y $(printf "%s " "${PKG_PACKAGES[@]}")
 
