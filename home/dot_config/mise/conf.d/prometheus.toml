@@ -7,4 +7,4 @@
 # `os = "linux"`, that is the linux-arm64 Go build, which the wrapper points at
 # Termux's CA bundle.
 [tools]
-promtool = "3.16.0"
+promtool = "3.17.0"
