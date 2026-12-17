@@ -1,6 +1,5 @@
-# Applies the DSC v3 user document; see docs/dsc.md. It is rendered into this
-# script, so run_onchange_ re-runs it only when the document changes. It runs
-# after the admin runner, since what it configures can depend on what the admin
+# Applies the DSC v3 user document on every apply; see "Windows Runner" in
+# docs/dsc.md. It runs after the admin runner, since what it configures can depend on what the admin
 # document installs, and without elevation, which its restricted security
 # context requires.
 $ErrorActionPreference = 'Stop'
