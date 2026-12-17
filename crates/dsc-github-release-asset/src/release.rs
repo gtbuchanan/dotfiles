@@ -23,6 +23,7 @@ struct ReleaseAsset {
 pub struct Asset {
     pub url: String,
     pub digest: String,
+    pub immutable: bool,
 }
 
 /// Whether an instance accepts a release GitHub doesn't report as immutable.
@@ -65,6 +66,7 @@ pub fn asset(release: &str, name: &str, immutability: Immutability) -> Result<As
     Ok(Asset {
         url: found.browser_download_url,
         digest,
+        immutable: release.immutable,
     })
 }
 
@@ -134,6 +136,7 @@ mod tests {
             Ok(Asset {
                 url: "https://example.test/WezTerm-windows-nightly.zip".to_owned(),
                 digest: "1b8e69e4".to_owned(),
+                immutable: false,
             })
         );
     }
@@ -173,6 +176,7 @@ mod tests {
             Ok(Asset {
                 url: "https://example.test/pkl-linux-aarch64".to_owned(),
                 digest: "aa".to_owned(),
+                immutable: true,
             })
         );
     }

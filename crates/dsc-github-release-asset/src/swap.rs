@@ -11,7 +11,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 use walkdir::WalkDir;
 
-/// The file in the install directory that records the installed digest.
+/// The file in the install directory that records the installed build.
 pub const STAMP: &str = ".github-release-asset";
 
 const ASIDE: &str = "old";
@@ -20,23 +20,23 @@ const ASIDE: &str = "old";
 /// while an older copy is still running.
 const ASIDE_LIMIT: u32 = 100;
 
-/// The digest of the build installed in `target`, if one is.
+/// What `target` records about the build installed in it, if one is.
 #[must_use]
 pub fn installed(target: &Path) -> Option<String> {
     fs::read_to_string(target.join(STAMP))
         .ok()
-        .map(|digest| digest.trim().to_owned())
-        .filter(|digest| !digest.is_empty())
+        .map(|record| record.trim().to_owned())
+        .filter(|record| !record.is_empty())
 }
 
 /// Moves the build extracted into `staging` into `target`, removes what it no
-/// longer has, and records `digest` as installed. The record goes last, so an
+/// longer has, and stores `record` about it. The record goes last, so an
 /// install that fails partway is retried by the next set.
 ///
 /// # Errors
 ///
-/// When a file can't be moved or the digest can't be recorded.
-pub fn install(staging: &Path, target: &Path, digest: &str) -> io::Result<()> {
+/// When a file can't be moved or the record can't be stored.
+pub fn install(staging: &Path, target: &Path, record: &str) -> io::Result<()> {
     let staged = files(staging)?;
     fs::create_dir_all(target)?;
     for relative in &staged {
@@ -54,7 +54,7 @@ pub fn install(staging: &Path, target: &Path, digest: &str) -> io::Result<()> {
             set_aside(&target.join(relative))?;
         }
     }
-    fs::write(target.join(STAMP), digest)?;
+    fs::write(target.join(STAMP), record)?;
     sweep(target)
 }
 

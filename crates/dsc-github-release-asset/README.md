@@ -20,9 +20,13 @@ The manifest's embedded schema and the `Instance` struct in `src/main.rs` descri
 
 `get` and `test` also report `digest`, the sha256 of the installed asset, so a `set` that updates the build shows as a change. `test` adds `_inDesiredState`.
 
-## Update rules
+## Install record
 
-The install directory holds a `.github-release-asset` file recording the digest it was installed from. `test` reads the asset's digest from GitHub's releases API and compares the two, so it updates only when GitHub serves a new build. When the API can't be reached, an existing install counts as current, so an offline apply keeps it rather than failing.
+The install directory holds a `.github-release-asset` file recording, as one line of JSON, the digest it was installed from, the tag, and whether GitHub reported that release immutable. `test` reads the asset's digest from GitHub's releases API and compares the two, so it updates only when GitHub serves a new build. When the API can't be reached, an existing install counts as current, so an offline apply keeps it rather than failing.
+
+An install from an immutable release of the instance's tag skips the API altogether: that release can't have changed, and Termux applies its document on every `chezmoi apply`, which would otherwise spend GitHub's 60 unauthenticated requests an hour on answers known in advance. A file holding only a bare digest, as installs made before the JSON record do, is asked about as before.
+
+## Update rules
 
 `set` downloads the asset beside the install directory, checks it against the digest, extracts it into a staging directory there, and moves each file into place:
 

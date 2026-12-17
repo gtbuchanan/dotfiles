@@ -6,6 +6,7 @@
 
 mod fetch;
 
+use dotfiles_dsc_github_release_asset::record::{self, Installed};
 use dotfiles_dsc_github_release_asset::release::{self, Latest, in_desired_state};
 use dotfiles_dsc_github_release_asset::swap;
 use dotfiles_dsc_resource::Resource;
@@ -47,7 +48,9 @@ struct Instance {
 impl Instance {
     /// This instance as installed now.
     fn actual(&self) -> Instance {
-        let digest = swap::installed(&self.path);
+        let digest = self
+            .installed()
+            .map(|installed| installed.digest().to_owned());
         Instance {
             repo: self.repo.clone(),
             tag: self.tag.clone(),
@@ -80,10 +83,23 @@ impl Instance {
         }
     }
 
+    /// What the install directory records about the build in it.
+    fn installed(&self) -> Option<Installed> {
+        swap::installed(&self.path).and_then(|text| Installed::parse(&text))
+    }
+
+    /// Whether the install is from an immutable release of this tag, which
+    /// GitHub can't have changed since, so asking it again is wasted.
+    fn settled(&self) -> bool {
+        self.exist && record::settled(self.installed().as_ref(), &self.tag)
+    }
+
     /// Whether the install matches `latest`.
     fn in_desired_state(&self, latest: Option<&release::Asset>) -> bool {
         let latest = latest.map_or(Latest::Unreachable, |asset| Latest::Known(&asset.digest));
-        in_desired_state(self.exist, swap::installed(&self.path).as_deref(), latest)
+        let installed = self.installed();
+        let digest = installed.as_ref().map(Installed::digest);
+        in_desired_state(self.exist, digest, latest)
     }
 }
 
@@ -104,8 +120,15 @@ fn update(instance: &Instance, asset: &release::Asset) -> Result<(), String> {
     let installed = fetch::download(&asset.url, &archive, &asset.digest)
         .and_then(|()| fetch::extract(&archive, &staging, instance.strip_components))
         .and_then(|()| {
-            swap::install(&staging, &instance.path, &asset.digest)
-                .map_err(|error| format!("couldn't install the build: {error}"))
+            let record = record::Record {
+                digest: asset.digest.clone(),
+                tag: instance.tag.clone(),
+                immutable: asset.immutable,
+            };
+            record.render().and_then(|record| {
+                swap::install(&staging, &instance.path, &record)
+                    .map_err(|error| format!("couldn't install the build: {error}"))
+            })
         });
     let _ = fs::remove_file(&archive);
     let _ = fs::remove_dir_all(&staging);
@@ -124,6 +147,11 @@ impl Resource for GitHubReleaseAsset {
     }
 
     fn test(&self, instance: &Instance) -> Result<Instance, String> {
+        if instance.settled() {
+            let mut state = instance.actual();
+            state.in_desired_state = Some(true);
+            return Ok(state);
+        }
         let latest = if instance.exist {
             instance.latest()?
         } else {
@@ -140,6 +168,9 @@ impl Resource for GitHubReleaseAsset {
                 fs::remove_dir_all(&instance.path)
                     .map_err(|error| format!("couldn't remove the install: {error}"))?;
             }
+            return Ok(instance.actual());
+        }
+        if instance.settled() {
             return Ok(instance.actual());
         }
         let latest = instance.latest()?;
