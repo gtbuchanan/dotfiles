@@ -62,10 +62,10 @@ pub fn state() -> Result<PathBuf, String> {
 ///
 /// When the home directory the wrapper is installed under isn't known.
 pub fn vault() -> Result<Vault, String> {
-    Ok(Vault {
-        session_program: home()?.join(".local/bin/wrappers/bw"),
-        bw: PathBuf::from("bw"),
-    })
+    Ok(Vault::through_wrapper(
+        home()?.join(".local/bin/wrappers/bw"),
+        PathBuf::from("bw"),
+    ))
 }
 
 /// Seconds since the Unix epoch.

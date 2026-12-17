@@ -156,10 +156,10 @@ mod tests {
             "bin/bw",
             &format!("[ \"$1\" = list ] && printf '%s' '{ITEMS}'\nexit 0\n"),
         );
-        let vault = Vault {
-            session_program: sandbox.root().join("bin/session"),
-            bw: sandbox.root().join("bin/bw"),
-        };
+        let vault = Vault::through_wrapper(
+            sandbox.root().join("bin/session"),
+            sandbox.root().join("bin/bw"),
+        );
         Fixture {
             sandbox,
             vault,
