@@ -86,6 +86,9 @@ resources in its own directory and the elevated process has no other route to
 it.
 
 The user runner hands its document to `dsc-apply` directly, without `sudo`.
+It adds mise's shims to its own `PATH` first, so resources that find a tool
+there, such as pnpm, work on a new host's first apply: the document's own
+`miseShimsPath` entry reaches only processes started after it.
 
 ## macOS Runner
 

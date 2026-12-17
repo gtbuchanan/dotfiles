@@ -15,6 +15,13 @@ if ($LASTEXITCODE -ne 0 -or -not $Dsc) {
 }
 
 $DscApply = Join-Path $HOME '.local/bin/dsc-apply.exe'
+<# Resources find tools such as pnpm through PATH. mise's shims reach the user
+   PATH through this document, which the apply already running never sees, so
+   a new machine's first apply needs them added here. #>
+$Shims = Join-Path $env:LOCALAPPDATA 'mise\shims'
+if (($env:PATH -split ';') -notcontains $Shims) {
+  $env:PATH = "$env:PATH;$Shims"
+}
 $Path = Join-Path ([IO.Path]::GetTempPath()) "dsc-user-$PID.dsc.yaml"
 try {
   Set-Content -Path $Path -Value $Document -Encoding utf8NoBOM
