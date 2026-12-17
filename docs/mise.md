@@ -217,8 +217,12 @@ an exact pin installs immediately, because the pin has already been through
 Renovate's own quarantine. Global npm packages rely on that quarantine alone:
 `pnpm add -g` runs outside this repo's workspace, so `minimumReleaseAge` in
 [`pnpm-workspace.yaml`](../pnpm-workspace.yaml) governs only the repo's own
-dev dependencies, and pnpm records an exact-version exclusion in its global
-workspace when a catalog pin is still inside pnpm's window. The out-of-band
+dev dependencies. pnpm's built-in window is non-strict, so a catalog pin still
+inside it installs anyway, and pnpm records an exact-version exclusion in that
+install's own `pnpm-workspace.yaml` under its global directory. The
+[`pnpm-globals`](../home/.chezmoitemplates/pnpm-globals) template replaces
+`globalPackagesConfig` whole on every run, which erases nothing only because
+pnpm never writes the exclusion there. The out-of-band
 installs rely on the `# renovate:` annotations in
 [`.chezmoidata`](../home/.chezmoidata).
 
