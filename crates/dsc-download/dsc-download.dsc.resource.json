@@ -1,0 +1,120 @@
+{
+  "$schema": "https://aka.ms/dsc/schemas/v3/bundled/resource/manifest.json",
+  "description": "A download from any URL, checked against a sha256 given or published in a sums file, and installed into a directory: extracted when it is an archive, or as an executable. Files a new download replaces are renamed aside, so it updates a program that is running.",
+  "exitCodes": {
+    "0": "Success",
+    "1": "Error"
+  },
+  "get": {
+    "args": [
+      "get",
+      {
+        "jsonInputArg": "--input",
+        "mandatory": true
+      }
+    ],
+    "executable": "dsc-download"
+  },
+  "schema": {
+    "embedded": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "not": {
+        "required": [
+          "executable",
+          "stripComponents"
+        ]
+      },
+      "oneOf": [
+        {
+          "required": [
+            "sha256"
+          ]
+        },
+        {
+          "required": [
+            "checksums"
+          ]
+        }
+      ],
+      "properties": {
+        "_exist": {
+          "default": true,
+          "type": "boolean"
+        },
+        "_inDesiredState": {
+          "readOnly": true,
+          "type": "boolean"
+        },
+        "checksums": {
+          "description": "The URL of a sums file that publishes the download's sha256 under its file name, the last segment of url's path.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "digest": {
+          "description": "The sha256 of the installed download.",
+          "readOnly": true,
+          "type": "string"
+        },
+        "executable": {
+          "description": "Install the download as it is, an executable with this name, rather than extract it.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "path": {
+          "description": "The directory to install the download into.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "sha256": {
+          "description": "The download's sha256, as hex.",
+          "pattern": "^[0-9A-Fa-f]{64}$",
+          "type": "string"
+        },
+        "stripComponents": {
+          "default": 0,
+          "description": "How many leading components to drop from each path in the archive, as tar's --strip-components.",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "url": {
+          "description": "The URL to download. The install follows it: a new URL, such as one naming another version, downloads again.",
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "url"
+      ],
+      "title": "Download",
+      "type": "object"
+    }
+  },
+  "set": {
+    "args": [
+      "set",
+      {
+        "jsonInputArg": "--input",
+        "mandatory": true
+      }
+    ],
+    "executable": "dsc-download",
+    "handlesExist": true,
+    "implementsPretest": true,
+    "return": "state"
+  },
+  "test": {
+    "args": [
+      "test",
+      {
+        "jsonInputArg": "--input",
+        "mandatory": true
+      }
+    ],
+    "executable": "dsc-download",
+    "return": "state"
+  },
+  "type": "Dotfiles/Download",
+  "version": "0.1.0"
+}

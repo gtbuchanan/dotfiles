@@ -342,6 +342,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "dotfiles-dsc-download"
+version = "0.0.0"
+dependencies = [
+ "dotfiles-dsc-install",
+ "dotfiles-dsc-resource",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "dotfiles-dsc-github-release-asset"
 version = "0.0.0"
 dependencies = [
