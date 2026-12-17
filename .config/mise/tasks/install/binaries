@@ -52,6 +52,10 @@ if [ -n "$windows" ]; then
     "dotfiles-psmux-layout psmux-layout .local/bin"
   )
 fi
+if [ -z "$windows" ]; then
+  # A DSC resource, which dsc-apply finds beside itself; see docs/dsc.md.
+  crates+=("dotfiles-dsc-download dsc-download .local/bin")
+fi
 if [ "$(uname -o 2>/dev/null)" = Android ]; then
   crates+=(
     "dotfiles-avf avf .local/bin"
@@ -59,7 +63,6 @@ if [ "$(uname -o 2>/dev/null)" = Android ]; then
     "dotfiles-docker docker .local/bin/wrappers"
     "dotfiles-docker-buildx docker-buildx .docker/cli-plugins"
     # DSC resources, which dsc-apply finds beside itself; see docs/dsc.md.
-    "dotfiles-dsc-download dsc-download .local/bin"
     "dotfiles-dsc-github-release-asset dsc-github-release-asset .local/bin"
     "dotfiles-dsc-glibc-patch dsc-glibc-patch .local/bin"
     "dotfiles-dsc-symlink dsc-symlink .local/bin"

@@ -1,0 +1,15 @@
+  # ble.sh, from the dated nightly asset pinned in .chezmoidata/blesh.yaml.
+  # That asset is immutable, so its digest names exact bytes, and a mismatch
+  # stops the apply rather than sourcing the download into every shell. The
+  # tarball's one top-level directory is the install ble.sh's own --install
+  # would copy, so it extracts straight into place, and the run/ state live
+  # shells keep there survives an update. The `+` in the asset name is
+  # percent-encoded: GitHub redirects to a signed URL that carries the name in
+  # a query string, where a bare `+` decodes as a space.
+  - name: blesh
+    type: Dotfiles/Download
+    properties:
+      url: {{ printf "https://github.com/akinomyoga/ble.sh/releases/download/nightly/ble-nightly-%s.tar.xz" (.blesh_version | replace "+" "%2B") | quote }}
+      sha256: {{ .blesh_sha256 | quote }}
+      stripComponents: 1
+      path: "[path(envvar('HOME'), '.local', 'share', 'blesh')]"
