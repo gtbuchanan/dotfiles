@@ -177,6 +177,14 @@ AppData/Roaming/wt
 AppData/Local/hass-vault
 {{- end }}
 
+# Windows' bw session cache moved into the bw wrapper (crates/bw), which
+# keeps its own under ~/.local/state/vault and can't read this script's, so
+# the script and its cache go.
+{{- if eq .chezmoi.os "windows" }}
+.local/bin/bw-session-windows.ps1
+AppData/Local/bw-session
+{{- end }}
+
 # Claude Code ships the LSP support tweakcc's fix-lsp-support patch added, so
 # tweakcc goes. Dropping its mise pin from the source only stops chezmoi
 # managing it, so a host that already has the fragment would keep installing

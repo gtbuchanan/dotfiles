@@ -27,7 +27,6 @@ checked in.
 | [`home/dot_config/wezterm/wezterm.lua.tmpl`](../home/dot_config/wezterm/wezterm.lua.tmpl)                                           | Disables WezTerm's built-in agent mux so the native agent stays in charge                                                  |
 | [`home/dot_gitconfig.tmpl`](../home/dot_gitconfig.tmpl)                                                                             | Sets `core.sshCommand = ssha` on Android so Git auto-starts ssh-agent                                                      |
 | [`home/dot_local/bin/.chezmoiignore`](../home/dot_local/bin/.chezmoiignore)                                                         | Gates `ssh-agent-pipe` to WSL, the Bitwarden askpass to personal Windows                                                   |
-| [`home/dot_local/bin/bw-session-windows.ps1`](../home/dot_local/bin/bw-session-windows.ps1)                                         | Windows: DPAPI-cached vault session, so unlocks are amortized                                                              |
 | [`home/dot_local/bin/executable_ssh-agent-pipe`](../home/dot_local/bin/executable_ssh-agent-pipe)                                   | WSL→Windows agent bridge (socat + npiperelay)                                                                              |
 | [`crates/ssh-askpass/`](../crates/ssh-askpass/README.md)                                                                            | Android SSH_ASKPASS via `termux-dialog`, installed by `install:binaries`                                                   |
 | [`home/dot_local/bin/symlink_ssh-askpass-termux`](../home/dot_local/bin/symlink_ssh-askpass-termux)                                 | Its old name, for shells started before the rename                                                                         |
@@ -463,7 +462,8 @@ OpenSSH passes the prompt as the sole argument and reads the secret from
 the helper's stdout, so nothing else may be written there.
 
 The chain is `SSH_ASKPASS` → `ssh-askpass-bw.cmd` → `ssh-askpass-bw.ps1`
-→ `bw-session-windows.ps1` → `bw`. The `.cmd` exists only because
+→ the [`bw` wrapper](bitwarden.md#session-cache-on-windows) → `bw`, whose
+session the wrapper caches. The `.cmd` exists only because
 `SSH_ASKPASS` must name an executable and a `.ps1` is not one.
 
 `SSH_ASKPASS_REQUIRE` is **`force`**, not `prefer`. `prefer` only
@@ -531,52 +531,6 @@ Expect several seconds per lookup. Roughly four of those are Node
 starting up before the vault is touched, so neither the filter nor the
 vault size is the lever; only caching the password itself would help,
 which is not worth it for hosts reached this rarely.
-
-### Bitwarden Session Cache on Windows
-
-`bw` never persists the key that decrypts vault items — `bw unlock`
-returns it and expects the caller to carry it in `BW_SESSION` — so
-without a cache every lookup means another unlock, and under
-`SSH_ASKPASS` that is a biometric prompt per connection.
-`bw-session-windows.ps1` caches it under DPAPI with a sliding idle
-window, and offers the same `get|check|lock|reset|status` surface as its
-Termux counterpart.
-
-The unlock is plain `bw unlock`, which asks the desktop app for a
-Windows Hello unlock before it falls back to the master password. That
-needs "Allow browser integration" and Windows Hello unlock enabled in
-the desktop app.
-
-Two of its behaviours are worth knowing before changing anything.
-`--nointeraction` skips the desktop app as well as the master-password
-prompt, so the unlock must run without it and only the query carries
-it. And success is judged by whether stdout holds something
-session-key shaped rather than by the exit code, since a denied prompt
-falls through to a master-password prompt that may die on a closed
-stdin.
-
-This is deliberately weaker than the Termux cache,
-[`crates/bw/src/session.rs`](../crates/bw/src/session.rs),
-which derives its key-encryption key from a signature made inside the
-Android hardware keystore and so demands a fingerprint per read. The
-Windows counterpart is `KeyCredentialManager`, whose key lives in the
-TPM — but that is the Windows Hello **for Business** API, and these hosts
-run a convenience PIN on a domain-joined account with WHfB not deployed
-(`NgcSet: NO`, `AllowDomainPINLogon: 1`). No container exists for it to
-open, so it is unavailable rather than merely inconvenient.
-`KeyCredentialManager.IsSupportedAsync` returning true is misleading: it
-reports device capability, not account provisioning.
-
-DPAPI therefore binds to the user identity rather than to presence — any
-process running as this user can unseal the cache with no prompt. It
-defends a copied cache file, a second account, and offline disk access,
-and nothing against code already running as you. A consent-style Hello
-gate would not change that, since DPAPI still unseals for anything that
-skips the prompt and calls `Unprotect` directly. Exposure is bounded by
-the idle window rather than by the wrapping, which is why the window is
-short; the expiry is bound as the DPAPI entropy, so editing it in the
-file breaks decryption instead of extending it — the role additional
-authenticated data plays in the Termux cache.
 
 ## Android
 

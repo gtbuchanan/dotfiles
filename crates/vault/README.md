@@ -70,7 +70,7 @@ A key file that will not unprotect stays in place, and every write fails until `
 
 DPAPI unseals for any process running as the user, with no presence check like the keystore's fingerprint. It protects a copied file, another account and offline disk access, and nothing against code already running as you. The idle window is therefore what bounds exposure, so Windows keeps it at four hours where Termux keeps a week.
 
-Windows has no `bw` wrapper yet, so the session comes from `bw-session-windows.ps1`, which raises a Windows Hello prompt through the Bitwarden desktop app on a cold cache.
+The session comes from the `bw` wrapper's `session key`, as on Termux, and a cold session cache costs a Windows Hello prompt through the Bitwarden desktop app.
 
 ## Refreshing after a token rotation
 

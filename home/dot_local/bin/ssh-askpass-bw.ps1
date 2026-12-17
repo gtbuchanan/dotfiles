@@ -203,16 +203,15 @@ function Find-VaultItem {
 function Get-VaultPassword {
   param([string]$TargetHost)
 
-  # Session comes from the cache beside this script, which prompts for biometrics
-  # only when its idle window has lapsed -- otherwise every connection would cost
-  # an unlock.
-  $sessionScript = Join-Path $PSScriptRoot 'bw-session-windows.ps1'
-  $session = (& $sessionScript get 2>$null | Out-String).Trim()
+  # The bw wrapper caches the session, and prompts through the desktop app only
+  # when its idle window has lapsed -- otherwise every connection would cost an
+  # unlock. Each query goes through it too, carrying the session, which it
+  # hands straight to bw. By path, since the profile that puts it on PATH may
+  # not have run.
+  $bw = Join-Path $HOME '.local\bin\wrappers\bw.exe'
+  if (-not (Test-Path -LiteralPath $bw -PathType Leaf)) { return $null }
+  $session = (& $bw session key 2>$null | Out-String).Trim()
   if (-not $session) { return $null }
-
-  # Plain bw, since the session is already in hand.
-  $bw = (Get-Command bw.cmd -ErrorAction SilentlyContinue).Source
-  if (-not $bw) { return $null }
 
   # The prompt may name a host either way -- `ssh sw01` gives the alias while the
   # vault entry may hold the FQDN, or the reverse -- so ask ssh to resolve its own

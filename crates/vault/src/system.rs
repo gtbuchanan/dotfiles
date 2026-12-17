@@ -89,9 +89,9 @@ pub fn vault() -> Result<Vault, String> {
     ))
 }
 
-/* Windows has no bw wrapper yet, so the session comes from the PowerShell
- * script that caches it, and bw is pnpm's shim, which Command finds only by
- * its full name. */
+/* By path for bw as well as the session: a call carrying the session goes
+ * through the wrapper straight to the standalone build, and the build's own
+ * directory isn't on PATH. */
 /// bw, and what holds its session.
 ///
 /// # Errors
@@ -100,18 +100,8 @@ pub fn vault() -> Result<Vault, String> {
 /// known.
 #[cfg(windows)]
 pub fn vault() -> Result<Vault, String> {
-    let script = home()?.join(".local/bin/bw-session-windows.ps1");
-    Ok(Vault {
-        session_program: PathBuf::from("pwsh"),
-        session_args: vec![
-            "-NoProfile".into(),
-            "-NonInteractive".into(),
-            "-File".into(),
-            script.into(),
-            "get".into(),
-        ],
-        bw: PathBuf::from("bw.cmd"),
-    })
+    let wrapper = home()?.join(r".local\bin\wrappers\bw.exe");
+    Ok(Vault::through_wrapper(wrapper.clone(), wrapper))
 }
 
 /// Seconds since the Unix epoch.
