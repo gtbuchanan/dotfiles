@@ -95,67 +95,43 @@ impl Cli for Program {
     }
 }
 
-#[cfg(all(test, unix))]
+#[cfg(test)]
 mod tests {
     use super::{Cli, Program, Proof};
     use dotfiles_test_utils::Sandbox;
 
-    /* A bw stub that records each call as `args|BW_SESSION|BW_PASSWORD`.
-     * `unlock --raw` prints `unlocked` and exits `unlock_exit`; `unlock
-     * --check` exits `check_exit`; `status` prints `status`. The sandbox's
-     * path is written in, since bw runs outside its environment. */
-    struct Stub<'s> {
-        unlocked: &'s str,
-        unlock_exit: u8,
-        check_exit: u8,
-        status: &'s str,
+    const BW: &str = "bin/bw";
+
+    /* A native bw stub that records its arguments, and the BW_SESSION and
+     * BW_PASSWORD it was handed. */
+    fn recording(sandbox: &Sandbox, path: std::path::PathBuf) -> Program {
+        sandbox.record_env(BW, "BW_SESSION");
+        sandbox.record_env(BW, "BW_PASSWORD");
+        Program { path }
     }
 
-    const STUB: Stub = Stub {
-        unlocked: "KEY",
-        unlock_exit: 0,
-        check_exit: 0,
-        status: r#"{"status":"locked"}"#,
-    };
-
-    fn program(sandbox: &Sandbox, stub: &Stub) -> Program {
-        let root = sandbox.root().display();
-        sandbox.stub(
-            "bin/bw",
-            &format!(
-                r#"printf '%s|%s|%s\n' "$*" "${{BW_SESSION-<unset>}}" "${{BW_PASSWORD-<unset>}}" >>'{root}/bw.calls'
-case "$*" in
-"unlock --check") exit {check} ;;
-unlock*) printf '%s' '{unlocked}'; exit {unlock} ;;
-status) printf '%s' '{status}' ;;
-esac
-"#,
-                check = stub.check_exit,
-                unlocked = stub.unlocked,
-                unlock = stub.unlock_exit,
-                status = stub.status,
-            ),
-        );
-        Program {
-            path: sandbox.root().join("bin/bw"),
-        }
+    /// A bw that prints `answer` and exits 0.
+    fn answering(sandbox: &Sandbox, answer: &str) -> Program {
+        let path = sandbox.answering_stub(BW, answer);
+        recording(sandbox, path)
     }
 
-    fn calls(sandbox: &Sandbox) -> Vec<String> {
-        sandbox
-            .read("bw.calls")
-            .unwrap_or_default()
-            .lines()
-            .map(str::to_owned)
-            .collect()
+    /// A bw that prints nothing and exits `code`.
+    fn failing(sandbox: &Sandbox, code: u8) -> Program {
+        let path = sandbox.failing_stub(BW, code);
+        recording(sandbox, path)
+    }
+
+    fn password() -> Proof {
+        Proof::Password("hunter2".into())
     }
 
     #[test]
     fn unlocks_to_the_session_bw_prints() {
         let sandbox = Sandbox::new();
-        let bw = program(&sandbox, &STUB);
+        let bw = answering(&sandbox, "KEY");
         assert_eq!(
-            sandbox.spawning(|| bw.unlock(&Proof::Password("hunter2".into()))),
+            sandbox.spawning(|| bw.unlock(&password())),
             Ok("KEY".into())
         );
     }
@@ -163,48 +139,39 @@ esac
     #[test]
     fn hands_bw_the_password_through_its_environment() {
         let sandbox = Sandbox::new();
-        let bw = program(&sandbox, &STUB);
+        let bw = answering(&sandbox, "KEY");
 
-        let _ = sandbox.spawning(|| bw.unlock(&Proof::Password("hunter2".into())));
+        let _ = sandbox.spawning(|| bw.unlock(&password()));
 
         assert_eq!(
-            calls(&sandbox),
-            ["unlock --passwordenv BW_PASSWORD --raw|<unset>|hunter2"]
+            (
+                sandbox.recorded_args(BW),
+                sandbox.recorded_env(BW, "BW_PASSWORD")
+            ),
+            (
+                Some(vec![
+                    "unlock".into(),
+                    "--passwordenv".into(),
+                    "BW_PASSWORD".into(),
+                    "--raw".into()
+                ]),
+                Some("hunter2".into())
+            )
         );
     }
 
     #[test]
     fn fails_when_bw_does_not_unlock() {
         let sandbox = Sandbox::new();
-        let bw = program(
-            &sandbox,
-            &Stub {
-                unlock_exit: 1,
-                ..STUB
-            },
-        );
-        assert!(
-            sandbox
-                .spawning(|| bw.unlock(&Proof::Password("hunter2".into())))
-                .is_err()
-        );
+        let bw = failing(&sandbox, 1);
+        assert!(sandbox.spawning(|| bw.unlock(&password())).is_err());
     }
 
     #[test]
     fn fails_when_bw_unlocks_to_nothing() {
         let sandbox = Sandbox::new();
-        let bw = program(
-            &sandbox,
-            &Stub {
-                unlocked: "",
-                ..STUB
-            },
-        );
-        assert!(
-            sandbox
-                .spawning(|| bw.unlock(&Proof::Password("hunter2".into())))
-                .is_err()
-        );
+        let bw = answering(&sandbox, "");
+        assert!(sandbox.spawning(|| bw.unlock(&password())).is_err());
     }
 
     #[test]
@@ -213,56 +180,61 @@ esac
         let bw = Program {
             path: sandbox.root().join("bin/absent"),
         };
-        assert!(
-            sandbox
-                .spawning(|| bw.unlock(&Proof::Password("hunter2".into())))
-                .is_err()
-        );
+        assert!(sandbox.spawning(|| bw.unlock(&password())).is_err());
     }
 
     #[test]
     fn checks_the_session_through_bws_environment() {
         let sandbox = Sandbox::new();
-        let bw = program(&sandbox, &STUB);
+        let bw = answering(&sandbox, "");
 
         assert!(sandbox.spawning(|| bw.accepts("KEY")));
-        assert_eq!(calls(&sandbox), ["unlock --check|KEY|<unset>"]);
+        assert_eq!(
+            (
+                sandbox.recorded_args(BW),
+                sandbox.recorded_env(BW, "BW_SESSION")
+            ),
+            (
+                Some(vec!["unlock".into(), "--check".into()]),
+                Some("KEY".into())
+            )
+        );
     }
 
     #[test]
     fn rejects_a_session_the_vault_rejects() {
         let sandbox = Sandbox::new();
-        let bw = program(
-            &sandbox,
-            &Stub {
-                check_exit: 1,
-                ..STUB
-            },
-        );
+        let bw = failing(&sandbox, 1);
         assert!(!sandbox.spawning(|| bw.accepts("KEY")));
     }
 
     #[test]
     fn locks_the_vault() {
         let sandbox = Sandbox::new();
-        let bw = program(&sandbox, &STUB);
+        let bw = answering(&sandbox, "");
 
         sandbox.spawning(|| bw.lock());
 
-        assert_eq!(calls(&sandbox), ["lock|<unset>|<unset>"]);
+        assert_eq!(
+            (
+                sandbox.recorded_args(BW),
+                sandbox.recorded_env(BW, "BW_SESSION")
+            ),
+            (Some(vec!["lock".into()]), None)
+        );
     }
 
     #[test]
     fn reads_the_vaults_state() {
         let sandbox = Sandbox::new();
-        let bw = program(&sandbox, &STUB);
+        let bw = answering(&sandbox, r#"{"status":"locked"}"#);
         assert_eq!(sandbox.spawning(|| bw.status()).as_deref(), Some("locked"));
     }
 
     #[test]
     fn reads_no_state_when_bw_reports_none() {
         let sandbox = Sandbox::new();
-        let bw = program(&sandbox, &Stub { status: "", ..STUB });
+        let bw = answering(&sandbox, "");
         assert_eq!(sandbox.spawning(|| bw.status()), None);
     }
 }

@@ -1,11 +1,11 @@
 //! Runs the built wrapper on the paths that never reach the keystore: a
 //! subcommand that needs no session, a session the caller already holds, and
 //! a bad `bw session`. Everything that unlocks is tested in the library,
-//! against a fake store. The real bw is a stub under `PNPM_HOME` that records
-//! its arguments, one per line, and the `BW_SESSION` it saw.
+//! against a fake store. The real bw is a native stub under `PNPM_HOME` that
+//! records its arguments and the `BW_SESSION` it saw.
 //!
 //! On Termux the binary drives the real keystore and dialogs, so PATH leads
-//! with Termux:API stubs that refuse and record the call, and every run fails
+//! with Termux:API stubs that fail and count their runs, and every run fails
 //! if one was reached: a regression that unlocks must not create keys or
 //! raise dialogs on the device running the tests.
 #![cfg(unix)]
@@ -13,29 +13,22 @@
 use dotfiles_test_utils::Sandbox;
 use std::process::{Command, Output};
 
-fn bw_stub(sandbox: &Sandbox, relative: &str) {
-    let _ = sandbox.recording_stub(
-        relative,
-        r#"printf '%s\n' "${BW_SESSION-<unset>}" >"$SANDBOX/bw.session"
-exit "${STUB_BW_EXIT:-0}"
-"#,
-    );
-}
+const BW: &str = "pnpm/bin/bw";
+const TERMUX_API: [&str; 3] = ["termux-dialog", "termux-fingerprint", "termux-keystore"];
 
-fn fixture() -> Sandbox {
+/// A sandbox whose real bw answers nothing and exits `code`.
+fn fixture(code: u8) -> Sandbox {
     let sandbox = Sandbox::new();
-    bw_stub(&sandbox, "pnpm/bin/bw");
+    let _ = sandbox.failing_stub(BW, code);
+    sandbox.record_env(BW, "BW_SESSION");
+    for program in TERMUX_API {
+        let _ = sandbox.failing_stub(&format!("termux-api/{program}"), 1);
+    }
     sandbox
 }
 
 /* BW_SESSION is cleared so a test sets it only when it is the subject. */
 fn bw(sandbox: &Sandbox, args: &[&str]) -> Command {
-    for program in ["termux-dialog", "termux-fingerprint", "termux-keystore"] {
-        sandbox.stub(
-            &format!("termux-api/{program}"),
-            &format!("printf '%s\\n' {program} >>\"$SANDBOX/termux-api.calls\"\nexit 1\n"),
-        );
-    }
     let mut command = Command::new(env!("CARGO_BIN_EXE_bw"));
     command
         .args(args)
@@ -49,13 +42,19 @@ fn bw(sandbox: &Sandbox, args: &[&str]) -> Command {
 
 fn run(sandbox: &Sandbox, command: &mut Command) -> Output {
     let output = sandbox.output(command);
-    assert_eq!(sandbox.read("termux-api.calls"), None, "reached Termux:API");
+    for program in TERMUX_API {
+        assert_eq!(
+            sandbox.runs(&format!("termux-api/{program}")),
+            0,
+            "reached {program}"
+        );
+    }
     output
 }
 
 #[test]
 fn passes_arguments_to_bw_verbatim() {
-    let sandbox = fixture();
+    let sandbox = fixture(0);
 
     run(
         &sandbox,
@@ -66,7 +65,7 @@ fn passes_arguments_to_bw_verbatim() {
     );
 
     assert_eq!(
-        sandbox.recorded_args("pnpm/bin/bw"),
+        sandbox.recorded_args(BW),
         Some(vec![
             "get".into(),
             "item".into(),
@@ -79,38 +78,44 @@ fn passes_arguments_to_bw_verbatim() {
 
 #[test]
 fn hands_bw_no_session_for_status() {
-    let sandbox = fixture();
+    let sandbox = fixture(0);
 
     run(&sandbox, &mut bw(&sandbox, &["status"]));
 
-    assert_eq!(sandbox.read("bw.session").as_deref(), Some("<unset>\n"));
+    assert_eq!(
+        (sandbox.runs(BW), sandbox.recorded_env(BW, "BW_SESSION")),
+        (1, None)
+    );
 }
 
 #[test]
 fn keeps_a_session_the_caller_supplied() {
-    let sandbox = fixture();
+    let sandbox = fixture(0);
 
     run(
         &sandbox,
         bw(&sandbox, &["get", "item", "x"]).env("BW_SESSION", "CALLER"),
     );
 
-    assert_eq!(sandbox.read("bw.session").as_deref(), Some("CALLER\n"));
+    assert_eq!(
+        sandbox.recorded_env(BW, "BW_SESSION").as_deref(),
+        Some("CALLER")
+    );
 }
 
 #[test]
 fn exits_with_the_status_of_bw() {
-    let sandbox = fixture();
+    let sandbox = fixture(3);
 
-    let output = run(&sandbox, bw(&sandbox, &["status"]).env("STUB_BW_EXIT", "3"));
+    let output = run(&sandbox, &mut bw(&sandbox, &["status"]));
 
     assert_eq!(output.status.code(), Some(3));
 }
 
 #[test]
 fn finds_bw_under_home_without_pnpm_home() {
-    let sandbox = Sandbox::new();
-    bw_stub(&sandbox, "home/.local/share/pnpm/bin/bw");
+    let sandbox = fixture(0);
+    let _ = sandbox.failing_stub("home/.local/share/pnpm/bin/bw", 0);
 
     run(&sandbox, bw(&sandbox, &["status"]).env_remove("PNPM_HOME"));
 
@@ -122,7 +127,7 @@ fn finds_bw_under_home_without_pnpm_home() {
 
 #[test]
 fn refuses_a_session_command_without_a_subcommand() {
-    let sandbox = fixture();
+    let sandbox = fixture(0);
 
     let output = run(&sandbox, &mut bw(&sandbox, &["session"]));
 
@@ -131,9 +136,9 @@ fn refuses_a_session_command_without_a_subcommand() {
 
 #[test]
 fn does_not_run_bw_for_a_bad_session_command() {
-    let sandbox = fixture();
+    let sandbox = fixture(0);
 
     run(&sandbox, &mut bw(&sandbox, &["session", "frobnicate"]));
 
-    assert_eq!(sandbox.recorded_args("pnpm/bin/bw"), None);
+    assert_eq!(sandbox.runs(BW), 0);
 }
