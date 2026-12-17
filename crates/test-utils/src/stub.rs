@@ -14,6 +14,12 @@ use std::sync::OnceLock;
 fn stub_program() -> &'static Path {
     static PROGRAM: OnceLock<PathBuf> = OnceLock::new();
     PROGRAM.get_or_init(|| {
+        /* The build forks cargo, so it takes the lock every other fork here
+         * does: a fork that lands while another test writes its sh stub
+         * holds that stub open, and the stub's exec fails with ETXTBSY. The
+         * callers take the lock only after this returns, so it isn't held
+         * twice. */
+        let _lock = crate::spawn_lock();
         escargot::CargoBuild::new()
             .manifest_path(concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml"))
             .bin("test-stub")
