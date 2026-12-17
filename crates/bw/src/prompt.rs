@@ -1,5 +1,7 @@
-//! The native Android dialogs the session cache raises: a fingerprint before
-//! a cached session is used, and the master password when there is none.
+//! What the session cache asks of the user. On Termux, native Android
+//! dialogs: a fingerprint before a cached session is used, and the master
+//! password when there is none. On Windows, nothing of its own: the
+//! Bitwarden desktop app raises Windows Hello when bw unlocks.
 //!
 //! Native dialogs rather than terminal input, as `pinentry-termux` and
 //! `ssh-askpass` use: they reach the user when stdin is a pipe, as it
@@ -85,10 +87,35 @@ impl Prompts for Termux {
     }
 }
 
-#[cfg(all(test, unix))]
+/// The Bitwarden desktop app, which proves the user itself when bw unlocks,
+/// as Windows Hello. Nothing gates a cached session: the app's prompt is the
+/// one this host has.
+pub struct Desktop;
+
+impl Prompts for Desktop {
+    fn fingerprint(&self) -> Result<(), String> {
+        Ok(())
+    }
+
+    fn proof(&self) -> Result<Option<Proof>, String> {
+        Ok(Some(Proof::Desktop))
+    }
+}
+
+#[cfg(test)]
 mod tests {
-    use super::{Fingerprint, Prompts, Proof, Termux};
+    use super::{Desktop, Fingerprint, Prompts, Proof, Termux};
     use dotfiles_test_utils::Sandbox;
+
+    #[test]
+    fn uses_a_cached_session_without_a_prompt_from_the_desktop_app() {
+        assert_eq!(Desktop.fingerprint(), Ok(()));
+    }
+
+    #[test]
+    fn unlocks_through_the_desktop_app() {
+        assert_eq!(Desktop.proof(), Ok(Some(Proof::Desktop)));
+    }
 
     fn termux(sandbox: &Sandbox, fingerprint: &str, dialog: &str) -> Termux {
         Termux {

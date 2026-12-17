@@ -4,16 +4,15 @@
 //! unlock` hands it back and expects the caller to carry it in `BW_SESSION`.
 //! Kept in a plain file, it would leave the vault open to anything that reads
 //! the filesystem, an offline copy of `/data` included. So it's sealed under
-//! the hardware keystore's key, as the vault crate seals a resolved
-//! credential, and every read of it asks for a fingerprint, so a cached
-//! session is not silently usable by someone holding the unlocked phone.
+//! the platform store's key, as the vault crate seals a resolved credential:
+//! the hardware keystore on Termux, where every read also asks for a
+//! fingerprint so a cached session isn't silently usable by someone holding
+//! the unlocked phone, and DPAPI on Windows.
 //!
 //! The cache's idle window stands in for the vault timeout bw lacks: past it
-//! the vault is locked for real, and the master password is needed again.
-//! The window is long, since a lapse destroys the session and a short one
-//! would mean the master password nearly every time, leaving the fingerprint
-//! almost nothing to gate. It slides as the vault crate's does: a read past
-//! its halfway mark seals the session again with a later expiry.
+//! the vault is locked for real, and the user must unlock it again. It slides
+//! as the vault crate's does: a read past its halfway mark seals the session
+//! again with a later expiry.
 
 use crate::bw::Cli;
 use crate::prompt::Prompts;
@@ -23,7 +22,7 @@ use std::io::Write;
 /* bw has no `refresh`, so the cache stays in its first epoch. */
 const EPOCH: &str = "";
 
-const SIGN_FAILED: &str = "could not sign with the hardware key";
+const SIGN_FAILED: &str = "could not derive the key from the store";
 
 /// The cache, what it asks of the user, and the bw it unlocks.
 pub struct Session<'a> {
@@ -97,7 +96,7 @@ impl Session<'_> {
         self.cache.discard();
     }
 
-    /// Locks, then deletes the hardware key, so no surviving copy of the
+    /// Locks, then deletes the store's key, so no surviving copy of the
     /// cache ever opens again.
     ///
     /// # Errors
@@ -108,7 +107,7 @@ impl Session<'_> {
         self.cache.store.delete_key()
     }
 
-    /// The vault's state, whether the hardware key exists, and what's left
+    /// The vault's state, whether the store's key exists, and what's left
     /// of the cache's window, asking neither for a fingerprint nor for the
     /// vault.
     #[must_use]
@@ -130,7 +129,7 @@ impl Session<'_> {
         } else {
             "empty".into()
         };
-        format!("vault:     {vault}\nkey alias: {key}\ncache:     {cache}\n")
+        format!("vault: {vault}\nkey:   {key}\ncache: {cache}\n")
     }
 
     /* The key is derived before the user is asked to unlock, so a keystore
@@ -540,7 +539,7 @@ mod tests {
 
         assert_eq!(
             session(&sandbox, &store, &prompts, &bw(), NOW + 100).status(),
-            "vault:     locked\nkey alias: present\ncache:     valid, expires in 900s\n"
+            "vault: locked\nkey:   present\ncache: valid, expires in 900s\n"
         );
     }
 
@@ -552,7 +551,7 @@ mod tests {
         assert!(
             session(&sandbox, &store, &prompts, &bw(), NOW + IDLE)
                 .status()
-                .ends_with("cache:     expired\n")
+                .ends_with("cache: expired\n")
         );
     }
 
@@ -565,7 +564,7 @@ mod tests {
         assert!(
             session(&sandbox, &store, &prompts, &bw(), NOW)
                 .status()
-                .ends_with("cache:     unreadable\n")
+                .ends_with("cache: unreadable\n")
         );
     }
 
@@ -580,7 +579,7 @@ mod tests {
 
         assert_eq!(
             session(&sandbox, &store, &prompts, &bw, NOW).status(),
-            "vault:     unknown\nkey alias: absent\ncache:     empty\n"
+            "vault: unknown\nkey:   absent\ncache: empty\n"
         );
     }
 

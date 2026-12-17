@@ -1,11 +1,11 @@
-//! Termux's `bw`: runs the Bitwarden CLI with the cached session in its
-//! environment and nowhere else, so a caller can run `bw get ...` without
-//! carrying `BW_SESSION` itself. chezmoi's bitwarden template functions run
-//! `bw` by name, and reach this: PATH puts ~/.local/bin/wrappers ahead of the
-//! pnpm global it wraps.
+//! `bw` on Termux and Windows: runs the Bitwarden CLI with the cached session
+//! in its environment and nowhere else, so a caller can run `bw get ...`
+//! without carrying `BW_SESSION` itself. chezmoi's bitwarden template
+//! functions run `bw` by name, and reach this: PATH puts
+//! ~/.local/bin/wrappers ahead of the CLI it wraps.
 //!
-//! Only subcommands that decrypt the vault fetch the session, which costs a
-//! fingerprint; status, lock, login and the like pass straight through. A
+//! Only subcommands that decrypt the vault fetch the session, which can cost
+//! a prompt; status, lock, login and the like pass straight through. A
 //! caller already holding a session, in `BW_SESSION` or as `--session`,
 //! keeps it and pays no prompt.
 //!
@@ -20,7 +20,7 @@
 //! bw session check    whether the cached session still unlocks the vault
 //! bw session status   the vault's state and the cache's remaining window
 //! bw session lock     lock the vault and drop the cache
-//! bw session reset    lock, then delete the hardware key as well
+//! bw session reset    lock, then delete the store's key as well
 //! ```
 
 #[cfg(unix)]
@@ -124,8 +124,104 @@ fn store() -> Box<dyn dotfiles_vault::store::Store> {
     }
 }
 
-#[cfg(not(unix))]
+/* Windows runs the standalone build the DSC user document installs, by path:
+ * pnpm's bw is a batch shim, and cmd parses its arguments again. The desktop
+ * app raises Windows Hello when bw unlocks, so nothing here prompts. There's
+ * no exec, so this waits on bw and exits with its code, holding the session
+ * in its own environment for that long. */
+#[cfg(windows)]
 fn main() {
-    eprintln!("bw: this wrapper runs on Termux only");
+    use dotfiles_bw::app::{Outcome, run};
+    use dotfiles_bw::bw::Program;
+    use dotfiles_bw::prompt::Desktop;
+    use dotfiles_bw::session::Session;
+    use dotfiles_vault::cache::Cache;
+    use dotfiles_vault::store::Dpapi;
+    use dotfiles_vault::system::{self, var};
+    use std::ffi::OsString;
+    use std::path::PathBuf;
+    use std::process::Command;
+
+    let bw = Program {
+        path: var("LOCALAPPDATA")
+            .map(|dir| PathBuf::from(dir).join(r"Programs\Bitwarden CLI\bw.exe"))
+            .filter(|path| path.is_file())
+            .unwrap_or_else(|| {
+                eprintln!(
+                    "bw: the Bitwarden CLI isn't installed; chezmoi apply installs it on personal hosts"
+                );
+                std::process::exit(127);
+            }),
+    };
+    let state = system::state()
+        .unwrap_or_else(|problem| {
+            eprintln!("bw: {problem}");
+            std::process::exit(1);
+        })
+        .join("bw-session");
+    /* Stable identifiers: changing the file or the context orphans the key
+     * and makes every cached session unreadable. */
+    let store = Dpapi {
+        file: state.join("kek.dpapi"),
+        context: "vault-bw-session-kek/v1".into(),
+    };
+    let session = Session {
+        cache: Cache {
+            store: &store,
+            file: state.join("session.json"),
+            epoch_file: state.join("epoch"),
+            idle: var("BW_SESSION_IDLE_TIMEOUT")
+                .and_then(|seconds| seconds.parse().ok())
+                .unwrap_or(IDLE),
+            bound: vec!["bw-session".into()],
+        },
+        prompts: &Desktop,
+        bw: &bw,
+        now: system::now(),
+    };
+    let args: Vec<OsString> = std::env::args_os().skip(1).collect();
+    let outcome = run(
+        &args,
+        var("BW_SESSION").is_some(),
+        &session,
+        &mut std::io::stdout(),
+        &mut std::io::stderr(),
+    );
+    let key = match outcome {
+        Outcome::Exit(code) => std::process::exit(code),
+        Outcome::Exec(key) => key,
+    };
+
+    /* Ctrl+C reaches every process on the console. Left to the default
+     * handler, this would die at once and hand the prompt back while bw is
+     * still writing. Claiming the event keeps it waiting for bw, which handles
+     * the interrupt itself. Failing to install the handler only brings back
+     * the default, so the error is dropped. */
+    let _ = ctrlc::set_handler(|| {});
+
+    let mut command = Command::new(&bw.path);
+    command.args(&args);
+    if let Some(key) = key {
+        command.env("BW_SESSION", key);
+    }
+    match command.status() {
+        Ok(status) => std::process::exit(status.code().unwrap_or(1)),
+        Err(error) => {
+            eprintln!("bw: can't run {}: {error}", bw.path.display());
+            std::process::exit(126);
+        }
+    }
+}
+
+/// The sliding idle window, four hours, as the PowerShell session cache it
+/// replaces had: DPAPI unseals for any process running as the user, with no
+/// gate like Termux's fingerprint, so the window is what bounds exposure.
+/// Override with `BW_SESSION_IDLE_TIMEOUT`.
+#[cfg(windows)]
+const IDLE: u64 = 4 * 60 * 60;
+
+#[cfg(not(any(unix, windows)))]
+fn main() {
+    eprintln!("bw: this wrapper runs on Termux and Windows only");
     std::process::exit(1);
 }

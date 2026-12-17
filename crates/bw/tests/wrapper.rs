@@ -1,26 +1,39 @@
-//! Runs the built wrapper on the paths that never reach the keystore: a
+//! Runs the built wrapper on the paths that never reach the store: a
 //! subcommand that needs no session, a session the caller already holds, and
 //! a bad `bw session`. Everything that unlocks is tested in the library,
-//! against a fake store. The real bw is a native stub under `PNPM_HOME` that
-//! records its arguments and the `BW_SESSION` it saw.
+//! against a fake store. The real bw is a native stub where each OS's wrapper
+//! looks for it, recording its arguments and the `BW_SESSION` it saw: under
+//! `PNPM_HOME` on Termux, and where the DSC user document installs the
+//! standalone build on Windows, under `LOCALAPPDATA`.
 //!
 //! On Termux the binary drives the real keystore and dialogs, so PATH leads
 //! with Termux:API stubs that fail and count their runs, and every run fails
 //! if one was reached: a regression that unlocks must not create keys or
 //! raise dialogs on the device running the tests.
-#![cfg(unix)]
 
 use dotfiles_test_utils::Sandbox;
 use std::process::{Command, Output};
 
+#[cfg(unix)]
 const BW: &str = "pnpm/bin/bw";
+#[cfg(windows)]
+const BW: &str = "local/Programs/Bitwarden CLI/bw";
+
+#[cfg(unix)]
 const TERMUX_API: [&str; 3] = ["termux-dialog", "termux-fingerprint", "termux-keystore"];
 
 /// A sandbox whose real bw answers nothing and exits `code`.
 fn fixture(code: u8) -> Sandbox {
-    let sandbox = Sandbox::new();
+    let sandbox = without_bw();
     let _ = sandbox.failing_stub(BW, code);
     sandbox.record_env(BW, "BW_SESSION");
+    sandbox
+}
+
+/// A sandbox with no real bw installed.
+fn without_bw() -> Sandbox {
+    let sandbox = Sandbox::new();
+    #[cfg(unix)]
     for program in TERMUX_API {
         let _ = sandbox.failing_stub(&format!("termux-api/{program}"), 1);
     }
@@ -33,15 +46,20 @@ fn bw(sandbox: &Sandbox, args: &[&str]) -> Command {
     command
         .args(args)
         .env_remove("BW_SESSION")
+        .env("XDG_STATE_HOME", sandbox.root().join("state"));
+    #[cfg(unix)]
+    command
         .env("HOME", sandbox.root().join("home"))
         .env("PATH", sandbox.path_with("termux-api"))
-        .env("PNPM_HOME", sandbox.root().join("pnpm"))
-        .env("XDG_STATE_HOME", sandbox.root().join("state"));
+        .env("PNPM_HOME", sandbox.root().join("pnpm"));
+    #[cfg(windows)]
+    command.env("LOCALAPPDATA", sandbox.root().join("local"));
     command
 }
 
 fn run(sandbox: &Sandbox, command: &mut Command) -> Output {
     let output = sandbox.output(command);
+    #[cfg(unix)]
     for program in TERMUX_API {
         assert_eq!(
             sandbox.runs(&format!("termux-api/{program}")),
@@ -60,7 +78,14 @@ fn passes_arguments_to_bw_verbatim() {
         &sandbox,
         &mut bw(
             &sandbox,
-            &["get", "item", "two words", "--session", "CALLER"],
+            &[
+                "get",
+                "item",
+                "two words",
+                r#"{"a": "b | c"}"#,
+                "--session",
+                "CALLER",
+            ],
         ),
     );
 
@@ -70,6 +95,7 @@ fn passes_arguments_to_bw_verbatim() {
             "get".into(),
             "item".into(),
             "two words".into(),
+            r#"{"a": "b | c"}"#.into(),
             "--session".into(),
             "CALLER".into()
         ])
@@ -112,6 +138,16 @@ fn exits_with_the_status_of_bw() {
     assert_eq!(output.status.code(), Some(3));
 }
 
+#[test]
+fn exits_127_without_bw_installed() {
+    let sandbox = without_bw();
+
+    let output = run(&sandbox, &mut bw(&sandbox, &["status"]));
+
+    assert_eq!(output.status.code(), Some(127));
+}
+
+#[cfg(unix)]
 #[test]
 fn finds_bw_under_home_without_pnpm_home() {
     let sandbox = fixture(0);

@@ -63,7 +63,7 @@ fn manage(
         }
         SessionCommand::Reset => session
             .reset()
-            .map(|()| "vault locked\nhardware key removed\n".to_owned()),
+            .map(|()| "vault locked\nkey removed\n".to_owned()),
     };
     match reported {
         Ok(text) => {
@@ -225,7 +225,7 @@ mod tests {
             (run.outcome, run.out.as_str()),
             (
                 Outcome::Exit(0),
-                "vault:     locked\nkey alias: present\ncache:     empty\n"
+                "vault: locked\nkey:   present\ncache: empty\n"
             )
         );
     }
@@ -244,7 +244,7 @@ mod tests {
         let run = wrap(&world(), &["session", "reset"]);
         assert_eq!(
             (run.outcome, run.out.as_str()),
-            (Outcome::Exit(0), "vault locked\nhardware key removed\n")
+            (Outcome::Exit(0), "vault locked\nkey removed\n")
         );
     }
 

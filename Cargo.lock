@@ -292,6 +292,7 @@ dependencies = [
 name = "dotfiles-bw"
 version = "0.0.0"
 dependencies = [
+ "ctrlc",
  "dotfiles-termux",
  "dotfiles-test-utils",
  "dotfiles-vault",

@@ -161,6 +161,22 @@ mod tests {
     }
 
     #[test]
+    fn unlocks_through_the_desktop_app_without_a_password() {
+        let sandbox = Sandbox::new();
+        let bw = answering(&sandbox, "KEY");
+
+        let _ = sandbox.spawning(|| bw.unlock(&Proof::Desktop));
+
+        assert_eq!(
+            (
+                sandbox.recorded_args(BW),
+                sandbox.recorded_env(BW, "BW_PASSWORD")
+            ),
+            (Some(vec!["unlock".into(), "--raw".into()]), None)
+        );
+    }
+
+    #[test]
     fn fails_when_bw_does_not_unlock() {
         let sandbox = Sandbox::new();
         let bw = failing(&sandbox, 1);

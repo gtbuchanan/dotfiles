@@ -70,6 +70,7 @@ fi
 
 if [ -n "$windows" ] && [ "$hosttype" = personal ]; then
   crates+=(
+    "dotfiles-bw bw .local/bin/wrappers"
     "dotfiles-hass-cli hass-cli .local/bin/wrappers"
     "dotfiles-vault vault .local/bin"
   )
