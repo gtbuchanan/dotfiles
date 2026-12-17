@@ -1,0 +1,5 @@
+{{- /*
+  Termux's sshd runs as the user, who owns its configuration, so the
+  keys-only drop-in the admin document applies elsewhere lands here.
+*/ -}}
+{{ includeTemplate "dsc/shared/sshd-keys-only.yaml" . | trimSuffix "\n" }}
