@@ -6,9 +6,23 @@
 mod services;
 
 use clap::Parser;
-use dotfiles_dsc_apply::{Dsc, Restart, apply, restart};
+use dotfiles_dsc_apply::{Dsc, Restart, apply, restart, search_path};
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode, Stdio};
+
+/// The executables whose directories stay on the PATH dsc receives; every
+/// other inherited directory is dropped, and a name found nowhere costs
+/// nothing. The shell stands for the system directory. The OpenSSH resources'
+/// manifests register only when `sshd` resolves on PATH. Outside Windows,
+/// dsc-github-release-asset runs `curl` and `tar` by name, which macOS keeps
+/// in a different directory from `sh`, and dsc-glibc-patch runs Termux's
+/// `grun`. pwsh and Windows PowerShell stay off it: their discovery extensions
+/// add seconds to every run and find nothing the documents use. See
+/// docs/dsc.md.
+#[cfg(windows)]
+const REQUIRED: &[&str] = &["cmd", "sshd"];
+#[cfg(not(windows))]
+const REQUIRED: &[&str] = &["curl", "grun", "sh", "sshd", "tar"];
 
 #[derive(Parser)]
 #[command(name = "dsc-apply")]
@@ -32,19 +46,25 @@ struct Args {
 /// dsc runs its resources by bare name through PATH, where an elevated process
 /// would find mise's shims, so dsc's own directory goes first. `resources`,
 /// dsc-apply's own directory, comes next: the repo's own resources install
-/// beside it, in a directory that may not be on PATH yet. See docs/dsc.md.
+/// beside it, in a directory that may not be on PATH yet. Of the inherited
+/// PATH, only the directories holding [`REQUIRED`] follow. See docs/dsc.md.
 fn command(dsc: &Path, resources: Option<&Path>, document: &Path) -> Command {
     let mut command = Command::new(dsc);
     command
         .args(["--progress-format", "none", "config", "set", "--file"])
         .arg(document);
-    let inherited = std::env::var_os("PATH").unwrap_or_default();
-    let searched = dsc
-        .parent()
-        .into_iter()
-        .chain(resources)
-        .map(Path::to_path_buf)
-        .chain(std::env::split_paths(&inherited));
+    let inherited: Vec<PathBuf> =
+        std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default()).collect();
+    let searched = search_path(
+        dsc.parent(),
+        resources,
+        &inherited,
+        REQUIRED,
+        |dir, name| {
+            dir.join(format!("{name}{}", std::env::consts::EXE_SUFFIX))
+                .is_file()
+        },
+    );
     /* A directory holding the separator can't be joined; dsc then runs with
      * the inherited PATH, as it did before. */
     if let Ok(path) = std::env::join_paths(searched) {
