@@ -33,7 +33,7 @@ pub fn text(program: &Path, args: &[&str]) -> std::io::Result<Option<String>> {
         .filter(|text| !text.is_empty()))
 }
 
-#[cfg(all(test, unix))]
+#[cfg(test)]
 mod tests {
     use super::{output, text};
     use dotfiles_test_utils::Sandbox;
@@ -42,8 +42,8 @@ mod tests {
     #[test]
     fn reports_what_the_command_printed() {
         let sandbox = Sandbox::new();
-        sandbox.stub("bin/api", "printf answer\necho noise >&2\n");
-        let command = &mut Command::new(sandbox.root().join("bin/api"));
+        let program = sandbox.answering_stub("bin/api", "answer");
+        let command = &mut Command::new(program);
         assert_eq!(
             sandbox.spawning(|| output(command)).unwrap(),
             b"answer".to_vec(),
