@@ -5,7 +5,6 @@
 //! ssh-agent Termux starts only inside its own wrappers.
 
 pub mod dialog;
-pub mod hosts;
 
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -97,15 +96,14 @@ pub fn with_ssl_cert_file<'a>(
     )
 }
 
-/// `program` run under proot with Termux's `resolv.conf` bound to
-/// `/etc/resolv.conf`, where a static Linux build looks for its resolver.
+/// `tool` run through `~/.local/lib/termux-proxy-exec` under `home`, which
+/// points it at the local proxy and Termux's CA bundle: a static Linux build
+/// can't resolve names on Android, and the proxy resolves them for it.
 #[cfg(unix)]
 #[must_use]
-pub fn resolv_bound(prefix: &Path, program: &Path) -> std::process::Command {
-    let mut binding = prefix.join("etc/resolv.conf").into_os_string();
-    binding.push(":/etc/resolv.conf");
-    let mut command = std::process::Command::new(bin(prefix, "proot"));
-    command.arg("-b").arg(binding).arg(program);
+pub fn proxied(home: &Path, tool: &str) -> std::process::Command {
+    let mut command = std::process::Command::new(home.join(".local/lib/termux-proxy-exec"));
+    command.arg(tool);
     command
 }
 
@@ -311,6 +309,20 @@ mod tests {
 
     #[cfg(unix)]
     #[test]
+    fn runs_a_tool_through_the_proxy_script() {
+        let sandbox = dotfiles_test_utils::Sandbox::new();
+        let _ = sandbox.recording_stub("home/.local/lib/termux-proxy-exec", "exit 0\n");
+
+        let _ = sandbox.output(proxied(&sandbox.root().join("home"), "logcli").arg("query"));
+
+        assert_eq!(
+            sandbox.recorded_args("home/.local/lib/termux-proxy-exec"),
+            Some(vec!["logcli".into(), "query".into()])
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
     fn keeps_the_callers_ssl_cert_file() {
         assert_eq!(
             ssl_cert_file(Some("/custom/ca.pem".into()), Path::new("/termux")),
@@ -333,17 +345,6 @@ mod tests {
         assert_eq!(
             ssl_cert_file(Some("".into()), Path::new("/termux")),
             OsString::from("/termux/etc/tls/cert.pem"),
-        );
-    }
-
-    #[cfg(unix)]
-    #[test]
-    fn runs_a_program_under_proot_with_the_resolver_bound() {
-        let command = resolv_bound(Path::new("/termux"), Path::new("/home/gt"));
-        assert_eq!(command.get_program(), "/termux/bin/proot");
-        assert_eq!(
-            command.get_args().collect::<Vec<_>>(),
-            ["-b", "/termux/etc/resolv.conf:/etc/resolv.conf", "/home/gt"],
         );
     }
 

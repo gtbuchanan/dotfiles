@@ -11,8 +11,7 @@ What every Termux wrapper does around the command it wraps, as a library. It fin
 ## Running static Linux builds under Termux
 
 - `with_ssl_cert_file` sets `SSL_CERT_FILE` to `$PREFIX/etc/tls/cert.pem` unless the caller set one.
-- `resolv_bound` runs a program under proot with Termux's `resolv.conf` bound at `/etc/resolv.conf`.
-- The `hosts` module serves static Go builds, which read `/etc/resolv.conf` and fall back to `localhost:53`. It resolves the hosts a run will reach through the standard library, so through bionic and Android's resolver, writes them to a hosts file under `$TMPDIR/dotfiles-hosts`, and binds that over `/etc/hosts` with proot. Go reads `/etc/hosts` before DNS and TLS still sees the real name. `launch` falls back to running the program alone when nothing resolves or proot is missing; `hosts_or_resolv_bound` falls back to the `resolv_bound` form.
+- `proxied` runs a mise tool through `~/.local/lib/termux-proxy-exec`, which points it at the local privoxy and Termux's CA bundle. Static Go builds read `/etc/resolv.conf`, which Android lacks, and fall back to `localhost:53`; privoxy resolves names through bionic instead.
 - `mise_shim` finds an executable mise shim under `~/.local/share/mise/shims`, for a wrapper that outranks the shim on PATH.
 - `ssh_agent_socket` sources `libexec/source-ssh-agent.sh` and returns the `SSH_AUTH_SOCK` it sets, so Termux's own agent seeding stays in charge.
 - The `dialog` module reads Termux:API dialogs, which reach the user when stdin is a pipe, as it is when git drives ssh.

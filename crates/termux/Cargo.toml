@@ -14,7 +14,3 @@ dotfiles-test-utils.workspace = true
 
 [lints]
 workspace = true
-
-# Only unix builds write the hosts file proot binds into place.
-[target."cfg(unix)".dependencies]
-dotfiles-fs.workspace = true

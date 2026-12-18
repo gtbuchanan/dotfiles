@@ -96,12 +96,17 @@ pub fn query(args: &[OsString], address: &str, config: &OsStr) -> Vec<OsString> 
     .collect()
 }
 
-/// promtool's HTTP client config, sending `token` as a bearer credential.
+/// promtool's HTTP client config, sending `token` as a bearer credential
+/// through the proxy the environment names.
 #[must_use]
 pub fn http_config(token: &str) -> String {
     /* Single-quoted for YAML, which escapes a quote by doubling it. */
     let token = token.replace('\'', "''");
-    format!("authorization:\n  type: Bearer\n  credentials: '{token}'")
+    /* promtool's client ignores HTTPS_PROXY unless the config says to read
+     * it. */
+    format!(
+        "authorization:\n  type: Bearer\n  credentials: '{token}'\nproxy_from_environment: true"
+    )
 }
 
 /// A pipe holding `contents`, and the `/dev/fd` path a child reads it by.
@@ -279,17 +284,22 @@ mod tests {
 
     #[test]
     fn sends_the_token_as_a_bearer_credential() {
-        assert_eq!(
-            http_config("t0k"),
-            "authorization:\n  type: Bearer\n  credentials: 't0k'"
+        assert!(
+            http_config("t0k").contains("authorization:\n  type: Bearer\n  credentials: 't0k'")
         );
     }
 
     #[test]
     fn doubles_a_quote_in_the_token_for_yaml() {
-        assert_eq!(
-            http_config("a'b"),
-            "authorization:\n  type: Bearer\n  credentials: 'a''b'"
+        assert!(http_config("a'b").contains("  credentials: 'a''b'"));
+    }
+
+    #[test]
+    fn takes_the_proxy_from_the_environment() {
+        assert!(
+            http_config("t0k")
+                .lines()
+                .any(|line| line == "proxy_from_environment: true")
         );
     }
 }

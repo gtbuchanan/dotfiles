@@ -49,12 +49,14 @@ pub fn plan(args: &[OsString]) -> Plan {
 }
 
 /// The environment that points logcli at Loki through the Grafana at
-/// `address`, with `token`.
+/// `address`, with `token`, through the proxy the environment names.
 #[must_use]
-pub fn environment(address: &str, token: &str) -> [(&'static str, String); 2] {
+pub fn environment(address: &str, token: &str) -> [(&'static str, String); 3] {
     [
         ("LOKI_ADDR", format!("{address}{PROXY_PATH}")),
         ("LOKI_BEARER_TOKEN", token.to_owned()),
+        /* logcli's client ignores HTTPS_PROXY unless told to read it. */
+        ("LOKI_ENV_PROXY", "true".to_owned()),
     ]
 }
 
@@ -130,15 +132,25 @@ mod tests {
 
     #[test]
     fn points_logcli_at_loki_through_grafana() {
-        assert_eq!(
-            environment("https://grafana.example", "t0k"),
-            [
-                (
-                    "LOKI_ADDR",
-                    "https://grafana.example/api/datasources/proxy/uid/loki".to_owned()
-                ),
-                ("LOKI_BEARER_TOKEN", "t0k".to_owned()),
-            ]
+        assert!(environment("https://grafana.example", "t0k").contains(&(
+            "LOKI_ADDR",
+            "https://grafana.example/api/datasources/proxy/uid/loki".to_owned()
+        )));
+    }
+
+    #[test]
+    fn sends_the_token_as_a_bearer_credential() {
+        assert!(
+            environment("https://grafana.example", "t0k")
+                .contains(&("LOKI_BEARER_TOKEN", "t0k".to_owned()))
+        );
+    }
+
+    #[test]
+    fn takes_the_proxy_from_the_environment() {
+        assert!(
+            environment("https://grafana.example", "t0k")
+                .contains(&("LOKI_ENV_PROXY", "true".to_owned()))
         );
     }
 }

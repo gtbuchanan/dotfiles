@@ -16,7 +16,7 @@ A bare `logcli`, `help`, `-h`, `--help`, `--help-long`, `--help-man` and `--vers
 
 The pin installs the stock linux-arm64 Go build, which looks for CA roots under `/etc`, where Android keeps none, and fails every request with an `x509` error. The wrapper sets `SSL_CERT_FILE` to Termux's bundle unless the caller already set one.
 
-DNS is the other half. Finding no `/etc/resolv.conf`, the Go resolver queries `localhost:53`, which answers only while the Android Terminal app's VM runs its dnsmasq there. So for a query the wrapper resolves Grafana's host the way native tools do, through Android's resolver and the DNS the network hands out, and runs logcli under proot with a hosts file mapping it, which Go reads before DNS. A host that does not resolve falls back to running logcli plainly, where the VM's dnsmasq still answers if it is up. The `chezmoi` entry in the repo's mise `disable-tools` config still hits the `localhost:53` limit.
+DNS is the other half. Finding no `/etc/resolv.conf`, the Go resolver queries `localhost:53`, which answers only while the Android Terminal app's VM runs its dnsmasq there. So a query runs logcli through `~/.local/lib/termux-proxy-exec`, which points it at the local privoxy that resolves names through Android, and at Termux's CA bundle. logcli's client ignores `HTTPS_PROXY` by default, so the wrapper also sets `LOKI_ENV_PROXY=true`. A query fails while privoxy is down; help and version run logcli directly.
 
 ## Exit status
 

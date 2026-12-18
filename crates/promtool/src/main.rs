@@ -15,7 +15,8 @@ fn main() {
 
     let die = |message: &str| -> ! { dotfiles_termux::fail("promtool", message) };
     let args: Vec<_> = std::env::args_os().skip(1).collect();
-    let shim = installed_shim(&installed_home("promtool", "promtool"), "promtool");
+    let home = installed_home("promtool", "promtool");
+    let shim = installed_shim(&home, "promtool");
     match plan(&args) {
         Plan::PassThrough => {
             dotfiles_termux::exec(Command::new(&shim).args(&args), "promtool");
@@ -29,17 +30,14 @@ fn main() {
     let (_config, config_path) = readable_pipe(http_config(&credential.token).as_bytes())
         .unwrap_or_else(|error| die(&format!("could not pass the token to promtool: {error}")));
 
-    /* The stock Go build can't resolve through Android, so Grafana's host is
-     * resolved here and handed to it, and it looks for CA roots under /etc,
-     * where Android keeps none. */
-    let prefix = dotfiles_termux::prefix();
-    let host = dotfiles_termux::hosts::host_of(&credential.address);
-    let mut promtool = dotfiles_termux::hosts::launch(&prefix, &shim, "promtool", host.as_slice());
-    dotfiles_termux::with_ssl_cert_file(
+    /* The stock Go build can't resolve names through Android, or find CA
+     * roots under /etc, where Android keeps none. The proxy script handles
+     * both. */
+    let mut promtool = dotfiles_termux::proxied(&home, "promtool");
+    dotfiles_termux::exec(
         promtool.args(query(&args, &credential.address, &config_path)),
-        &prefix,
+        "promtool",
     );
-    dotfiles_termux::exec(&mut promtool, "promtool");
 }
 
 #[cfg(not(unix))]

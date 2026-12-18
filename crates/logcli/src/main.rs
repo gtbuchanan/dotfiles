@@ -16,7 +16,8 @@ fn main() {
 
     let die = |message: &str| -> ! { dotfiles_termux::fail("logcli", message) };
     let args: Vec<_> = std::env::args_os().skip(1).collect();
-    let shim = installed_shim(&installed_home("logcli", "logcli"), "logcli");
+    let home = installed_home("logcli", "logcli");
+    let shim = installed_shim(&home, "logcli");
     let plan = plan(&args);
     if let Plan::Refuse(reason) = &plan {
         die(reason);
@@ -26,10 +27,8 @@ fn main() {
     let mut logcli = if plan == Plan::Query {
         let credential = dotfiles_vault::system::credential("grafana")
             .unwrap_or_else(|problem| die(&format!("{problem}; run 'vault grafana check'")));
-        /* The stock Go build can't resolve through Android, so Grafana's
-         * host is resolved here and handed to it. */
-        let host = dotfiles_termux::hosts::host_of(&credential.address);
-        let mut logcli = dotfiles_termux::hosts::launch(&prefix, &shim, "logcli", host.as_slice());
+        /* The stock Go build can't resolve names through Android. */
+        let mut logcli = dotfiles_termux::proxied(&home, "logcli");
         logcli.envs(environment(&credential.address, &credential.token));
         logcli
     } else {

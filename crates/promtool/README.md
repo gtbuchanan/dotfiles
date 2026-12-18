@@ -19,7 +19,7 @@ promtool accepts credentials only through `--http.config.file`. The wrapper writ
 
 ## Android TLS and DNS
 
-Same limits and handling as logcli: `SSL_CERT_FILE` points at Termux's bundle, and Grafana's host is resolved through Android into a hosts file under proot. See the `logcli` crate.
+Same limits and handling as logcli: a query runs promtool through `~/.local/lib/termux-proxy-exec`, which supplies the proxy and the CA bundle. See the `logcli` crate. promtool's client ignores `HTTPS_PROXY` by default, so the config also sets `proxy_from_environment: true`. The token's descriptor survives the script's `exec` too.
 
 ## Exit status
 
