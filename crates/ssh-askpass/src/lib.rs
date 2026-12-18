@@ -5,3 +5,4 @@ pub mod app;
 pub mod prompt;
 #[cfg(unix)]
 pub mod termux;
+pub mod vault;

@@ -10,7 +10,8 @@
 #[cfg(unix)]
 fn main() {
     use dotfiles_ssh_askpass::app::answer;
-    use dotfiles_ssh_askpass::termux::{TermuxDialog, VaultPasswords};
+    use dotfiles_ssh_askpass::termux::TermuxDialog;
+    use dotfiles_ssh_askpass::vault::VaultPasswords;
     use std::io::Write;
 
     /* Lossy, not args(), which panics on a prompt that isn't UTF-8, as one
