@@ -1,0 +1,3 @@
+# dua, a disk usage viewer; `dua i` browses and deletes interactively.
+[tools]
+dua = "3.2.0"

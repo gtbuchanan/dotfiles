@@ -120,6 +120,7 @@ the plain config file free for anything hand-written on a host.
 | [`delta.toml`](../home/dot_config/mise/conf.d/delta.toml)                           | every host      | The `delta` pin (Termux uses `pkg`)                                  |
 | [`disable-tools.toml.tmpl`](../home/dot_config/mise/conf.d/disable-tools.toml.tmpl) | every host      | Every host's `disable_tools`, Termux's workarounds included          |
 | [`dsc.toml`](../home/dot_config/mise/conf.d/dsc.toml)                               | every host      | The `github:PowerShell/DSC` pin, the DSC v3 engine                   |
+| [`dua.toml`](../home/dot_config/mise/conf.d/dua.toml)                               | every host      | The `dua` pin                                                        |
 | [`fzf.toml`](../home/dot_config/mise/conf.d/fzf.toml)                               | every host      | The `fzf` pin                                                        |
 | [`gh.toml`](../home/dot_config/mise/conf.d/gh.toml)                                 | every host      | The `gh` pin (proxied on Termux), and mise's GitHub token            |
 | [`gt.toml`](../home/dot_config/mise/conf.d/gt.toml)                                 | personal hosts  | The `gt` pin (proxied on Termux)                                     |
