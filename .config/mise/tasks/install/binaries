@@ -91,7 +91,6 @@ if [ "$(uname -o 2>/dev/null)" = Android ]; then
     "dotfiles-dsc-glibc-patch dsc-glibc-patch .local/bin"
     "dotfiles-dsc-symlink dsc-symlink .local/bin"
     "dotfiles-dsc-termux-package dsc-termux-package .local/bin"
-    "dotfiles-gh-stack gh-stack .local/share/gh/extensions/gh-stack"
     "dotfiles-pwsh pwsh .local/bin"
     "dotfiles-ssh-agent-seed ssh-agent-seed .local/bin"
     "dotfiles-ssh-askpass ssh-askpass .local/bin"

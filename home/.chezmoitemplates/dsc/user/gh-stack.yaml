@@ -1,37 +1,45 @@
   # gh-stack for `gh stack`. It publishes no android-arm64 asset, so
   # `gh extension install` fails, and `gh extension upgrade` can't manage a
   # hand-placed install; gh_stack_version in .chezmoidata/gh-stack.yaml pins it
-  # instead. The static linux-arm64 build installs into release/ beside the
-  # launcher (crates/gh-stack, from install:binaries), which runs it under
-  # proot to resolve names and verify TLS. Its releases aren't immutable, so
-  # GitHub's word on the build is taken once a day rather than on every apply.
-  - name: ghStackPackages
-    type: Dotfiles.Termux/Package
-    properties:
-      packages:
-        - proot
+  # instead. The static linux-arm64 build installs into release/, and resolves
+  # names through the proxy gh's wrapper (~/.local/bin/wrappers/gh) passes to
+  # it. Its releases aren't immutable, so GitHub's word on the build is taken
+  # once a day rather than on every apply.
+{{- $name := "gh-stack" }}
+{{- $dir := list ".local" "share" "gh" "extensions" $name }}
+{{- $dirArgs := printf "envvar('HOME'), '%s'" (join "', '" $dir) }}
+{{- $asset := "linux-arm64" }}
+{{- $exe := printf "%s-%s" $name $asset }}
   - name: ghStack
     type: Dotfiles/GitHubReleaseAsset
     properties:
-      repo: github/gh-stack
+      repo: github/{{ $name }}
       tag: {{ printf "v%s" .gh_stack_version | quote }}
-      asset: linux-arm64
-      executable: gh-stack-linux-arm64
+      asset: {{ $asset }}
+      executable: {{ $exe }}
       requireImmutable: false
       checkEvery: 1d
-      path: "[path(envvar('HOME'), '.local', 'share', 'gh', 'extensions', 'gh-stack', 'release')]"
-  # Names the launcher, so `gh stack` dispatches to it and
+      path: "[path({{ $dirArgs }}, 'release')]"
+  # gh runs the file named after the extension and ignores the manifest's path.
+  - name: ghStackLink
+    type: Dotfiles/Symlink
+    dependsOn:
+      - "[resourceId('Dotfiles/GitHubReleaseAsset', 'ghStack')]"
+    properties:
+      path: "[path({{ $dirArgs }}, '{{ $name }}')]"
+      target: release/{{ $exe }}
+  # Makes gh treat the directory as a binary extension, so
   # `gh extension list` reports the pinned tag.
   - name: ghStackManifest
     type: Microsoft.Filesystem.File/Content
     dependsOn:
       - "[resourceId('Dotfiles/GitHubReleaseAsset', 'ghStack')]"
     properties:
-      path: "[path(envvar('HOME'), '.local', 'share', 'gh', 'extensions', 'gh-stack', 'manifest.yml')]"
+      path: "[path({{ $dirArgs }}, 'manifest.yml')]"
       content: |
         owner: github
-        name: gh-stack
+        name: {{ $name }}
         host: github.com
         tag: v{{ .gh_stack_version }}
         ispinned: false
-        path: {{ .chezmoi.homeDir }}/.local/share/gh/extensions/gh-stack/gh-stack
+        path: {{ joinPath .chezmoi.homeDir (join "/" $dir) $name }}
