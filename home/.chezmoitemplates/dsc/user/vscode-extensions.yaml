@@ -1,0 +1,39 @@
+  # VS Code extensions. winget configure installs VS Code itself, before this
+  # document runs. Included by dsc/user.yaml on Windows.
+  - name: vsCodeExtensions
+    type: Dotfiles/VSCodeExtension
+    properties:
+      extensions:
+        - davidanson.vscode-markdownlint
+        - dbaeumer.vscode-eslint
+        - editorconfig.editorconfig
+        - firefox-devtools.vscode-firefox-debug
+        - gruntfuggly.todo-tree
+        - ms-azuretools.vscode-docker
+        - ms-dotnettools.csdevkit
+        - ms-kubernetes-tools.vscode-kubernetes-tools
+        - ms-python.python
+        - ms-toolsai.jupyter
+        - ms-vscode.powershell
+        - naumovs.color-highlight
+        - redhat.vscode-yaml
+        - shd101wyy.markdown-preview-enhanced
+        - streetsidesoftware.code-spell-checker
+        - vitest.explorer
+        - vscodevim.vim
+{{- if eq .hosttype "personal" }}
+        - bmarkovic.haproxy
+        - dramforever.vscode-ghc-simple
+        - esphome.esphome-vscode
+        - fstarlang.fstar-vscode-assistant
+        - ionide.ionide-fsharp
+        - justusadam.language-haskell
+        - zunix.edgerouter-conf
+{{- end }}
+  - name: vsCodeExtensionsRetired
+    type: Dotfiles/VSCodeExtension
+    properties:
+      _exist: false
+      extensions:
+        # Polyglot Notebooks is deprecated, so hosts that have it lose it.
+        - ms-dotnettools.dotnet-interactive-vscode

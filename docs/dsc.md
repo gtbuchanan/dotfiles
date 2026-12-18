@@ -90,7 +90,10 @@ it.
 The user runner hands its document to `dsc-apply` directly, without `sudo`.
 It adds mise's shims to its own `PATH` first, so resources that find a tool
 there, such as pnpm, work on a new host's first apply: the document's own
-`miseShimsPath` entry reaches only processes started after it.
+`miseShimsPath` entry reaches only processes started after it. It then
+appends whatever the machine and user `PATH` in the registry have gained
+since chezmoi started, such as VS Code's `bin` from `winget configure`
+earlier in the same apply.
 
 ## macOS Runner
 
