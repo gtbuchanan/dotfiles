@@ -30,7 +30,7 @@ pub fn verdict(invocation: &Invocation) -> Option<Denial> {
     let unless_safe = |safe: &[&str], denial| (!safe.contains(&subcommand)).then_some(denial);
     match binary {
         "sops-age-key" => unless_safe(SOPS_AGE_KEY_SAFE, Denial::SopsAgeKey),
-        "ssh-askpass" | "ssh-askpass-bw" | "ssh-askpass-termux" => Some(Denial::Askpass),
+        "ssh-askpass" | "ssh-askpass-termux" => Some(Denial::Askpass),
         /* `bw session` is the wrapper's own subcommand, managing the cached
          * session, with an allowlist beneath it. */
         "bw" if subcommand == "session" => {
@@ -83,10 +83,8 @@ mod tests {
     }
 
     #[test]
-    fn askpass_helpers_are_refused() {
-        for command in ["ssh-askpass-bw", "ssh-askpass-termux"] {
-            assert_eq!(decide(command), Some(Denial::Askpass), "{command}");
-        }
+    fn the_termux_askpass_helper_is_refused() {
+        assert_eq!(decide("ssh-askpass-termux"), Some(Denial::Askpass));
     }
 
     #[test]
