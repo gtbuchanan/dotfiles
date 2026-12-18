@@ -113,7 +113,7 @@
     {
       "customType": "regex",
       "datasourceTemplate": "nuget",
-      "description": "PowerShell Gallery modules shared by the winget resources and the Unix install-ps-modules body. Matched by key rather than by a `# renovate:` annotation, because the shared .chezmoidata manager would resolve the nuget datasource against nuget.org instead of the Gallery.",
+      "description": "PowerShell Gallery modules shared by the Windows DSC user document and the Unix install-ps-modules body. Matched by key rather than by a `# renovate:` annotation, because the shared .chezmoidata manager would resolve the nuget datasource against nuget.org instead of the Gallery.",
       "managerFilePatterns": [
         "/^home/\\.chezmoidata/ps-modules\\.yaml$/"
       ],

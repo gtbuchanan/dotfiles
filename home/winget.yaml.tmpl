@@ -113,15 +113,6 @@ properties:
       settings:
         id: Brave.Brave
         source: winget
-    - resource: PowerShellGet/PSModule
-      dependsOn: [pwsh]
-      directives:
-        description: Install BurntToast
-      id: burntToast
-      settings:
-        Name: BurntToast
-        InstallationPolicy: Trusted
-        RequiredVersion: {{ index .ps_modules "BurntToast" }}
 {{- if eq .hosttype "personal" }}
     - resource: Microsoft.WinGet.DSC/WinGetPackage
       directives:
@@ -285,15 +276,6 @@ properties:
         id: junegunn.fzf
         ensure: Absent
         source: winget
-    - resource: PowerShellGet/PSModule
-      dependsOn: [fzf, pwsh]
-      directives:
-        description: Install PSFzf
-      id: psFzf
-      settings:
-        Name: PSFzf
-        InstallationPolicy: Trusted
-        RequiredVersion: {{ index .ps_modules "PSFzf" }}
     - resource: Microsoft.WinGet.DSC/WinGetPackage
       directives:
         description: Install Git
@@ -508,15 +490,6 @@ properties:
       settings:
         id: marlocarlo.psmux
         source: winget
-    - resource: PowerShellGet/PSModule
-      dependsOn: [pwsh]
-      directives:
-        description: Install posh-git
-      id: poshGit
-      settings:
-        Name: posh-git
-        InstallationPolicy: Trusted
-        RequiredVersion: {{ index .ps_modules "posh-git" }}
     - resource: Microsoft.WinGet.DSC/WinGetPackage
       directives:
         description: Install Postman

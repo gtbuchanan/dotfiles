@@ -1,0 +1,13 @@
+  # PowerShell modules at the versions pinned in .chezmoidata/ps-modules.yaml.
+  # Included by dsc/user.yaml.
+  - name: psModules
+    type: Dotfiles/PSModule
+    properties:
+      modules:
+{{- range $name, $version := .ps_modules }}
+{{- /* BurntToast raises Windows toast notifications. */}}
+{{-   if or (ne $name "BurntToast") (eq $.chezmoi.os "windows") }}
+        - name: {{ $name | quote }}
+          version: {{ $version | quote }}
+{{-   end }}
+{{- end }}
