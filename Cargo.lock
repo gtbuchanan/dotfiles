@@ -452,6 +452,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "dotfiles-dsc-vscode-extension"
+version = "0.0.0"
+dependencies = [
+ "dotfiles-dsc-resource",
+ "serde",
+ "which",
+]
+
+[[package]]
 name = "dotfiles-fs"
 version = "0.0.0"
 dependencies = [

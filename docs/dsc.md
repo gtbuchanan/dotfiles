@@ -35,6 +35,7 @@ resources converge in seconds when `dsc` runs the document itself.
 | [`crates/dsc-shortcut/`](../crates/dsc-shortcut)                                                                                                    | The [`Dotfiles.Windows/Shortcut`](../crates/dsc-shortcut/README.md) resource               |
 | [`crates/dsc-symlink/`](../crates/dsc-symlink)                                                                                                      | The [`Dotfiles/Symlink`](../crates/dsc-symlink/README.md) resource                         |
 | [`crates/dsc-termux-package/`](../crates/dsc-termux-package)                                                                                        | The [`Dotfiles.Termux/Package`](../crates/dsc-termux-package/README.md) resource           |
+| [`crates/dsc-vscode-extension/`](../crates/dsc-vscode-extension)                                                                                    | The [`Dotfiles/VSCodeExtension`](../crates/dsc-vscode-extension/README.md) resource        |
 
 ## Documents by Privilege
 

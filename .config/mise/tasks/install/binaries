@@ -51,6 +51,7 @@ if [ -n "$windows" ]; then
     "dotfiles-dsc-github-release-asset dsc-github-release-asset .local/bin"
     "dotfiles-dsc-path-entry dsc-path-entry .local/bin"
     "dotfiles-dsc-shortcut dsc-shortcut .local/bin"
+    "dotfiles-dsc-vscode-extension dsc-vscode-extension .local/bin"
     # psmux is the multiplexer on Windows alone, where .chezmoiignore deploys
     # ~/.psmux.
     "dotfiles-psmux-layout psmux-layout .local/bin"
