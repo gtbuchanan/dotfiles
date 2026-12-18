@@ -1,0 +1,6 @@
+#!/data/data/com.termux/files/usr/bin/sh
+# Termux's buildx CLI plugin. Termux's docker-cli ships without buildx, so mise
+# installs Docker's static build (conf.d/buildx.toml). Stock Go finds no CA
+# bundle under /etc on Android, so the proxy script (~/.local/lib/termux-proxy-exec)
+# runs it with Termux's.
+exec "$HOME/.local/lib/termux-proxy-exec" docker-cli-plugin-docker-buildx "$@"

@@ -91,11 +91,12 @@ AppData/Roaming/wt
 .local/share/hk
 {{- end }}
 
-# buildx comes from a chezmoi external now, at a fixed path the docker-buildx
-# launcher (crates/docker-buildx) runs. The retired install script left the
-# binary under a versioned name beside it, which nothing would update or run
-# again. The glob takes only those, not the external's own unversioned target.
-.local/share/buildx/buildx-*
+# buildx comes from mise on Termux now, run by ~/.docker/cli-plugins/docker-buildx.
+# The binaries the chezmoi external and the install script before it fetched
+# are unused.
+{{- if eq .chezmoi.os "android" }}
+.local/share/buildx
+{{- end }}
 
 # The statusline is a native binary in ~/.local/bin now, installed by
 # install:binaries rather than deployed, and serving any agent. Dropping the

@@ -31,6 +31,10 @@ disable_tools = [
   "loki-logcli",
   "promtool",
 {{- end }}
+{{- if ne .chezmoi.os "android" }}
+  # Docker ships buildx everywhere but Termux, whose docker-cli lacks it.
+  "aqua:docker/buildx",
+{{- end }}
 {{- if eq .chezmoi.os "android" }}
   # mise itself comes from Termux (run_onchange_before.sh). termux.toml makes
   # mise pick linux-arm64 assets, musl where one exists. Each entry says what

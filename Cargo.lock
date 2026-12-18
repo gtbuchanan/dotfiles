@@ -330,14 +330,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "dotfiles-docker-buildx"
-version = "0.0.0"
-dependencies = [
- "dotfiles-termux",
- "dotfiles-test-utils",
-]
-
-[[package]]
 name = "dotfiles-dsc-app-alias"
 version = "0.0.0"
 dependencies = [

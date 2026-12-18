@@ -85,7 +85,6 @@ if [ "$(uname -o 2>/dev/null)" = Android ]; then
     "dotfiles-avf avf .local/bin"
     "dotfiles-bw bw .local/bin/wrappers"
     "dotfiles-docker docker .local/bin/wrappers"
-    "dotfiles-docker-buildx docker-buildx .docker/cli-plugins"
     # DSC resources, which dsc-apply finds beside itself; see docs/dsc.md.
     "dotfiles-dsc-font dsc-font .local/bin"
     "dotfiles-dsc-github-release-asset dsc-github-release-asset .local/bin"

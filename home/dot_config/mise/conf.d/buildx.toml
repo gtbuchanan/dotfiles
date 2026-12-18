@@ -1,0 +1,5 @@
+# Docker's buildx, for Termux, whose docker-cli ships without it.
+# ~/.docker/cli-plugins/docker-buildx runs it; disable-tools.toml.tmpl disables
+# it on every other host, where Docker ships its own.
+[tools]
+"aqua:docker/buildx" = "0.39.1"
