@@ -134,27 +134,6 @@
   # renovate: branch=master
   url: https://raw.githubusercontent.com/junegunn/vim-plug/4c4e56b5f7384369927a075804b6a17de7644edd/plug.vim
 
-{{- if eq .chezmoi.os "android" }}
-# hk for the pre-commit toolchain on Termux, where mise picks hk's glibc build.
-# The static musl aarch64 binary runs unmodified on bionic; the ~/.local/bin/hk
-# launcher (crates/hk) names Termux's CA bundle and fills pklr's cache. Keep it native
-# rather than shimming the glibc build through grun: grun unsets LD_PRELOAD,
-# and losing termux-exec's shebang rewriting breaks every step hk spawns that
-# runs a `#!/usr/bin/env` script.
-#
-# Termux packages hk too, but it can't replace this one: hk must match the
-# version a repo's hk.pkl amends, and the package follows Termux's cadence.
-# Keep the version in sync with gtbuchanan/tooling's mise.toml so local runs
-# match CI.
-'.local/share/hk/hk':
-  executable: true
-  path: hk
-  type: archive-file
-  url: https://github.com/jdx/hk/releases/download/v2.15.0/hk-aarch64-unknown-linux-musl.tar.gz
-  checksum:
-    sha256: "c49f8155a33ebb8829b3a7ccedf518bbe8ceb420074640e478bf0441dbb92839"
-{{- end }}
-
 # Git repos this dotfiles repo references but doesn't vendor, cloned under
 # ~/{{ .codeDir }}/<owner>/<repo>. Cloned on first apply, refreshed weekly so chezmoi doesn't
 # pull over local work. Keyed on .codeDir so the casing tracks each platform.

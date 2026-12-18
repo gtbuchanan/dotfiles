@@ -8,36 +8,33 @@ tools).
 
 This repo manages mise **installation and activation** on each platform, plus
 a Termux-only workaround layer that stands in for mise's tool backends where
-the assets they install don't run on bionic. It pins the Termux lint
-toolchain (`hk` and `pkl`; see
+the assets they install don't run on bionic. It pins Termux's `pkl` (see
 [hk Toolchain Version Pinning](#hk-toolchain-version-pinning)), but does
 **not** pin downstream projects' tool versions — those live in each
 project's `mise.toml` (the canonical reference here is `gtbuchanan/tooling`'s
-`mise.toml`, which the Termux pins are kept in sync with).
+`mise.toml`, which the Termux pin is kept in sync with).
 
 ## File Map
 
-| File                                                                                                                                                        | Role                                                                                             |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| [`home/.chezmoidata/mise.yaml`](../home/.chezmoidata/mise.yaml)                                                                                             | Pinned mise version for the Windows and Linux installs (Renovate-tracked)                        |
-| [`home/.chezmoidata/pkl.yaml`](../home/.chezmoidata/pkl.yaml)                                                                                               | Pinned `pkl` version for the Termux install (Renovate-tracked)                                   |
-| [`home/.chezmoiexternal.yaml.tmpl`](../home/.chezmoiexternal.yaml.tmpl)                                                                                     | `mise-guide` skill archive → `~/.agents/skills/mise-guide/`; Termux `hk` binary, checksum-pinned |
-| [`home/.chezmoiignore`](../home/.chezmoiignore)                                                                                                             | Gates the android scripts to Termux only                                                         |
-| [`home/.chezmoitemplates/dsc/user/pkl.yaml`](../home/.chezmoitemplates/dsc/user/pkl.yaml)                                                                   | Termux out-of-band `pkl` install, from the DSC user document                                     |
-| [`home/dot_local/bin/executable_pkl`](../home/dot_local/bin/executable_pkl)                                                                                 | Termux: launches that `pkl` through `grun`                                                       |
-| [`home/.chezmoiscripts/android/run_onchange_after_seed-hk-pkl-cache.sh.tmpl`](../home/.chezmoiscripts/android/run_onchange_after_seed-hk-pkl-cache.sh.tmpl) | Fills pklr's cache for this repo's `hk.pkl` through the launcher                                 |
-| [`home/.chezmoiscripts/android/run_onchange_before.sh.tmpl`](../home/.chezmoiscripts/android/run_onchange_before.sh.tmpl)                                   | Termux mise and what the apply runs (`pkg`)                                                      |
-| [`home/.chezmoitemplates/dsc/user/packages.yaml`](../home/.chezmoitemplates/dsc/user/packages.yaml)                                                         | Termux native-bionic everyday tools and linters (`pkg`), from the DSC user document              |
-| [`home/.chezmoiscripts/darwin/run_onchange_before.sh.tmpl`](../home/.chezmoiscripts/darwin/run_onchange_before.sh.tmpl)                                     | macOS mise install (Homebrew formula)                                                            |
-| [`home/.chezmoiscripts/linux/run_onchange_before_install-mise.sh.tmpl`](../home/.chezmoiscripts/linux/run_onchange_before_install-mise.sh.tmpl)             | Linux pinned mise install (download + SHA256 verify)                                             |
-| [`home/.chezmoiscripts/windows/run_onchange_before_install-mise.ps1.tmpl`](../home/.chezmoiscripts/windows/run_onchange_before_install-mise.ps1.tmpl)       | Windows pinned mise install (download + SHA256 verify)                                           |
-| [`home/.chezmoitemplates/mise-install`](../home/.chezmoitemplates/mise-install)                                                                             | Shared body of the per-platform global-tool install script                                       |
-| [`home/dot_bashrc.tmpl`](../home/dot_bashrc.tmpl)                                                                                                           | `mise activate bash` (interactive)                                                               |
-| [`home/dot_config/mise/conf.d/`](../home/dot_config/mise/conf.d)                                                                                            | Global mise config fragments, gated per-platform by their own ignore                             |
-| [`home/dot_config/powershell/profile.d/15-mise.ps1`](../home/dot_config/powershell/profile.d/15-mise.ps1)                                                   | `mise activate pwsh`                                                                             |
-| [`crates/hk`](../crates/hk/README.md)                                                                                                                       | Termux `hk` launcher: pinned binary, CA bundle, pklr cache fill                                  |
-| [`home/dot_profile.tmpl`](../home/dot_profile.tmpl)                                                                                                         | Shims dir on PATH (non-interactive)                                                              |
-| [`home/winget.yaml.tmpl`](../home/winget.yaml.tmpl)                                                                                                         | Removes the superseded winget mise package                                                       |
+| File                                                                                                                                                  | Role                                                                                |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| [`home/.chezmoidata/mise.yaml`](../home/.chezmoidata/mise.yaml)                                                                                       | Pinned mise version for the Windows and Linux installs (Renovate-tracked)           |
+| [`home/.chezmoidata/pkl.yaml`](../home/.chezmoidata/pkl.yaml)                                                                                         | Pinned `pkl` version for the Termux install (Renovate-tracked)                      |
+| [`home/.chezmoiexternal.yaml.tmpl`](../home/.chezmoiexternal.yaml.tmpl)                                                                               | `mise-guide` skill archive → `~/.agents/skills/mise-guide/`                         |
+| [`home/.chezmoiignore`](../home/.chezmoiignore)                                                                                                       | Gates the android scripts to Termux only                                            |
+| [`home/.chezmoitemplates/dsc/user/pkl.yaml`](../home/.chezmoitemplates/dsc/user/pkl.yaml)                                                             | Termux out-of-band `pkl` install, from the DSC user document                        |
+| [`home/dot_local/bin/executable_pkl`](../home/dot_local/bin/executable_pkl)                                                                           | Termux: launches that `pkl` through `grun`                                          |
+| [`home/.chezmoiscripts/android/run_onchange_before.sh.tmpl`](../home/.chezmoiscripts/android/run_onchange_before.sh.tmpl)                             | Termux mise and what the apply runs (`pkg`)                                         |
+| [`home/.chezmoitemplates/dsc/user/packages.yaml`](../home/.chezmoitemplates/dsc/user/packages.yaml)                                                   | Termux native-bionic everyday tools and linters (`pkg`), from the DSC user document |
+| [`home/.chezmoiscripts/darwin/run_onchange_before.sh.tmpl`](../home/.chezmoiscripts/darwin/run_onchange_before.sh.tmpl)                               | macOS mise install (Homebrew formula)                                               |
+| [`home/.chezmoiscripts/linux/run_onchange_before_install-mise.sh.tmpl`](../home/.chezmoiscripts/linux/run_onchange_before_install-mise.sh.tmpl)       | Linux pinned mise install (download + SHA256 verify)                                |
+| [`home/.chezmoiscripts/windows/run_onchange_before_install-mise.ps1.tmpl`](../home/.chezmoiscripts/windows/run_onchange_before_install-mise.ps1.tmpl) | Windows pinned mise install (download + SHA256 verify)                              |
+| [`home/.chezmoitemplates/mise-install`](../home/.chezmoitemplates/mise-install)                                                                       | Shared body of the per-platform global-tool install script                          |
+| [`home/dot_bashrc.tmpl`](../home/dot_bashrc.tmpl)                                                                                                     | `mise activate bash` (interactive)                                                  |
+| [`home/dot_config/mise/conf.d/`](../home/dot_config/mise/conf.d)                                                                                      | Global mise config fragments, gated per-platform by their own ignore                |
+| [`home/dot_config/powershell/profile.d/15-mise.ps1`](../home/dot_config/powershell/profile.d/15-mise.ps1)                                             | `mise activate pwsh`                                                                |
+| [`home/dot_profile.tmpl`](../home/dot_profile.tmpl)                                                                                                   | Shims dir on PATH (non-interactive)                                                 |
+| [`home/winget.yaml.tmpl`](../home/winget.yaml.tmpl)                                                                                                   | Removes the superseded winget mise package                                          |
 
 ## mise Installation Per Platform
 
@@ -261,7 +258,7 @@ Termux's bundle. privoxy resolves names through bionic. Its
 [config](../home/dot_config/privoxy/config) makes it a plain forwarding proxy,
 and [`run_after_zz-services.sh`](../home/.chezmoiscripts/android/run_after_zz-services.sh)
 keeps its termux-services service enabled. A linked tool fails while privoxy
-is down; nothing else uses the proxy. uv can't be proxied this way, because
+is down, and the processes it starts inherit the proxy, as hk's steps do. uv can't be proxied this way, because
 mise's pipx backend bypasses the link; its `disable_tools` entry in
 [`disable-tools.toml.tmpl`](../home/dot_config/mise/conf.d/disable-tools.toml.tmpl)
 explains.
@@ -280,38 +277,23 @@ routes, both landing wrappers/symlinks in `~/.local/bin`:
   when the apply runs them, by the DSC user document's
   [`packages` shard](../home/.chezmoitemplates/dsc/user/packages.yaml)
   otherwise, and resolved from PATH (they're in `disable_tools`).
-- **Out-of-band release fetches** — tools with no Termux package are fetched
-  by a chezmoi external where the release binary runs as downloaded, and by
-  the Termux [DSC user document](dsc.md#termux-runner) where it needs patching
-  after download:
-  - `hk` is a static musl binary that runs as-is, so a chezmoi external in
-    [`.chezmoiexternal.yaml.tmpl`](../home/.chezmoiexternal.yaml.tmpl) fetches
-    it with its checksum pinned. pkl can't be exec'd directly on bionic, so
-    [`dsc/user/pkl.yaml`](../home/.chezmoitemplates/dsc/user/pkl.yaml)
-    installs it and has `grun -c` patch its ELF interpreter, and a wrapper
-    launches it through `grun` (provided by the `claude-code-termux` package;
-    see [`claude-code.md`](claude-code.md)). hk stays native rather than taking the
-    glibc build through `grun` too: `grun` unsets `LD_PRELOAD`, and hk runs
-    every step as a child process, so losing termux-exec's shebang rewriting
-    there breaks each step that runs a `#!/usr/bin/env` script. hk evaluates
-    Pkl in-process and never invokes pkl; pkl is installed for
-    `gtbuchanan/tooling`, which calls it directly to author the hk-config
-    package.
+- **A patched release download** — pkl has no Termux package and can't be
+  exec'd directly on bionic, so
+  [`dsc/user/pkl.yaml`](../home/.chezmoitemplates/dsc/user/pkl.yaml) in the
+  Termux [DSC user document](dsc.md#termux-runner) installs it and has
+  `grun -c` patch its ELF interpreter, and a wrapper launches it through
+  `grun` (provided by the `claude-code-termux` package; see
+  [`claude-code.md`](claude-code.md)). hk evaluates Pkl in-process and never
+  invokes pkl; pkl is installed for `gtbuchanan/tooling`, which calls it
+  directly to author the hk-config package.
 
-    The [`hk` launcher](../crates/hk/README.md) supplies the CA bundle that
-    evaluator needs and recovers its `package://` fetches, which the musl
-    binary cannot resolve on bionic; its README covers
-    [the CA bundle](../crates/hk/README.md#ca-bundle) and
-    [the fetch recovery](../crates/hk/README.md#package-fetch-recovery).
-    [`seed-hk-pkl-cache.sh`](../home/.chezmoiscripts/android/run_onchange_after_seed-hk-pkl-cache.sh.tmpl)
-    validates this repo through the launcher at apply time, so the next
-    commit doesn't wait on the fetch. It renders `hk.pkl`'s `package://`
-    imports into itself as its `run_onchange` trigger, so bumping hk or
-    hk-config there re-runs it with no second copy of either version.
-
-    Termux's own `hk` package cannot replace the pinned binary; the launcher
-    README gives
-    [the reason](../crates/hk/README.md#why-the-pinned-binary).
+hk itself comes from mise, at each repo's own pin, as it does everywhere
+else. Its musl build runs on bionic, but its Pkl evaluator fetches each
+`package://` import over the network, so `~/.local/bin/wrappers/hk` runs it
+through the [proxy](#termux-proxy-for-static-network-clients). The git hooks
+reach that link too, because `mise x` puts the wrappers directory ahead of
+mise's hk. Termux's own `hk` package can't stand in: hk must match the version
+a repo's `hk.pkl` amends, and the package follows Termux's cadence.
 
 The full per-tool breakdown (which backend fails and why each tool takes the
 route it does) lives beside each android entry in
@@ -319,20 +301,16 @@ route it does) lives beside each android entry in
 
 ## hk Toolchain Version Pinning
 
-The out-of-band Termux installs are pinned where their install reads them:
+pkl is the one out-of-band Termux install left:
+[`pkl.yaml`](../home/.chezmoidata/pkl.yaml) holds `pkl_version`, carrying a
+`renovate:` annotation (datasource `github-releases`), rendered into the
+Termux DSC document, which installs a bumped tag on the next apply. Keep it in
+sync with `gtbuchanan/tooling`'s `mise.toml` so local Termux runs match what CI
+installs through mise.
 
-- hk — the release URL and its SHA-256 in
-  [`.chezmoiexternal.yaml.tmpl`](../home/.chezmoiexternal.yaml.tmpl), which
-  Renovate's `github-release-attachments` manager moves together.
-- [`pkl.yaml`](../home/.chezmoidata/pkl.yaml) — `pkl_version`, carrying a
-  `renovate:` annotation (datasource `github-releases`), rendered into the
-  Termux DSC document, which installs a bumped tag on the next apply.
-
-Both are kept in sync with `gtbuchanan/tooling`'s `mise.toml` so local Termux
-hk runs match what CI installs through mise.
-
-jactionlint, which hk runs as a workflow-lint step, needs no pin here: mise
-installs it on Termux from each repo's own pin, as it does everywhere else.
+hk and jactionlint, which hk runs as a workflow-lint step, need no pin here:
+mise installs them on Termux from each repo's own pin, as it does everywhere
+else.
 
 ## mise Skill
 

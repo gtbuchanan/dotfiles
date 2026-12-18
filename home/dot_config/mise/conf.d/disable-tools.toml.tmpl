@@ -52,9 +52,6 @@ disable_tools = [
   # as `git-delta` (dsc/user/packages.yaml); the pager and its completion
   # generator use that from PATH.
   "delta",
-  # packslip installs hk's musl build, which runs here, but hk still comes from
-  # a chezmoi external behind the hk launcher (docs/mise.md).
-  "hk",
   # aqua installs the static jq-linux-arm64, which Android's seccomp filter
   # kills with SIGSYS before it prints anything. Termux packages jq natively
   # (run_onchange_before.sh), so resolve it from PATH.
