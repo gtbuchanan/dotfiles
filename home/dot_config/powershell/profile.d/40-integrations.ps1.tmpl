@@ -10,7 +10,7 @@ if ([Environment]::UserInteractive -and $Host.UI.RawUI) {
 # therefore routes every prompt through the helper -- including git's, and hosts
 # with no vault entry -- which is why the helper always answers, falling back to
 # its own dialog rather than failing and aborting the connection.
-$sshAskpass = "$HOME\.local\bin\ssh-askpass-bw.cmd"
+$sshAskpass = "$HOME\.local\bin\ssh-askpass.exe"
 if (Test-Path $sshAskpass) {
   $env:SSH_ASKPASS = $sshAskpass
   $env:SSH_ASKPASS_REQUIRE = 'force'

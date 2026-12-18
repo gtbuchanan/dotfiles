@@ -26,12 +26,10 @@ checked in.
 | [`home/dot_config/powershell/profile.d/45-remote.ps1.tmpl`](../home/dot_config/powershell/profile.d/45-remote.ps1.tmpl)             | Completes `ssh` host aliases from the config and its includes                                                              |
 | [`home/dot_config/wezterm/wezterm.lua.tmpl`](../home/dot_config/wezterm/wezterm.lua.tmpl)                                           | Disables WezTerm's built-in agent mux so the native agent stays in charge                                                  |
 | [`home/dot_gitconfig.tmpl`](../home/dot_gitconfig.tmpl)                                                                             | Sets `core.sshCommand = ssha` on Android so Git auto-starts ssh-agent                                                      |
-| [`home/dot_local/bin/.chezmoiignore`](../home/dot_local/bin/.chezmoiignore)                                                         | Gates `ssh-agent-pipe` to WSL, the Bitwarden askpass to personal Windows                                                   |
+| [`home/dot_local/bin/.chezmoiignore`](../home/dot_local/bin/.chezmoiignore)                                                         | Gates `ssh-agent-pipe` to WSL                                                                                              |
 | [`home/dot_local/bin/executable_ssh-agent-pipe`](../home/dot_local/bin/executable_ssh-agent-pipe)                                   | WSL→Windows agent bridge (socat + npiperelay)                                                                              |
-| [`crates/ssh-askpass/`](../crates/ssh-askpass/README.md)                                                                            | Android SSH_ASKPASS via `termux-dialog`, installed by `install:binaries`                                                   |
+| [`crates/ssh-askpass/`](../crates/ssh-askpass/README.md)                                                                            | SSH_ASKPASS on Android and personal Windows, installed by `install:binaries`                                               |
 | [`home/dot_local/bin/symlink_ssh-askpass-termux`](../home/dot_local/bin/symlink_ssh-askpass-termux)                                 | Its old name, for shells started before the rename                                                                         |
-| [`home/dot_local/bin/ssh-askpass-bw.cmd`](../home/dot_local/bin/ssh-askpass-bw.cmd)                                                 | Windows SSH_ASKPASS entry point; `SSH_ASKPASS` needs an executable                                                         |
-| [`home/dot_local/bin/ssh-askpass-bw.ps1`](../home/dot_local/bin/ssh-askpass-bw.ps1)                                                 | Resolves a host password from the vault, else prompts via a dialog                                                         |
 | [`home/dot_local/bin/symlink_ssh-keygena`](../home/dot_local/bin/symlink_ssh-keygena)                                               | Android: `ssh-keygen` under Termux's agent wrapper, for commit signing                                                     |
 | [`crates/gt/`](../crates/gt/README.md)                                                                                              | Android: `gt` starts and seeds the agent, for logins that sign requests with an agent-held key                             |
 | [`home/dot_local/bin/wrappers/executable_ssh`](../home/dot_local/bin/wrappers/executable_ssh)                                       | Android: a plain `ssh` starts and seeds the agent, as `ssha` does                                                          |
@@ -456,15 +454,14 @@ every SSH operation fails — Git, manual `ssh`, and WSL alike.
 
 ### Bitwarden-Backed Passwords on Windows
 
-Some hosts only offer password auth. Rather than copying those out of
-the vault by hand, `SSH_ASKPASS` points at a helper that looks them up:
-OpenSSH passes the prompt as the sole argument and reads the secret from
-the helper's stdout, so nothing else may be written there.
-
-The chain is `SSH_ASKPASS` → `ssh-askpass-bw.cmd` → `ssh-askpass-bw.ps1`
-→ the [`bw` wrapper](bitwarden.md#session-cache-on-windows) → `bw`, whose
-session the wrapper caches. The `.cmd` exists only because
-`SSH_ASKPASS` must name an executable and a `.ps1` is not one.
+Some hosts only offer password auth. `SSH_ASKPASS` names `ssh-askpass.exe`,
+the binary Termux runs too, built from `crates/ssh-askpass`: OpenSSH passes the
+prompt as its sole argument and reads the answer from stdout. A host password
+comes from the vault through the
+[`bw` wrapper](bitwarden.md#session-cache-on-windows); any other prompt, or a
+host the vault can't answer, gets the Windows Security credential prompt. The
+[`ssh-askpass` README](../crates/ssh-askpass/README.md) covers how each prompt
+is answered and how a host is matched to its vault item.
 
 `SSH_ASKPASS_REQUIRE` is **`force`**, not `prefer`. `prefer` only
 consults an askpass when `DISPLAY` is set, which it never is on Windows,
@@ -472,65 +469,14 @@ so it would read as configured and silently never fire. Because `force`
 routes _every_ prompt through the helper — Git's included, and hosts
 absent from the vault — the helper always answers, falling back to a
 native dialog rather than failing, since a failure aborts the connection
-outright. The dialog rather than `Read-Host` because ssh owns the
-helper's stdout and may redirect its stdin.
+outright.
 
 ### Host Keys Under the Windows Askpass
 
-`force` also routes host key verification here, and that one cannot be
-answered honestly. `SSH_ASKPASS` names a bare executable with no
-arguments, so reaching PowerShell needs a `.cmd` shim — and `cmd.exe`
-ends its command line at the first newline. ssh's prompt is several
-lines, so the fingerprint and the `yes/no` question are discarded before
-the script starts; only the opening `The authenticity of host …` line
-survives. Approving a key whose fingerprint cannot be shown would defeat
-the check the prompt exists to perform.
-
-So the helper recognises those prompts, declines with `no`, and shows a
-dialog explaining how to accept the host deliberately:
-
-```powershell
-$env:SSH_ASKPASS_REQUIRE = 'never'; ssh <host>
-```
-
-That gives ssh's own prompt, fingerprint included; once accepted the key
-is in `known_hosts` and the situation does not recur for that host.
-
-`ssh-keyscan` is offered only for comparing a fingerprint against one
-read off the device. It is not a substitute for the above: it fetches
-the key over a _separate_ connection, so under an active
-machine-in-the-middle it can show a different key than the session is
-negotiating, and appending its output to `known_hosts` verifies nothing
-at all.
-
-Fixing this properly means dropping `cmd.exe` from the path, which needs
-a compiled launcher that forwards `argv` to PowerShell intact — a build
-step this repo does not otherwise have.
-
-Mark a host by adding a `ssh://<host>` URI to its vault item. Either the
-alias or the `HostName` works: the helper tries the host named in the
-prompt, the `HostName` that `ssh -G` resolves it to, and the short name,
-in that order. Resolving through ssh itself is what makes the choice
-free — whether OpenSSH names a host by alias or by resolved `HostName`
-is not knowable from the prompt, and without the resolution step an alias
-prompt can never reach an FQDN-stored URI.
-
-Matching is done in the helper, **not** with `bw list --url`, which
-honours each item's own URI match detection. That defaults to base
-domain, so querying `ssh://sw01.home.gbcelt.com` also returns every
-unrelated item under `gbcelt.com` — observed returning five items, four
-of them different hosts. For a password prompt that means handing one
-host's credential to another. Setting the target item to Exact does not
-help, because the loose settings live on the _other_ items; making
-`--url` safe would need Exact across the whole vault, and one item added
-later with defaults would silently undo it. So `--search` is a prefilter
-only, the URI is compared exactly, and an ambiguous result is refused
-rather than guessed.
-
-Expect several seconds per lookup. Roughly four of those are Node
-starting up before the vault is touched, so neither the filter nor the
-vault size is the lever; only caching the password itself would help,
-which is not worth it for hosts reached this rarely.
+`force` also routes host key verification here. ssh starts the binary
+directly, so the prompt arrives whole, fingerprint included, and gets a
+dialog asking whether to trust the key, with No as its default: anything but
+an explicit Yes answers `no`.
 
 ## Android
 
@@ -546,8 +492,7 @@ Routing through a native popup sidesteps both.
 Like the GPG pinentry, it needs the **Termux:API** companion app from F-Droid.
 The [`ssh-askpass` README](../crates/ssh-askpass/README.md) covers how it
 answers each kind of prompt and looks up host passwords in the vault, by the
-same client-side URI matching as the Windows helper (see
-[Bitwarden-Backed Passwords on Windows](#bitwarden-backed-passwords-on-windows)).
+same client-side URI matching it uses on Windows.
 
 Separately, Git on Android uses `core.sshCommand = ssha` —
 [Termux's wrapper](https://wiki.termux.com/wiki/Remote_Access#SSH_Agent)
