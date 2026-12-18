@@ -19,9 +19,9 @@ if (Test-Path $sshAskpass) {
 # Worktrunk shell integration: subprocesses can't change the parent shell's
 # cwd, so `wt config shell init powershell` emits a wrapper function that
 # reads directive files written by the binary and runs `cd` in the host
-# session. On Windows, `wt` resolves to worktrunk via the `~/.local/bin/wt.exe`
-# symlink (Windows Terminal's App Execution Alias for `wt.exe` is removed by
-# the winget config). See worktrunk's shell-integration.md.
+# session. On Windows, `wt` resolves to worktrunk through mise's shim once
+# the DSC user document removes Windows Terminal's `wt.exe` alias
+# (docs/worktrunk.md). See worktrunk's shell-integration.md.
 $wt = Get-Command wt -CommandType Application -ErrorAction SilentlyContinue |
   Select-Object -First 1
 if ($wt) {

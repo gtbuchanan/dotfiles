@@ -13,13 +13,13 @@ rules live in [`home/dot_config/AGENTS.md.tmpl`](../home/dot_config/AGENTS.md.tm
 | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | [`crates/wt-hooks/`](../crates/wt-hooks/)                                                                                           | The [`wt-hooks`](../crates/wt-hooks/README.md) `pre-start` and `post-start` hooks, installed by `install:binaries` |
 | [`home/.chezmoiexternal.yaml.tmpl`](../home/.chezmoiexternal.yaml.tmpl)                                                             | Skill archive → `~/.agents/skills/worktrunk/`                                                                      |
+| [`home/.chezmoitemplates/dsc/user/app-aliases.yaml`](../home/.chezmoitemplates/dsc/user/app-aliases.yaml)                           | App Execution Alias removal, in the DSC user document                                                              |
 | [`home/.chezmoitemplates/worktrunk-config.toml`](../home/.chezmoitemplates/worktrunk-config.toml)                                   | Shared user-config template                                                                                        |
 | [`home/AppData/Roaming/worktrunk/config.toml.tmpl`](../home/AppData/Roaming/worktrunk/config.toml.tmpl)                             | Renders shared config on Windows (`%APPDATA%`)                                                                     |
 | [`home/dot_bashrc.tmpl`](../home/dot_bashrc.tmpl)                                                                                   | Bash shell integration                                                                                             |
 | [`home/dot_config/mise/conf.d/worktrunk.toml`](../home/dot_config/mise/conf.d/worktrunk.toml)                                       | Pinned version, binary and skill (Renovate-tracked)                                                                |
 | [`home/dot_config/powershell/profile.d/40-integrations.ps1.tmpl`](../home/dot_config/powershell/profile.d/40-integrations.ps1.tmpl) | PowerShell shell integration                                                                                       |
 | [`home/dot_config/worktrunk/config.toml.tmpl`](../home/dot_config/worktrunk/config.toml.tmpl)                                       | Renders shared config on Linux/macOS/Android (XDG)                                                                 |
-| [`home/winget.yaml.tmpl`](../home/winget.yaml.tmpl)                                                                                 | App Execution Alias removal                                                                                        |
 
 ## `wt` Resolution Per Platform
 
@@ -31,10 +31,13 @@ declares both `wt` and `git-wt`, so mise shims each of them.
 
 Windows Terminal registers its own `wt.exe` as an App Execution Alias in
 `%LOCALAPPDATA%\Microsoft\WindowsApps\`, and an alias shadows PATH no matter
-where the shims sit, so [`home/winget.yaml.tmpl`](../home/winget.yaml.tmpl)
-deletes the alias file (the `wtAppAlias` xScript resource — there is no Windows
-API for managing aliases, so the shim is deleted directly). With it gone, `wt`
-resolves to mise's shim.
+where the shims sit, so the DSC user document's
+[`app-aliases` shard](../home/.chezmoitemplates/dsc/user/app-aliases.yaml)
+deletes the alias file through
+[`Dotfiles.Windows/AppExecutionAlias`](../crates/dsc-app-alias/README.md).
+Windows documents no API for managing aliases: Settings keeps its toggle in
+the AppX state repository, which deleting the file leaves on. With the file
+gone, `wt` resolves to mise's shim.
 
 **Why the name has to be `wt`, rather than driving `git-wt`:**
 `wt config shell init <shell>` emits both a wrapper function and a clap tab

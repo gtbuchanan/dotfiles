@@ -1,0 +1,7 @@
+  # Windows Terminal's wt.exe alias shadows worktrunk's wt.exe from the mise
+  # shims, wherever they fall on PATH. A Terminal update can reinstall it.
+  - name: wtAppAlias
+    type: Dotfiles.Windows/AppExecutionAlias
+    properties:
+      name: wt.exe
+      _exist: false
