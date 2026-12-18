@@ -21,21 +21,16 @@
       - "[resourceId('Dotfiles.Termux/Package', 'x11Repo')]"
     properties:
       packages:
-        - age
         - bash-completion
         - chromium
         - docker-cli
         - docker-compose
         - eza
-        - fzf
         - gh
         - git-delta
         - gnupg
         - ncurses-utils
         - shellcheck
-        - shfmt
-        - sops
-        - starship
         - termux-api
         - termux-services
         - tmux

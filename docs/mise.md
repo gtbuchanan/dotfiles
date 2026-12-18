@@ -123,7 +123,7 @@ the plain config file free for anything hand-written on a host.
 | [`delta.toml`](../home/dot_config/mise/conf.d/delta.toml)                           | every host      | The `delta` pin (Termux uses `pkg`)                                  |
 | [`disable-tools.toml.tmpl`](../home/dot_config/mise/conf.d/disable-tools.toml.tmpl) | every host      | Every host's `disable_tools`, Termux's workarounds included          |
 | [`dsc.toml`](../home/dot_config/mise/conf.d/dsc.toml)                               | every host      | The `github:PowerShell/DSC` pin, the DSC v3 engine                   |
-| [`fzf.toml`](../home/dot_config/mise/conf.d/fzf.toml)                               | every host      | The `fzf` pin (Termux uses `pkg`)                                    |
+| [`fzf.toml`](../home/dot_config/mise/conf.d/fzf.toml)                               | every host      | The `fzf` pin                                                        |
 | [`gh.toml`](../home/dot_config/mise/conf.d/gh.toml)                                 | every host      | The `gh` pin (Termux uses `pkg`), and mise's GitHub token            |
 | [`gt.toml`](../home/dot_config/mise/conf.d/gt.toml)                                 | personal hosts  | The `gt` pin, which the Termux install reads too                     |
 | [`home-assistant.toml`](../home/dot_config/mise/conf.d/home-assistant.toml)         | personal hosts  | The `pipx:homeassistant-cli` pin                                     |
@@ -133,7 +133,7 @@ the plain config file free for anything hand-written on a host.
 | [`prometheus.toml`](../home/dot_config/mise/conf.d/prometheus.toml)                 | personal Termux | The `promtool` pin                                                   |
 | [`release-age.toml`](../home/dot_config/mise/conf.d/release-age.toml)               | every host      | The `minimum_release_age` quarantine                                 |
 | [`ripgrep.toml`](../home/dot_config/mise/conf.d/ripgrep.toml)                       | every host      | The `ripgrep` pin                                                    |
-| [`starship.toml`](../home/dot_config/mise/conf.d/starship.toml)                     | every host      | The `starship` pin (Termux uses `pkg`)                               |
+| [`starship.toml`](../home/dot_config/mise/conf.d/starship.toml)                     | every host      | The `starship` pin                                                   |
 | [`termux.toml`](../home/dot_config/mise/conf.d/termux.toml)                         | android         | `os = "linux"`, `libc = "musl"`, and PowerShell's globalization env  |
 | [`uv.toml`](../home/dot_config/mise/conf.d/uv.toml)                                 | every host      | uv, the engine mise's `pipx:` backend installs via                   |
 | [`worktrunk.toml`](../home/dot_config/mise/conf.d/worktrunk.toml)                   | every host      | The `worktrunk` pin                                                  |

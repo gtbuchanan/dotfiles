@@ -36,9 +36,6 @@ disable_tools = [
   # mise pick linux-arm64 assets, musl where one exists. Each entry says what
   # that asset does here and where the tool comes from instead. An entry whose
   # asset runs is disabled only until its install moves back to mise.
-  # aqua installs the static linux-arm64 Go build, which runs on bionic. The
-  # `pkg` build (dsc/user/packages.yaml) still supplies it, resolved from PATH.
-  "age",
   # aqua installs the generic linux-arm64 Go binary, which fails network calls
   # twice over. Finding no /etc/resolv.conf, it sends DNS to localhost:53,
   # which answers only while Android's Terminal app (the AVF VM) is alive and
@@ -61,9 +58,6 @@ disable_tools = [
   # Termux's resolv.conf and its CA bundle (installed by
   # dsc/user/gt.yaml), so skip the download.
   "forgejo:gitea/cli",
-  # aqua installs the static linux_arm64 Go build, which runs on bionic. The
-  # `pkg` build (dsc/user/packages.yaml) still supplies it, resolved from PATH.
-  "fzf",
   # aqua installs the linux_arm64 Go binary, a network client that fails the
   # way chezmoi's does. Termux packages gh
   # natively, so it is installed from `pkg` (dsc/user/packages.yaml) and
@@ -115,20 +109,6 @@ disable_tools = [
   # kills with SIGSYS. Native Termux package installed from `pkg`, resolved by
   # hk from PATH.
   "shellcheck",
-  # aqua installs the static linux_arm64 Go binary, which runs on bionic. The
-  # native Termux package installed from `pkg` still supplies it, resolved by
-  # hk from PATH.
-  "shfmt",
-  # Same as age: aqua installs a static Go build that runs on bionic, though
-  # its key-service calls would fail as chezmoi's do. The `pkg` build
-  # still supplies it; the two are always pinned together by a repo keeping
-  # SOPS-encrypted secrets.
-  "sops",
-  # aqua installs the static aarch64 musl build, which runs on bionic. Termux
-  # packages starship natively, so the prompt resolves the `pkg` build from
-  # PATH (installed in dsc/user/packages.yaml) instead of the pin every other
-  # host uses.
-  "starship",
   # aqua's musl build runs but can't resolve DNS without /etc/resolv.conf.
   # Termux's `pkg` build (run_onchange_before.sh) serves from PATH, including
   # as the engine behind mise's pipx backend.
