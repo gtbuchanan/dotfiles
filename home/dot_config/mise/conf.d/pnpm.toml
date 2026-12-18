@@ -1,4 +1,4 @@
 # pnpm for the pnpm globals. Termux disables it in disable-tools.toml and
 # installs it through npm instead.
 [tools]
-pnpm = "12.29.0"
+pnpm = "12.30.1"
