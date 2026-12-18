@@ -98,15 +98,18 @@ pub enum HostChoice {
 
 fn carries(item: &Item, uri: &str) -> bool {
     item.login.as_ref().is_some_and(|login| {
-        login
-            .uris
-            .iter()
-            .any(|carried| carried.uri.as_deref() == Some(uri))
+        login.uris.iter().any(|carried| {
+            carried
+                .uri
+                .as_deref()
+                .is_some_and(|carried| carried.eq_ignore_ascii_case(uri))
+        })
     })
 }
 
 /// The password of the one item carrying the first of `candidates` that any
-/// item carries. URIs match exactly, never by bw's own URI matching, which
+/// item carries. URIs match whole, ignoring case as host names do, never by
+/// bw's own URI matching, which
 /// defaults to the base domain and would hand one host's password to
 /// another. Ambiguity is refused rather than guessed: picking one of several
 /// would send a credential the user never chose.
@@ -264,7 +267,21 @@ mod tests {
     }
 
     #[test]
-    fn matches_the_uri_exactly() {
+    fn matches_a_uri_typed_with_other_capitals() {
+        /* Host names ignore case, so a full name in capitals still wins over
+         * a short name on another item. */
+        let items = [
+            login("ssh://SW01.example.com", "full"),
+            login("ssh://sw01", "short"),
+        ];
+        assert_eq!(
+            choose(&items, &owned(&["ssh://sw01.example.com", "ssh://sw01"])),
+            HostChoice::One("full".into())
+        );
+    }
+
+    #[test]
+    fn matches_the_whole_uri() {
         /* bw's own URI matching defaults to the base domain, which would hand
          * one host's password to another. */
         let items = [login("ssh://sw01.example.com", "other")];
