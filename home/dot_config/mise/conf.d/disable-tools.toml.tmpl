@@ -81,9 +81,9 @@ disable_tools = [
   # kills with SIGSYS before it prints anything. Termux packages jq natively
   # (run_onchange_before.sh), so resolve it from PATH.
   "jq",
-  # `core:node` installs the official linux-arm64 tarball, which needs glibc.
-  # Use Termux's `nodejs-lts` package (installed in run_onchange_before.sh)
-  # instead — mise picks up system node via PATH when needed.
+  # `core:node` ignores `os = "linux"`, finds no android tarball and compiles
+  # node from source. Termux's `nodejs-lts` (run_onchange_before.sh) serves
+  # from PATH instead.
   "node",
   # The pipx/uv install path has no bionic-compatible wheel. Termux's `clang`
   # package supplies clang-format natively (same source), so take it from PATH
