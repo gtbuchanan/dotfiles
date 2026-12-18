@@ -88,6 +88,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "base64"
+version = "0.22.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "72b3254f16251a8381aa12e40e3c4d2f0199f8c6508fbecb9d91f575e0fbb8c6"
+
+[[package]]
 name = "bitflags"
 version = "2.13.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -413,6 +419,22 @@ dependencies = [
  "serde",
  "serde_json",
  "which",
+]
+
+[[package]]
+name = "dotfiles-dsc-ps-module"
+version = "0.0.0"
+dependencies = [
+ "base64",
+ "dotfiles-dsc-install",
+ "dotfiles-dsc-resource",
+ "hex",
+ "roxmltree",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "which",
+ "windows-sys 0.101.0",
 ]
 
 [[package]]
@@ -872,6 +894,12 @@ name = "rand_core"
 version = "0.10.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "63b8176103e19a2643978565ca18b50549f6101881c443590420e4dc998a3c69"
+
+[[package]]
+name = "roxmltree"
+version = "0.20.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6c20b6793b5c2fa6553b250154b78d6d0db37e72700ae35fad9387a46f487c97"
 
 [[package]]
 name = "rustix"

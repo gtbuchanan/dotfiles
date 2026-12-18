@@ -37,6 +37,7 @@ crates=(
   # DSC resources, which dsc-apply finds beside itself; see docs/dsc.md.
   "dotfiles-dsc-download dsc-download .local/bin"
   "dotfiles-dsc-pnpm-global dsc-pnpm-global .local/bin"
+  "dotfiles-dsc-ps-module dsc-ps-module .local/bin"
   "dotfiles-pane-session pane-session .local/bin"
   "dotfiles-statusline statusline .local/bin"
   "dotfiles-wt-hooks wt-hooks .local/bin"

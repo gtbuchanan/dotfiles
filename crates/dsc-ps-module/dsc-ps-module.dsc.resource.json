@@ -1,0 +1,121 @@
+{
+  "$schema": "https://aka.ms/dsc/schemas/v3/bundled/resource/manifest.json",
+  "description": "A list of PowerShell modules, each kept installed at a pinned version from a NuGet v2 feed. Missing ones are downloaded, checked against the digest the feed publishes, and installed through Install-PSResource.",
+  "exitCodes": {
+    "0": "Success",
+    "1": "Error"
+  },
+  "get": {
+    "args": [
+      "get",
+      {
+        "jsonInputArg": "--input",
+        "mandatory": true
+      }
+    ],
+    "executable": "dsc-ps-module"
+  },
+  "schema": {
+    "embedded": {
+      "$defs": {
+        "https://raw.githubusercontent.com/PowerShell/DSC/main/schemas/v3/resource/properties/inDesiredState.json": {
+          "$id": "https://raw.githubusercontent.com/PowerShell/DSC/main/schemas/v3/resource/properties/inDesiredState.json",
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "description": "Indicates whether the instance is in the desired state. This property is only returned by the `test` method.",
+          "readOnly": true,
+          "title": "Instance is in the Desired State",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "module": {
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "description": "The module's name, cased as the feed publishes it.",
+              "minLength": 1,
+              "type": "string"
+            },
+            "version": {
+              "description": "The exact version to install.",
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "version"
+          ],
+          "type": "object"
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "_inDesiredState": {
+          "$ref": "https://raw.githubusercontent.com/PowerShell/DSC/main/schemas/v3/resource/properties/inDesiredState.json"
+        },
+        "missing": {
+          "description": "The modules of the list not installed from repository at their version now.",
+          "items": {
+            "$ref": "#/$defs/module"
+          },
+          "readOnly": true,
+          "type": "array"
+        },
+        "modules": {
+          "description": "The modules to keep installed, each at one version.",
+          "items": {
+            "$ref": "#/$defs/module"
+          },
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
+        },
+        "repository": {
+          "default": "PSGallery",
+          "description": "The repository the install records name as the modules' source, as PSResourceGet registers it.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "repositoryUri": {
+          "default": "https://www.powershellgallery.com/api/v2",
+          "description": "The NuGet v2 feed the modules come from, which the install records name as their source location.",
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "modules"
+      ],
+      "title": "PSModule",
+      "type": "object"
+    }
+  },
+  "set": {
+    "args": [
+      "set",
+      {
+        "jsonInputArg": "--input",
+        "mandatory": true
+      }
+    ],
+    "executable": "dsc-ps-module",
+    "implementsPretest": true,
+    "return": "state"
+  },
+  "test": {
+    "args": [
+      "test",
+      {
+        "jsonInputArg": "--input",
+        "mandatory": true
+      }
+    ],
+    "executable": "dsc-ps-module",
+    "return": "state"
+  },
+  "type": "Dotfiles/PSModule",
+  "version": "0.1.0"
+}
