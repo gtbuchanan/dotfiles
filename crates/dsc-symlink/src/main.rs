@@ -9,17 +9,13 @@ use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-fn yes() -> bool {
-    true
-}
-
 /// One instance of the resource, as dsc passes it and as it's reported back.
 #[derive(Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct Instance {
     path: PathBuf,
     target: PathBuf,
-    #[serde(rename = "_exist", default = "yes")]
+    #[serde(rename = "_exist", default = "dotfiles_dsc_resource::default_true")]
     exist: bool,
     #[serde(
         rename = "_inDesiredState",

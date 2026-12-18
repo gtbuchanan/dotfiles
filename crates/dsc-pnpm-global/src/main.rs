@@ -22,7 +22,11 @@ struct Instance {
     packages: Vec<Package>,
     /// Whether the packages are kept installed or uninstalled. Reported
     /// false once none of an absent instance's packages are installed.
-    #[serde(rename = "_exist", default = "yes", skip_serializing_if = "is_true")]
+    #[serde(
+        rename = "_exist",
+        default = "dotfiles_dsc_resource::default_true",
+        skip_serializing_if = "dotfiles_dsc_resource::is_true"
+    )]
     exist: bool,
     /// The object pnpm keeps as `globalPackagesConfig`, set whole.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -156,18 +160,6 @@ impl Instance {
             in_desired_state,
         }
     }
-}
-
-const fn yes() -> bool {
-    true
-}
-
-#[expect(
-    clippy::trivially_copy_pass_by_ref,
-    reason = "serde passes a reference"
-)]
-const fn is_true(value: &bool) -> bool {
-    *value
 }
 
 fn strings(args: &[&str]) -> Vec<String> {

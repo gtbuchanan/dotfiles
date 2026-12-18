@@ -15,10 +15,6 @@ fn path() -> String {
     "Path".to_owned()
 }
 
-fn yes() -> bool {
-    true
-}
-
 /// One instance of the resource, as dsc passes it and as it's reported back.
 #[derive(Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -31,7 +27,7 @@ struct Instance {
     /// The entries this one must precede, each when both are present.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     before: Vec<String>,
-    #[serde(rename = "_exist", default = "yes")]
+    #[serde(rename = "_exist", default = "dotfiles_dsc_resource::default_true")]
     exist: bool,
     /// Reported, never asked for: whether the entry precedes its anchor, so a
     /// set that only moves the entry still shows as a change.

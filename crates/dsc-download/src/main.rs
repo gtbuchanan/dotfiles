@@ -18,10 +18,6 @@ use std::process::ExitCode;
 /// The file in the install directory that records the installed download.
 const STAMP: &str = ".download";
 
-fn yes() -> bool {
-    true
-}
-
 /// One instance of the resource, as dsc passes it and as it's reported back.
 #[derive(Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -36,7 +32,7 @@ struct Instance {
     strip_components: Option<u32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     executable: Option<String>,
-    #[serde(rename = "_exist", default = "yes")]
+    #[serde(rename = "_exist", default = "dotfiles_dsc_resource::default_true")]
     exist: bool,
     /// Reported, never asked for: the sha256 of the installed download, so a
     /// set that updates it shows as a change.
