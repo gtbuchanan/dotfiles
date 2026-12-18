@@ -2,7 +2,9 @@
 //! each stub copies into its sandbox. A test sets its behavior through files
 //! beside the copy, named after it without `.exe`: `.answer` holds what it
 //! prints and `.exit` the code it exits with. It records its arguments to
-//! `.args`, one per line, and adds a line to `.runs` each time it runs. When
+//! `.args`, one per line, and adds a line to `.runs` each time it runs. A
+//! directory under `.cases` whose `args` lists exactly the arguments it ran
+//! with overrides both, with an `answer` and an `exit` of its own. When
 //! `.record-env` names environment variables, one per line, it records the
 //! ones set to `.env`, as `NAME=value`.
 
@@ -28,6 +30,18 @@ fn sidecar(base: &std::path::Path, extension: &str) -> PathBuf {
     PathBuf::from(path)
 }
 
+/// The first directory under `.cases`, in name order, whose `args` is `list`.
+fn case(base: &std::path::Path, list: &str) -> Option<PathBuf> {
+    let mut cases: Vec<PathBuf> = fs::read_dir(sidecar(base, "cases"))
+        .ok()?
+        .filter_map(|entry| entry.ok().map(|entry| entry.path()))
+        .collect();
+    cases.sort();
+    cases
+        .into_iter()
+        .find(|case| fs::read_to_string(case.join("args")).is_ok_and(|args| args == list))
+}
+
 fn main() {
     let base = base();
 
@@ -38,7 +52,7 @@ fn main() {
         .flat_map(|arg| [arg.to_string_lossy().into_owned(), "\n".to_owned()])
         .collect();
     let partial = sidecar(&base, "args.partial");
-    fs::write(&partial, list).expect("the argument list written");
+    fs::write(&partial, &list).expect("the argument list written");
     fs::rename(&partial, sidecar(&base, "args")).expect("the argument list renamed into place");
 
     /* One line per run, appended, so a run that never happened shows where
@@ -65,13 +79,18 @@ fn main() {
         fs::rename(&partial, sidecar(&base, "env")).expect("the environment renamed into place");
     }
 
-    if let Ok(answer) = fs::read(sidecar(&base, "answer")) {
+    let (answer, exit) = case(&base, &list).map_or_else(
+        || (sidecar(&base, "answer"), sidecar(&base, "exit")),
+        |case| (case.join("answer"), case.join("exit")),
+    );
+
+    if let Ok(answer) = fs::read(answer) {
         std::io::stdout()
             .write_all(&answer)
             .expect("the answer printed");
     }
 
-    let code = fs::read_to_string(sidecar(&base, "exit"))
+    let code = fs::read_to_string(exit)
         .ok()
         .and_then(|code| code.trim().parse().ok())
         .unwrap_or(0);

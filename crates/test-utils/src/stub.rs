@@ -108,6 +108,41 @@ impl Sandbox {
         self.native_stub(relative)
     }
 
+    /// Has the native stub at `relative` print `answer` and exit 0 when run
+    /// with exactly `args`, whatever it does otherwise.
+    ///
+    /// # Panics
+    ///
+    /// When the case can't be written.
+    pub fn answer_when(&self, relative: &str, args: &[&str], answer: &str) {
+        let case = self.case(relative, args);
+        fs::write(case.join("answer"), answer).unwrap();
+    }
+
+    /// Has the native stub at `relative` print nothing and exit with `code`
+    /// when run with exactly `args`, whatever it does otherwise.
+    ///
+    /// # Panics
+    ///
+    /// When the case can't be written.
+    pub fn fail_when(&self, relative: &str, args: &[&str], code: u8) {
+        let case = self.case(relative, args);
+        fs::write(case.join("exit"), code.to_string()).unwrap();
+    }
+
+    /* A new directory under the stub's `.cases`, holding the arguments it
+     * matches one per line, for the stub to fill with what it does then.
+     * Numbered in the order written, which is the order the stub tries them. */
+    fn case(&self, relative: &str, args: &[&str]) -> PathBuf {
+        let cases = self.root.join(relative).with_added_extension("cases");
+        fs::create_dir_all(&cases).unwrap();
+        let case = cases.join(format!("{:04}", fs::read_dir(&cases).unwrap().count()));
+        fs::create_dir(&case).unwrap();
+        let list: String = args.iter().flat_map(|arg| [*arg, "\n"]).collect();
+        fs::write(case.join("args"), list).unwrap();
+        case
+    }
+
     /// Writes `contents` beside the stub at `relative`, under `extension`,
     /// for the native stub program to read when it runs.
     fn sidecar(&self, relative: &str, extension: &str, contents: &str) {
@@ -318,6 +353,64 @@ mod tests {
         let code = run(&sandbox, &stub, &[]).and_then(|output| output.status.code());
 
         assert_eq!(code, Some(3));
+    }
+
+    #[test]
+    fn answers_the_case_for_its_arguments() {
+        let sandbox = Sandbox::new();
+        let stub = sandbox.answering_stub("bin/tool", "default");
+        sandbox.answer_when("bin/tool", &["ls"], "listed");
+
+        assert_eq!(
+            stdout(run(&sandbox, &stub, &["ls"])).as_deref(),
+            Some(&b"listed"[..])
+        );
+    }
+
+    #[test]
+    fn answers_as_usual_for_other_arguments() {
+        let sandbox = Sandbox::new();
+        let stub = sandbox.answering_stub("bin/tool", "default");
+        sandbox.answer_when("bin/tool", &["ls"], "listed");
+
+        assert_eq!(
+            stdout(run(&sandbox, &stub, &["ls", "-a"])).as_deref(),
+            Some(&b"default"[..])
+        );
+    }
+
+    #[test]
+    fn succeeds_in_an_answered_case_of_a_failing_stub() {
+        let sandbox = Sandbox::new();
+        let stub = sandbox.failing_stub("bin/tool", 1);
+        sandbox.answer_when("bin/tool", &["ls"], "listed");
+
+        let code = run(&sandbox, &stub, &["ls"]).and_then(|output| output.status.code());
+
+        assert_eq!(code, Some(0));
+    }
+
+    #[test]
+    fn exits_with_the_code_of_a_failing_case() {
+        let sandbox = Sandbox::new();
+        let stub = sandbox.answering_stub("bin/tool", "default");
+        sandbox.fail_when("bin/tool", &["ls"], 3);
+
+        let code = run(&sandbox, &stub, &["ls"]).and_then(|output| output.status.code());
+
+        assert_eq!(code, Some(3));
+    }
+
+    #[test]
+    fn prints_nothing_in_a_failing_case() {
+        let sandbox = Sandbox::new();
+        let stub = sandbox.answering_stub("bin/tool", "default");
+        sandbox.fail_when("bin/tool", &["ls"], 3);
+
+        assert_eq!(
+            stdout(run(&sandbox, &stub, &["ls"])).as_deref(),
+            Some(&b""[..])
+        );
     }
 
     #[test]
