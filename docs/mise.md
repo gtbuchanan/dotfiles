@@ -250,6 +250,22 @@ Most then come from PATH, as `pkg` builds or release fetches (below).
 doesn't run on Termux. Each entry carries its own rationale; update it there
 when a tool's Android story changes.
 
+## Termux Proxy for Static Network Clients
+
+Static linux builds can't resolve names on Android, and Go builds can't find
+a CA bundle either. Rather than disabling such a tool, Termux can run it
+through [`termux-proxy-exec`](../home/dot_local/lib/executable_termux-proxy-exec):
+link the tool's name to it from `~/.local/bin/wrappers`, and it runs the mise
+binary with `HTTPS_PROXY` pointed at a local privoxy and `SSL_CERT_FILE` at
+Termux's bundle. privoxy resolves names through bionic. Its
+[config](../home/dot_config/privoxy/config) makes it a plain forwarding proxy,
+and [`run_after_zz-services.sh`](../home/.chezmoiscripts/android/run_after_zz-services.sh)
+keeps its termux-services service enabled. A linked tool fails while privoxy
+is down; nothing else uses the proxy. uv can't be proxied this way, because
+mise's pipx backend bypasses the link; its `disable_tools` entry in
+[`disable-tools.toml.tmpl`](../home/dot_config/mise/conf.d/disable-tools.toml.tmpl)
+explains.
+
 ## hk Pre-Commit Toolchain on Termux
 
 Downstream repos run hk for pre-commit linting; on normal platforms mise

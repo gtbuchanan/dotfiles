@@ -9,7 +9,8 @@
   #
   # docker-cli and docker-compose are clients only; the daemon runs in the
   # Terminal app's VM (~/.local/bin/wrappers/docker, `avf provision`).
-  # termux-api backs pinentry-termux's dialog (docs/gpg.md).
+  # termux-api backs pinentry-termux's dialog (docs/gpg.md). privoxy resolves
+  # names for mise tools that can't (~/.local/lib/termux-proxy-exec).
   - name: x11Repo
     type: Dotfiles.Termux/Package
     properties:
@@ -30,6 +31,7 @@
         - git-delta
         - gnupg
         - ncurses-utils
+        - privoxy
         - shellcheck
         - termux-api
         - termux-services

@@ -2,8 +2,8 @@
 # Windows has no other uv or pipx, so every `pipx:` pin depends on this one.
 # It has its own fragment so no single app owns it.
 #
-# Termux disables it (disable-tools.toml.tmpl): the musl build can't resolve
-# DNS there, so Termux's `pkg` uv serves instead.
+# Termux disables it in favour of its `pkg` uv; disable-tools.toml.tmpl says
+# why.
 #
 # Plain TOML, not a template, so Renovate's mise manager can read the version
 # (docs/mise.md).

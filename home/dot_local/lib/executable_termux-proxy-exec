@@ -1,0 +1,12 @@
+#!/data/data/com.termux/files/usr/bin/sh
+# Runs the mise tool this file is linked as, through privoxy
+# (~/.config/privoxy/config). Static linux builds find no DNS config or CA
+# bundle under /etc on Android; the proxy resolves names for them.
+#
+# Link a tool to this from ~/.local/bin/wrappers, which sits ahead of mise's
+# tool paths. `mise which` finds the real binary, so the link never runs itself.
+export HTTPS_PROXY=http://127.0.0.1:8118 HTTP_PROXY=http://127.0.0.1:8118 \
+  https_proxy=http://127.0.0.1:8118 http_proxy=http://127.0.0.1:8118 \
+  NO_PROXY=localhost,127.0.0.1,::1 no_proxy=localhost,127.0.0.1,::1 \
+  SSL_CERT_FILE="$PREFIX/etc/tls/cert.pem"
+exec "$(mise which "${0##*/}")" "$@"

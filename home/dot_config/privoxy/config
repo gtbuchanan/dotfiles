@@ -1,0 +1,4 @@
+# A plain forwarding proxy for the mise tools ~/.local/lib/termux-proxy-exec
+# runs. It resolves names through bionic, which their static linux builds
+# can't. With no actions file it filters nothing and tunnels to any port.
+listen-address 127.0.0.1:8118

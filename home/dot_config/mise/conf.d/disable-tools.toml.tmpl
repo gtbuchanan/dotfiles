@@ -109,9 +109,14 @@ disable_tools = [
   # kills with SIGSYS. Native Termux package installed from `pkg`, resolved by
   # hk from PATH.
   "shellcheck",
-  # aqua's musl build runs but can't resolve DNS without /etc/resolv.conf.
-  # Termux's `pkg` build (run_onchange_before.sh) serves from PATH, including
-  # as the engine behind mise's pipx backend.
+  # The musl build can't resolve names, and the proxy (termux-proxy-exec)
+  # can't reach it: mise's pipx backend runs its own uv by install path,
+  # skipping wrappers on PATH. Switching the backend to pipx
+  # (`pipx.uvx = false`) fails too, since pipx refuses to install under
+  # /data/data, a group-writable directory owned by `system`. Termux's `pkg`
+  # build (run_onchange_before.sh) resolves names itself and serves from PATH.
+  # Revisit if mise gains per-tool runtime env or a way to point the backend
+  # at another uv.
   "uv",
 {{- end }}
 ]

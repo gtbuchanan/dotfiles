@@ -15,6 +15,7 @@ Documents
 
 {{- if ne .chezmoi.os "android" }}
 .chezmoiscripts/android/**
+.config/privoxy
 .local/bin/pinentry-termux
 .local/bin/pkl
 .local/bin/pnpm
@@ -25,6 +26,7 @@ Documents
 .local/bin/wrappers/playwright-cli
 .local/bin/wrappers/ssh
 .local/lib/avf-provision.sh
+.local/lib/termux-proxy-exec
 .ssh/start_agent.sh
 .termux
 {{- end }}
