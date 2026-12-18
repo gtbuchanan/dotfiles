@@ -1,6 +1,6 @@
 # dotfiles-dsc-install
 
-A library for the repo's DSC resources that install a download into a directory, [`Dotfiles/GitHubReleaseAsset`](../dsc-github-release-asset/README.md) and [`Dotfiles/Download`](../dsc-download/README.md). Each resource decides what to install and keeps its own record format; `update` downloads the file, checks its sha256, unpacks it, and swaps it into the install directory.
+A library for the repo's DSC resources that install a download into a directory, [`Dotfiles/GitHubReleaseAsset`](../dsc-github-release-asset/README.md) and [`Dotfiles/Download`](../dsc-download/README.md). Each resource decides what to install and keeps its own record format; `update` downloads the file, checks it against a sha256 or sha512 digest, unpacks it, and swaps it into the install directory.
 
 ## Update rules
 

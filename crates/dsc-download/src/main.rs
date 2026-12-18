@@ -7,6 +7,7 @@
 use dotfiles_dsc_download::record::{self, Record};
 use dotfiles_dsc_download::source::{self, Source};
 use dotfiles_dsc_download::sums;
+use dotfiles_dsc_install::digest::Digest;
 use dotfiles_dsc_install::unpack::{self, Unpack};
 use dotfiles_dsc_install::{fetch, swap};
 use dotfiles_dsc_resource::Resource;
@@ -116,7 +117,14 @@ impl Instance {
             digest: digest.clone(),
         }
         .render()?;
-        dotfiles_dsc_install::update(&self.path, STAMP, &self.url, &digest, &unpack, &record)
+        dotfiles_dsc_install::update(
+            &self.path,
+            STAMP,
+            &self.url,
+            &Digest::Sha256(digest),
+            &unpack,
+            &record,
+        )
     }
 }
 

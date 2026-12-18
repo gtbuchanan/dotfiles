@@ -2,9 +2,8 @@
 //! and tar do the network and the archive. Both ship with Windows, and its tar
 //! is bsdtar, which reads zip files as well as tarballs.
 
-use sha2::{Digest, Sha256};
+use crate::digest::Digest;
 use std::fs;
-use std::io;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -36,20 +35,14 @@ pub fn text(url: &str, headers: &[&str]) -> Result<String, String> {
 ///
 /// # Errors
 ///
-/// When the download fails or its sha256 isn't `digest`.
-pub fn download(url: &str, file: &Path, digest: &str) -> Result<(), String> {
+/// When the download fails or doesn't hash to `digest`.
+pub fn download(url: &str, file: &Path, digest: &Digest) -> Result<(), String> {
     run(
         tool("curl").args(["-fsSL", "-o"]).arg(file).arg(url),
         "curl",
     )?;
-    let actual = sha256(file).map_err(|error| format!("couldn't hash the download: {error}"))?;
-    if actual == digest {
-        Ok(())
-    } else {
-        Err(format!(
-            "the download's sha256 is {actual}, but {digest} was expected"
-        ))
-    }
+    let bytes = fs::read(file).map_err(|error| format!("couldn't read the download: {error}"))?;
+    digest.check(&bytes)
 }
 
 /// Extracts `archive` into `directory`, dropping the first `strip` components
@@ -68,10 +61,6 @@ pub fn extract(archive: &Path, directory: &Path, strip: u32) -> Result<(), Strin
             .arg(format!("--strip-components={strip}")),
         "tar",
     )
-}
-
-fn sha256(file: &Path) -> io::Result<String> {
-    Ok(hex::encode(Sha256::digest(fs::read(file)?)))
 }
 
 fn run(command: &mut Command, name: &str) -> Result<(), String> {

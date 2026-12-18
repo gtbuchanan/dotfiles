@@ -2,10 +2,12 @@
 //! checking its digest, unpacking it, and swapping it into an install
 //! directory beside a record of what was installed.
 
+pub mod digest;
 pub mod fetch;
 pub mod swap;
 pub mod unpack;
 
+use digest::Digest;
 use std::fs;
 use std::path::{Path, PathBuf};
 use unpack::Unpack;
@@ -18,7 +20,7 @@ fn scratch(path: &Path, suffix: &str) -> PathBuf {
     PathBuf::from(name)
 }
 
-/// Downloads `url`, checks it against the sha256 `digest`, unpacks it, and
+/// Downloads `url`, checks it against `digest`, unpacks it, and
 /// swaps it into `target`, recording `record` in the file `stamp`.
 ///
 /// # Errors
@@ -28,7 +30,7 @@ pub fn update(
     target: &Path,
     stamp: &str,
     url: &str,
-    digest: &str,
+    digest: &Digest,
     unpack: &Unpack,
     record: &str,
 ) -> Result<(), String> {

@@ -8,6 +8,7 @@ mod fetch;
 
 use dotfiles_dsc_github_release_asset::record::{self, Installed};
 use dotfiles_dsc_github_release_asset::release::{self, Latest, in_desired_state};
+use dotfiles_dsc_install::digest::Digest;
 use dotfiles_dsc_install::swap;
 use dotfiles_dsc_install::unpack::{self, Unpack};
 use dotfiles_dsc_resource::Resource;
@@ -187,7 +188,7 @@ fn update(instance: &Instance, asset: &release::Asset) -> Result<(), String> {
         &instance.path,
         STAMP,
         &asset.url,
-        &asset.digest,
+        &Digest::Sha256(asset.digest.clone()),
         &unpack,
         &record,
     )
