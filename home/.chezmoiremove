@@ -48,7 +48,7 @@ AppData/Roaming/wt
 # a wrapper that downgrades a genuine version disagreement to a warning.
 .local/bin/pnpm
 
-# gt replaced tea on Termux (see crates/gt), and tea is no longer
+# gt replaced tea on Termux, and tea is no longer
 # installed. The tea wrapper outranks $PREFIX/bin on PATH and would exec a
 # missing binary, so it has to go rather than merely stop being managed.
 .local/bin/wrappers/tea
@@ -221,11 +221,12 @@ AppData/Local/bw-session
 .local/share/pkl/.github-release-asset
 {{- end }}
 
-# gt installs into release/ through the DSC user document; the versioned
-# builds the install script kept, and its link to the current one, are unused.
+# gt comes from mise now, so the release/ install the DSC user document made,
+# and the versioned builds and link from before it, are unused.
 {{- if eq .chezmoi.os "android" }}
 .local/share/gitea-cli/gt
 .local/share/gitea-cli/gt-*
+.local/share/gitea-cli/release
 {{- end }}
 
 # On Windows the Nerd Font pack installs into a directory of its own under the

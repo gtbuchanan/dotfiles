@@ -4,9 +4,15 @@
 # bundle under /etc on Android; the proxy resolves names for them.
 #
 # Link a tool to this from ~/.local/bin/wrappers, which sits ahead of mise's
-# tool paths. `mise which` finds the real binary, so the link never runs itself.
+# tool paths, or have a wrapper that does more run `termux-proxy-exec <tool>`.
+# `mise which` finds the real binary, so a link never runs itself.
+tool=${0##*/}
+if [ "$tool" = termux-proxy-exec ]; then
+  tool=$1
+  shift
+fi
 export HTTPS_PROXY=http://127.0.0.1:8118 HTTP_PROXY=http://127.0.0.1:8118 \
   https_proxy=http://127.0.0.1:8118 http_proxy=http://127.0.0.1:8118 \
   NO_PROXY=localhost,127.0.0.1,::1 no_proxy=localhost,127.0.0.1,::1 \
   SSL_CERT_FILE="$PREFIX/etc/tls/cert.pem"
-exec "$(mise which "${0##*/}")" "$@"
+exec "$(mise which "$tool")" "$@"

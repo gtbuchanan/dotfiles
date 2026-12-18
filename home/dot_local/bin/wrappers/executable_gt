@@ -1,0 +1,12 @@
+#!/data/data/com.termux/files/usr/bin/sh
+# Runs mise's gt through the proxy (~/.local/lib/termux-proxy-exec), after
+# starting and seeding the ssh agent as the ssh wrapper does: gt's SSH-signed
+# logins find the agent only through SSH_AUTH_SOCK.
+
+prefix=${TERMUX__PREFIX:-$PREFIX}
+
+# Termux ships this script outside the repo, so there is nothing to follow.
+# shellcheck source=/dev/null
+. "$prefix/libexec/source-ssh-agent.sh"
+
+exec "$HOME/.local/lib/termux-proxy-exec" gt "$@"

@@ -1,7 +1,5 @@
-# gt, Gitea's CLI, which replaced tea. Termux installs it through the DSC user
-# document (see .chezmoitemplates/dsc/user/gt.yaml), reading its version from
-# this file. disable-tools.toml.tmpl disables this entry there and
-# on work hosts.
+# gt, Gitea's CLI, which replaced tea. disable-tools.toml.tmpl disables it on
+# work hosts. On Termux, ~/.local/bin/wrappers/gt runs it through the proxy.
 #
 # Renovate's mise manager has no `forgejo` backend, so the `renovate:`
 # annotation hands the pin to a regex manager instead (see renovate.json).

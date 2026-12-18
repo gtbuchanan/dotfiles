@@ -125,7 +125,7 @@ the plain config file free for anything hand-written on a host.
 | [`dsc.toml`](../home/dot_config/mise/conf.d/dsc.toml)                               | every host      | The `github:PowerShell/DSC` pin, the DSC v3 engine                   |
 | [`fzf.toml`](../home/dot_config/mise/conf.d/fzf.toml)                               | every host      | The `fzf` pin                                                        |
 | [`gh.toml`](../home/dot_config/mise/conf.d/gh.toml)                                 | every host      | The `gh` pin (proxied on Termux), and mise's GitHub token            |
-| [`gt.toml`](../home/dot_config/mise/conf.d/gt.toml)                                 | personal hosts  | The `gt` pin, which the Termux install reads too                     |
+| [`gt.toml`](../home/dot_config/mise/conf.d/gt.toml)                                 | personal hosts  | The `gt` pin (proxied on Termux)                                     |
 | [`home-assistant.toml`](../home/dot_config/mise/conf.d/home-assistant.toml)         | personal hosts  | The `pipx:homeassistant-cli` pin                                     |
 | [`jq.toml`](../home/dot_config/mise/conf.d/jq.toml)                                 | every host      | The `jq` pin (Termux uses `pkg`)                                     |
 | [`loki.toml`](../home/dot_config/mise/conf.d/loki.toml)                             | personal Termux | The `loki-logcli` pin                                                |

@@ -20,8 +20,8 @@ disable_tools = [
   "npm:@pnp/cli-microsoft365",
 {{- end }}
 {{- if and (ne .hosttype "personal") (ne .chezmoi.os "android") }}
-  # Work hosts don't use gt. Termux disables it for every host type in its
-  # own block below.
+  # Work hosts don't use gt. Termux runs it on every host type, as the DSC
+  # download it replaced did.
   "forgejo:gitea/cli",
 {{- end }}
 {{- if or (ne .chezmoi.os "android") (ne .hosttype "personal") }}
@@ -52,12 +52,6 @@ disable_tools = [
   # as `git-delta` (dsc/user/packages.yaml); the pager and its completion
   # generator use that from PATH.
   "delta",
-  # gt (gt.toml): the `forgejo` backend installs the generic linux-arm64 Go
-  # binary, a network client like chezmoi above. ~/.local/bin/wrappers/gt runs
-  # the same release under proot instead, with a hosts file for its servers,
-  # Termux's resolv.conf and its CA bundle (installed by
-  # dsc/user/gt.yaml), so skip the download.
-  "forgejo:gitea/cli",
   # packslip installs hk's musl build, which runs here, but hk still comes from
   # a chezmoi external behind the hk launcher (docs/mise.md).
   "hk",

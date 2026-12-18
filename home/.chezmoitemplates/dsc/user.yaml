@@ -25,7 +25,7 @@
 {{-     $shards = append $shards "ps-modules" -}}
 {{-   end -}}
 {{- else if eq .chezmoi.os "android" -}}
-{{-   $shards = list "blesh" "gh-stack" "glibc" "gt" "nerd-font" "packages" "pkl" "pnpm-globals" "powershell" "ps-modules" "ssh-agent-hook" "sshd" -}}
+{{-   $shards = list "blesh" "gh-stack" "glibc" "nerd-font" "packages" "pkl" "pnpm-globals" "powershell" "ps-modules" "ssh-agent-hook" "sshd" -}}
 {{- end -}}
 $schema: https://aka.ms/dsc/schemas/v3/bundled/config/document.json
 directives:

@@ -31,7 +31,7 @@ checked in.
 | [`crates/ssh-askpass/`](../crates/ssh-askpass/README.md)                                                                            | SSH_ASKPASS on Android and personal Windows, installed by `install:binaries`                                               |
 | [`home/dot_local/bin/symlink_ssh-askpass-termux`](../home/dot_local/bin/symlink_ssh-askpass-termux)                                 | Its old name, for shells started before the rename                                                                         |
 | [`home/dot_local/bin/symlink_ssh-keygena`](../home/dot_local/bin/symlink_ssh-keygena)                                               | Android: `ssh-keygen` under Termux's agent wrapper, for commit signing                                                     |
-| [`crates/gt/`](../crates/gt/README.md)                                                                                              | Android: `gt` starts and seeds the agent, for logins that sign requests with an agent-held key                             |
+| [`home/dot_local/bin/wrappers/executable_gt`](../home/dot_local/bin/wrappers/executable_gt)                                         | Android: `gt` starts and seeds the agent, for logins that sign requests with an agent-held key                             |
 | [`home/dot_local/bin/wrappers/executable_ssh`](../home/dot_local/bin/wrappers/executable_ssh)                                       | Android: a plain `ssh` starts and seeds the agent, as `ssha` does                                                          |
 | [`home/dot_profile.tmpl`](../home/dot_profile.tmpl)                                                                                 | Wires `SSH_ASKPASS` + `SSH_ASKPASS_REQUIRE` on Android                                                                     |
 | [`home/private_dot_ssh/config.tmpl`](../home/private_dot_ssh/config.tmpl)                                                           | Top-level config: both `Include`s, the tag-driven `Match` blocks, macOS keychain                                           |
@@ -507,8 +507,8 @@ because Termux's wrappers resolve the command by name, which from a
 file called `ssh` loops back to itself.
 
 `~/.local/bin/wrappers/gt` does the same for gt, the Gitea CLI, whose
-agent-signed logins need `SSH_AUTH_SOCK`. See the
-[`gt` README](../crates/gt/README.md#ssh-signed-logins).
+agent-signed logins need `SSH_AUTH_SOCK`, then runs it through the
+[Termux proxy](mise.md#termux-proxy-for-static-network-clients).
 
 ### Bitwarden-Backed Keys on Android
 
