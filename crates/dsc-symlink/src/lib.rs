@@ -25,45 +25,7 @@ pub fn in_desired_state(exist: bool, found: &Found, target: &Path) -> bool {
     }
 }
 
-#[cfg(unix)]
 pub mod link;
-
-/// Symbolic links are managed on Unix alone; elsewhere every call fails.
-#[cfg(not(unix))]
-pub mod link {
-    use super::Found;
-    use std::path::Path;
-
-    /// # Errors
-    ///
-    /// Always, off Unix.
-    pub fn find(path: &Path) -> Result<Found, String> {
-        Err(format!(
-            "can't read {}: dsc-symlink manages Unix links only",
-            path.display()
-        ))
-    }
-
-    /// # Errors
-    ///
-    /// Always, off Unix.
-    pub fn create(path: &Path, _target: &Path) -> Result<(), String> {
-        Err(format!(
-            "can't write {}: dsc-symlink manages Unix links only",
-            path.display()
-        ))
-    }
-
-    /// # Errors
-    ///
-    /// Always, off Unix.
-    pub fn remove(path: &Path) -> Result<(), String> {
-        Err(format!(
-            "can't remove {}: dsc-symlink manages Unix links only",
-            path.display()
-        ))
-    }
-}
 
 #[cfg(test)]
 mod tests {
