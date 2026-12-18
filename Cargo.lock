@@ -338,6 +338,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "dotfiles-dsc-app-alias"
+version = "0.0.0"
+dependencies = [
+ "dotfiles-dsc-resource",
+ "serde",
+ "tempfile",
+ "windows-sys 0.101.0",
+]
+
+[[package]]
 name = "dotfiles-dsc-apply"
 version = "0.0.0"
 dependencies = [
