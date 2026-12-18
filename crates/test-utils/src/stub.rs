@@ -198,6 +198,16 @@ impl Sandbox {
         })
     }
 
+    /// The working directory the native stub at `relative` last ran in, in
+    /// canonical form, since a temporary directory can sit behind a link;
+    /// compare it with the canonical form of the directory expected. `None`
+    /// when the stub never ran.
+    #[must_use]
+    pub fn recorded_cwd(&self, relative: &str) -> Option<PathBuf> {
+        let cwd = fs::read_to_string(self.root.join(relative).with_added_extension("cwd")).ok()?;
+        fs::canonicalize(cwd).ok()
+    }
+
     /// How many times the [`answering_stub`](Self::answering_stub) or
     /// [`failing_stub`](Self::failing_stub) at `relative` has run, for a test
     /// that asserts a run happened or didn't, which `recorded_args` can't
@@ -324,6 +334,29 @@ mod tests {
         });
 
         assert_eq!(sandbox.recorded_env("bin/tool", "TOOL_TOKEN"), None);
+    }
+
+    #[test]
+    fn records_the_directory_it_ran_in() {
+        let sandbox = Sandbox::new();
+        let stub = sandbox.answering_stub("bin/tool", "");
+        let dir = sandbox.root().join("wt");
+        std::fs::create_dir(&dir).unwrap();
+
+        let _ = sandbox.spawning(|| Command::new(&stub).current_dir(&dir).output().ok());
+
+        assert_eq!(
+            sandbox.recorded_cwd("bin/tool"),
+            Some(std::fs::canonicalize(dir).unwrap())
+        );
+    }
+
+    #[test]
+    fn has_no_directory_when_it_never_ran() {
+        let sandbox = Sandbox::new();
+        let _ = sandbox.answering_stub("bin/tool", "");
+
+        assert_eq!(sandbox.recorded_cwd("bin/tool"), None);
     }
 
     #[test]
