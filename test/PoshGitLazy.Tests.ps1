@@ -16,8 +16,8 @@
 #
 # Skipped where posh-git and PSFzf are absent. The suite dot-sources the real
 # part, which imports both, so it needs them installed rather than merely a git
-# binary -- the hosted CI runners have git but not the modules, which the winget
-# and install-ps-modules paths provision on a real host.
+# binary -- the hosted CI runners have git but not the modules, which the DSC
+# user document provisions on a real host.
 #
 #   mise run test:pester [-- -FilterName '*lazy posh-git*']
 

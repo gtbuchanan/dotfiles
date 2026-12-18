@@ -1,15 +1,19 @@
 ---
-# PowerShell Gallery modules, versioned in one place because two installers
-# provide them: the Windows DSC user document's dsc/user/ps-modules.yaml, and
-# the shared install-ps-modules body everywhere else. Renovate tracks these
-# through a dedicated manager in .github/renovate.json -- the shared
-# .chezmoidata manager resolves an annotation's datasource against nuget.org,
-# which is the wrong feed, so these keys carry no annotation and are matched
-# by name instead.
+# PowerShell Gallery modules, which every OS's DSC user document installs
+# through dsc/user/ps-modules.yaml. Renovate tracks these through a dedicated
+# manager in .github/renovate.json -- the shared .chezmoidata manager resolves
+# an annotation's datasource against nuget.org, which is the wrong feed, so
+# these keys carry no annotation and are matched by name instead. That manager
+# reads `os` only as a one-line flow list.
 #
-# BurntToast is Windows-only; PSFzf and posh-git are imported by
-# profile.d/30-modules on every platform that has PowerShell.
+# A module without `os` goes to every OS that has PowerShell. PSFzf and
+# posh-git are imported by profile.d/30-modules on each of them.
 ps_modules:
-  BurntToast: '1.1.0'
-  PSFzf: '2.7.12'
-  posh-git: '1.1.0'
+  # BurntToast raises Windows toast notifications.
+  BurntToast:
+    os: [windows]
+    version: '1.1.0'
+  PSFzf:
+    version: '2.7.12'
+  posh-git:
+    version: '1.1.0'

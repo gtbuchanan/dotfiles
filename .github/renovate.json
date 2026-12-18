@@ -113,12 +113,12 @@
     {
       "customType": "regex",
       "datasourceTemplate": "nuget",
-      "description": "PowerShell Gallery modules shared by the Windows DSC user document and the Unix install-ps-modules body. Matched by key rather than by a `# renovate:` annotation, because the shared .chezmoidata manager would resolve the nuget datasource against nuget.org instead of the Gallery.",
+      "description": "PowerShell Gallery modules the DSC user documents install. Matched by key rather than by a `# renovate:` annotation, because the shared .chezmoidata manager would resolve the nuget datasource against nuget.org instead of the Gallery.",
       "managerFilePatterns": [
         "/^home/\\.chezmoidata/ps-modules\\.yaml$/"
       ],
       "matchStrings": [
-        "(?<depName>[\\w-]+):\\s*'(?<currentValue>[\\d.]+)'"
+        "(?<depName>[\\w-]+):\\n(?:[ \\t]+os:.*\\n)?[ \\t]+version:[ \\t]*'(?<currentValue>[\\d.]+)'"
       ],
       "registryUrlTemplate": "https://www.powershellgallery.com/api/v2/",
       "versioningTemplate": "loose"

@@ -12,10 +12,20 @@
 {{-   end -}}
 {{- else if eq .chezmoi.os "darwin" -}}
 {{-   $shards = list "blesh" "nerd-font" "pnpm-globals" -}}
+{{- /* Nothing here installs PowerShell on macOS. Once something does, the
+         document renders differently, so its runner applies it again. */ -}}
+{{-   if lookPath "pwsh" -}}
+{{-     $shards = append $shards "ps-modules" -}}
+{{-   end -}}
 {{- else if eq .chezmoi.os "linux" -}}
 {{-   $shards = list "blesh" "nerd-font" -}}
+{{- /* Only Ubuntu gets PowerShell, as a snap from run_onchange_before. As on
+         macOS, a host that gains it renders a new document. */ -}}
+{{-   if lookPath "pwsh" -}}
+{{-     $shards = append $shards "ps-modules" -}}
+{{-   end -}}
 {{- else if eq .chezmoi.os "android" -}}
-{{-   $shards = list "blesh" "gh-stack" "glibc" "gt" "nerd-font" "packages" "pkl" "pnpm-globals" "powershell" "ssh-agent-hook" "sshd" -}}
+{{-   $shards = list "blesh" "gh-stack" "glibc" "gt" "nerd-font" "packages" "pkl" "pnpm-globals" "powershell" "ps-modules" "ssh-agent-hook" "sshd" -}}
 {{- end -}}
 $schema: https://aka.ms/dsc/schemas/v3/bundled/config/document.json
 directives:

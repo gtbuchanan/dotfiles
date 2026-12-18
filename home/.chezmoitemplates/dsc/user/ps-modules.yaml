@@ -2,12 +2,16 @@
   # Included by dsc/user.yaml.
   - name: psModules
     type: Dotfiles/PSModule
+{{- if eq .chezmoi.os "android" }}
+    # Termux's PowerShell comes from this document's own powershell shard.
+    dependsOn:
+      - "[resourceId('Dotfiles.Termux/GlibcPatch', 'powerShellGlibc')]"
+{{- end }}
     properties:
       modules:
-{{- range $name, $version := .ps_modules }}
-{{- /* BurntToast raises Windows toast notifications. */}}
-{{-   if or (ne $name "BurntToast") (eq $.chezmoi.os "windows") }}
+{{- range $name, $module := .ps_modules }}
+{{-   if or (not (hasKey $module "os")) (has $.chezmoi.os $module.os) }}
         - name: {{ $name | quote }}
-          version: {{ $version | quote }}
+          version: {{ $module.version | quote }}
 {{-   end }}
 {{- end }}
