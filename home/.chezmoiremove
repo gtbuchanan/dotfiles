@@ -228,11 +228,3 @@ AppData/Local/bw-session
 .local/share/gitea-cli/gt-*
 .local/share/gitea-cli/release
 {{- end }}
-
-# On Windows the Nerd Font pack installs into a directory of its own under the
-# user's font folder through the DSC user document, which repoints the font
-# registrations at it; the copies the NerdFonts module put in that folder
-# itself would duplicate it.
-{{- if eq .chezmoi.os "windows" }}
-AppData/Local/Microsoft/Windows/Fonts/{{ index (splitList " " .font) 0 }}NerdFont*
-{{- end }}

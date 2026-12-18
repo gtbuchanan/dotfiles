@@ -68,8 +68,10 @@ folder, which each OS finds fonts beneath:
   and notices the changed directory on its own, so no `fc-cache` runs.
 - **Windows** — `%LOCALAPPDATA%\Microsoft\Windows\Fonts\<pack>`. Each
   registration holds a full path, so a subfolder works. The copies the
-  `NerdFonts` PowerShell module left in the font folder itself are removed
-  through `.chezmoiremove`.
+  `NerdFonts` PowerShell module left in the font folder itself aren't
+  removed automatically: each session holds the registered fonts open until
+  it ends, so delete them by hand after the first sign-out once the
+  registrations point at the pack.
 - **macOS** — `~/Library/Fonts/<pack>`. CoreText finds fonts in subfolders,
   which is where [getnf](https://github.com/getnf/getnf) installs them too,
   and notices new files within seconds.
