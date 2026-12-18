@@ -1,6 +1,13 @@
 # ssh-askpass
 
-Termux's `SSH_ASKPASS` helper. OpenSSH passes the prompt as the sole argument and reads the answer from stdout, so nothing else is written there. It raises native dialogs through `termux-dialog` (the Termux:API app and package), which reach the user although ssh owns the helper's stdout and may have redirected its stdin, and which let Android password-manager autofill target a real field. `install:binaries` installs it; `home/dot_profile.tmpl` sets `SSH_ASKPASS` and `SSH_ASKPASS_REQUIRE=force`. Other platforms print an error and exit 1. See [`docs/ssh.md`](https://github.com/gtbuchanan/dotfiles/blob/main/docs/ssh.md#android) for the Android SSH setup.
+The `SSH_ASKPASS` helper on Termux and personal Windows hosts. OpenSSH passes the prompt as the sole argument and reads the answer from stdout, so nothing else is written there. It answers through native dialogs, which reach the user although ssh owns the helper's stdout and may have redirected its stdin. `install:binaries` installs it; on Termux `home/dot_profile.tmpl` sets `SSH_ASKPASS` and `SSH_ASKPASS_REQUIRE=force`, and on Windows the PowerShell profile does. Other platforms print an error and exit 1. See [`docs/ssh.md`](https://github.com/gtbuchanan/dotfiles/blob/main/docs/ssh.md) for each platform's SSH setup.
+
+| Platform | Secret                                                    | Host-key question                     |
+| -------- | --------------------------------------------------------- | ------------------------------------- |
+| Termux   | `termux-dialog`'s masked field, which autofill can target | `termux-dialog`'s confirm dialog      |
+| Windows  | The Windows Security credential prompt                    | A task dialog, with No as its default |
+
+The Windows credential prompt shows what the secret is for as fixed text above its one field: `user@host` for a password, the key's file name for a passphrase. A task dialog needs Common Controls v6, so `build.rs` embeds a manifest asking for it, with per-monitor DPI awareness.
 
 ## Prompt handling by shape
 
@@ -16,6 +23,6 @@ Mark a host by adding an `ssh://<host>` URI to its vault item. The helper tries 
 
 URIs match exactly in the helper, never through `bw`'s own URI matching, which defaults to the base domain and would hand one host's password to another. A single `bw` search by the short name covers every spelling, since each `bw` call spends seconds starting Node. The search syncs first, so a password rotated elsewhere is never served stale. Two matching items are refused rather than guessed between.
 
-`ssh -G` runs `$PREFIX/bin/ssh` by path. The `ssh` wrapper on PATH can start and seed an agent, raising a fingerprint prompt, just to parse a config.
+On Termux `ssh -G` runs `$PREFIX/bin/ssh` by path. The `ssh` wrapper on PATH can start and seed an agent, raising a fingerprint prompt, just to parse a config. Windows has no such wrapper and runs `ssh` from PATH.
 
 A host without a vault, or without the `bw` wrapper, counts as a miss and gets the dialog. The prompt is read lossily, so a prompt naming a non-UTF-8 key path cannot panic and abort the connection.

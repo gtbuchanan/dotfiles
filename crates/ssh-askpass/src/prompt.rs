@@ -22,28 +22,40 @@ pub fn classify(prompt: &str) -> Prompt {
     if prompt.contains("(yes/no") {
         return Prompt::HostKey(prompt.replacen("/[fingerprint])", ")", 1));
     }
-    password_host(prompt)
-        .or_else(|| interactive_host(prompt))
-        .map_or(Prompt::Other, |host| Prompt::Password(host.to_owned()))
+    password_account(prompt).map_or(Prompt::Other, |account| {
+        Prompt::Password(host(account).to_owned())
+    })
+}
+
+/// The account a password prompt is for: the `user@host` of password auth's
+/// `user@host's password:`, or what keyboard-interactive's `(user@host)
+/// Password:` names, which may be the host alone.
+#[must_use]
+pub fn password_account(prompt: &str) -> Option<&str> {
+    auth_account(prompt).or_else(|| interactive_account(prompt))
 }
 
 /* Password auth: `user@host's password:`. */
-fn password_host(prompt: &str) -> Option<&str> {
+fn auth_account(prompt: &str) -> Option<&str> {
     let (user, rest) = prompt.split_once('@')?;
     let (host, tail) = rest.split_once('\'')?;
-    (!user.is_empty() && !host.is_empty() && tail.starts_with("s password:")).then_some(host)
+    (!user.is_empty() && !host.is_empty() && tail.starts_with("s password:"))
+        .then(|| &prompt[..user.len() + 1 + host.len()])
 }
 
 /* Keyboard-interactive: `(user@host) Password:`, the user optional. */
-fn interactive_host(prompt: &str) -> Option<&str> {
+fn interactive_account(prompt: &str) -> Option<&str> {
     let (inner, tail) = prompt.strip_prefix('(')?.split_once(')')?;
-    if inner.is_empty() || !tail.trim_start().starts_with("Password:") {
-        return None;
-    }
-    Some(match inner.split_once('@') {
+    (!inner.is_empty() && tail.trim_start().starts_with("Password:")).then_some(inner)
+}
+
+/* The host an account names: what follows the user, or all of it when it
+ * names no user. */
+fn host(account: &str) -> &str {
+    match account.split_once('@') {
         Some((user, host)) if !user.is_empty() && !host.is_empty() => host,
-        _ => inner,
-    })
+        _ => account,
+    }
 }
 
 /// The host name `ssh -G` printed, from its `hostname` line.

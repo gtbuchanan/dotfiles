@@ -185,6 +185,14 @@ AppData/Local/hass-vault
 AppData/Local/bw-session
 {{- end }}
 
+# Windows' askpass is a native binary now (crates/ssh-askpass), which
+# install:binaries puts in ~/.local/bin and SSH_ASKPASS names directly. The
+# script and the .cmd that launched it go.
+{{- if eq .chezmoi.os "windows" }}
+.local/bin/ssh-askpass-bw.cmd
+.local/bin/ssh-askpass-bw.ps1
+{{- end }}
+
 # Claude Code ships the LSP support tweakcc's fix-lsp-support patch added, so
 # tweakcc goes. Dropping its mise pin from the source only stops chezmoi
 # managing it, so a host that already has the fragment would keep installing
