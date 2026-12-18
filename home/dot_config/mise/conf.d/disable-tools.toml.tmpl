@@ -32,12 +32,10 @@ disable_tools = [
   "promtool",
 {{- end }}
 {{- if eq .chezmoi.os "android" }}
-  # mise itself is packaged by Termux (installed via run_onchange_before.sh). With
-  # `os = "linux"` (termux.toml), mise resolves a linux-arm64 asset for every tool here.
-  # Each entry names that asset, whether it runs on bionic, and where the tool
-  # comes from instead; keep the rationale next to the entry so the two can't
-  # drift apart. An entry whose asset runs is disabled only because its install
-  # hasn't moved back to mise yet.
+  # mise itself comes from Termux (run_onchange_before.sh). termux.toml makes
+  # mise pick linux-arm64 assets, musl where one exists. Each entry says what
+  # that asset does here and where the tool comes from instead. An entry whose
+  # asset runs is disabled only until its install moves back to mise.
   # aqua installs the static linux-arm64 Go build, which runs on bionic. The
   # `pkg` build (dsc/user/packages.yaml) still supplies it, resolved from PATH.
   "age",
@@ -53,10 +51,9 @@ disable_tools = [
   # (run_onchange_before.sh). It tracks Termux's chezmoi release, which may
   # lag the [tools] pin used elsewhere.
   "chezmoi",
-  # aqua installs the aarch64-unknown-linux-gnu build, which needs a glibc
-  # loader bionic lacks. Termux packages it as `git-delta`
-  # (dsc/user/packages.yaml), so let the pager and its completion generator
-  # resolve that from PATH.
+  # delta has no aarch64 musl build, so aqua finds no asset. Termux packages it
+  # as `git-delta` (dsc/user/packages.yaml); the pager and its completion
+  # generator use that from PATH.
   "delta",
   # gt (gt.toml): the `forgejo` backend installs the generic linux-arm64 Go
   # binary, a network client like chezmoi above. ~/.local/bin/wrappers/gt runs
@@ -72,10 +69,8 @@ disable_tools = [
   # natively, so it is installed from `pkg` (dsc/user/packages.yaml) and
   # resolved from PATH.
   "gh",
-  # `packslip:github.com/jdx/hk` picks the aarch64-unknown-linux-gnu build,
-  # which needs glibc. hk also ships a static musl aarch64 binary that runs
-  # unmodified on bionic, so a chezmoi external fetches that release tarball
-  # directly (see .chezmoiexternal.yaml.tmpl).
+  # packslip installs hk's musl build, which runs here, but hk still comes from
+  # a chezmoi external behind the hk launcher (docs/mise.md).
   "hk",
   # aqua installs the static jq-linux-arm64, which Android's seccomp filter
   # kills with SIGSYS before it prints anything. Termux packages jq natively
@@ -142,10 +137,9 @@ disable_tools = [
   # PATH (installed in dsc/user/packages.yaml) instead of the pin every other
   # host uses.
   "starship",
-  # aqua installs the aarch64-unknown-linux-gnu build, which needs glibc.
-  # Termux packages uv natively; disabling the mise one lets PATH fall through
-  # to that pkg build (installed in run_onchange_before.sh), which then serves
-  # as the engine mise's pipx backend shells out to.
+  # aqua's musl build runs but can't resolve DNS without /etc/resolv.conf.
+  # Termux's `pkg` build (run_onchange_before.sh) serves from PATH, including
+  # as the engine behind mise's pipx backend.
   "uv",
 {{- end }}
 ]

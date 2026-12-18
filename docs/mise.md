@@ -134,7 +134,7 @@ the plain config file free for anything hand-written on a host.
 | [`release-age.toml`](../home/dot_config/mise/conf.d/release-age.toml)               | every host      | The `minimum_release_age` quarantine                                 |
 | [`ripgrep.toml`](../home/dot_config/mise/conf.d/ripgrep.toml)                       | every host      | The `ripgrep` pin (Termux uses `pkg`)                                |
 | [`starship.toml`](../home/dot_config/mise/conf.d/starship.toml)                     | every host      | The `starship` pin (Termux uses `pkg`)                               |
-| [`termux.toml`](../home/dot_config/mise/conf.d/termux.toml)                         | android         | `os = "linux"`, and the invariant-globalization env PowerShell needs |
+| [`termux.toml`](../home/dot_config/mise/conf.d/termux.toml)                         | android         | `os = "linux"`, `libc = "musl"`, and PowerShell's globalization env  |
 | [`uv.toml`](../home/dot_config/mise/conf.d/uv.toml)                                 | every host      | uv, the engine mise's `pipx:` backend installs via                   |
 | [`worktrunk.toml`](../home/dot_config/mise/conf.d/worktrunk.toml)                   | every host      | The `worktrunk` pin                                                  |
 | [`wrappers.toml`](../home/dot_config/mise/conf.d/wrappers.toml)                     | every host      | `~/.local/bin/wrappers` ahead of the tool paths                      |
@@ -230,22 +230,25 @@ installs rely on the `# renovate:` annotations in
 
 ## Global mise Config Termux Fragment
 
-Termux-native mise detects `android/arm64`, for which few tools publish an
-asset, and `mise install` re-locks for that platform and fails on any pinned
-tool without one. The fragment sets `os = "linux"`, so mise locks, verifies
-and installs linux-arm64 assets, the entries every other arm64 host records.
-Those assets run on bionic only when static, and even then can fail: Android's
-seccomp filter kills some, and stock Go builds find neither a resolver nor a CA
-bundle under `/etc`. The android entries in
-[`disable-tools.toml.tmpl`](../home/dot_config/mise/conf.d/disable-tools.toml.tmpl)
-disable the tools whose linux asset fails, or that Termux packages natively anyway. Most are then
-supplied from PATH instead, either native `pkg` builds or out-of-band release
-fetches (below). The exception is `powershell`, which gets no replacement: its
-only consumer, the psscriptanalyzer hk step, isn't run on Termux.
+Termux's mise detects `android/arm64`, which few tools publish builds for, and
+`mise install` fails on any pin without one. The fragment sets `os = "linux"`
+so mise uses linux-arm64 builds instead. Those run on bionic only when static,
+and even then Android's seccomp filter kills some, and Go and musl network
+clients find no DNS config (nor, for Go, CA certs) under `/etc`.
 
-Each disabled tool's rationale lives beside its own `disable_tools` entry —
-keep that as the source of truth and update it when a tool's Android story
-changes.
+It also sets `libc = "musl"`: mise detects glibc on Termux and would otherwise
+pick gnu builds, which can't load on bionic. musl builds lock under
+`linux-arm64-musl`, so a project lockfile needs that platform
+(`mise lock --platform linux-arm64-musl`) or each Termux install adds it. New
+lockfiles include it, and later `mise lock` runs keep it.
+
+The android entries in
+[`disable-tools.toml.tmpl`](../home/dot_config/mise/conf.d/disable-tools.toml.tmpl)
+turn off tools whose linux build fails here or that Termux packages anyway.
+Most then come from PATH, as `pkg` builds or release fetches (below).
+`powershell` gets no replacement: its only user, the psscriptanalyzer hk step,
+doesn't run on Termux. Each entry carries its own rationale; update it there
+when a tool's Android story changes.
 
 ## hk Pre-Commit Toolchain on Termux
 
