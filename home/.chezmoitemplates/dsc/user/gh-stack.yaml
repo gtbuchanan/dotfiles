@@ -1,10 +1,9 @@
   # gh-stack for `gh stack`. It publishes no android-arm64 asset, so
   # `gh extension install` fails, and `gh extension upgrade` can't manage a
-  # hand-placed install; gh_stack_version in .chezmoidata/gh-stack.yaml pins it
-  # instead. The static linux-arm64 build installs into release/, and resolves
+  # hand-placed install; .chezmoidata/gh-stack.yaml pins it instead, by tag and
+  # digest. The static linux-arm64 build installs into release/, and resolves
   # names through the proxy gh's wrapper (~/.local/bin/wrappers/gh) passes to
-  # it. Its releases aren't immutable, so GitHub's word on the build is taken
-  # once a day rather than on every apply.
+  # it.
 {{- $name := "gh-stack" }}
 {{- $dir := list ".local" "share" "gh" "extensions" $name }}
 {{- $dirArgs := printf "envvar('HOME'), '%s'" (join "', '" $dir) }}
@@ -14,11 +13,10 @@
     type: Dotfiles/GitHubReleaseAsset
     properties:
       repo: github/{{ $name }}
-      tag: {{ printf "v%s" .gh_stack_version | quote }}
+      tag: {{ .gh_stack.tag | quote }}
       asset: {{ $asset }}
       executable: {{ $exe }}
-      requireImmutable: false
-      checkEvery: 1d
+      digest: {{ .gh_stack.sha256 | quote }}
       path: "[path({{ $dirArgs }}, 'release')]"
   # gh runs the file named after the extension and ignores the manifest's path.
   - name: ghStackLink
@@ -40,6 +38,6 @@
         owner: github
         name: {{ $name }}
         host: github.com
-        tag: v{{ .gh_stack_version }}
+        tag: {{ .gh_stack.tag }}
         ispinned: false
         path: {{ joinPath .chezmoi.homeDir (join "/" $dir) $name }}

@@ -1,8 +1,11 @@
 # Termux only, read by .chezmoitemplates/dsc/user/gh-stack.yaml.
 # `gh extension install` can't resolve an android asset, and
 # `gh extension upgrade` can't manage the hand-placed install, so the version
-# is pinned here instead.
+# is pinned here instead. The release is mutable, so the asset's sha256 pins
+# the build, and Renovate moves the two together.
 #
 ---
-# renovate: datasource=github-releases depName=github/gh-stack
-gh_stack_version: '0.3.0'
+# renovate: datasource=github-release-attachments depName=github/gh-stack
+gh_stack:
+  sha256: '803ec91eeba9b2ac38827e299a79830fe75ca7284f0c28d60e6a2704bb34ed13'
+  tag: 'v0.3.0'
