@@ -1,32 +1,20 @@
 //! The built `wt-hooks pre-start`, against git and mise stubs that are the
 //! whole PATH. What it mirrors is covered by the unit tests; these cover the
 //! commands it runs and where it copies.
-#![cfg(unix)]
 
 use dotfiles_test_utils::Sandbox;
 use std::process::{Command, Output};
 
 const LISTING: &str = "src/appsettings.local.json\nnode_modules/\n";
 
-/// A primary worktree `main` and a fresh one `wt` cloned from a repository
-/// of ours. git lists `LISTING` from the primary, and mise logs its calls to
-/// `calls`.
+/// A primary worktree `main` and a fresh one `wt`. git lists `LISTING`, and
+/// mise is there to be called.
 fn sandbox() -> Sandbox {
     let sandbox = Sandbox::new();
     std::fs::create_dir_all(sandbox.root().join("main")).unwrap();
     std::fs::create_dir_all(sandbox.root().join("wt")).unwrap();
-    sandbox.stub(
-        "bin/git",
-        &format!(
-            "case \"$*\" in
-*ls-files*) printf '{}' ;;
-*\"remote get-url origin\") echo https://github.com/gtbuchanan/example.git ;;
-esac
-",
-            LISTING.replace('\n', "\\n")
-        ),
-    );
-    sandbox.stub("bin/mise", r#"echo "mise $*" >>"$SANDBOX/calls""#);
+    let _ = sandbox.answering_stub("bin/git", LISTING);
+    let _ = sandbox.answering_stub("bin/mise", "");
     sandbox
 }
 
@@ -46,6 +34,24 @@ fn hook(sandbox: &Sandbox) -> Command {
 
 fn run(sandbox: &Sandbox) -> Output {
     sandbox.output(hook(sandbox).arg(sandbox.root().join("main")))
+}
+
+#[test]
+fn lists_the_primarys_untracked_files() {
+    let sandbox = sandbox();
+    let _ = run(&sandbox);
+    assert_eq!(
+        sandbox.recorded_args("bin/git"),
+        Some(vec![
+            "-C".into(),
+            sandbox.root().join("main").display().to_string(),
+            "ls-files".into(),
+            "--others".into(),
+            "--exclude-standard".into(),
+            "--ignored".into(),
+            "--directory".into(),
+        ])
+    );
 }
 
 #[test]
@@ -75,7 +81,7 @@ fn leaves_trust_to_mise() {
     let sandbox = sandbox();
     write(&sandbox, "wt/mise.toml", "");
     let _ = run(&sandbox);
-    assert_eq!(sandbox.read("calls"), None);
+    assert_eq!(sandbox.runs("bin/mise"), 0);
 }
 
 #[test]
