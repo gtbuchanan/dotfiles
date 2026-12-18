@@ -1,20 +1,15 @@
-  # The everyday Termux tools, which the apply itself never runs; what it
-  # does run stays in run_onchange_before.sh. Several stand in for tools mise
-  # would otherwise install: age, fzf, gh, git-delta, ripgrep, ruff,
-  # shellcheck, shfmt, sops and starship are in disable_tools
-  # (dot_config/mise/conf.d/disable-tools.toml.tmpl), whose entries say why
-  # the native bionic build serves better than the linux asset mise would
-  # fetch. These are installed when missing but never upgraded; `pkg upgrade`
-  # does that.
+  # Everyday Termux tools the apply itself doesn't run (those are in
+  # run_onchange_before.sh). Some stand in for mise tools that
+  # dot_config/mise/conf.d/disable-tools.toml.tmpl turns off; its entries say
+  # why. Installed when missing, never upgraded; `pkg upgrade` does that.
   #
-  # chromium is the browser playwright-cli drives here (see
-  # ~/.local/bin/wrappers/playwright-cli): Playwright publishes no android
-  # build. It comes from x11-repo, which apt can't resolve from until the
-  # repo's own package is installed.
+  # chromium is what playwright-cli drives here
+  # (~/.local/bin/wrappers/playwright-cli), since Playwright has no android
+  # build. It needs x11-repo installed first.
   #
-  # docker-cli and docker-compose are clients only: the daemon they drive runs
-  # in the Terminal app's VM (see ~/.local/bin/wrappers/docker and
-  # `avf provision`). termux-api backs pinentry-termux's dialog (docs/gpg.md).
+  # docker-cli and docker-compose are clients only; the daemon runs in the
+  # Terminal app's VM (~/.local/bin/wrappers/docker, `avf provision`).
+  # termux-api backs pinentry-termux's dialog (docs/gpg.md).
   - name: x11Repo
     type: Dotfiles.Termux/Package
     properties:
@@ -37,8 +32,6 @@
         - git-delta
         - gnupg
         - ncurses-utils
-        - ripgrep
-        - ruff
         - shellcheck
         - shfmt
         - sops

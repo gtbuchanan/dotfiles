@@ -132,7 +132,7 @@ the plain config file free for anything hand-written on a host.
 | [`m365.toml`](../home/dot_config/mise/conf.d/m365.toml)                             | ewn Windows     | The `npm:@pnp/cli-microsoft365` pin, with keytar's build approved    |
 | [`prometheus.toml`](../home/dot_config/mise/conf.d/prometheus.toml)                 | personal Termux | The `promtool` pin                                                   |
 | [`release-age.toml`](../home/dot_config/mise/conf.d/release-age.toml)               | every host      | The `minimum_release_age` quarantine                                 |
-| [`ripgrep.toml`](../home/dot_config/mise/conf.d/ripgrep.toml)                       | every host      | The `ripgrep` pin (Termux uses `pkg`)                                |
+| [`ripgrep.toml`](../home/dot_config/mise/conf.d/ripgrep.toml)                       | every host      | The `ripgrep` pin                                                    |
 | [`starship.toml`](../home/dot_config/mise/conf.d/starship.toml)                     | every host      | The `starship` pin (Termux uses `pkg`)                               |
 | [`termux.toml`](../home/dot_config/mise/conf.d/termux.toml)                         | android         | `os = "linux"`, `libc = "musl"`, and PowerShell's globalization env  |
 | [`uv.toml`](../home/dot_config/mise/conf.d/uv.toml)                                 | every host      | uv, the engine mise's `pipx:` backend installs via                   |
