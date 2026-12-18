@@ -25,4 +25,4 @@ The manifest's embedded schema and the `Instance` struct in `src/main.rs` descri
 
 ## Platform behavior
 
-It manages links on Unix and Windows. Windows creates them without elevation only under Developer Mode. Only Termux installs the binary so far.
+It manages links on Unix and Windows. Windows creates them without elevation only under Developer Mode. Termux and Windows install the binary.

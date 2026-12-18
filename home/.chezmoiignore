@@ -9,7 +9,8 @@ Documents
 .wslconfig
 {{- else }}
 .gnupg
-# On Windows, symlink_ creates file symlinks; use a script for directory symlinks
+# On Windows, symlink_ creates file symlinks, and this one must be a directory
+# link; the DSC user document makes it (dsc/user/claude-skills.yaml).
 .claude/skills
 {{- end }}
 

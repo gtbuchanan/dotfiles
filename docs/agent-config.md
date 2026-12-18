@@ -16,6 +16,7 @@ read `~/.agents/` directly like Cursor / Gemini CLI / OpenCode):
 
 | File                                                                                                                                              | Role                                                                                                      |
 | ------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| [`home/.chezmoitemplates/dsc/user/claude-skills.yaml`](../home/.chezmoitemplates/dsc/user/claude-skills.yaml)                                     | `~/.claude/skills` → `~/.agents/skills` on Windows, as a directory link                                   |
 | [`home/.chezmoiexternal.yaml.tmpl`](../home/.chezmoiexternal.yaml.tmpl)                                                                           | Skill archive URLs + host-conditional gating                                                              |
 | [`home/AppData/Roaming/Code/user/prompts/personal.instructions.md.tmpl`](../home/AppData/Roaming/Code/user/prompts/personal.instructions.md.tmpl) | VS Code prompts wrapper (adds `applyTo: '**'` frontmatter)                                                |
 | [`home/dot_claude/CLAUDE.md.tmpl`](../home/dot_claude/CLAUDE.md.tmpl)                                                                             | Claude wrapper: includes shared instructions + Claude-only sections (LSP, Worktree Sessions, Agent Teams) |
@@ -79,7 +80,9 @@ symlink redirects it:
 ~/.claude/skills → ../.agents/skills   (home/dot_claude/symlink_skills)
 ```
 
-One symlink keeps every tool reading the same files.
+One symlink keeps every tool reading the same files. On Windows, where
+chezmoi's `symlink_` makes a file link, the DSC user document makes it
+instead (`dsc/user/claude-skills.yaml`).
 
 ### Pinning
 
