@@ -58,11 +58,6 @@ disable_tools = [
   # Termux's resolv.conf and its CA bundle (installed by
   # dsc/user/gt.yaml), so skip the download.
   "forgejo:gitea/cli",
-  # aqua installs the linux_arm64 Go binary, a network client that fails the
-  # way chezmoi's does. Termux packages gh
-  # natively, so it is installed from `pkg` (dsc/user/packages.yaml) and
-  # resolved from PATH.
-  "gh",
   # packslip installs hk's musl build, which runs here, but hk still comes from
   # a chezmoi external behind the hk launcher (docs/mise.md).
   "hk",

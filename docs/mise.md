@@ -124,7 +124,7 @@ the plain config file free for anything hand-written on a host.
 | [`disable-tools.toml.tmpl`](../home/dot_config/mise/conf.d/disable-tools.toml.tmpl) | every host      | Every host's `disable_tools`, Termux's workarounds included          |
 | [`dsc.toml`](../home/dot_config/mise/conf.d/dsc.toml)                               | every host      | The `github:PowerShell/DSC` pin, the DSC v3 engine                   |
 | [`fzf.toml`](../home/dot_config/mise/conf.d/fzf.toml)                               | every host      | The `fzf` pin                                                        |
-| [`gh.toml`](../home/dot_config/mise/conf.d/gh.toml)                                 | every host      | The `gh` pin (Termux uses `pkg`), and mise's GitHub token            |
+| [`gh.toml`](../home/dot_config/mise/conf.d/gh.toml)                                 | every host      | The `gh` pin (proxied on Termux), and mise's GitHub token            |
 | [`gt.toml`](../home/dot_config/mise/conf.d/gt.toml)                                 | personal hosts  | The `gt` pin, which the Termux install reads too                     |
 | [`home-assistant.toml`](../home/dot_config/mise/conf.d/home-assistant.toml)         | personal hosts  | The `pipx:homeassistant-cli` pin                                     |
 | [`jq.toml`](../home/dot_config/mise/conf.d/jq.toml)                                 | every host      | The `jq` pin (Termux uses `pkg`)                                     |

@@ -27,7 +27,6 @@
         - docker-cli
         - docker-compose
         - eza
-        - gh
         - git-delta
         - gnupg
         - ncurses-utils

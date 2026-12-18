@@ -23,6 +23,7 @@ Documents
        shells started before .profile pointed SSH_ASKPASS at the new one. */}}
 .local/bin/ssh-askpass-termux
 .local/bin/ssh-keygena
+.local/bin/wrappers/gh
 .local/bin/wrappers/playwright-cli
 .local/bin/wrappers/ssh
 .local/lib/avf-provision.sh
