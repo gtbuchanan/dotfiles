@@ -351,6 +351,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "dotfiles-dsc-claude-mcp-server"
+version = "0.0.0"
+dependencies = [
+ "dotfiles-dsc-resource",
+ "serde",
+ "serde_json",
+ "which",
+]
+
+[[package]]
 name = "dotfiles-dsc-download"
 version = "0.0.0"
 dependencies = [

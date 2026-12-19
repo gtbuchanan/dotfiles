@@ -35,6 +35,7 @@ crates=(
   # dsc-apply serves the DSC runners, which every OS has; see docs/dsc.md.
   "dotfiles-dsc-apply dsc-apply .local/bin"
   # DSC resources, which dsc-apply finds beside itself; see docs/dsc.md.
+  "dotfiles-dsc-claude-mcp-server dsc-claude-mcp-server .local/bin"
   "dotfiles-dsc-download dsc-download .local/bin"
   "dotfiles-dsc-pnpm-global dsc-pnpm-global .local/bin"
   "dotfiles-dsc-ps-module dsc-ps-module .local/bin"

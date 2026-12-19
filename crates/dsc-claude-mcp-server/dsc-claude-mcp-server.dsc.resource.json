@@ -1,0 +1,87 @@
+{
+  "$schema": "https://aka.ms/dsc/schemas/v3/bundled/resource/manifest.json",
+  "description": "One of Claude Code's user-scope MCP servers, registered through claude mcp add-json when Claude doesn't hold it as declared, or, where _exist is false, removed through claude mcp remove when it's registered.",
+  "exitCodes": {
+    "0": "Success",
+    "1": "Error"
+  },
+  "get": {
+    "args": [
+      "get",
+      {
+        "jsonInputArg": "--input",
+        "mandatory": true
+      }
+    ],
+    "executable": "dsc-claude-mcp-server"
+  },
+  "schema": {
+    "embedded": {
+      "$defs": {
+        "https://raw.githubusercontent.com/PowerShell/DSC/main/schemas/v3/resource/properties/exist.json": {
+          "$id": "https://raw.githubusercontent.com/PowerShell/DSC/main/schemas/v3/resource/properties/exist.json",
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "default": true,
+          "description": "Indicates whether the DSC resource instance should exist.",
+          "enum": [
+            false,
+            true
+          ],
+          "title": "Instance should exist",
+          "type": "boolean"
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "_exist": {
+          "$ref": "https://raw.githubusercontent.com/PowerShell/DSC/main/schemas/v3/resource/properties/exist.json"
+        },
+        "_inDesiredState": {
+          "readOnly": true,
+          "type": "boolean"
+        },
+        "name": {
+          "description": "The name Claude registers the server under.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "server": {
+          "description": "The definition claude mcp add-json takes, such as a type with a url or a command. Current when Claude holds each of its keys at the same value.",
+          "type": "object"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "ClaudeMcpServer",
+      "type": "object"
+    }
+  },
+  "set": {
+    "args": [
+      "set",
+      {
+        "jsonInputArg": "--input",
+        "mandatory": true
+      }
+    ],
+    "executable": "dsc-claude-mcp-server",
+    "handlesExist": true,
+    "implementsPretest": true,
+    "return": "state"
+  },
+  "test": {
+    "args": [
+      "test",
+      {
+        "jsonInputArg": "--input",
+        "mandatory": true
+      }
+    ],
+    "executable": "dsc-claude-mcp-server",
+    "return": "state"
+  },
+  "type": "Dotfiles/ClaudeMcpServer",
+  "version": "0.1.0"
+}
