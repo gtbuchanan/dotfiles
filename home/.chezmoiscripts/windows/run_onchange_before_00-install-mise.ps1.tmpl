@@ -1,0 +1,37 @@
+$ErrorActionPreference = 'Stop'
+
+<# Installs mise at the release pinned in home/.chezmoidata/mise.yaml
+   (Renovate-tracked), through the install.ps1 that release publishes. A
+   release is immutable, so the pin fixes the installer, the zip it fetches and
+   the checksums it verifies that zip against. Fetched from the release rather
+   than mise.run, which serves the newest installer.
+
+   The installer puts mise-shim.exe beside mise.exe, which mise needs for its
+   default `exe` shim mode, and moves a running mise.exe aside to replace it.
+
+   `before`, so mise exists by the time run_after_mise-install.ps1
+   materializes the tools pinned in the global conf.d fragments. 00- runs it
+   ahead of run_onchange_before_winget.ps1, which also removes any leftover
+   winget copy. #>
+
+$Version = '{{ .mise_version }}'
+$InstallDir = Join-Path $HOME '.local\bin'
+
+$env:MISE_VERSION = $Version
+$env:MISE_INSTALL_FROM_GITHUB = '1'
+$env:MISE_INSTALL_HELP = '0'
+# The user DSC document owns the user PATH entry for this directory.
+$env:MISE_INSTALL_MODIFY_PATH = '0'
+$env:MISE_INSTALL_PATH = Join-Path $InstallDir 'mise.exe'
+
+# To a file rather than into memory, so a cut-off download fails before any of
+# it runs.
+$Installer = Join-Path ([IO.Path]::GetTempPath()) "mise-install-$([Guid]::NewGuid()).ps1"
+try {
+  Invoke-WebRequest -UseBasicParsing -OutFile $Installer `
+    -Uri "https://github.com/jdx/mise/releases/download/v$Version/install.ps1"
+  & $Installer
+}
+finally {
+  Remove-Item -LiteralPath $Installer -Force -ErrorAction SilentlyContinue
+}

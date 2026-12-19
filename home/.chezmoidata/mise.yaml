@@ -1,9 +1,7 @@
-# Windows and Linux. macOS and Termux take mise from a package manager that
-# tracks upstream closely (Homebrew, `pkg`). winget's jdx.mise manifest sat six
-# releases and eight days behind upstream, and mise.run installed the latest
-# build once and never upgraded it. Installed by the
-# run_onchange_before_install-mise script under each platform's
-# .chezmoiscripts/ directory.
+# Windows, Linux and macOS, through the installer this release publishes, run by
+# the run_onchange_before_00-install-mise script under each platform's
+# .chezmoiscripts/ directory. Termux takes `pkg`'s mise instead, a native
+# Android build where upstream publishes only linux-musl.
 #
 ---
 # renovate: datasource=github-releases depName=jdx/mise

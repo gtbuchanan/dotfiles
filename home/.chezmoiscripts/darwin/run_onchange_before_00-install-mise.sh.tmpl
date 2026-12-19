@@ -1,0 +1,8 @@
+#!/bin/bash
+{{ template "install-mise.sh" . }}
+
+# Homebrew supplied mise before the pin, and a copy left there would answer
+# wherever ~/.local/bin isn't ahead of the Homebrew prefix on PATH.
+if brew list --formula mise >/dev/null 2>&1; then
+  brew uninstall --formula mise
+fi

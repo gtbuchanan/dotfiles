@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
 #
-# Tests for the Linux mise installer
-# (home/.chezmoiscripts/linux/run_onchange_before_install-mise.sh.tmpl), which
-# installs the version pinned in home/.chezmoidata/mise.yaml rather than
-# whatever mise.run served on the day a host was set up.
+# Tests for the Linux and macOS mise installer (home/.chezmoitemplates/
+# install-mise.sh, run by each OS's run_onchange_before_00-install-mise
+# script), which installs the version pinned in home/.chezmoidata/mise.yaml
+# through the install.sh that release publishes.
 #
 # Rendered with `chezmoi execute-template`, which consults no .chezmoiignore,
 # so the suite runs on any host with chezmoi even though the script deploys
-# only on Linux.
+# only on Linux and macOS.
 #
-# Nothing real is reached. HOME points at a sandbox, a `curl` stub serves the
-# release from a fixture directory and logs each URL, and a `uname` stub picks
-# the architecture -- so what is asserted is which asset the script asks for,
-# whether it checks it against the published sum, and what lands in
-# ~/.local/bin.
+# Nothing real is reached. HOME points at a sandbox, and a `curl` stub serves
+# a fake install.sh from a fixture directory and logs each URL. The fake
+# records the environment it ran with, so what is asserted is which installer
+# the script fetches and what it asks that installer to do; the installer's
+# own behavior is upstream's to test.
 #
 #   mise run test:shunit2 [-- shUnit2 args, e.g. a test_* name filter]
 #
@@ -24,7 +24,7 @@
 cd "$(dirname "$0")/.." || exit 1
 
 readonly ROOT="$PWD"
-readonly SOURCE="$ROOT/home/.chezmoiscripts/linux/run_onchange_before_install-mise.sh.tmpl"
+readonly SOURCE="$ROOT/home/.chezmoiscripts/linux/run_onchange_before_00-install-mise.sh.tmpl"
 
 if ! command -v chezmoi >/dev/null 2>&1; then
   echo "SKIP: chezmoi not available"
@@ -52,6 +52,7 @@ setUp() {
   BIN="$SANDBOX/bin"
   RELEASE="$SANDBOX/release"
   CURL_LOG="$SANDBOX/curl.log"
+  INSTALLER_ENV="$SANDBOX/installer.env"
   mkdir -p "$BIN" "$RELEASE"
 
   # Serves the file named by the URL's last segment from the fixture release,
@@ -62,6 +63,7 @@ out='' url=''
 while [ $# -gt 0 ]; do
   case "$1" in
     -o) out=$2; shift 2 ;;
+    --proto) shift 2 ;;
     -*) shift ;;
     *) url=$1; shift ;;
   esac
@@ -71,38 +73,18 @@ src="$RELEASE_DIR/${url##*/}"
 [ -f "$src" ] || exit 22
 if [ -n "$out" ]; then cp "$src" "$out"; else cat "$src"; fi
 STUB
-
-  cat >"$BIN/uname" <<'STUB'
-#!/usr/bin/env bash
-echo "$STUB_MACHINE"
-STUB
-
-  chmod +x "$BIN/curl" "$BIN/uname"
+  chmod +x "$BIN/curl"
 }
 
 tearDown() {
   [ -n "${SANDBOX:-}" ] && rm -rf "$SANDBOX"
 }
 
-# A stand-in mise binary that reports version $1 the way the real one does.
-fake_mise() {
-  printf '#!/usr/bin/env bash\necho "%s linux-x64 (2026-01-01)"\n' "$1"
-}
-
-# Publishes a release for the pinned version: the binary for arch $1, and a
-# SHASUMS256.txt listing it under the sum given as $2 (default: its real sum).
-publish_release() {
-  local asset="mise-v$VERSION-linux-$1"
-  fake_mise "$VERSION" >"$RELEASE/$asset"
-  local sum=${2:-$(sha256sum "$RELEASE/$asset" | cut -d' ' -f1)}
-  printf '%s  ./%s\n' "$sum" "$asset" >"$RELEASE/SHASUMS256.txt"
-}
-
-# Puts a mise reporting version $1 where the installer looks for one.
-preinstall() {
-  mkdir -p "$SANDBOX/.local/bin"
-  fake_mise "$1" >"$SANDBOX/.local/bin/mise"
-  chmod +x "$SANDBOX/.local/bin/mise"
+# Publishes an install.sh that records the MISE_ variables it ran with.
+publish_installer() {
+  cat >"$RELEASE/install.sh" <<'FAKE'
+env | grep '^MISE_' | sort >"$INSTALLER_ENV"
+FAKE
 }
 
 run_installer() {
@@ -110,65 +92,64 @@ run_installer() {
     PATH="$BIN:$PATH" \
     CURL_LOG="$CURL_LOG" \
     RELEASE_DIR="$RELEASE" \
+    INSTALLER_ENV="$INSTALLER_ENV" \
     CHEZMOI_WORKING_TREE="$ROOT" \
-    STUB_MACHINE="${MACHINE:-x86_64}" \
     bash "$RENDERED" >/dev/null 2>&1
 }
 
-installed_version() {
-  "$SANDBOX/.local/bin/mise" --version 2>/dev/null | cut -d' ' -f1
+# The value the installer ran with for variable $1, or nothing.
+installer_saw() {
+  sed -n "s/^$1=//p" "$INSTALLER_ENV" 2>/dev/null
 }
 
 # --- behavior ---------------------------------------------------------------
 
-test_installs_the_pinned_version() {
-  publish_release x64
+test_fetches_the_installer_from_the_pinned_release() {
+  publish_installer
+
+  run_installer
+  assertEquals 'installer URL' \
+    "https://github.com/jdx/mise/releases/download/v$VERSION/install.sh" \
+    "$(head -n 1 "$CURL_LOG")"
+}
+
+test_runs_the_installer() {
+  publish_installer
 
   run_installer
   assertEquals 'exit status' 0 $?
-  assertEquals 'installed version' "$VERSION" "$(installed_version)"
+  assertTrue 'installer ran' "[ -s '$INSTALLER_ENV' ]"
 }
 
-test_replaces_an_older_install() {
-  publish_release x64
-  preinstall 2026.8.5
+test_asks_for_the_pinned_version() {
+  publish_installer
 
   run_installer
-  assertEquals 'installed version' "$VERSION" "$(installed_version)"
+  assertEquals 'MISE_VERSION' "$VERSION" "$(installer_saw MISE_VERSION)"
 }
 
-test_skips_the_download_when_the_pin_is_installed() {
-  preinstall "$VERSION"
+test_installs_into_the_local_bin() {
+  publish_installer
 
   run_installer
-  assertEquals 'exit status' 0 $?
-  assertFalse 'nothing fetched' "[ -s '$CURL_LOG' ]"
+  assertEquals 'MISE_INSTALL_PATH' "$SANDBOX/.local/bin/mise" \
+    "$(installer_saw MISE_INSTALL_PATH)"
 }
 
-test_fetches_the_arm64_build_on_aarch64() {
-  publish_release arm64
-
-  MACHINE=aarch64 run_installer
-  assertEquals 'installed version' "$VERSION" "$(installed_version)"
-  assertContains 'asset requested' "$(cat "$CURL_LOG")" "mise-v$VERSION-linux-arm64"
-}
-
-test_refuses_a_binary_that_fails_its_checksum() {
-  publish_release x64 "$(printf '0%.0s' $(seq 64))"
-  preinstall 2026.8.5
+test_skips_a_matching_install() {
+  publish_installer
 
   run_installer
-  assertNotEquals 'exit status' 0 $?
-  assertEquals 'old install left in place' 2026.8.5 "$(installed_version)"
+  assertEquals 'MISE_INSTALL_SKIP_IF_EXISTS' 1 \
+    "$(installer_saw MISE_INSTALL_SKIP_IF_EXISTS)"
 }
 
-test_refuses_an_asset_the_release_publishes_no_sum_for() {
-  publish_release x64
-  printf '' >"$RELEASE/SHASUMS256.txt"
+test_downloads_only_from_github() {
+  publish_installer
 
   run_installer
-  assertNotEquals 'exit status' 0 $?
-  assertFalse 'nothing installed' "[ -e '$SANDBOX/.local/bin/mise' ]"
+  assertEquals 'MISE_INSTALL_FROM_GITHUB' 1 \
+    "$(installer_saw MISE_INSTALL_FROM_GITHUB)"
 }
 
 # shUnit2 takes over here: it discovers the test_* functions above and prints

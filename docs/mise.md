@@ -16,63 +16,56 @@ project's `mise.toml` (the canonical reference here is `gtbuchanan/tooling`'s
 
 ## File Map
 
-| File                                                                                                                                                  | Role                                                                                |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| [`home/.chezmoidata/mise.yaml`](../home/.chezmoidata/mise.yaml)                                                                                       | Pinned mise version for the Windows and Linux installs (Renovate-tracked)           |
-| [`home/.chezmoidata/pkl.yaml`](../home/.chezmoidata/pkl.yaml)                                                                                         | Pinned `pkl` version for the Termux install (Renovate-tracked)                      |
-| [`home/.chezmoiexternal.yaml.tmpl`](../home/.chezmoiexternal.yaml.tmpl)                                                                               | `mise-guide` skill archive → `~/.agents/skills/mise-guide/`                         |
-| [`home/.chezmoiignore`](../home/.chezmoiignore)                                                                                                       | Gates the android scripts to Termux only                                            |
-| [`home/.chezmoitemplates/dsc/user/pkl.yaml`](../home/.chezmoitemplates/dsc/user/pkl.yaml)                                                             | Termux out-of-band `pkl` install, from the DSC user document                        |
-| [`home/dot_local/bin/executable_pkl`](../home/dot_local/bin/executable_pkl)                                                                           | Termux: launches that `pkl` through `grun`                                          |
-| [`home/.chezmoiscripts/android/run_onchange_before.sh.tmpl`](../home/.chezmoiscripts/android/run_onchange_before.sh.tmpl)                             | Termux mise and what the apply runs (`pkg`)                                         |
-| [`home/.chezmoitemplates/dsc/user/packages.yaml`](../home/.chezmoitemplates/dsc/user/packages.yaml)                                                   | Termux native-bionic everyday tools and linters (`pkg`), from the DSC user document |
-| [`home/.chezmoiscripts/darwin/run_onchange_before.sh.tmpl`](../home/.chezmoiscripts/darwin/run_onchange_before.sh.tmpl)                               | macOS mise install (Homebrew formula)                                               |
-| [`home/.chezmoiscripts/linux/run_onchange_before_install-mise.sh.tmpl`](../home/.chezmoiscripts/linux/run_onchange_before_install-mise.sh.tmpl)       | Linux pinned mise install (download + SHA256 verify)                                |
-| [`home/.chezmoiscripts/windows/run_onchange_before_install-mise.ps1.tmpl`](../home/.chezmoiscripts/windows/run_onchange_before_install-mise.ps1.tmpl) | Windows pinned mise install (download + SHA256 verify)                              |
-| [`home/.chezmoitemplates/mise-install`](../home/.chezmoitemplates/mise-install)                                                                       | Shared body of the per-platform global-tool install script                          |
-| [`home/dot_bashrc.tmpl`](../home/dot_bashrc.tmpl)                                                                                                     | `mise activate bash` (interactive)                                                  |
-| [`home/dot_config/mise/conf.d/`](../home/dot_config/mise/conf.d)                                                                                      | Global mise config fragments, gated per-platform by their own ignore                |
-| [`home/dot_config/mise/mise.lock`](../home/dot_config/mise/mise.lock)                                                                                 | Global tools' lockfile, with dependency graphs in `locks/` (`mise run lock:global`) |
-| [`home/dot_config/powershell/profile.d/15-mise.ps1`](../home/dot_config/powershell/profile.d/15-mise.ps1)                                             | `mise activate pwsh`                                                                |
-| [`home/dot_profile.tmpl`](../home/dot_profile.tmpl)                                                                                                   | Shims dir on PATH (non-interactive)                                                 |
-| [`home/winget.yaml.tmpl`](../home/winget.yaml.tmpl)                                                                                                   | Removes the superseded winget mise package                                          |
+| File                                                                                                                                                        | Role                                                                                |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| [`home/.chezmoidata/mise.yaml`](../home/.chezmoidata/mise.yaml)                                                                                             | Pinned mise version for the Windows and Linux installs (Renovate-tracked)           |
+| [`home/.chezmoidata/pkl.yaml`](../home/.chezmoidata/pkl.yaml)                                                                                               | Pinned `pkl` version for the Termux install (Renovate-tracked)                      |
+| [`home/.chezmoiexternal.yaml.tmpl`](../home/.chezmoiexternal.yaml.tmpl)                                                                                     | `mise-guide` skill archive → `~/.agents/skills/mise-guide/`                         |
+| [`home/.chezmoiignore`](../home/.chezmoiignore)                                                                                                             | Gates the android scripts to Termux only                                            |
+| [`home/.chezmoitemplates/dsc/user/pkl.yaml`](../home/.chezmoitemplates/dsc/user/pkl.yaml)                                                                   | Termux out-of-band `pkl` install, from the DSC user document                        |
+| [`home/dot_local/bin/executable_pkl`](../home/dot_local/bin/executable_pkl)                                                                                 | Termux: launches that `pkl` through `grun`                                          |
+| [`home/.chezmoiscripts/android/run_onchange_before.sh.tmpl`](../home/.chezmoiscripts/android/run_onchange_before.sh.tmpl)                                   | Termux mise and what the apply runs (`pkg`)                                         |
+| [`home/.chezmoitemplates/dsc/user/packages.yaml`](../home/.chezmoitemplates/dsc/user/packages.yaml)                                                         | Termux native-bionic everyday tools and linters (`pkg`), from the DSC user document |
+| [`home/.chezmoitemplates/install-mise.sh`](../home/.chezmoitemplates/install-mise.sh)                                                                       | Linux and macOS pinned mise install, through the release's `install.sh`             |
+| [`home/.chezmoiscripts/windows/run_onchange_before_00-install-mise.ps1.tmpl`](../home/.chezmoiscripts/windows/run_onchange_before_00-install-mise.ps1.tmpl) | Windows pinned mise install, through the release's `install.ps1`                    |
+| [`home/.chezmoitemplates/mise-install`](../home/.chezmoitemplates/mise-install)                                                                             | Shared body of the per-platform global-tool install script                          |
+| [`home/dot_bashrc.tmpl`](../home/dot_bashrc.tmpl)                                                                                                           | `mise activate bash` (interactive)                                                  |
+| [`home/dot_config/mise/conf.d/`](../home/dot_config/mise/conf.d)                                                                                            | Global mise config fragments, gated per-platform by their own ignore                |
+| [`home/dot_config/mise/mise.lock`](../home/dot_config/mise/mise.lock)                                                                                       | Global tools' lockfile, with dependency graphs in `locks/` (`mise run lock:global`) |
+| [`home/dot_config/powershell/profile.d/15-mise.ps1`](../home/dot_config/powershell/profile.d/15-mise.ps1)                                                   | `mise activate pwsh`                                                                |
+| [`home/dot_profile.tmpl`](../home/dot_profile.tmpl)                                                                                                         | Shims dir on PATH (non-interactive)                                                 |
+| [`home/winget.yaml.tmpl`](../home/winget.yaml.tmpl)                                                                                                         | Removes the superseded winget mise package                                          |
 
 ## mise Installation Per Platform
 
-| Platform         | Source                  | mise binary     | Resolution path                      |
-| ---------------- | ----------------------- | --------------- | ------------------------------------ |
-| Windows          | pinned release `.zip`   | `~/.local/bin`  | shims at `%LOCALAPPDATA%\mise\shims` |
-| Linux            | pinned release binary   | `~/.local/bin`  | `mise activate` / shims              |
-| macOS            | Homebrew formula `mise` | Homebrew prefix | `mise activate` / shims              |
-| Android (Termux) | `pkg install mise`      | Termux prefix   | `mise activate` / shims              |
+| Platform         | Source                         | mise binary    | Resolution path                      |
+| ---------------- | ------------------------------ | -------------- | ------------------------------------ |
+| Windows          | pinned release's `install.ps1` | `~/.local/bin` | shims at `%LOCALAPPDATA%\mise\shims` |
+| Linux, macOS     | pinned release's `install.sh`  | `~/.local/bin` | `mise activate` / shims              |
+| Android (Termux) | `pkg install mise`             | Termux prefix  | `mise activate` / shims              |
 
 On Windows the user [DSC document](dsc.md) also puts
 `%LOCALAPPDATA%\mise\shims` on the **user** PATH, so mise-managed tools
 resolve even in non-interactive contexts that never run `mise activate`.
 
-Windows and Linux pin mise itself. macOS and Termux take whatever their
-package manager currently has, which tracks upstream closely enough to need no
-pin. winget does not: its `jdx.mise` manifest sat six releases and eight days
-behind, long enough for a setting to ship upstream and stay unreachable on the
-platform that wanted it. Linux had the opposite problem: `mise.run` installed
-the latest build once and nothing upgraded it, so a host kept the build it was
-set up with. So the version lives in
+Windows, Linux and macOS pin mise itself. Termux takes `pkg`'s, a native
+Android build, where upstream publishes only linux-musl. winget's `jdx.mise`
+manifest sat six releases and eight days behind, long enough for a setting to
+ship upstream and stay unreachable on the platform that wanted it, and
+`mise.run` installed the latest build once and nothing upgraded it, so a host
+kept the build it was set up with. So the version lives in
 [`.chezmoidata/mise.yaml`](../home/.chezmoidata/mise.yaml) with a `renovate:`
-| [`home/.chezmoidata/pkl.yaml`](../home/.chezmoidata/pkl.yaml) | Pinned `pkl` version for the Termux install (Renovate-tracked) |
-annotation, and each platform's `run_onchange_before_install-mise` script
-fetches that release and verifies it against the SHA256 the release publishes
-per asset. A version bump changes the rendered script, so the next apply
-re-runs it.
+annotation, and each platform's `run_onchange_before_00-install-mise` script
+runs the installer that release publishes: `install.sh`, or `install.ps1` on
+Windows. A release is immutable, so the pin fixes the installer, the archive it
+fetches and the checksums it verifies. A version bump changes the rendered
+script, so the next apply re-runs it.
 
-On Linux,
-[`run_onchange_before_install-mise.sh.tmpl`](../home/.chezmoiscripts/linux/run_onchange_before_install-mise.sh.tmpl)
-takes the bare binary, the only file it needs. On Windows,
-[`run_onchange_before_install-mise.ps1.tmpl`](../home/.chezmoiscripts/windows/run_onchange_before_install-mise.ps1.tmpl)
-takes the `.zip` rather than the bare `.exe`, because only the
-archive carries `mise-shim.exe`: absent that, mise warns and drops from the
-default `exe` shim mode to writing batch shims instead. The winget manifest
-carries an `Ensure: Absent` entry for `jdx.mise` so a host provisioned before
-the switch drops its old copy rather than leaving two on PATH.
+`install.ps1` puts `mise-shim.exe` beside `mise.exe`: absent that, mise warns
+and drops from the default `exe` shim mode to writing batch shims instead. The
+winget manifest carries an `Ensure: Absent` entry for `jdx.mise`, and the macOS
+script uninstalls Homebrew's formula, so a host provisioned before the switch
+drops its old copy rather than leaving two on PATH.
 
 The pin is what makes `min_version` in a project `mise.toml` enforceable: with
 winget supplying the binary, a floor the repo declared could sit above
