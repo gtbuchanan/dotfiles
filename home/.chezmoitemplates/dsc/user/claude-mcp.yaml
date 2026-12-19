@@ -1,0 +1,18 @@
+  # Claude Code's user-scope MCP servers. A server registered by hand under
+  # another name stays as it is. See docs/mcp.md.
+  - name: claudeMcpMicrosoftLearn
+    type: Dotfiles/ClaudeMcpServer
+    properties:
+      name: microsoft-learn
+      server:
+        type: http
+        url: https://learn.microsoft.com/api/mcp
+  # readonly-mcp, which the pnpm-globals shard installs. Registration only
+  # names the command, so it holds before the binary is installed.
+  - name: claudeMcpReadonly
+    type: Dotfiles/ClaudeMcpServer
+    properties:
+      name: readonly
+      server:
+        type: stdio
+        command: readonly-mcp

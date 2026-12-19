@@ -27,6 +27,12 @@
 {{- else if eq .chezmoi.os "android" -}}
 {{-   $shards = list "blesh" "claude-skills" "gh-stack" "glibc" "nerd-font" "packages" "pkl" "pnpm-globals" "powershell" "ps-modules" "ssh-agent-hook" "sshd" -}}
 {{- end -}}
+{{- /* Claude Code comes from winget on Windows and claude-code-termux on
+       Termux, and from nothing here elsewhere. A host that gains it renders
+       a new document, so its runner applies it again. */ -}}
+{{- if lookPath "claude" -}}
+{{-   $shards = append $shards "claude-mcp" -}}
+{{- end -}}
 $schema: https://aka.ms/dsc/schemas/v3/bundled/config/document.json
 directives:
   securityContext: restricted

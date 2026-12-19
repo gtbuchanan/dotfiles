@@ -1,25 +1,21 @@
 # MCP Servers
 
 This repo registers MCP servers with the agent clients running on each
-machine: Claude Code via `claude mcp add` calls in install scripts,
-VS Code (Copilot) via a per-OS user `mcp.json` rendered from a shared
-template, and GitHub Copilot CLI via a chezmoi-managed
-`~/.copilot/mcp-config.json`. Currently provisioned on Windows and
-Android only — Linux and macOS would need install scripts added.
+machine: Claude Code through the DSC user document, VS Code (Copilot) via a
+per-OS user `mcp.json` rendered from a shared template, and GitHub Copilot
+CLI via a chezmoi-managed `~/.copilot/mcp-config.json`.
 
 ## File Map
 
-| File                                                                                                                                                                | Role                                                                   |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| [`home/.chezmoiscripts/android/run_onchange_after_claude-configure.sh`](../home/.chezmoiscripts/android/run_onchange_after_claude-configure.sh)                     | Android: HTTP MCP registrations (microsoft-learn)                      |
-| [`home/.chezmoiscripts/android/run_onchange_after_mcp-readonly-install.sh.tmpl`](../home/.chezmoiscripts/android/run_onchange_after_mcp-readonly-install.sh.tmpl)   | Android: register `readonly-mcp` (stdio); `setsid` workaround          |
-| [`home/.chezmoiscripts/windows/run_onchange_after_claude-configure.ps1.tmpl`](../home/.chezmoiscripts/windows/run_onchange_after_claude-configure.ps1.tmpl)         | Windows: HTTP MCP registrations (folded into Claude configure)         |
-| [`home/.chezmoiscripts/windows/run_onchange_after_mcp-readonly-install.ps1.tmpl`](../home/.chezmoiscripts/windows/run_onchange_after_mcp-readonly-install.ps1.tmpl) | Windows: register `readonly-mcp` (stdio)                               |
-| [`home/.chezmoitemplates/vscode_mcp.json`](../home/.chezmoitemplates/vscode_mcp.json)                                                                               | VS Code `servers` config, rendered into each OS's user `mcp.json`      |
-| [`home/dot_claude/settings.json.tmpl`](../home/dot_claude/settings.json.tmpl)                                                                                       | Claude permissions `allow` list — explicitly enumerates every MCP tool |
-| [`home/dot_config/powershell/profile.d/10-functions.ps1.tmpl`](../home/dot_config/powershell/profile.d/10-functions.ps1.tmpl)                                       | `copilot` wrapper re-passing each server as `--allow-tool` (Windows)   |
-| [`home/dot_copilot/mcp-config.json`](../home/dot_copilot/mcp-config.json)                                                                                           | Copilot CLI `mcpServers` config (shared across OSes)                   |
-| [`pnpm-workspace.yaml`](../pnpm-workspace.yaml)                                                                                                                     | `@readonly-mcp/server` pin (`globals` catalog)                         |
+| File                                                                                                                          | Role                                                                                                |
+| ----------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| [`home/.chezmoitemplates/dsc/user/claude-mcp.yaml`](../home/.chezmoitemplates/dsc/user/claude-mcp.yaml)                       | The DSC shard registering Claude's servers, on every OS with `claude`                               |
+| [`crates/dsc-claude-mcp-server/`](../crates/dsc-claude-mcp-server)                                                            | The [`Dotfiles/ClaudeMcpServer`](../crates/dsc-claude-mcp-server/README.md) resource the shard uses |
+| [`home/.chezmoitemplates/vscode_mcp.json`](../home/.chezmoitemplates/vscode_mcp.json)                                         | VS Code `servers` config, rendered into each OS's user `mcp.json`                                   |
+| [`home/dot_claude/settings.json.tmpl`](../home/dot_claude/settings.json.tmpl)                                                 | Claude permissions `allow` list — explicitly enumerates every MCP tool                              |
+| [`home/dot_config/powershell/profile.d/10-functions.ps1.tmpl`](../home/dot_config/powershell/profile.d/10-functions.ps1.tmpl) | `copilot` wrapper re-passing each server as `--allow-tool` (Windows)                                |
+| [`home/dot_copilot/mcp-config.json`](../home/dot_copilot/mcp-config.json)                                                     | Copilot CLI `mcpServers` config (shared across OSes)                                                |
+| [`pnpm-workspace.yaml`](../pnpm-workspace.yaml)                                                                               | `@readonly-mcp/server` pin (`globals` catalog)                                                      |
 
 ## Servers
 
@@ -33,9 +29,9 @@ for the current tool allowlist.
 Installed on every OS by the pnpm-globals DSC shard, and
 registered per client:
 
-- **Claude**: each OS's `mcp-readonly-install` script registers the
-  binary as a user-scope stdio MCP. It runs before the DSC user document
-  installs the binary, which registration doesn't need.
+- **Claude**: the `claude-mcp` DSC shard registers the binary as a
+  user-scope stdio MCP. Registration only names the command, so it holds
+  before the pnpm-globals shard installs the binary.
 - **VS Code**: a `servers.readonly` entry in the shared
   [`vscode_mcp.json`](../home/.chezmoitemplates/vscode_mcp.json) template, applied to every OS that deploys
   VS Code config.
@@ -52,8 +48,8 @@ shard.
 
 Microsoft's hosted HTTP MCP. Registered per client:
 
-- **Claude**: each OS's `claude-configure` script registers the
-  endpoint as a user-scope HTTP MCP.
+- **Claude**: the `claude-mcp` DSC shard registers the endpoint as a
+  user-scope HTTP MCP.
 - **VS Code**: a `servers.microsoft-learn` entry in the shared
   [`vscode_mcp.json`](../home/.chezmoitemplates/vscode_mcp.json) template.
 - **Copilot CLI**: an `mcpServers.microsoft-learn` entry in
@@ -104,8 +100,8 @@ Windows is the only platform that has it.
 
 ## Gaps
 
-- **Linux/macOS** install `readonly-mcp` and deploy its VS Code and
-  Copilot CLI registrations, but have no Claude registration script.
+- **Linux/macOS**: nothing here installs Claude Code, so the
+  `claude-mcp` shard registers its servers only once a person has.
 - **Codex** is configured by this repo (see
   [`agent-config.md`](agent-config.md)) but gets no MCP registration
   at all — it reads `~/.codex/config.toml`, which isn't managed here.

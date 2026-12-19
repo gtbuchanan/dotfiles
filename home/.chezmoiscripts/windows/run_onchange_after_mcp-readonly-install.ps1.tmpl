@@ -1,5 +1,0 @@
-$ErrorActionPreference = 'Stop'
-<# Registers readonly-mcp with Claude. The pnpm-globals DSC shard installs it;
-   registration only names the command, so it can come first. #>
-claude mcp remove readonly --scope user 2>$null
-claude mcp add --scope user readonly -- readonly-mcp
