@@ -1,0 +1,87 @@
+//! `dsc-claude-plugin`: the `Dotfiles/ClaudePlugin` DSC resource, which keeps
+//! one of Claude Code's plugins installed at user scope, or uninstalled. dsc
+//! runs it per instance as `get`, `test` or `set`, passing the instance as
+//! JSON; see dsc-claude-plugin.dsc.resource.json beside this crate's manifest.
+
+use dotfiles_dsc_claude_plugin::claude;
+use dotfiles_dsc_claude_plugin::plugin::{commands, installed};
+use dotfiles_dsc_resource::Resource;
+use serde::{Deserialize, Serialize};
+use std::process::ExitCode;
+
+/// One instance of the resource, as dsc passes it and as it's reported back.
+#[derive(Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct Instance {
+    /// The plugin, as `name@marketplace`.
+    plugin: String,
+    /// Whether the plugin is kept installed. Reported false while it isn't.
+    #[serde(
+        rename = "_exist",
+        default = "dotfiles_dsc_resource::default_true",
+        skip_serializing_if = "dotfiles_dsc_resource::is_true"
+    )]
+    exist: bool,
+    #[serde(
+        rename = "_inDesiredState",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    in_desired_state: Option<bool>,
+}
+
+impl Instance {
+    /// This instance as Claude holds it now.
+    fn report(&self, installed: bool, in_desired_state: Option<bool>) -> Self {
+        Self {
+            plugin: self.plugin.clone(),
+            exist: installed,
+            in_desired_state,
+        }
+    }
+}
+
+/// Whether Claude has `plugin` installed at user scope now.
+fn observe(plugin: &str) -> Result<bool, String> {
+    installed(&claude::run(&["plugin", "list", "--json"])?, plugin)
+}
+
+/// The resource: one plugin, as `Instance` describes.
+struct ClaudePlugin;
+
+impl Resource for ClaudePlugin {
+    type Instance = Instance;
+
+    fn get(&self, instance: &Instance) -> Result<Instance, String> {
+        Ok(instance.report(observe(&instance.plugin)?, None))
+    }
+
+    fn test(&self, instance: &Instance) -> Result<Instance, String> {
+        let held = observe(&instance.plugin)?;
+        Ok(instance.report(held, Some(held == instance.exist)))
+    }
+
+    fn set(&self, instance: &Instance) -> Result<Instance, String> {
+        let before = observe(&instance.plugin)?;
+        for args in commands(&instance.plugin, instance.exist, before) {
+            claude::run(&args)?;
+        }
+        let after = observe(&instance.plugin)?;
+        if after != instance.exist {
+            return Err(format!(
+                "Claude doesn't hold {} as declared after {}",
+                instance.plugin,
+                if instance.exist {
+                    "installing it"
+                } else {
+                    "uninstalling it"
+                }
+            ));
+        }
+        Ok(instance.report(after, None))
+    }
+}
+
+fn main() -> ExitCode {
+    dotfiles_dsc_resource::run("dsc-claude-plugin", &ClaudePlugin)
+}

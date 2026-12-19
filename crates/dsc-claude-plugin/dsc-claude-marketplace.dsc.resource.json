@@ -1,0 +1,103 @@
+{
+  "$schema": "https://aka.ms/dsc/schemas/v3/bundled/resource/manifest.json",
+  "description": "One of Claude Code's plugin marketplaces, added at user scope from a GitHub repository through claude plugin marketplace add when Claude doesn't list it, or, where _exist is false, removed through claude plugin marketplace remove when it does. One added from another source is reported, not replaced.",
+  "exitCodes": {
+    "0": "Success",
+    "1": "Error"
+  },
+  "get": {
+    "args": [
+      "get",
+      {
+        "jsonInputArg": "--input",
+        "mandatory": true
+      }
+    ],
+    "executable": "dsc-claude-marketplace"
+  },
+  "schema": {
+    "embedded": {
+      "$defs": {
+        "https://raw.githubusercontent.com/PowerShell/DSC/main/schemas/v3/resource/properties/exist.json": {
+          "$id": "https://raw.githubusercontent.com/PowerShell/DSC/main/schemas/v3/resource/properties/exist.json",
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "default": true,
+          "description": "Indicates whether the DSC resource instance should exist.",
+          "enum": [
+            false,
+            true
+          ],
+          "title": "Instance should exist",
+          "type": "boolean"
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "else": {
+        "required": [
+          "repo"
+        ]
+      },
+      "if": {
+        "properties": {
+          "_exist": {
+            "const": false
+          }
+        },
+        "required": [
+          "_exist"
+        ]
+      },
+      "properties": {
+        "_exist": {
+          "$ref": "https://raw.githubusercontent.com/PowerShell/DSC/main/schemas/v3/resource/properties/exist.json"
+        },
+        "_inDesiredState": {
+          "readOnly": true,
+          "type": "boolean"
+        },
+        "name": {
+          "description": "The name the marketplace's own manifest gives it, which Claude lists it under.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "repo": {
+          "description": "The GitHub repository it is added from, as owner/repo, required unless _exist is false. Current when it differs from the one Claude holds only in case.",
+          "pattern": "^[^/\\s]+/[^/\\s]+$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "ClaudeMarketplace",
+      "type": "object"
+    }
+  },
+  "set": {
+    "args": [
+      "set",
+      {
+        "jsonInputArg": "--input",
+        "mandatory": true
+      }
+    ],
+    "executable": "dsc-claude-marketplace",
+    "handlesExist": true,
+    "implementsPretest": true,
+    "return": "state"
+  },
+  "test": {
+    "args": [
+      "test",
+      {
+        "jsonInputArg": "--input",
+        "mandatory": true
+      }
+    ],
+    "executable": "dsc-claude-marketplace",
+    "return": "state"
+  },
+  "type": "Dotfiles/ClaudeMarketplace",
+  "version": "0.1.0"
+}
