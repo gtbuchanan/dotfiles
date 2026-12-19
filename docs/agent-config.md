@@ -16,11 +16,10 @@ read `~/.agents/` directly like Cursor / Gemini CLI / OpenCode):
 
 | File                                                                                                                                              | Role                                                                                                      |
 | ------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| [`home/.chezmoitemplates/dsc/user/claude-skills.yaml`](../home/.chezmoitemplates/dsc/user/claude-skills.yaml)                                     | `~/.claude/skills` → `~/.agents/skills` on Windows, as a directory link                                   |
+| [`home/.chezmoitemplates/dsc/user/claude-skills.yaml`](../home/.chezmoitemplates/dsc/user/claude-skills.yaml)                                     | `~/.claude/skills` → `~/.agents/skills`                                                                   |
 | [`home/.chezmoiexternal.yaml.tmpl`](../home/.chezmoiexternal.yaml.tmpl)                                                                           | Skill archive URLs + host-conditional gating                                                              |
 | [`home/AppData/Roaming/Code/user/prompts/personal.instructions.md.tmpl`](../home/AppData/Roaming/Code/user/prompts/personal.instructions.md.tmpl) | VS Code prompts wrapper (adds `applyTo: '**'` frontmatter)                                                |
 | [`home/dot_claude/CLAUDE.md.tmpl`](../home/dot_claude/CLAUDE.md.tmpl)                                                                             | Claude wrapper: includes shared instructions + Claude-only sections (LSP, Worktree Sessions, Agent Teams) |
-| [`home/dot_claude/symlink_skills`](../home/dot_claude/symlink_skills)                                                                             | `~/.claude/skills` → `~/.agents/skills`                                                                   |
 | [`home/dot_codex/AGENTS.md.tmpl`](../home/dot_codex/AGENTS.md.tmpl)                                                                               | Codex wrapper (pass-through)                                                                              |
 | [`home/dot_config/AGENTS.md.tmpl`](../home/dot_config/AGENTS.md.tmpl)                                                                             | Shared user-level instructions (source of truth)                                                          |
 | [`home/dot_copilot/copilot-instructions.md.tmpl`](../home/dot_copilot/copilot-instructions.md.tmpl)                                               | Copilot wrapper (pass-through)                                                                            |
@@ -68,8 +67,8 @@ Skills deploy to `~/.agents/skills/<name>/` via chezmoi externals
 cross-tool location read natively by Codex CLI, Cursor, Gemini CLI,
 OpenCode, and GitHub Copilot (in VS Code and Visual Studio 2026).
 
-Claude Code only reads `~/.claude/skills`, so a single chezmoi-managed
-symlink redirects it:
+Claude Code only reads `~/.claude/skills`, so a single symlink, which the
+DSC user document keeps, redirects it:
 
 ```text
 ~/.agents/skills/         ← chezmoi externals land here
@@ -77,12 +76,10 @@ symlink redirects it:
     worktrunk/SKILL.md
     …
 
-~/.claude/skills → ../.agents/skills   (home/dot_claude/symlink_skills)
+~/.claude/skills → ../.agents/skills   (dsc/user/claude-skills.yaml)
 ```
 
-One symlink keeps every tool reading the same files. On Windows, where
-chezmoi's `symlink_` makes a file link, the DSC user document makes it
-instead (`dsc/user/claude-skills.yaml`).
+One symlink keeps every tool reading the same files.
 
 ### Pinning
 

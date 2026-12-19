@@ -1,6 +1,6 @@
 # dsc-symlink
 
-The `Dotfiles/Symlink` [DSC v3](https://learn.microsoft.com/powershell/dsc/overview) resource. It keeps one symbolic link pointing at a target, for a file that belongs outside `$HOME`, where chezmoi doesn't reach, but whose content chezmoi deploys inside it, such as Termux's ssh-agent start hook. How documents, runners and repo-built resources fit together is in [docs/dsc.md](https://github.com/gtbuchanan/dotfiles/blob/main/docs/dsc.md#repo-resources).
+The `Dotfiles/Symlink` [DSC v3](https://learn.microsoft.com/powershell/dsc/overview) resource. It keeps one symbolic link pointing at a target, such as Termux's ssh-agent start hook or `~/.claude/skills`. How documents, runners and repo-built resources fit together is in [docs/dsc.md](https://github.com/gtbuchanan/dotfiles/blob/main/docs/dsc.md#repo-resources).
 
 ## Manifest and binary
 
@@ -25,4 +25,4 @@ The manifest's embedded schema and the `Instance` struct in `src/main.rs` descri
 
 ## Platform behavior
 
-It manages links on Unix and Windows. Windows creates them without elevation only under Developer Mode. Termux and Windows install the binary.
+It manages links on Unix and Windows. Windows creates them without elevation only under Developer Mode. Every OS installs the binary.

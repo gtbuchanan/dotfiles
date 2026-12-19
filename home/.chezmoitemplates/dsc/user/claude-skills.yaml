@@ -1,12 +1,11 @@
   # Claude Code reads skills only from ~/.claude/skills, so it links to
-  # ~/.agents/skills, where chezmoi's externals put them for every tool.
-  # Elsewhere chezmoi makes this link itself, from dot_claude/symlink_skills,
-  # but on Windows its symlink_ makes a file link, which a directory can't be
-  # opened through. The link is relative, as chezmoi writes it on other OSes,
-  # and creating it unelevated takes the Developer Mode the admin document
-  # turns on.
+  # ~/.agents/skills, where chezmoi's externals put them for every tool. The
+  # link is relative, so it survives a moved home directory. On Windows it is
+  # a directory link, which takes the Developer Mode the admin document turns
+  # on to create unelevated.
+{{- $home := ternary "USERPROFILE" "HOME" (eq .chezmoi.os "windows") }}
   - name: claudeSkills
     type: Dotfiles/Symlink
     properties:
-      path: "[path(envvar('USERPROFILE'), '.claude', 'skills')]"
-      target: '..\.agents\skills'
+      path: "[path(envvar('{{ $home }}'), '.claude', 'skills')]"
+      target: "[path('..', '.agents', 'skills')]"

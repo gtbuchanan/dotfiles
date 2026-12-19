@@ -170,8 +170,7 @@ home/
 │   └── private_starship.toml    # Starship prompt
 ├── dot_claude/
 │   ├── CLAUDE.md.tmpl            # References dot_config/AGENTS.md.tmpl
-│   ├── settings.json.tmpl       # Auto-allow permissions + status line
-│   └── symlink_skills           # → ../.agents/skills
+│   └── settings.json.tmpl       # Auto-allow permissions + status line
 ├── dot_copilot/                 # GitHub Copilot instructions (references AGENTS.md)
 ├── private_dot_vim/             # Vim config, plugins, after-plugin overrides
 ├── private_dot_ssh/             # SSH config
