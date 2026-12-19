@@ -9,13 +9,13 @@ copy installed inside WSL.
 
 ## File Map
 
-| File                                                                                                                                                        | Role                                                                               |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| [`crates/coderabbit`](../crates/coderabbit/README.md)                                                                                                       | Windows forwarder: runs the CLI in WSL with the caller's repository handed over    |
-| [`.config/mise/tasks/install/binaries`](../.config/mise/tasks/install/binaries)                                                                             | Installs the forwarder into `~/.local/bin` on Windows                              |
-| [`home/.chezmoiscripts/linux/run_onchange_after_coderabbit-install.sh`](../home/.chezmoiscripts/linux/run_onchange_after_coderabbit-install.sh)             | Native CLI install via `cli.coderabbit.ai/install.sh` (runs inside WSL on Windows) |
-| [`home/.chezmoiscripts/windows/run_onchange_after_claude-configure.ps1.tmpl`](../home/.chezmoiscripts/windows/run_onchange_after_claude-configure.ps1.tmpl) | `claude plugin install coderabbit` (Windows-only, alongside the LSP plugins)       |
-| [`home/dot_claude/settings.json.tmpl`](../home/dot_claude/settings.json.tmpl)                                                                               | Enables `coderabbit@claude-plugins-official`                                       |
+| File                                                                                                                                            | Role                                                                               |
+| ----------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| [`crates/coderabbit`](../crates/coderabbit/README.md)                                                                                           | Windows forwarder: runs the CLI in WSL with the caller's repository handed over    |
+| [`.config/mise/tasks/install/binaries`](../.config/mise/tasks/install/binaries)                                                                 | Installs the forwarder into `~/.local/bin` on Windows                              |
+| [`home/.chezmoiscripts/linux/run_onchange_after_coderabbit-install.sh`](../home/.chezmoiscripts/linux/run_onchange_after_coderabbit-install.sh) | Native CLI install via `cli.coderabbit.ai/install.sh` (runs inside WSL on Windows) |
+| [`home/.chezmoitemplates/dsc/user/claude-plugins.yaml`](../home/.chezmoitemplates/dsc/user/claude-plugins.yaml)                                 | Installs the plugin on every OS with `claude`                                      |
+| [`home/dot_claude/settings.json.tmpl`](../home/dot_claude/settings.json.tmpl)                                                                   | Enables `coderabbit@claude-plugins-official`                                       |
 
 ## CLI Install
 
@@ -37,9 +37,7 @@ Code marketplace exposes two skills:
 - `coderabbit:autofix` — surfaces existing review-thread feedback from
   GitHub and applies fixes with per-change approval.
 
-The plugin is enabled in [`home/dot_claude/settings.json.tmpl`](../home/dot_claude/settings.json.tmpl). On
-Windows it's installed by the `claude-configure` script, which calls
-`claude plugin install coderabbit` alongside the LSP plugins (the
-`claude plugin` CLI can't be driven from `settings.json`, so it has to
-live in a `run_onchange` script — see [`claude-code.md`](claude-code.md)
-for the wider picture).
+The plugin is enabled in [`home/dot_claude/settings.json.tmpl`](../home/dot_claude/settings.json.tmpl) and
+installed by the user DSC document's `claude-plugins` shard, on every OS
+with `claude`. See [`claude-code.md`](claude-code.md) for the wider
+picture.

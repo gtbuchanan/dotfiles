@@ -1,0 +1,43 @@
+{{- /* Included by dsc/user.yaml wherever claude is on PATH. */ -}}
+{{- $windows := eq .chezmoi.os "windows" -}}
+{{- $pwsh := lookPath "pwsh" }}
+  # Claude Code's plugins, installed at user scope. dot_claude/settings.json
+  # enables them and declares their marketplaces, so retiring one means
+  # dropping it there and setting _exist false here in the same change. See
+  # docs/claude-code.md. Claude adds its official marketplace on the first
+  # install from it.
+  - name: claudePluginCoderabbit
+    type: Dotfiles/ClaudePlugin
+    properties:
+      plugin: coderabbit@claude-plugins-official
+{{- if or $windows $pwsh }}
+  - name: claudeMarketplaceLsps
+    type: Dotfiles/ClaudeMarketplace
+    properties:
+      name: claude-code-lsps
+      repo: Piebald-AI/claude-code-lsps
+{{- end }}
+{{- if $windows }}
+  # Their language servers come from the pnpm-globals shard, which installs
+  # them on Windows alone.
+  - name: claudePluginVtsls
+    type: Dotfiles/ClaudePlugin
+    dependsOn:
+      - "[resourceId('Dotfiles/ClaudeMarketplace', 'claudeMarketplaceLsps')]"
+    properties:
+      plugin: vtsls@claude-code-lsps
+  - name: claudePluginVueVolar
+    type: Dotfiles/ClaudePlugin
+    dependsOn:
+      - "[resourceId('Dotfiles/ClaudeMarketplace', 'claudeMarketplaceLsps')]"
+    properties:
+      plugin: vue-volar@claude-code-lsps
+{{- end }}
+{{- if $pwsh }}
+  - name: claudePluginPowerShellEditorServices
+    type: Dotfiles/ClaudePlugin
+    dependsOn:
+      - "[resourceId('Dotfiles/ClaudeMarketplace', 'claudeMarketplaceLsps')]"
+    properties:
+      plugin: powershell-editor-services@claude-code-lsps
+{{- end }}

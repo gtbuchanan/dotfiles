@@ -32,6 +32,7 @@
        a new document, so its runner applies it again. */ -}}
 {{- if lookPath "claude" -}}
 {{-   $shards = append $shards "claude-mcp" -}}
+{{-   $shards = append $shards "claude-plugins" -}}
 {{- end -}}
 $schema: https://aka.ms/dsc/schemas/v3/bundled/config/document.json
 directives:
