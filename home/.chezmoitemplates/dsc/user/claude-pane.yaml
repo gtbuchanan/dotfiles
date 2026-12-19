@@ -1,0 +1,27 @@
+{{- /* Included by dsc/user.yaml on Windows. */ -}}
+{{- $handler := joinPath .chezmoi.homeDir ".claude" "focus-pane.ps1" -}}
+{{- $command := printf "pwsh.exe -NoProfile -ExecutionPolicy Bypass -File \"%s\" \"%%1\"" $handler }}
+  # The claude-pane:// URL protocol, which the Focus button on the toast from
+  # ~/.claude/notify-input.ps1 opens to switch to the waiting Claude's pane.
+  - name: claudePaneProtocol
+    type: Microsoft.Windows/Registry
+    properties:
+      keyPath: HKCU\Software\Classes\claude-pane
+      valueName: ''
+      valueData:
+        String: URL:Claude Pane
+  # Its presence, even empty, is what marks the key as a URL protocol.
+  - name: claudePaneUrlProtocol
+    type: Microsoft.Windows/Registry
+    properties:
+      keyPath: HKCU\Software\Classes\claude-pane
+      valueName: URL Protocol
+      valueData:
+        String: ''
+  - name: claudePaneHandler
+    type: Microsoft.Windows/Registry
+    properties:
+      keyPath: HKCU\Software\Classes\claude-pane\shell\open\command
+      valueName: ''
+      valueData:
+        String: {{ $command | toJson }}

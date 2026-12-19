@@ -25,14 +25,3 @@ foreach ($dir in $PluginDirs) {
     Set-Content -Path $_.FullName -Value $json -NoNewline
   }
 }
-
-# Register URL protocol for click-to-focus toast button (claude-pane://)
-$ProtocolKey = 'HKCU:\Software\Classes\claude-pane'
-$Handler = Join-Path $env:USERPROFILE '.claude\focus-pane.ps1'
-$PwshPath = (Get-Command pwsh).Source
-$Command = "`"$PwshPath`" -NoProfile -ExecutionPolicy Bypass -File `"$Handler`" `"%1`""
-New-Item -Path $ProtocolKey -Force | Out-Null
-Set-ItemProperty -Path $ProtocolKey -Name '(default)' -Value 'URL:Claude Pane'
-Set-ItemProperty -Path $ProtocolKey -Name 'URL Protocol' -Value ''
-New-Item -Path "$ProtocolKey\shell\open\command" -Force | Out-Null
-Set-ItemProperty -Path "$ProtocolKey\shell\open\command" -Name '(default)' -Value $Command
