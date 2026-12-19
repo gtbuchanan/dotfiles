@@ -431,7 +431,7 @@ repository = "github.com/pnp/cli-microsoft365"
 
 [[tools."npm:cf"]]
 version = "1.1.0"
-aube = { path = "locks/npm-cf/1.1.0", digest = "sha256:72f652f56237cd373418b7ea10d40624332c83b06c4167bcd12ebf97aeb31a1d" }
+aube = { path = "locks/npm-cf/1.1.0", digest = "sha256:49dd4acca432fddf3312256c99e3669367db914cbc9bfa373aab53743eaa33e9" }
 backend = "npm:cf"
 specifiers = ["1.1.0"]
 
@@ -442,7 +442,7 @@ repository = "github.com/cloudflare/cf"
 version = "1.0.1"
 backend = "pipx:homeassistant-cli"
 specifiers = ["1.0.1"]
-uv = { path = "locks/pipx-homeassistant-cli/1.0.1", digest = "sha256:56623277d543632d78bfe26e7153e6ae85e44591730b84da424a09f28c6afa0a" }
+uv = { path = "locks/pipx-homeassistant-cli/1.0.1", digest = "sha256:55c193348d65ddb6a18807cdb442a711d0fe50656c3e764449f0422fdda7dff6" }
 
 [[tools.pnpm]]
 version = "12.29.0"
