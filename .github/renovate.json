@@ -8,6 +8,11 @@
       "transformTemplates": [
         "{\"releases\": assets[$contains(name, /^ble-nightly-\\d{8}\\+[0-9a-f]+\\.tar\\.xz$/) and digest != null].{\"version\": $replace(name, /^ble-nightly-(.+)\\.tar\\.xz$/, \"$1\"), \"digest\": $substringAfter(digest, \"sha256:\"), \"releaseTimestamp\": updated_at}}"
       ]
+    },
+    "coderabbit-cli": {
+      "defaultRegistryUrlTemplate": "https://cli.coderabbit.ai/releases/latest/VERSION",
+      "description": "The CodeRabbit CLI publishes its releases at cli.coderabbit.ai rather than on GitHub, and names the current one in a plain-text VERSION file.",
+      "format": "plain"
     }
   },
   "customManagers": [

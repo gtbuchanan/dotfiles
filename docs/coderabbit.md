@@ -9,18 +9,25 @@ copy installed inside WSL.
 
 ## File Map
 
-| File                                                                                                                                            | Role                                                                               |
-| ----------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| [`crates/coderabbit`](../crates/coderabbit/README.md)                                                                                           | Windows forwarder: runs the CLI in WSL with the caller's repository handed over    |
-| [`.config/mise/tasks/install/binaries`](../.config/mise/tasks/install/binaries)                                                                 | Installs the forwarder into `~/.local/bin` on Windows                              |
-| [`home/.chezmoiscripts/linux/run_onchange_after_coderabbit-install.sh`](../home/.chezmoiscripts/linux/run_onchange_after_coderabbit-install.sh) | Native CLI install via `cli.coderabbit.ai/install.sh` (runs inside WSL on Windows) |
-| [`home/.chezmoitemplates/dsc/user/claude-plugins.yaml`](../home/.chezmoitemplates/dsc/user/claude-plugins.yaml)                                 | Installs the plugin on every OS with `claude`                                      |
-| [`home/dot_claude/settings.json.tmpl`](../home/dot_claude/settings.json.tmpl)                                                                   | Enables `coderabbit@claude-plugins-official`                                       |
+| File                                                                                                                                                                                                                                                  | Role                                                                            |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| [`crates/coderabbit`](../crates/coderabbit/README.md)                                                                                                                                                                                                 | Windows forwarder: runs the CLI in WSL with the caller's repository handed over |
+| [`.config/mise/tasks/install/binaries`](../.config/mise/tasks/install/binaries)                                                                                                                                                                       | Installs the forwarder into `~/.local/bin` on Windows                           |
+| [`home/.chezmoidata/coderabbit.yaml`](../home/.chezmoidata/coderabbit.yaml)                                                                                                                                                                           | The pinned CLI release, which Renovate tracks                                   |
+| [`home/.chezmoitemplates/install-coderabbit.sh`](../home/.chezmoitemplates/install-coderabbit.sh)                                                                                                                                                     | Runs the pinned release's installer                                             |
+| [`home/.chezmoiscripts/linux/run_onchange_after_coderabbit-install.sh.tmpl`](../home/.chezmoiscripts/linux/run_onchange_after_coderabbit-install.sh.tmpl), [`darwin/…`](../home/.chezmoiscripts/darwin/run_onchange_after_coderabbit-install.sh.tmpl) | Include the partial on Linux (inside WSL on Windows) and macOS                  |
+| [`test/install_coderabbit_test.sh`](../test/install_coderabbit_test.sh)                                                                                                                                                                               | shUnit2 suite for the partial                                                   |
+| [`home/.chezmoitemplates/dsc/user/claude-plugins.yaml`](../home/.chezmoitemplates/dsc/user/claude-plugins.yaml)                                                                                                                                       | Installs the plugin on every OS with `claude`                                   |
+| [`home/dot_claude/settings.json.tmpl`](../home/dot_claude/settings.json.tmpl)                                                                                                                                                                         | Enables `coderabbit@claude-plugins-official`                                    |
 
 ## CLI Install
 
-On Linux and macOS the install script runs upstream's installer, which
-drops a native binary into `~/.local/bin/`. On Windows the same script
+On Linux and macOS the install script runs the installer that the pinned
+release publishes at `cli.coderabbit.ai/releases/<version>/install.sh`,
+which verifies a signature over the release's `SHA256SUMS` and drops a
+native binary into `~/.local/bin/`. A version bump changes the rendered
+script, so it runs again then. The script keeps the installer from
+editing a shell profile and from prompting for a login or skills. On Windows the same script
 runs **inside WSL**: it lives under [`.chezmoiscripts/linux/`](../home/.chezmoiscripts/linux/), which
 only fires on Linux hosts, and the WSL distro counts. The Windows side
 never gets a native binary; `coderabbit.exe`, built from

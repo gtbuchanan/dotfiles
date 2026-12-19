@@ -1,0 +1,6 @@
+# The CodeRabbit CLI, which Linux and macOS install through the installer this
+# release publishes; see docs/coderabbit.md. Renovate reads the current release
+# from the custom.coderabbit-cli datasource in .github/renovate.json.
+---
+# renovate: datasource=custom.coderabbit-cli depName=coderabbit-cli
+coderabbit_version: '1.0.0'
