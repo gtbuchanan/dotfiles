@@ -357,7 +357,7 @@ mod tests {
         std::fs::write(&script, "export SSH_AUTH_SOCK=/run/agent.socket\n").unwrap();
 
         assert_eq!(
-            ssh_agent_socket(&sandbox.root().join("prefix")),
+            sandbox.spawning(|| ssh_agent_socket(&sandbox.root().join("prefix"))),
             Some(OsString::from("/run/agent.socket")),
         );
     }
@@ -366,15 +366,23 @@ mod tests {
     #[test]
     fn has_no_socket_without_the_agent_script() {
         let sandbox = dotfiles_test_utils::Sandbox::new();
-        assert_eq!(ssh_agent_socket(&sandbox.root().join("prefix")), None);
+        assert_eq!(
+            sandbox.spawning(|| ssh_agent_socket(&sandbox.root().join("prefix"))),
+            None
+        );
     }
 
+    /* Spawned under the sandbox's lock, as every fork in this binary is: a
+     * fork that lands while another test copies in a stub holds that stub
+     * open for writing, and its exec fails with ETXTBSY. */
     #[cfg(unix)]
     fn sh(script: &str) -> ExitStatus {
-        std::process::Command::new("sh")
-            .args(["-c", script])
-            .status()
-            .unwrap()
+        dotfiles_test_utils::Sandbox::new().spawning(|| {
+            std::process::Command::new("sh")
+                .args(["-c", script])
+                .status()
+                .unwrap()
+        })
     }
 
     #[cfg(unix)]
