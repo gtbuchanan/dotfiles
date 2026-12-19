@@ -7,21 +7,3 @@ claude plugin install vtsls@claude-code-lsps 2>$null
 claude plugin install vue-volar@claude-code-lsps 2>$null
 # claude plugin install vscode-langservers@claude-code-lsps 2>$null
 claude plugin install powershell-editor-services@claude-code-lsps 2>$null
-
-# Append .cmd to npm shim commands so Windows can resolve them
-# See: https://github.com/anthropics/claude-code/issues/16751
-$PluginDirs = @(
-  Join-Path $env:USERPROFILE '.claude/plugins/cache/claude-code-lsps'
-  Join-Path $env:USERPROFILE '.claude/plugins/marketplaces/claude-code-lsps'
-)
-$CmdShims = @('vtsls', 'vscode-html-language-server', 'vscode-css-language-server', 'vscode-eslint-language-server')
-foreach ($dir in $PluginDirs) {
-  Get-ChildItem -Path $dir -Filter '*.json' -Recurse -ErrorAction SilentlyContinue |
-    Where-Object { $_.Name -match '\.lsp\.json|marketplace\.json' } | ForEach-Object {
-    $json = Get-Content $_.FullName -Raw
-    foreach ($shim in $CmdShims) {
-      $json = $json -replace "`"command`":\s*`"$shim`"", "`"command`": `"$shim.cmd`""
-    }
-    Set-Content -Path $_.FullName -Value $json -NoNewline
-  }
-}

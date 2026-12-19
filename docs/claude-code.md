@@ -1,8 +1,7 @@
 # Claude Code
 
 Claude Code's setup in this repo spans config (`settings.json` and
-related templates), runtime fixes (LSP plugin shims on Windows; ELF
-patching on Android), and a Windows-only notification → pane-focus
+related templates), runtime fixes (ELF patching on Android), and a Windows-only notification → pane-focus
 chain that lets desktop toasts switch focus into the right psmux pane.
 
 ## File Map
@@ -12,7 +11,7 @@ chain that lets desktop toasts switch focus into the right psmux pane.
 | [`crates/command-guard/`](../crates/command-guard/)                                                                                                             | `PreToolUse` guard refusing the commands that print a vault secret or end PowerShell processes by name, built and installed as `~/.local/bin/deny-unsafe-commands` by the `install:binaries` mise task                        |
 | [`crates/statusline/`](../crates/statusline/)                                                                                                                   | The [`statusline`](../crates/statusline/README.md) bar, built and installed as `~/.local/bin/statusline` by the `install:binaries` mise task; see [Claude Code Statusline Cost Segment](#claude-code-statusline-cost-segment) |
 | [`home/.chezmoiscripts/android/run_onchange_after_claude-code-install.sh.tmpl`](../home/.chezmoiscripts/android/run_onchange_after_claude-code-install.sh.tmpl) | Termux install via the [`claude-code-termux`](https://github.com/gtbuchanan/claude-code-termux) apt package (Renovate-pinned launcher + Claude Code versions; `CLAUDE_CODE_SKIP_SETTINGS=1` so chezmoi keeps `settings.json`) |
-| [`home/.chezmoiscripts/windows/run_onchange_after_claude-configure.ps1.tmpl`](../home/.chezmoiscripts/windows/run_onchange_after_claude-configure.ps1.tmpl)     | Plugin install, LSP `.cmd`-shim rewriting                                                                                                                                                                                     |
+| [`home/.chezmoiscripts/windows/run_onchange_after_claude-configure.ps1.tmpl`](../home/.chezmoiscripts/windows/run_onchange_after_claude-configure.ps1.tmpl)     | Plugin install                                                                                                                                                                                                                |
 | [`home/dot_claude/CLAUDE.md.tmpl`](../home/dot_claude/CLAUDE.md.tmpl)                                                                                           | Wrapper that includes shared user instructions + Claude-only sections                                                                                                                                                         |
 | [`home/dot_claude/focus-pane.ps1.tmpl`](../home/dot_claude/focus-pane.ps1.tmpl)                                                                                 | `claude-pane://` URL handler — switches psmux pane and brings WezTerm to front                                                                                                                                                |
 | [`home/dot_claude/notify-input.ps1.tmpl`](../home/dot_claude/notify-input.ps1.tmpl)                                                                             | Notification hook handler — emits a BurntToast with a `Focus` button                                                                                                                                                          |
@@ -44,7 +43,7 @@ the flag is an argument.
 
 ## Windows: Plugins and LSP
 
-The Windows `claude-configure` script does several things that can't
+The Windows `claude-configure` script does two things that can't
 sit in `settings.json` because they call `claude plugin`:
 
 1. **Plugin marketplace** — adds `Piebald-AI/claude-code-lsps` so
@@ -52,12 +51,6 @@ sit in `settings.json` because they call `claude plugin`:
    resolvable.
 2. **Plugin install** — coderabbit, vtsls, vue-volar,
    powershell-editor-services.
-3. **`.cmd`-shim rewriting** — Claude Code's plugin manifests
-   reference LSP binaries by bare name (`"command": "vtsls"`). On
-   Windows, pnpm installs those LSPs as `.cmd` shims, so the bare
-   name doesn't resolve. The script rewrites every `.lsp.json` and
-   `marketplace.json` to append `.cmd` to known shim commands. See
-   [issue #16751](https://github.com/anthropics/claude-code/issues/16751).
 
 The settings template gates which plugins are enabled.
 `vscode-langservers` is intentionally **disabled** because it routes
