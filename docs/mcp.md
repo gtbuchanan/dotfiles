@@ -30,7 +30,7 @@ exposes allowlisted read-only access to common CLI tools so agents can
 inspect state without `Bash` permission prompts. See the upstream repo
 for the current tool allowlist.
 
-Installed on Windows and Termux by the pnpm-globals DSC shard, and
+Installed on every OS by the pnpm-globals DSC shard, and
 registered per client:
 
 - **Claude**: each OS's `mcp-readonly-install` script registers the
@@ -104,10 +104,8 @@ Windows is the only platform that has it.
 
 ## Gaps
 
-- **Linux/macOS** have the VS Code and Copilot CLI registrations
-  deployed but no `readonly-mcp` binary installed and no Claude
-  registration script. If Claude or Copilot is used there, add an
-  install script modeled on the Windows or Android version.
+- **Linux/macOS** install `readonly-mcp` and deploy its VS Code and
+  Copilot CLI registrations, but have no Claude registration script.
 - **Codex** is configured by this repo (see
   [`agent-config.md`](agent-config.md)) but gets no MCP registration
   at all — it reads `~/.codex/config.toml`, which isn't managed here.

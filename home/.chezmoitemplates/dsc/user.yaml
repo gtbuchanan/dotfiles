@@ -18,7 +18,7 @@
 {{-     $shards = append $shards "ps-modules" -}}
 {{-   end -}}
 {{- else if eq .chezmoi.os "linux" -}}
-{{-   $shards = list "blesh" "claude-skills" "nerd-font" -}}
+{{-   $shards = list "blesh" "claude-skills" "nerd-font" "pnpm-globals" -}}
 {{- /* Only Ubuntu gets PowerShell, as a snap from run_onchange_before. As on
          macOS, a host that gains it renders a new document. */ -}}
 {{-   if lookPath "pwsh" -}}

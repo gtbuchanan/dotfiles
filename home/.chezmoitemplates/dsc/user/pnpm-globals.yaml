@@ -1,9 +1,9 @@
 {{- $catalog := (include "../pnpm-workspace.yaml" | fromYaml).catalogs.globals -}}
-{{- $names := list "@playwright/cli" -}}
+{{- $names := list "@playwright/cli" "@readonly-mcp/server" -}}
 {{- if eq .chezmoi.os "android" -}}
-{{-   $names = concat $names (list "@openai/codex" "@readonly-mcp/server") -}}
+{{-   $names = append $names "@openai/codex" -}}
 {{- else if eq .chezmoi.os "windows" -}}
-{{-   $names = concat $names (list "@readonly-mcp/server" "@vtsls/language-server" "@vue/language-server" "vscode-langservers-extracted") -}}
+{{-   $names = concat $names (list "@vtsls/language-server" "@vue/language-server" "vscode-langservers-extracted") -}}
 {{- end -}}
 {{- /* Backs the bw wrapper, through which ssh-askpass serves passwords for
        hosts that can't do key auth. Personal-only: work hosts have no such

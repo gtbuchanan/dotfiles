@@ -2,8 +2,7 @@
 
 Global pnpm packages installed across machines have pinned versions in the
 `globals` catalog of [`pnpm-workspace.yaml`](../pnpm-workspace.yaml) at the repo
-root. The DSC user document installs them on Windows, macOS and Termux; Linux
-takes none.
+root. The DSC user document installs them on every OS.
 
 ## File Map
 
@@ -12,7 +11,7 @@ takes none.
 | [`pnpmfile.cjs`](../packages/pnpm-globals/pnpmfile.cjs)                                                     | Global pnpm hooks ([patches](#the-pnpmfile-hook) undeclared or unresolvable deps in globals) |
 | [`home/.chezmoitemplates/dsc/user/pnpm-globals.yaml`](../home/.chezmoitemplates/dsc/user/pnpm-globals.yaml) | The DSC shard: which globals each OS takes, and the `globalPackagesConfig` they're set with  |
 | [`crates/dsc-pnpm-global/`](../crates/dsc-pnpm-global)                                                      | The [`Dotfiles/PnpmGlobal`](../crates/dsc-pnpm-global/README.md) resource the shard uses     |
-| [`home/dot_bashrc.tmpl`](../home/dot_bashrc.tmpl)                                                           | `PNPM_HOME` and its `bin` on PATH for shells on macOS and Termux                             |
+| [`home/dot_bashrc.tmpl`](../home/dot_bashrc.tmpl)                                                           | `PNPM_HOME` and its `bin` on PATH for shells off Windows                                     |
 | [`pnpm-workspace.yaml`](../pnpm-workspace.yaml)                                                             | Pinned versions (`globals` catalog); Renovate-managed                                        |
 
 ## pnpm's Home Across OSes
@@ -20,10 +19,10 @@ takes none.
 The shard and the shell have to agree on pnpm's home, since the shard installs
 into it and the shell runs what lands in its `bin`.
 
-| OS            | pnpm's home           | Its `bin` on the shell's PATH                    |
-| ------------- | --------------------- | ------------------------------------------------ |
-| Windows       | `%LOCALAPPDATA%\pnpm` | The shard's `pnpmBinPath` entry on the user PATH |
-| macOS, Termux | `~/.local/share/pnpm` | `.bashrc`, which also exports `PNPM_HOME`        |
+| OS        | pnpm's home           | Its `bin` on the shell's PATH                    |
+| --------- | --------------------- | ------------------------------------------------ |
+| Windows   | `%LOCALAPPDATA%\pnpm` | The shard's `pnpmBinPath` entry on the user PATH |
+| Elsewhere | `~/.local/share/pnpm` | `.bashrc`, which also exports `PNPM_HOME`        |
 
 Windows uses pnpm's default home, so nothing exports `PNPM_HOME` there. macOS's
 default is under `~/Library`, which is why `.bashrc` names one.
