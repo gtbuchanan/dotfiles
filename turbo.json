@@ -10,6 +10,26 @@
     ".config/mise.toml"
   ],
   "tasks": {
+    "//#build": {
+      "dependsOn": [
+        "//#check"
+      ]
+    },
+    "//#build:ci": {
+      "dependsOn": [
+        "//#check"
+      ]
+    },
+    "//#check": {
+      "dependsOn": [
+        "//#lint"
+      ]
+    },
+    "//#lint": {
+      "dependsOn": [
+        "//#lint:eslint"
+      ]
+    },
     "//#lint:eslint": {
       "dependsOn": [
         "^transit"
@@ -52,7 +72,8 @@
     },
     "coverage:merge": {
       "dependsOn": [
-        "coverage:vitest:merge"
+        "coverage:vitest:merge",
+        "test"
       ]
     },
     "coverage:vitest:merge": {
@@ -65,6 +86,160 @@
       ],
       "outputs": [
         "dist/coverage/vitest/merged/**"
+      ]
+    },
+    "dotfiles-avf#build": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "build",
+        "--release",
+        "--locked",
+        "--package=dotfiles-avf"
+      ],
+      "dependsOn": [
+        "check",
+        "test:slow"
+      ],
+      "outputs": [
+        "$TURBO_ROOT$/dist/target/release/avf",
+        "$TURBO_ROOT$/dist/target/release/avf.exe"
+      ]
+    },
+    "dotfiles-avf#lint": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "clippy",
+        "--package=dotfiles-avf",
+        "--locked",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "dependsOn": [
+        "lint:eslint"
+      ]
+    },
+    "dotfiles-bw#build": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "build",
+        "--release",
+        "--locked",
+        "--package=dotfiles-bw"
+      ],
+      "dependsOn": [
+        "check",
+        "test:slow"
+      ],
+      "outputs": [
+        "$TURBO_ROOT$/dist/target/release/bw",
+        "$TURBO_ROOT$/dist/target/release/bw.exe"
+      ]
+    },
+    "dotfiles-bw#lint": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "clippy",
+        "--package=dotfiles-bw",
+        "--locked",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "dependsOn": [
+        "lint:eslint"
+      ]
+    },
+    "dotfiles-coderabbit#build": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "build",
+        "--release",
+        "--locked",
+        "--package=dotfiles-coderabbit"
+      ],
+      "dependsOn": [
+        "check",
+        "test:slow"
+      ],
+      "outputs": [
+        "$TURBO_ROOT$/dist/target/release/coderabbit",
+        "$TURBO_ROOT$/dist/target/release/coderabbit.exe"
+      ]
+    },
+    "dotfiles-coderabbit#lint": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "clippy",
+        "--package=dotfiles-coderabbit",
+        "--locked",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "dependsOn": [
+        "lint:eslint"
+      ]
+    },
+    "dotfiles-command-guard#build": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "build",
+        "--release",
+        "--locked",
+        "--package=dotfiles-command-guard"
+      ],
+      "dependsOn": [
+        "check",
+        "test:slow"
+      ],
+      "outputs": [
+        "$TURBO_ROOT$/dist/target/release/deny-unsafe-commands",
+        "$TURBO_ROOT$/dist/target/release/deny-unsafe-commands.exe"
+      ]
+    },
+    "dotfiles-command-guard#lint": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "clippy",
+        "--package=dotfiles-command-guard",
+        "--locked",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "dependsOn": [
+        "lint:eslint"
+      ]
+    },
+    "dotfiles-crates#coverage:codecov:upload": {
+      "cache": false,
+      "command": [
+        "pnpm",
+        "exec",
+        "gtb",
+        "task",
+        "coverage:codecov:upload",
+        "--package",
+        "dotfiles-crates",
+        "--report",
+        "dist/coverage/cargo/lcov.info"
+      ],
+      "env": [
+        "CI",
+        "CODECOV_TOKEN"
       ]
     },
     "dotfiles-crates#lint": {
@@ -80,14 +255,1077 @@
         "warnings"
       ],
       "dependsOn": [
-        "//#lint:eslint",
+        "lint:eslint"
+      ]
+    },
+    "dotfiles-crates#test": {
+      "cache": true,
+      "command": [
+        "pnpm",
+        "exec",
+        "gtb",
+        "task",
+        "test:cargo"
+      ],
+      "outputs": [
+        "dist/coverage/cargo/**"
+      ]
+    },
+    "dotfiles-docker#build": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "build",
+        "--release",
+        "--locked",
+        "--package=dotfiles-docker"
+      ],
+      "dependsOn": [
+        "check",
+        "test:slow"
+      ],
+      "outputs": [
+        "$TURBO_ROOT$/dist/target/release/docker",
+        "$TURBO_ROOT$/dist/target/release/docker.exe"
+      ]
+    },
+    "dotfiles-docker#lint": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "clippy",
+        "--package=dotfiles-docker",
+        "--locked",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "dependsOn": [
+        "lint:eslint"
+      ]
+    },
+    "dotfiles-dsc-app-alias#build": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "build",
+        "--release",
+        "--locked",
+        "--package=dotfiles-dsc-app-alias"
+      ],
+      "dependsOn": [
+        "check",
+        "test:slow"
+      ],
+      "outputs": [
+        "$TURBO_ROOT$/dist/target/release/dsc-app-alias",
+        "$TURBO_ROOT$/dist/target/release/dsc-app-alias.exe"
+      ]
+    },
+    "dotfiles-dsc-app-alias#lint": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "clippy",
+        "--package=dotfiles-dsc-app-alias",
+        "--locked",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "dependsOn": [
+        "lint:eslint"
+      ]
+    },
+    "dotfiles-dsc-apply#build": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "build",
+        "--release",
+        "--locked",
+        "--package=dotfiles-dsc-apply"
+      ],
+      "dependsOn": [
+        "check",
+        "test:slow"
+      ],
+      "outputs": [
+        "$TURBO_ROOT$/dist/target/release/dsc-apply",
+        "$TURBO_ROOT$/dist/target/release/dsc-apply.exe"
+      ]
+    },
+    "dotfiles-dsc-apply#lint": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "clippy",
+        "--package=dotfiles-dsc-apply",
+        "--locked",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "dependsOn": [
+        "lint:eslint"
+      ]
+    },
+    "dotfiles-dsc-claude-mcp-server#build": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "build",
+        "--release",
+        "--locked",
+        "--package=dotfiles-dsc-claude-mcp-server"
+      ],
+      "dependsOn": [
+        "check",
+        "test:slow"
+      ],
+      "outputs": [
+        "$TURBO_ROOT$/dist/target/release/dsc-claude-mcp-server",
+        "$TURBO_ROOT$/dist/target/release/dsc-claude-mcp-server.exe"
+      ]
+    },
+    "dotfiles-dsc-claude-mcp-server#lint": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "clippy",
+        "--package=dotfiles-dsc-claude-mcp-server",
+        "--locked",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "dependsOn": [
+        "lint:eslint"
+      ]
+    },
+    "dotfiles-dsc-claude-plugin#build": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "build",
+        "--release",
+        "--locked",
+        "--package=dotfiles-dsc-claude-plugin"
+      ],
+      "dependsOn": [
+        "check",
+        "test:slow"
+      ],
+      "outputs": [
+        "$TURBO_ROOT$/dist/target/release/dsc-claude-marketplace",
+        "$TURBO_ROOT$/dist/target/release/dsc-claude-marketplace.exe",
+        "$TURBO_ROOT$/dist/target/release/dsc-claude-plugin",
+        "$TURBO_ROOT$/dist/target/release/dsc-claude-plugin.exe"
+      ]
+    },
+    "dotfiles-dsc-claude-plugin#lint": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "clippy",
+        "--package=dotfiles-dsc-claude-plugin",
+        "--locked",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "dependsOn": [
+        "lint:eslint"
+      ]
+    },
+    "dotfiles-dsc-download#build": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "build",
+        "--release",
+        "--locked",
+        "--package=dotfiles-dsc-download"
+      ],
+      "dependsOn": [
+        "check",
+        "test:slow"
+      ],
+      "outputs": [
+        "$TURBO_ROOT$/dist/target/release/dsc-download",
+        "$TURBO_ROOT$/dist/target/release/dsc-download.exe"
+      ]
+    },
+    "dotfiles-dsc-download#lint": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "clippy",
+        "--package=dotfiles-dsc-download",
+        "--locked",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "dependsOn": [
+        "lint:eslint"
+      ]
+    },
+    "dotfiles-dsc-font#build": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "build",
+        "--release",
+        "--locked",
+        "--package=dotfiles-dsc-font"
+      ],
+      "dependsOn": [
+        "check",
+        "test:slow"
+      ],
+      "outputs": [
+        "$TURBO_ROOT$/dist/target/release/dsc-font",
+        "$TURBO_ROOT$/dist/target/release/dsc-font.exe"
+      ]
+    },
+    "dotfiles-dsc-font#lint": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "clippy",
+        "--package=dotfiles-dsc-font",
+        "--locked",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "dependsOn": [
+        "lint:eslint"
+      ]
+    },
+    "dotfiles-dsc-github-release-asset#build": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "build",
+        "--release",
+        "--locked",
+        "--package=dotfiles-dsc-github-release-asset"
+      ],
+      "dependsOn": [
+        "check",
+        "test:slow"
+      ],
+      "outputs": [
+        "$TURBO_ROOT$/dist/target/release/dsc-github-release-asset",
+        "$TURBO_ROOT$/dist/target/release/dsc-github-release-asset.exe"
+      ]
+    },
+    "dotfiles-dsc-github-release-asset#lint": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "clippy",
+        "--package=dotfiles-dsc-github-release-asset",
+        "--locked",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "dependsOn": [
+        "lint:eslint"
+      ]
+    },
+    "dotfiles-dsc-glibc-patch#build": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "build",
+        "--release",
+        "--locked",
+        "--package=dotfiles-dsc-glibc-patch"
+      ],
+      "dependsOn": [
+        "check",
+        "test:slow"
+      ],
+      "outputs": [
+        "$TURBO_ROOT$/dist/target/release/dsc-glibc-patch",
+        "$TURBO_ROOT$/dist/target/release/dsc-glibc-patch.exe"
+      ]
+    },
+    "dotfiles-dsc-glibc-patch#lint": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "clippy",
+        "--package=dotfiles-dsc-glibc-patch",
+        "--locked",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "dependsOn": [
+        "lint:eslint"
+      ]
+    },
+    "dotfiles-dsc-install#lint": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "clippy",
+        "--package=dotfiles-dsc-install",
+        "--locked",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "dependsOn": [
+        "lint:eslint"
+      ]
+    },
+    "dotfiles-dsc-path-entry#build": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "build",
+        "--release",
+        "--locked",
+        "--package=dotfiles-dsc-path-entry"
+      ],
+      "dependsOn": [
+        "check",
+        "test:slow"
+      ],
+      "outputs": [
+        "$TURBO_ROOT$/dist/target/release/dsc-path-entry",
+        "$TURBO_ROOT$/dist/target/release/dsc-path-entry.exe"
+      ]
+    },
+    "dotfiles-dsc-path-entry#lint": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "clippy",
+        "--package=dotfiles-dsc-path-entry",
+        "--locked",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "dependsOn": [
+        "lint:eslint"
+      ]
+    },
+    "dotfiles-dsc-pnpm-global#build": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "build",
+        "--release",
+        "--locked",
+        "--package=dotfiles-dsc-pnpm-global"
+      ],
+      "dependsOn": [
+        "check",
+        "test:slow"
+      ],
+      "outputs": [
+        "$TURBO_ROOT$/dist/target/release/dsc-pnpm-global",
+        "$TURBO_ROOT$/dist/target/release/dsc-pnpm-global.exe"
+      ]
+    },
+    "dotfiles-dsc-pnpm-global#lint": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "clippy",
+        "--package=dotfiles-dsc-pnpm-global",
+        "--locked",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "dependsOn": [
+        "lint:eslint"
+      ]
+    },
+    "dotfiles-dsc-ps-module#build": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "build",
+        "--release",
+        "--locked",
+        "--package=dotfiles-dsc-ps-module"
+      ],
+      "dependsOn": [
+        "check",
+        "test:slow"
+      ],
+      "outputs": [
+        "$TURBO_ROOT$/dist/target/release/dsc-ps-module",
+        "$TURBO_ROOT$/dist/target/release/dsc-ps-module.exe"
+      ]
+    },
+    "dotfiles-dsc-ps-module#lint": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "clippy",
+        "--package=dotfiles-dsc-ps-module",
+        "--locked",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "dependsOn": [
+        "lint:eslint"
+      ]
+    },
+    "dotfiles-dsc-resource#lint": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "clippy",
+        "--package=dotfiles-dsc-resource",
+        "--locked",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "dependsOn": [
+        "lint:eslint"
+      ]
+    },
+    "dotfiles-dsc-shortcut#build": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "build",
+        "--release",
+        "--locked",
+        "--package=dotfiles-dsc-shortcut"
+      ],
+      "dependsOn": [
+        "check",
+        "test:slow"
+      ],
+      "outputs": [
+        "$TURBO_ROOT$/dist/target/release/dsc-shortcut",
+        "$TURBO_ROOT$/dist/target/release/dsc-shortcut.exe"
+      ]
+    },
+    "dotfiles-dsc-shortcut#lint": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "clippy",
+        "--package=dotfiles-dsc-shortcut",
+        "--locked",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "dependsOn": [
+        "lint:eslint"
+      ]
+    },
+    "dotfiles-dsc-symlink#build": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "build",
+        "--release",
+        "--locked",
+        "--package=dotfiles-dsc-symlink"
+      ],
+      "dependsOn": [
+        "check",
+        "test:slow"
+      ],
+      "outputs": [
+        "$TURBO_ROOT$/dist/target/release/dsc-symlink",
+        "$TURBO_ROOT$/dist/target/release/dsc-symlink.exe"
+      ]
+    },
+    "dotfiles-dsc-symlink#lint": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "clippy",
+        "--package=dotfiles-dsc-symlink",
+        "--locked",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "dependsOn": [
+        "lint:eslint"
+      ]
+    },
+    "dotfiles-dsc-termux-package#build": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "build",
+        "--release",
+        "--locked",
+        "--package=dotfiles-dsc-termux-package"
+      ],
+      "dependsOn": [
+        "check",
+        "test:slow"
+      ],
+      "outputs": [
+        "$TURBO_ROOT$/dist/target/release/dsc-termux-package",
+        "$TURBO_ROOT$/dist/target/release/dsc-termux-package.exe"
+      ]
+    },
+    "dotfiles-dsc-termux-package#lint": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "clippy",
+        "--package=dotfiles-dsc-termux-package",
+        "--locked",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "dependsOn": [
+        "lint:eslint"
+      ]
+    },
+    "dotfiles-dsc-vscode-extension#build": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "build",
+        "--release",
+        "--locked",
+        "--package=dotfiles-dsc-vscode-extension"
+      ],
+      "dependsOn": [
+        "check",
+        "test:slow"
+      ],
+      "outputs": [
+        "$TURBO_ROOT$/dist/target/release/dsc-vscode-extension",
+        "$TURBO_ROOT$/dist/target/release/dsc-vscode-extension.exe"
+      ]
+    },
+    "dotfiles-dsc-vscode-extension#lint": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "clippy",
+        "--package=dotfiles-dsc-vscode-extension",
+        "--locked",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "dependsOn": [
+        "lint:eslint"
+      ]
+    },
+    "dotfiles-fs#lint": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "clippy",
+        "--package=dotfiles-fs",
+        "--locked",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "dependsOn": [
+        "lint:eslint"
+      ]
+    },
+    "dotfiles-hass-cli#build": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "build",
+        "--release",
+        "--locked",
+        "--package=dotfiles-hass-cli"
+      ],
+      "dependsOn": [
+        "check",
+        "test:slow"
+      ],
+      "outputs": [
+        "$TURBO_ROOT$/dist/target/release/hass-cli",
+        "$TURBO_ROOT$/dist/target/release/hass-cli.exe"
+      ]
+    },
+    "dotfiles-hass-cli#lint": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "clippy",
+        "--package=dotfiles-hass-cli",
+        "--locked",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "dependsOn": [
+        "lint:eslint"
+      ]
+    },
+    "dotfiles-logcli#build": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "build",
+        "--release",
+        "--locked",
+        "--package=dotfiles-logcli"
+      ],
+      "dependsOn": [
+        "check",
+        "test:slow"
+      ],
+      "outputs": [
+        "$TURBO_ROOT$/dist/target/release/logcli",
+        "$TURBO_ROOT$/dist/target/release/logcli.exe"
+      ]
+    },
+    "dotfiles-logcli#lint": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "clippy",
+        "--package=dotfiles-logcli",
+        "--locked",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "dependsOn": [
+        "lint:eslint"
+      ]
+    },
+    "dotfiles-pane-session#build": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "build",
+        "--release",
+        "--locked",
+        "--package=dotfiles-pane-session"
+      ],
+      "dependsOn": [
+        "check",
+        "test:slow"
+      ],
+      "outputs": [
+        "$TURBO_ROOT$/dist/target/release/pane-session",
+        "$TURBO_ROOT$/dist/target/release/pane-session.exe"
+      ]
+    },
+    "dotfiles-pane-session#lint": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "clippy",
+        "--package=dotfiles-pane-session",
+        "--locked",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "dependsOn": [
+        "lint:eslint"
+      ]
+    },
+    "dotfiles-promtool#build": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "build",
+        "--release",
+        "--locked",
+        "--package=dotfiles-promtool"
+      ],
+      "dependsOn": [
+        "check",
+        "test:slow"
+      ],
+      "outputs": [
+        "$TURBO_ROOT$/dist/target/release/promtool",
+        "$TURBO_ROOT$/dist/target/release/promtool.exe"
+      ]
+    },
+    "dotfiles-promtool#lint": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "clippy",
+        "--package=dotfiles-promtool",
+        "--locked",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "dependsOn": [
+        "lint:eslint"
+      ]
+    },
+    "dotfiles-psmux-layout#build": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "build",
+        "--release",
+        "--locked",
+        "--package=dotfiles-psmux-layout"
+      ],
+      "dependsOn": [
+        "check",
+        "test:slow"
+      ],
+      "outputs": [
+        "$TURBO_ROOT$/dist/target/release/psmux-layout",
+        "$TURBO_ROOT$/dist/target/release/psmux-layout.exe"
+      ]
+    },
+    "dotfiles-psmux-layout#lint": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "clippy",
+        "--package=dotfiles-psmux-layout",
+        "--locked",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "dependsOn": [
+        "lint:eslint"
+      ]
+    },
+    "dotfiles-pwsh#build": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "build",
+        "--release",
+        "--locked",
+        "--package=dotfiles-pwsh"
+      ],
+      "dependsOn": [
+        "check",
+        "test:slow"
+      ],
+      "outputs": [
+        "$TURBO_ROOT$/dist/target/release/pwsh",
+        "$TURBO_ROOT$/dist/target/release/pwsh.exe"
+      ]
+    },
+    "dotfiles-pwsh#lint": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "clippy",
+        "--package=dotfiles-pwsh",
+        "--locked",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "dependsOn": [
+        "lint:eslint"
+      ]
+    },
+    "dotfiles-sops-age-key#build": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "build",
+        "--release",
+        "--locked",
+        "--package=dotfiles-sops-age-key"
+      ],
+      "dependsOn": [
+        "check",
+        "test:slow"
+      ],
+      "outputs": [
+        "$TURBO_ROOT$/dist/target/release/sops-age-key",
+        "$TURBO_ROOT$/dist/target/release/sops-age-key.exe"
+      ]
+    },
+    "dotfiles-sops-age-key#lint": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "clippy",
+        "--package=dotfiles-sops-age-key",
+        "--locked",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "dependsOn": [
+        "lint:eslint"
+      ]
+    },
+    "dotfiles-ssh-agent-seed#build": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "build",
+        "--release",
+        "--locked",
+        "--package=dotfiles-ssh-agent-seed"
+      ],
+      "dependsOn": [
+        "check",
+        "test:slow"
+      ],
+      "outputs": [
+        "$TURBO_ROOT$/dist/target/release/ssh-agent-seed",
+        "$TURBO_ROOT$/dist/target/release/ssh-agent-seed.exe"
+      ]
+    },
+    "dotfiles-ssh-agent-seed#lint": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "clippy",
+        "--package=dotfiles-ssh-agent-seed",
+        "--locked",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "dependsOn": [
+        "lint:eslint"
+      ]
+    },
+    "dotfiles-ssh-askpass#build": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "build",
+        "--release",
+        "--locked",
+        "--package=dotfiles-ssh-askpass"
+      ],
+      "dependsOn": [
+        "check",
+        "test:slow"
+      ],
+      "outputs": [
+        "$TURBO_ROOT$/dist/target/release/ssh-askpass",
+        "$TURBO_ROOT$/dist/target/release/ssh-askpass.exe"
+      ]
+    },
+    "dotfiles-ssh-askpass#lint": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "clippy",
+        "--package=dotfiles-ssh-askpass",
+        "--locked",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "dependsOn": [
+        "lint:eslint"
+      ]
+    },
+    "dotfiles-statusline#build": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "build",
+        "--release",
+        "--locked",
+        "--package=dotfiles-statusline"
+      ],
+      "dependsOn": [
+        "check",
+        "test:slow"
+      ],
+      "outputs": [
+        "$TURBO_ROOT$/dist/target/release/statusline",
+        "$TURBO_ROOT$/dist/target/release/statusline.exe"
+      ]
+    },
+    "dotfiles-statusline#lint": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "clippy",
+        "--package=dotfiles-statusline",
+        "--locked",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "dependsOn": [
+        "lint:eslint"
+      ]
+    },
+    "dotfiles-termux#lint": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "clippy",
+        "--package=dotfiles-termux",
+        "--locked",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "dependsOn": [
+        "lint:eslint"
+      ]
+    },
+    "dotfiles-test-utils#build": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "build",
+        "--release",
+        "--locked",
+        "--package=dotfiles-test-utils"
+      ],
+      "dependsOn": [
+        "check",
+        "test:slow"
+      ],
+      "outputs": [
+        "$TURBO_ROOT$/dist/target/release/test-stub",
+        "$TURBO_ROOT$/dist/target/release/test-stub.exe"
+      ]
+    },
+    "dotfiles-test-utils#lint": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "clippy",
+        "--package=dotfiles-test-utils",
+        "--locked",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "dependsOn": [
+        "lint:eslint"
+      ]
+    },
+    "dotfiles-vault#build": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "build",
+        "--release",
+        "--locked",
+        "--package=dotfiles-vault"
+      ],
+      "dependsOn": [
+        "check",
+        "test:slow"
+      ],
+      "outputs": [
+        "$TURBO_ROOT$/dist/target/release/vault",
+        "$TURBO_ROOT$/dist/target/release/vault.exe"
+      ]
+    },
+    "dotfiles-vault#lint": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "clippy",
+        "--package=dotfiles-vault",
+        "--locked",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "dependsOn": [
+        "lint:eslint"
+      ]
+    },
+    "dotfiles-wt-hooks#build": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "build",
+        "--release",
+        "--locked",
+        "--package=dotfiles-wt-hooks"
+      ],
+      "dependsOn": [
+        "check",
+        "test:slow"
+      ],
+      "outputs": [
+        "$TURBO_ROOT$/dist/target/release/wt-hooks",
+        "$TURBO_ROOT$/dist/target/release/wt-hooks.exe"
+      ]
+    },
+    "dotfiles-wt-hooks#lint": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "clippy",
+        "--package=dotfiles-wt-hooks",
+        "--locked",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "dependsOn": [
         "lint:eslint"
       ]
     },
     "lint": {
       "cache": true,
       "dependsOn": [
-        "//#lint:eslint",
         "lint:eslint"
       ]
     },
