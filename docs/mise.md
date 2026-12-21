@@ -3,7 +3,7 @@
 [mise](https://mise.jdx.dev) is the tool-version / env / task manager
 installed on every platform this repo supports. [hk](https://hk.jdx.dev) is
 jdx's git-hook lint orchestrator that downstream project repos drive _through_
-mise (it resolves hk, pkl, jactionlint, and the linters from mise-managed
+mise (it resolves hk, pkl, arbitre, and the linters from mise-managed
 tools).
 
 This repo manages mise **installation and activation** on each platform, plus
@@ -346,7 +346,7 @@ Termux DSC document, which installs a bumped tag on the next apply. Keep it in
 sync with `gtbuchanan/tooling`'s `mise.toml` so local Termux runs match what CI
 installs through mise.
 
-hk and jactionlint, which hk runs as a workflow-lint step, need no pin here:
+hk and arbitre, which hk runs as a workflow-lint step, need no pin here:
 mise installs them on Termux from each repo's own pin, as it does everywhere
 else.
 
