@@ -187,8 +187,8 @@ catalogs:
       specifier: 4.0.0
       version: 4.0.0
     '@gtbuchanan/eslint-config':
-      specifier: 0.7.0
-      version: 0.7.0
+      specifier: 0.8.0
+      version: 0.8.0
     '@gtbuchanan/tsconfig':
       specifier: 0.2.0
       version: 0.2.0
@@ -226,7 +226,7 @@ importers:
         version: 4.0.0(eslint@10.17.0)(turbo@2.11.14)(typescript@6.0.3)
       '@gtbuchanan/eslint-config':
         specifier: 'catalog:'
-        version: 0.7.0(@typescript-eslint/eslint-plugin@8.64.0(@typescript-eslint/parser@8.64.0(eslint@10.17.0)(typescript@6.0.3))(eslint@10.17.0)(typescript@6.0.3))(@typescript-eslint/utils@8.72.1(eslint@10.17.0)(typescript@6.0.3))(eslint@10.17.0)(postcss@8.5.34)(typescript@6.0.3)(vitest@5.1.2)
+        version: 0.8.0(@typescript-eslint/eslint-plugin@8.64.0(@typescript-eslint/parser@8.64.0(eslint@10.17.0)(typescript@6.0.3))(eslint@10.17.0)(typescript@6.0.3))(@typescript-eslint/utils@8.72.1(eslint@10.17.0)(typescript@6.0.3))(eslint@10.17.0)(postcss@8.5.34)(typescript@6.0.3)(vitest@5.1.2)
       '@gtbuchanan/tsconfig':
         specifier: 'catalog:'
         version: 0.2.0(typescript@6.0.3)
@@ -247,7 +247,7 @@ importers:
     devDependencies:
       '@gtbuchanan/eslint-config':
         specifier: 'catalog:'
-        version: 0.7.0(@typescript-eslint/eslint-plugin@8.64.0(@typescript-eslint/parser@8.64.0(eslint@10.17.0)(typescript@6.0.3))(eslint@10.17.0)(typescript@6.0.3))(@typescript-eslint/utils@8.72.1(eslint@10.17.0)(typescript@6.0.3))(eslint@10.17.0)(postcss@8.5.34)(typescript@6.0.3)(vitest@5.1.2)
+        version: 0.8.0(@typescript-eslint/eslint-plugin@8.64.0(@typescript-eslint/parser@8.64.0(eslint@10.17.0)(typescript@6.0.3))(eslint@10.17.0)(typescript@6.0.3))(@typescript-eslint/utils@8.72.1(eslint@10.17.0)(typescript@6.0.3))(eslint@10.17.0)(postcss@8.5.34)(typescript@6.0.3)(vitest@5.1.2)
       '@gtbuchanan/tsconfig':
         specifier: 'catalog:'
         version: 0.2.0(typescript@6.0.3)
@@ -441,8 +441,8 @@ packages:
       turbo:
         optional: true
 
-  '@gtbuchanan/eslint-config@0.7.0':
-    resolution: {integrity: sha512-3ue2dLEHUxpw3GmJHsJDXMLgqNWxwj1AqPdEAgFu2QCR+WStM2yav6Wyu5qh/yZhkD0YjXdbWtmpqT+oti266g==}
+  '@gtbuchanan/eslint-config@0.8.0':
+    resolution: {integrity: sha512-0LKmFVPPcRiS70kofcL629W4w7ayKlWDf9GvRHeexGWrXPwd4/kInMDFXg35dioCjqnAZwX2LggVFwh90ebgCA==}
     engines: {node: '>=24.0.0'}
     peerDependencies:
       eslint: ^10.0.0
@@ -1403,6 +1403,9 @@ packages:
   change-case@5.4.4:
     resolution: {integrity: sha512-HRQyTk2/YPEkt9TnUPbOpr64Uw3KOicFWPVBb+xiHvd6eBx/qPr9xqfBFDT8P2vWsvvz4jbEkfDe71W3VyNu2w==}
 
+  character-entities-html4@2.1.0:
+    resolution: {integrity: sha512-1v7fgQRj6hnSwFpq1Eu0ynr/CDEw0rXo2B61qXrLNdHZmPKgb7fqS1a2JwF0rISo9q77jDI8VMEHoApn8qDoZA==}
+
   character-entities-legacy@3.0.0:
     resolution: {integrity: sha512-RpPp0asT/6ufRm//AJVwpViZbGM/MkjQFxJccQRHmISF/22NBtsHqAWmL+/pmkPWoIUJdWyeVleTl1wydHATVQ==}
 
@@ -1644,8 +1647,8 @@ packages:
     peerDependencies:
       eslint: '>=9.38.0'
 
-  eslint-plugin-unicorn@80.0.0:
-    resolution: {integrity: sha512-aHqSTSY0VglZtQfPrAJQiYNGJgOnI2O5+yuavD3oVXnToUL15kqIN/Dl10pAxpud2v/rrXSiepRaDlYuNxjlWg==}
+  eslint-plugin-unicorn@81.0.2:
+    resolution: {integrity: sha512-nGpGx6ioGxkJeDRFY47tk7wSIqxRaoxn9h4PNjaodozQLCPoFiMBVyU9Us4rcAB14873JdjbjEV9Ez1fKUp8vA==}
     engines: {node: '>=22.13'}
     peerDependencies:
       eslint: '>=10.4'
@@ -2891,7 +2894,7 @@ snapshots:
       eslint: 10.17.0
       turbo: 2.11.14
 
-  '@gtbuchanan/eslint-config@0.7.0(@typescript-eslint/eslint-plugin@8.64.0(@typescript-eslint/parser@8.64.0(eslint@10.17.0)(typescript@6.0.3))(eslint@10.17.0)(typescript@6.0.3))(@typescript-eslint/utils@8.72.1(eslint@10.17.0)(typescript@6.0.3))(eslint@10.17.0)(postcss@8.5.34)(typescript@6.0.3)(vitest@5.1.2)':
+  '@gtbuchanan/eslint-config@0.8.0(@typescript-eslint/eslint-plugin@8.64.0(@typescript-eslint/parser@8.64.0(eslint@10.17.0)(typescript@6.0.3))(eslint@10.17.0)(typescript@6.0.3))(@typescript-eslint/utils@8.72.1(eslint@10.17.0)(typescript@6.0.3))(eslint@10.17.0)(postcss@8.5.34)(typescript@6.0.3)(vitest@5.1.2)':
     dependencies:
       '@eslint-community/eslint-plugin-eslint-comments': 4.7.2(eslint@10.17.0)
       '@eslint/json': 2.0.1
@@ -2914,7 +2917,7 @@ snapshots:
       eslint-plugin-promise: 7.3.0(eslint@10.17.0)
       eslint-plugin-regexp: 3.1.1(eslint@10.17.0)
       eslint-plugin-toml: 1.4.0(eslint@10.17.0)
-      eslint-plugin-unicorn: 80.0.0(eslint@10.17.0)(typescript@6.0.3)
+      eslint-plugin-unicorn: 81.0.2(eslint@10.17.0)(typescript@6.0.3)
       eslint-plugin-yml: 3.6.0(eslint@10.17.0)
       prettier: 3.9.3
       prettier-plugin-css-order: 2.2.0(postcss@8.5.34)(prettier@3.9.3)
@@ -3642,6 +3645,8 @@ snapshots:
 
   change-case@5.4.4: {}
 
+  character-entities-html4@2.1.0: {}
+
   character-entities-legacy@3.0.0: {}
 
   character-entities@2.0.2: {}
@@ -3875,12 +3880,13 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  eslint-plugin-unicorn@80.0.0(eslint@10.17.0)(typescript@6.0.3):
+  eslint-plugin-unicorn@81.0.2(eslint@10.17.0)(typescript@6.0.3):
     dependencies:
       '@eslint-community/eslint-utils': 4.10.1(eslint@10.17.0)
       '@eslint/css-tree': 4.1.2
       browserslist: 4.29.5
       change-case: 5.4.4
+      character-entities-html4: 2.1.0
       ci-info: 4.4.0
       core-js-compat: 3.50.0
       detect-indent: 7.0.2
@@ -3891,6 +3897,7 @@ snapshots:
       identifier-regex: 1.1.0
       indent-string: 5.0.0
       is-builtin-module: 5.0.0
+      minimatch: 11.0.8
       parse5: 8.1.0
       pluralize: 8.0.0
       quote-js-string: 0.1.0
