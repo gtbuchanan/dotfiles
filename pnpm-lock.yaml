@@ -184,8 +184,8 @@ settings:
 catalogs:
   default:
     '@gtbuchanan/cli':
-      specifier: 4.0.0
-      version: 4.0.0
+      specifier: 4.1.0
+      version: 4.1.0
     '@gtbuchanan/eslint-config':
       specifier: 0.8.0
       version: 0.8.0
@@ -223,7 +223,7 @@ importers:
     devDependencies:
       '@gtbuchanan/cli':
         specifier: 'catalog:'
-        version: 4.0.0(eslint@10.17.0)(turbo@2.11.17)(typescript@6.0.3)
+        version: 4.1.0(eslint@10.17.0)(turbo@2.11.17)(typescript@6.0.3)
       '@gtbuchanan/eslint-config':
         specifier: 'catalog:'
         version: 0.8.0(@typescript-eslint/eslint-plugin@8.64.0(@typescript-eslint/parser@8.64.0(eslint@10.17.0)(typescript@6.0.3))(eslint@10.17.0)(typescript@6.0.3))(@typescript-eslint/utils@8.72.1(eslint@10.17.0)(typescript@6.0.3))(eslint@10.17.0)(postcss@8.5.34)(typescript@6.0.3)(vitest@5.1.2)
@@ -424,8 +424,8 @@ packages:
     resolution: {integrity: sha512-IkO+/KEUvwbVpiURZg+P7zF74z5Jxe0UgJxVni+RtoHQ6IZieXaO02kmadomap/q+l6bc/jdPGGqTjhuZnuz1Q==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
 
-  '@gtbuchanan/cli@4.0.0':
-    resolution: {integrity: sha512-zToI1Ugy7hQ+3P40HR45lcvbQGibEIGs9+gG9Je1mBzE0f7agu6MR2NpYNMSVaymspTxsB1yGiaoiWuPooVezQ==}
+  '@gtbuchanan/cli@4.1.0':
+    resolution: {integrity: sha512-Q+THwYdEcnjhoaA4KYvu1vuSbcIQFJ5XYssvo1wxHc3B8M/nY8F+4WztpRhThXTc9NSrgxF8XBMZh6UdOqqqmA==}
     engines: {node: '>=24.0.0'}
     hasBin: true
     peerDependencies:
@@ -1363,6 +1363,17 @@ packages:
     resolution: {integrity: sha512-Aqr8mA1kIvyJ3UY5YAY7ib8LSo1DmDMbMnVqGPtsKW1LxaFQFwn9Eb3yvq2fUKJsRvaXjnAV7R5osqETapzNiA==}
     engines: {node: '>=6.0.0'}
     hasBin: true
+
+  bats-assert@2.2.4:
+    resolution: {integrity: sha512-EcaY4Z+Tbz1c7pnC1SrVSq0epr7tLwFpz6qt7KUW9K8uSw8V12DTfH9d2HxZWvBEATaCuMsZ7KoZMFiSQPRoXw==}
+    peerDependencies:
+      bats: 0.4 || ^1
+      bats-support: ^0.3
+
+  bats-support@0.3.0:
+    resolution: {integrity: sha512-z+2WzXbI4OZgLnynydqH8GpI3+DcOtepO66PlK47SfEzTkiuV9hxn9eIQX+uLVFbt2Oqoc7Ky3TJ/N83lqD+cg==}
+    peerDependencies:
+      bats: 0.4 || ^1
 
   bats@1.13.0:
     resolution: {integrity: sha512-giSYKGTOcPZyJDbfbTtzAedLcNWdjCLbXYU3/MwPnjyvDXzu6Dgw8d2M+8jHhZXSmsCMSQqCp+YBsJ603UO4vQ==}
@@ -2876,10 +2887,12 @@ snapshots:
       '@eslint/core': 1.2.1
       levn: 0.4.1
 
-  '@gtbuchanan/cli@4.0.0(eslint@10.17.0)(turbo@2.11.17)(typescript@6.0.3)':
+  '@gtbuchanan/cli@4.1.0(eslint@10.17.0)(turbo@2.11.17)(typescript@6.0.3)':
     dependencies:
       '@changesets/config': 4.1.0
       bats: 1.13.0
+      bats-assert: 2.2.4(bats-support@0.3.0(bats@1.13.0))(bats@1.13.0)
+      bats-support: 0.3.0(bats@1.13.0)
       citty: 0.2.2
       cross-spawn: 8.0.0
       find-up-simple: 1.0.1
@@ -3608,6 +3621,15 @@ snapshots:
   balanced-match@4.0.4: {}
 
   baseline-browser-mapping@2.11.34: {}
+
+  bats-assert@2.2.4(bats-support@0.3.0(bats@1.13.0))(bats@1.13.0):
+    dependencies:
+      bats: 1.13.0
+      bats-support: 0.3.0(bats@1.13.0)
+
+  bats-support@0.3.0(bats@1.13.0):
+    dependencies:
+      bats: 1.13.0
 
   bats@1.13.0: {}
 

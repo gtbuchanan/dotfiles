@@ -3,7 +3,7 @@ allowBuilds:
   unrs-resolver: false
 
 catalog:
-  '@gtbuchanan/cli': 4.0.0
+  '@gtbuchanan/cli': 4.1.0
   '@gtbuchanan/eslint-config': 0.8.0
   '@gtbuchanan/tsconfig': 0.2.0
   '@gtbuchanan/vitest-config': 0.4.0
