@@ -1,7 +1,47 @@
-//! A plugin marketplace, as `claude plugin marketplace list --json` reports
-//! it.
+//! A plugin marketplace, as Claude's plugin store records it or `claude
+//! plugin marketplace list --json` reports it.
 
+use crate::store::Recorded;
 use serde::Deserialize;
+use serde_json::Value;
+use std::collections::HashMap;
+
+/// One entry of `known_marketplaces.json`, which maps each marketplace's
+/// name to where it was added from.
+#[derive(Deserialize)]
+struct Known {
+    source: Source,
+}
+
+/// Where a marketplace was added from. Other kinds of source carry a URL or
+/// a path in place of `repo`.
+#[derive(Deserialize)]
+struct Source {
+    source: String,
+    repo: Option<String>,
+}
+
+/// The marketplace recorded under `name`, from the contents of
+/// `known_marketplaces.json` in Claude's plugin store: `Read(None)` when it
+/// isn't recorded. A missing file (`None`), one that isn't a JSON object, or
+/// an entry for `name` in a shape this module doesn't know is
+/// `Recorded::Unreadable`; other entries don't count.
+#[must_use]
+pub fn recorded(contents: Option<&str>, name: &str) -> Recorded<Option<Held>> {
+    let Some(Ok(mut entries)) = contents.map(serde_json::from_str::<HashMap<String, Value>>) else {
+        return Recorded::Unreadable;
+    };
+    match entries.remove(name).map(serde_json::from_value::<Known>) {
+        None => Recorded::Read(None),
+        Some(Ok(entry)) => Recorded::Read(Some(Held {
+            repo: entry
+                .source
+                .repo
+                .filter(|_| entry.source.source == "github"),
+        })),
+        Some(Err(_)) => Recorded::Unreadable,
+    }
+}
 
 /// One entry of the listing. Other kinds of source carry a URL or a path in
 /// place of `repo`, which this resource doesn't declare.
@@ -94,7 +134,73 @@ pub fn commands(
 
 #[cfg(test)]
 mod tests {
-    use super::{Desired, Held, commands, held, settled};
+    use super::{Desired, Held, commands, held, recorded, settled};
+    use crate::store::Recorded;
+
+    const STORE: &str = r#"{
+      "lsps": {
+        "source": {"source": "github", "repo": "Owner/lsps"},
+        "installLocation": "/m/lsps",
+        "lastUpdated": "2026-12-01T00:00:00.000Z"
+      },
+      "local": {
+        "source": {"source": "directory", "path": "/src/local"},
+        "installLocation": "/m/local"
+      }
+    }"#;
+
+    #[test]
+    fn reads_a_recorded_github_marketplace_with_its_repo() {
+        assert_eq!(
+            recorded(Some(STORE), "lsps"),
+            Recorded::Read(Some(from("Owner/lsps")))
+        );
+    }
+
+    #[test]
+    fn reads_a_recorded_marketplace_from_another_source_without_a_repo() {
+        assert_eq!(
+            recorded(Some(STORE), "local"),
+            Recorded::Read(Some(Held { repo: None }))
+        );
+    }
+
+    #[test]
+    fn reads_a_marketplace_not_recorded_as_not_added() {
+        assert_eq!(recorded(Some(STORE), "other"), Recorded::Read(None));
+    }
+
+    #[test]
+    fn cannot_read_a_missing_store() {
+        assert_eq!(recorded(None, "lsps"), Recorded::Unreadable);
+    }
+
+    #[test]
+    fn cannot_read_a_store_that_is_not_json() {
+        assert_eq!(recorded(Some("{"), "lsps"), Recorded::Unreadable);
+    }
+
+    /* Only the entry asked for decides: a new kind of source on another
+     * marketplace would otherwise send every instance back to `claude`. */
+    #[test]
+    fn reads_a_recorded_marketplace_beside_an_entry_in_another_shape() {
+        let store = r#"{
+          "lsps": {"source": {"source": "github", "repo": "Owner/lsps"}},
+          "other": {"source": "settings"}
+        }"#;
+        assert_eq!(
+            recorded(Some(store), "lsps"),
+            Recorded::Read(Some(from("Owner/lsps")))
+        );
+    }
+
+    /* The file carries no format version, so an entry in a shape this
+     * module doesn't know is the only sign the format moved on. */
+    #[test]
+    fn cannot_read_a_store_with_an_entry_in_another_shape() {
+        let store = r#"{"lsps": {"source": "github", "repo": "Owner/lsps"}}"#;
+        assert_eq!(recorded(Some(store), "lsps"), Recorded::Unreadable);
+    }
 
     const LISTING: &str = r#"[
       {"name": "lsps", "source": "github", "repo": "Owner/lsps", "installLocation": "/m/lsps"},

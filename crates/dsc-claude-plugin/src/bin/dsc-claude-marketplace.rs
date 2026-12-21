@@ -5,7 +5,8 @@
 //! dsc-claude-marketplace.dsc.resource.json beside this crate's manifest.
 
 use dotfiles_dsc_claude_plugin::claude;
-use dotfiles_dsc_claude_plugin::marketplace::{Desired, Held, commands, held, settled};
+use dotfiles_dsc_claude_plugin::marketplace::{Desired, Held, commands, held, recorded, settled};
+use dotfiles_dsc_claude_plugin::store::{self, Recorded};
 use dotfiles_dsc_resource::Resource;
 use serde::{Deserialize, Serialize};
 use std::process::ExitCode;
@@ -55,8 +56,19 @@ impl Instance {
     }
 }
 
-/// The marketplace Claude holds under `name` now.
+/// The marketplace Claude holds under `name` now: from its plugin store, or
+/// from `claude plugin marketplace list` where the store can't be read.
 fn observe(name: &str) -> Result<Option<Held>, String> {
+    match recorded(store::contents("known_marketplaces.json").as_deref(), name) {
+        Recorded::Read(held) => Ok(held),
+        Recorded::Unreadable => listed(name),
+    }
+}
+
+/// The marketplace `claude plugin marketplace list` reports under `name`.
+/// `set` asks this way after its own change, so its check rests on what
+/// Claude reports rather than on when it writes the store.
+fn listed(name: &str) -> Result<Option<Held>, String> {
     held(
         &claude::run(&["plugin", "marketplace", "list", "--json"])?,
         name,
@@ -82,11 +94,18 @@ impl Resource for ClaudeMarketplace {
 
     fn set(&self, instance: &Instance) -> Result<Instance, String> {
         let desired = instance.desired()?;
+        /* dsc skips `test` for a resource that implements its own pretest,
+         * so this runs on every apply: decide from the store, and ask
+         * `claude` only to check a change it made. */
         let before = observe(&instance.name)?;
-        for args in commands(&instance.name, &desired, before.as_ref())? {
+        let commands = commands(&instance.name, &desired, before.as_ref())?;
+        if commands.is_empty() {
+            return Ok(instance.report(before, None));
+        }
+        for args in commands {
             claude::run(&args)?;
         }
-        let after = observe(&instance.name)?;
+        let after = listed(&instance.name)?;
         if !settled(&desired, after.as_ref()) {
             return Err(match desired {
                 Desired::Present { .. } => format!(
