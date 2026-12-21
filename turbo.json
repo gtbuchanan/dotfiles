@@ -849,6 +849,40 @@
         "lint:eslint"
       ]
     },
+    "dotfiles-dsc-winget-package#build": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "build",
+        "--release",
+        "--locked",
+        "--package=dotfiles-dsc-winget-package"
+      ],
+      "dependsOn": [
+        "check",
+        "test:slow"
+      ],
+      "outputs": [
+        "$TURBO_ROOT$/dist/target/release/dsc-winget-package",
+        "$TURBO_ROOT$/dist/target/release/dsc-winget-package.exe"
+      ]
+    },
+    "dotfiles-dsc-winget-package#lint": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "clippy",
+        "--package=dotfiles-dsc-winget-package",
+        "--locked",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "dependsOn": [
+        "lint:eslint"
+      ]
+    },
     "dotfiles-fs#lint": {
       "cache": true,
       "command": [

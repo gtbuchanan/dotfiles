@@ -1,0 +1,143 @@
+{
+  "$schema": "https://aka.ms/dsc/schemas/v3/bundled/resource/manifest.json",
+  "description": "A list of winget packages from one source, the missing ones installed through one winget import, at a pinned version where one is given, or, where _exist is false, each installed one removed through winget uninstall. Presence only: it never upgrades a package.",
+  "exitCodes": {
+    "0": "Success",
+    "1": "Error"
+  },
+  "get": {
+    "args": [
+      "get",
+      {
+        "jsonInputArg": "--input",
+        "mandatory": true
+      }
+    ],
+    "executable": "dsc-winget-package"
+  },
+  "schema": {
+    "embedded": {
+      "$defs": {
+        "https://raw.githubusercontent.com/PowerShell/DSC/main/schemas/v3/resource/properties/exist.json": {
+          "$id": "https://raw.githubusercontent.com/PowerShell/DSC/main/schemas/v3/resource/properties/exist.json",
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "default": true,
+          "description": "Indicates whether the DSC resource instance should exist.",
+          "enum": [
+            false,
+            true
+          ],
+          "title": "Instance should exist",
+          "type": "boolean"
+        },
+        "https://raw.githubusercontent.com/PowerShell/DSC/main/schemas/v3/resource/properties/inDesiredState.json": {
+          "$id": "https://raw.githubusercontent.com/PowerShell/DSC/main/schemas/v3/resource/properties/inDesiredState.json",
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "description": "Indicates whether the instance is in the desired state. This property is only returned by the `test` method.",
+          "readOnly": true,
+          "title": "Instance is in the Desired State",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "_exist": {
+          "$ref": "https://raw.githubusercontent.com/PowerShell/DSC/main/schemas/v3/resource/properties/exist.json"
+        },
+        "_inDesiredState": {
+          "$ref": "https://raw.githubusercontent.com/PowerShell/DSC/main/schemas/v3/resource/properties/inDesiredState.json"
+        },
+        "missing": {
+          "description": "The packages of the list not installed now.",
+          "items": {
+            "type": "string"
+          },
+          "readOnly": true,
+          "type": "array"
+        },
+        "packages": {
+          "description": "The packages, by ID as winget names them in source, to keep installed, or where _exist is false, uninstalled. A package to install at a pinned version when missing takes an object with its id and version.",
+          "items": {
+            "oneOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "version": {
+                    "description": "The version to install when the package is missing. An installed package is left at its version.",
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "version"
+                ],
+                "type": "object"
+              }
+            ]
+          },
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
+        },
+        "present": {
+          "description": "Where _exist is false, the packages of the list installed now.",
+          "items": {
+            "type": "string"
+          },
+          "readOnly": true,
+          "type": "array"
+        },
+        "source": {
+          "default": "winget",
+          "description": "The winget source the packages come from, such as winget or msstore.",
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "packages"
+      ],
+      "title": "WinGetPackage",
+      "type": "object"
+    }
+  },
+  "set": {
+    "args": [
+      "set",
+      {
+        "jsonInputArg": "--input",
+        "mandatory": true
+      }
+    ],
+    "executable": "dsc-winget-package",
+    "handlesExist": true,
+    "implementsPretest": true,
+    "return": "state"
+  },
+  "test": {
+    "args": [
+      "test",
+      {
+        "jsonInputArg": "--input",
+        "mandatory": true
+      }
+    ],
+    "executable": "dsc-winget-package",
+    "return": "state"
+  },
+  "type": "Dotfiles/WinGetPackage",
+  "version": "0.1.0"
+}

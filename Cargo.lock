@@ -506,6 +506,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "dotfiles-dsc-winget-package"
+version = "0.0.0"
+dependencies = [
+ "dotfiles-dsc-resource",
+ "dotfiles-test-utils",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "dotfiles-fs"
 version = "0.0.0"
 dependencies = [
