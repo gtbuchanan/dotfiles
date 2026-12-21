@@ -1,0 +1,165 @@
+{{- /* Included by dsc/user.yaml on Windows. */ -}}
+  # Packages from winget. A package installed under winget's EXE manifest for
+  # Chrome (Google's own installer, preinstalled or downloaded by hand) is
+  # removed before the list installs the one winget maintains.
+  - name: wingetRetiredPackages
+    type: Dotfiles/WinGetPackage
+    properties:
+      _exist: false
+      packages:
+        - Google.Chrome.EXE
+  # Present, at whatever version winget installs: Dotfiles/WinGetPackage never
+  # upgrades one. An installer that needs elevation raises UAC itself or
+  # through winget. Git, OpenSSH, PowerShell, PowerToys, Visual Studio and VS
+  # Code stay in winget.yaml, since something needs them before this
+  # document runs: the admin document, winget configure's own settings, and
+  # this document's VS Code extensions, which find code through a PATH this
+  # run can't gain mid-apply. Tor Browser is left to install by hand: winget's
+  # manifest runs its portable build, which unpacks to the desktop and
+  # registers nothing winget can find, so it would count as missing on every
+  # run, and it updates itself once installed.
+  - name: wingetPackages
+    type: Dotfiles/WinGetPackage
+    dependsOn:
+      - "[resourceId('Dotfiles/WinGetPackage', 'wingetRetiredPackages')]"
+    properties:
+      packages:
+        - 7zip.7zip
+        - Adobe.Acrobat.Reader.64-bit
+{{- if eq .hosttype "personal" }}
+        - Famatech.AdvancedIPScanner
+{{- end }}
+        - Google.AndroidStudio
+{{- if eq .hosttype "personal" }}
+        - Audacity.Audacity
+{{- end }}
+{{- if eq .hosttype "ewn" }}
+        - Atlassian.AtlassianCLI
+        - Microsoft.AzureCLI
+        - Microsoft.Azure.StorageExplorer
+{{- end }}
+{{- if eq .hosttype "personal" }}
+        - Bitwarden.Bitwarden
+        - BlenderFoundation.Blender
+{{- end }}
+        - Brave.Brave
+{{- if eq .hosttype "personal" }}
+        - calibre.calibre
+{{- end }}
+        - Anthropic.Claude
+        - Anthropic.ClaudeCode
+        - Google.Chrome
+        - OpenAI.Codex
+{{- if eq .hosttype "personal" }}
+        - gchudov.CUETools
+        - DBBrowserForSQLite.DBBrowserForSQLite
+{{- end }}
+{{- if eq .hosttype "ewn" }}
+        - Dashlane.CLI
+{{- end }}
+        - Microsoft.DebugDiag
+{{- if eq .hosttype "personal" }}
+        - DelugeTeam.Deluge
+{{- end }}
+        - Docker.DockerDesktop
+{{- if eq .hosttype "personal" }}
+        - Balena.Etcher
+        - Exercism.CLI
+{{- end }}
+        - eza-community.eza
+        - Gyan.FFmpeg
+        - Mozilla.Firefox
+        - SoftDeluxe.FreeDownloadManager
+{{- if eq .hosttype "ewn" }}
+        - GitHub.GitHubDesktop
+{{- end }}
+        - GitHub.Copilot
+        - GnuPG.Gpg4win
+{{- if eq .hosttype "personal" }}
+        - Grammarly.Grammarly
+{{- end }}
+        - HandBrake.HandBrake
+{{- if eq .hosttype "personal" }}
+        - LIGHTNINGUK.ImgBurn
+{{- end }}
+        - KDE.KDiff3
+        - jftuga.less
+        - Logitech.LogiTune
+{{- if eq .hosttype "personal" }}
+        - Mojang.MinecraftLauncher
+        - FlorianHeidenreich.Mp3tag
+{{- end }}
+{{- if eq .hosttype "ewn" }}
+        - mRemoteNG.mRemoteNG
+{{- end }}
+        - Nextcloud.NextcloudDesktop
+        - OpenJS.NodeJS.LTS
+        - albertony.npiperelay
+        - gsass1.NTop
+        - Microsoft.NuGet
+{{- if eq .hosttype "personal" }}
+        - OBSProject.OBSStudio
+{{- end }}
+        - FireDaemon.OpenSSL
+        - marlocarlo.psmux
+        - Postman.Postman
+{{- if eq .hosttype "personal" }}
+        - PuTTY.PuTTY
+{{- end }}
+        - Python.Launcher
+        - Python.Python.3.13
+{{- if eq .hosttype "personal" }}
+        - QMK.QMKToolbox
+        - pbek.QOwnNotes
+        - Google.QuickShare
+        - RaspberryPiFoundation.RaspberryPiImager
+{{- end }}
+{{- if eq .hosttype "ewn" }}
+        - ETHZurich.SafeExamBrowser
+        - paolosalvatori.ServiceBusExplorer
+{{- end }}
+{{- if eq .hosttype "personal" }}
+        - SlackTechnologies.Slack
+{{- end }}
+        - Microsoft.SQLServerManagementStudio.22
+{{- if eq .hosttype "personal" }}
+        - Valve.Steam
+{{- end }}
+        - Microsoft.Sysinternals.Suite
+{{- if eq .hosttype "personal" }}
+        - Mozilla.Thunderbird
+{{- end }}
+{{- if eq .hosttype "ewn" }}
+        - TortoiseGit.TortoiseGit
+        - TortoiseSVN.TortoiseSVN
+{{- end }}
+{{- if eq .hosttype "personal" }}
+        - SatoshiLabs.trezor-suite
+{{- end }}
+        - Canonical.Ubuntu
+{{- if eq .hosttype "personal" }}
+        - IDRIX.VeraCrypt
+{{- end }}
+        - vim.vim
+        - VideoLAN.VLC
+        - WinDirStat.WinDirStat
+        - Microsoft.WindowsTerminal
+{{- if eq .hosttype "personal" }}
+        - WireGuard.WireGuard
+{{- end }}
+        - WiresharkFoundation.Wireshark
+{{- if eq .hosttype "personal" }}
+        - yt-dlp.yt-dlp
+{{- end }}
+        - Yubico.Authenticator
+        - Zoom.Zoom.EXE
+{{- if eq .hosttype "personal" }}
+  # Packages from the Microsoft Store, which names each by an opaque product
+  # ID, so each carries its name.
+  - name: wingetStorePackages
+    type: Dotfiles/WinGetPackage
+    properties:
+      source: msstore
+      packages:
+        - 9NRSP6BRXBZQ # Bible by Olive Tree
+{{- end }}
