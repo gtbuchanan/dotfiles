@@ -33,7 +33,7 @@ node = "26.15.0"
 "npm:renovate" = { trust_policy_excludes = [
   "@yarnpkg/libzip@3.2.2",
 ], version = "45.28.5" }
-pnpm = "12.29.0"
+pnpm = "12.30.1"
 # Backs the hk psscriptanalyzer step (and lint-powershell.ps1) so pwsh is pinned
 # and reproducible on dev machines and CI rather than relying on an ambient one.
 # The per-tool postinstall provisions the pinned PowerShell Gallery modules (see
