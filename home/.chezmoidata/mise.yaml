@@ -5,4 +5,4 @@
 #
 ---
 # renovate: datasource=github-releases depName=jdx/mise
-mise_version: '2026.12.8'
+mise_version: '2026.12.11'
