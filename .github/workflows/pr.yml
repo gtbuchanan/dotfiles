@@ -12,7 +12,7 @@ jobs:
     permissions:
       contents: read
       id-token: write # Codecov Upload authenticates with OIDC
-    uses: gtbuchanan/tooling/.github/workflows/ci.yml@33f8733d56dbd27fb17cc7b8815e51de4ab74611 # cargo-target-cache probe
+    uses: gtbuchanan/tooling/.github/workflows/ci.yml@b64433b41a90f7a180182cf4f11cc53199107400 # cargo-target-cache probe
     with:
       # Each leg renders and tests its own platform's templates and scripts
       os: '["macos-26", "ubuntu-26.04", "windows-2025"]'
