@@ -30,9 +30,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: gtbuchanan/tooling/.github/actions/mise-setup@f14ddec6415434649f8d6b9b038002aeaef9c08f # v2.0.0
+      - uses: gtbuchanan/tooling/.github/actions/mise-setup@833a984de818ee5f769f3924c8433ab6ac8b1e26 # v3.0.0
       # test:turbo runs gtb and turbo out of node_modules.
-      - uses: gtbuchanan/tooling/.github/actions/pnpm-tasks@f14ddec6415434649f8d6b9b038002aeaef9c08f # v2.0.0
+      - uses: gtbuchanan/tooling/.github/actions/pnpm-tasks@833a984de818ee5f769f3924c8433ab6ac8b1e26 # v3.0.0
       # Serves turbo's remote cache from the Actions cache, as the tooling
       # repo's turbo-run does, so an unchanged package is a hit rather than a
       # rerun on a fresh runner.
@@ -57,7 +57,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: gtbuchanan/tooling/.github/actions/mise-setup@f14ddec6415434649f8d6b9b038002aeaef9c08f # v2.0.0
+      - uses: gtbuchanan/tooling/.github/actions/mise-setup@833a984de818ee5f769f3924c8433ab6ac8b1e26 # v3.0.0
       # The same cache as the matrix above; docker-run.sh hands its address
       # to the container.
       - uses: rharkor/caching-for-turbo@74fd4fd6e8e7771af315fea79708a924fa9107f5 # v2.5.4
