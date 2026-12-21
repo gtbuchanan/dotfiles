@@ -1,6 +1,42 @@
-//! A plugin, as `claude plugin list --json` reports it.
+//! A plugin, as Claude's plugin store records it or `claude plugin list
+//! --json` reports it.
 
+use crate::store::Recorded;
 use serde::Deserialize;
+use std::collections::HashMap;
+
+/// The `installed_plugins.json` format version this module reads.
+const STORE_VERSION: u64 = 2;
+
+/// `installed_plugins.json`: each plugin's installs, one per scope.
+#[derive(Deserialize)]
+struct Store {
+    version: u64,
+    plugins: HashMap<String, Vec<Install>>,
+}
+
+/// One install of a plugin.
+#[derive(Deserialize)]
+struct Install {
+    scope: String,
+}
+
+/// Whether `plugin`, as `name@marketplace`, is installed at user scope, from
+/// the contents of `installed_plugins.json` in Claude's plugin store. A
+/// missing file (`None`), one that isn't JSON, or one in another format
+/// version is `Recorded::Unreadable`.
+#[must_use]
+pub fn recorded(contents: Option<&str>, plugin: &str) -> Recorded<bool> {
+    match contents.map(serde_json::from_str::<Store>) {
+        Some(Ok(store)) if store.version == STORE_VERSION => Recorded::Read(
+            store
+                .plugins
+                .get(plugin)
+                .is_some_and(|installs| installs.iter().any(|install| install.scope == "user")),
+        ),
+        _ => Recorded::Unreadable,
+    }
+}
 
 /// One entry of the listing.
 #[derive(Deserialize)]
@@ -41,7 +77,65 @@ pub fn commands(plugin: &str, exist: bool, installed: bool) -> Vec<Vec<String>> 
 
 #[cfg(test)]
 mod tests {
-    use super::{commands, installed};
+    use super::{commands, installed, recorded};
+    use crate::store::Recorded;
+
+    const STORE: &str = r#"{
+      "version": 2,
+      "plugins": {
+        "coderabbit@official": [
+          {"scope": "user", "installPath": "/c/coderabbit", "version": "1.1.0"}
+        ],
+        "vtsls@lsps": [
+          {"scope": "project", "projectPath": "/src/app", "installPath": "/c/vtsls"}
+        ]
+      }
+    }"#;
+
+    #[test]
+    fn reads_a_plugin_recorded_at_user_scope_as_installed() {
+        assert_eq!(
+            recorded(Some(STORE), "coderabbit@official"),
+            Recorded::Read(true)
+        );
+    }
+
+    #[test]
+    fn reads_a_plugin_recorded_only_at_another_scope_as_not_installed() {
+        assert_eq!(recorded(Some(STORE), "vtsls@lsps"), Recorded::Read(false));
+    }
+
+    #[test]
+    fn reads_a_plugin_not_recorded_as_not_installed() {
+        assert_eq!(
+            recorded(Some(STORE), "other@official"),
+            Recorded::Read(false)
+        );
+    }
+
+    #[test]
+    fn cannot_read_a_missing_store() {
+        assert_eq!(recorded(None, "coderabbit@official"), Recorded::Unreadable);
+    }
+
+    #[test]
+    fn cannot_read_a_store_that_is_not_json() {
+        assert_eq!(
+            recorded(Some("{"), "coderabbit@official"),
+            Recorded::Unreadable
+        );
+    }
+
+    /* A later format may record the same plugin differently, so reading it
+     * with this one's rules could report it missing. */
+    #[test]
+    fn cannot_read_a_store_in_another_format_version() {
+        let store = STORE.replace(r#""version": 2"#, r#""version": 3"#);
+        assert_eq!(
+            recorded(Some(&store), "coderabbit@official"),
+            Recorded::Unreadable
+        );
+    }
 
     const LISTING: &str = r#"[
       {"id": "coderabbit@official", "version": "1.1.0", "scope": "user", "enabled": true},

@@ -6,3 +6,4 @@
 pub mod claude;
 pub mod marketplace;
 pub mod plugin;
+pub mod store;

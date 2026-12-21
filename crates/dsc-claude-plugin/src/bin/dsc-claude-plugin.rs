@@ -4,7 +4,8 @@
 //! JSON; see dsc-claude-plugin.dsc.resource.json beside this crate's manifest.
 
 use dotfiles_dsc_claude_plugin::claude;
-use dotfiles_dsc_claude_plugin::plugin::{commands, installed};
+use dotfiles_dsc_claude_plugin::plugin::{commands, installed, recorded};
+use dotfiles_dsc_claude_plugin::store::{self, Recorded};
 use dotfiles_dsc_resource::Resource;
 use serde::{Deserialize, Serialize};
 use std::process::ExitCode;
@@ -41,8 +42,19 @@ impl Instance {
     }
 }
 
-/// Whether Claude has `plugin` installed at user scope now.
+/// Whether Claude has `plugin` installed at user scope now: from its plugin
+/// store, or from `claude plugin list` where the store can't be read.
 fn observe(plugin: &str) -> Result<bool, String> {
+    match recorded(store::contents("installed_plugins.json").as_deref(), plugin) {
+        Recorded::Read(installed) => Ok(installed),
+        Recorded::Unreadable => listed(plugin),
+    }
+}
+
+/// Whether `claude plugin list` reports `plugin` installed at user scope.
+/// `set` asks this way after its own change, so its check rests on what
+/// Claude reports rather than on when it writes the store.
+fn listed(plugin: &str) -> Result<bool, String> {
     installed(&claude::run(&["plugin", "list", "--json"])?, plugin)
 }
 
@@ -62,11 +74,18 @@ impl Resource for ClaudePlugin {
     }
 
     fn set(&self, instance: &Instance) -> Result<Instance, String> {
+        /* dsc skips `test` for a resource that implements its own pretest,
+         * so this runs on every apply: decide from the store, and ask
+         * `claude` only to check a change it made. */
         let before = observe(&instance.plugin)?;
-        for args in commands(&instance.plugin, instance.exist, before) {
+        let commands = commands(&instance.plugin, instance.exist, before);
+        if commands.is_empty() {
+            return Ok(instance.report(before, None));
+        }
+        for args in commands {
             claude::run(&args)?;
         }
-        let after = observe(&instance.plugin)?;
+        let after = listed(&instance.plugin)?;
         if after != instance.exist {
             return Err(format!(
                 "Claude doesn't hold {} as declared after {}",

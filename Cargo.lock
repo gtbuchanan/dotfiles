@@ -365,6 +365,7 @@ name = "dotfiles-dsc-claude-plugin"
 version = "0.0.0"
 dependencies = [
  "dotfiles-dsc-resource",
+ "dotfiles-test-utils",
  "serde",
  "serde_json",
  "which",
