@@ -1,3 +1,6 @@
+# Agent skills, linked by pnpm on install
+.claude/skills/
+
 # KDiff3
 *.orig
 

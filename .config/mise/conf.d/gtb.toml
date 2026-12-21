@@ -2,11 +2,11 @@
 # mise config takes precedence over the one here. Hooks are the exception:
 # mise runs the hooks of every file.
 
-# The oldest mise that reads `lockfile_version = 3`, which any newer mise
-# writes on its next `mise lock`. mise enforces the highest floor any file
-# declares, so a repository's own `min_version` can raise this one and never
-# lower it.
-min_version = "2026.9.16"
+# The oldest mise with every feature this file relies on: `path:` sources in
+# [skills], and `lockfile_version = 3`, which any newer mise writes on its next
+# `mise lock`. mise enforces the highest floor any file declares, so a
+# repository's own `min_version` can raise this one and never lower it.
+min_version = "2026.12.4"
 
 [env]
 # Opts out of telemetry in every tool that honors the convention
@@ -32,6 +32,18 @@ minimum_release_age = "3d"
 # gtb's own releases are exempt: a fresh one is the one a repository waits for.
 minimum_release_age_excludes = ["github:gtbuchanan/*", "npm:@gtbuchanan/*"]
 
+[tasks.build]
+description = "Run turbo's build"
+run = "pnpm exec gtb turbo run build"
+
+[tasks."build:ci"]
+description = "Run turbo's build:ci"
+run = "pnpm exec gtb turbo run build:ci"
+
+[tasks.check]
+description = "Run turbo's check"
+run = "pnpm exec gtb turbo run check"
+
 [tasks."hk:all"]
 description = "Run hk across all files (fixes locally, checks in CI)"
 run = "pnpm exec gtb hk all"
@@ -39,3 +51,7 @@ run = "pnpm exec gtb hk all"
 [tasks."hk:base"]
 description = "Run hk on files changed from a base ref (fixes locally, checks in CI)"
 run = "pnpm exec gtb hk base"
+
+[tasks."test:slow"]
+description = "Run turbo's test:slow"
+run = "pnpm exec gtb turbo run test:slow"

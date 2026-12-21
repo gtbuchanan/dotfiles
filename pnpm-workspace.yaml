@@ -41,4 +41,10 @@ minimumReleaseAgeExclude:
 packages:
   - packages/*
 
+permissions:
+  '@gtbuchanan/cli':
+    skills: true
+  '@gtbuchanan/eslint-config':
+    skills: true
+
 strictPeerDependencies: true

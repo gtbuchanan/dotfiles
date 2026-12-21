@@ -18,6 +18,8 @@ min_version = "2026.11.15"
 # Backs the hk render-templates step; also lets CI render templates without a
 # separate chezmoi install.
 chezmoi = "2.75.0"
+# gtb's test:cargo measures the crates' coverage with it.
+"github:taiki-e/cargo-llvm-cov" = "0.9.4"
 hk = "2.15.0"
 jactionlint = "v2.7.2"
 node = "26.15.0"
@@ -41,7 +43,8 @@ pnpm = "12.29.0"
 powershell = { version = "7.7.1", postinstall = "pwsh -NoProfile -File scripts/provision-psmodules.ps1" }
 # Keep rust out of the global mise config, whose entry would set
 # RUSTUP_TOOLCHAIN over this pin. Termux disables it in favor of its `rust`
-# package (see conf.d/termux.toml).
-rust = { components = "clippy,rustfmt", profile = "minimal", version = "1.100.1" }
+# package (see conf.d/termux.toml). cargo-llvm-cov reads coverage with
+# llvm-tools-preview, which only a rustup-managed toolchain can add.
+rust = { components = "clippy,llvm-tools-preview,rustfmt", profile = "minimal", version = "1.100.1" }
 shellcheck = "0.12.0"
 shfmt = "3.15.0"
