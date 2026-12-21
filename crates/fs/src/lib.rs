@@ -148,3 +148,4 @@ mod tests {
 // cargo-target-cache probe: cold run
 // cargo-target-cache probe: warm run
 // cargo-target-cache probe: cold run with the target-dir fix
+// cargo-target-cache probe: warm run with the target-dir fix
