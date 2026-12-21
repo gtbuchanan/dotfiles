@@ -1,0 +1,8 @@
+# Feather Wallet's Windows build. The release is mutable, so the asset's
+# sha256 pins the build, and Renovate moves the two together.
+#
+---
+# renovate: datasource=github-release-attachments depName=feather-wallet/feather
+feather:
+  sha256: '5e16faf790f93599e95970ff7019b09db03ece5246882706909633d4d4102701'
+  tag: '2.9.1'

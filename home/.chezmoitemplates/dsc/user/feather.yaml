@@ -1,0 +1,22 @@
+  # Feather Wallet, from the portable zip on its GitHub release. winget's
+  # manifest runs the setup program instead, which raises UAC, puts a shortcut
+  # on the desktop, and leaves a copy winget's own check doesn't find, so it
+  # counts as missing on every run. The release is mutable, so the digest pins
+  # the build; .chezmoidata/feather.yaml holds both.
+  - name: feather
+    type: Dotfiles/GitHubReleaseAsset
+    properties:
+      repo: feather-wallet/feather
+      tag: {{ .feather.tag | quote }}
+      asset: {{ printf "feather-%s-win.zip" .feather.tag | quote }}
+      digest: {{ .feather.sha256 | quote }}
+      path: "[path(envvar('LOCALAPPDATA'), 'Programs', 'Feather')]"
+  # The zip holds one executable, named for its version, and no installer to
+  # add it to the Start menu, which is where Windows Search looks for it.
+  - name: featherStartMenu
+    type: Dotfiles.Windows/Shortcut
+    dependsOn:
+      - "[resourceId('Dotfiles/GitHubReleaseAsset', 'feather')]"
+    properties:
+      path: "[path(envvar('APPDATA'), 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Feather Wallet.lnk')]"
+      target: "[path(envvar('LOCALAPPDATA'), 'Programs', 'Feather', '{{ printf "feather-%s.exe" .feather.tag }}')]"

@@ -9,6 +9,7 @@
 {{-   $shards = list "app-aliases" "claude-pane" "claude-skills" "dark-mode" "explorer" "local-bin" "mise" "nerd-font" "pnpm-globals" "ps-modules" "taskbar" "vscode-extensions" "wezterm" -}}
 {{-   if eq .hosttype "personal" -}}
 {{-     $shards = append $shards "bitwarden-cli" -}}
+{{-     $shards = append $shards "feather" -}}
 {{-   end -}}
 {{- else if eq .chezmoi.os "darwin" -}}
 {{-   $shards = list "blesh" "claude-skills" "nerd-font" "pnpm-globals" -}}

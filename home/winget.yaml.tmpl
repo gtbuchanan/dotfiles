@@ -230,15 +230,6 @@ properties:
       settings:
         id: eza-community.eza
         source: winget
-{{- if eq .hosttype "personal" }}
-    - resource: Microsoft.WinGet.DSC/WinGetPackage
-      directives:
-        description: Install Feather Wallet
-      id: featherWallet
-      settings:
-        id: FeatherWallet.Feather
-        source: winget
-{{- end }}
     - resource: Microsoft.WinGet.DSC/WinGetPackage
       directives:
         description: Install FFmpeg
