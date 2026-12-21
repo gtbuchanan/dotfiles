@@ -5,4 +5,4 @@
 #
 ---
 # renovate: datasource=github-releases depName=apple/pkl
-pkl_version: '0.33.1'
+pkl_version: '0.33.2'
