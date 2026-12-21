@@ -13,3 +13,5 @@ pub mod claude;
 pub mod git;
 pub mod render;
 pub mod session;
+
+// cargo-target-cache probe: leaf change, warm cache
