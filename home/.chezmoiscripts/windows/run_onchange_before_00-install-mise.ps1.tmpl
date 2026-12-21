@@ -10,9 +10,7 @@ $ErrorActionPreference = 'Stop'
    default `exe` shim mode, and moves a running mise.exe aside to replace it.
 
    `before`, so mise exists by the time run_after_mise-install.ps1
-   materializes the tools pinned in the global conf.d fragments. 00- runs it
-   ahead of run_onchange_before_winget.ps1, which also removes any leftover
-   winget copy. #>
+   materializes the tools pinned in the global conf.d fragments. #>
 
 $Version = '{{ .mise_version }}'
 $InstallDir = Join-Path $HOME '.local\bin'

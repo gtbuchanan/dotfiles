@@ -191,14 +191,6 @@ properties:
       settings:
         id: Microsoft.DebugDiag
         source: winget
-    - resource: Microsoft.WinGet.DSC/WinGetPackage
-      directives:
-        description: Uninstall Delta
-      id: delta
-      settings:
-        id: dandavison.delta
-        ensure: Absent
-        source: winget
 {{- if eq .hosttype "personal" }}
     - resource: Microsoft.WinGet.DSC/WinGetPackage
       directives:
@@ -270,26 +262,10 @@ properties:
         source: winget
     - resource: Microsoft.WinGet.DSC/WinGetPackage
       directives:
-        description: Uninstall fzf
-      id: fzf
-      settings:
-        id: junegunn.fzf
-        ensure: Absent
-        source: winget
-    - resource: Microsoft.WinGet.DSC/WinGetPackage
-      directives:
         description: Install Git
       id: git
       settings:
         id: Git.Git
-        source: winget
-    - resource: Microsoft.WinGet.DSC/WinGetPackage
-      directives:
-        description: Uninstall GitHub CLI
-      id: githubCli
-      settings:
-        id: GitHub.cli
-        ensure: Absent
         source: winget
 {{- if eq .hosttype "ewn" }}
     - resource: Microsoft.WinGet.DSC/WinGetPackage
@@ -341,14 +317,6 @@ properties:
 {{- end }}
     - resource: Microsoft.WinGet.DSC/WinGetPackage
       directives:
-        description: Uninstall jq
-      id: jq
-      settings:
-        id: jqlang.jq
-        ensure: Absent
-        source: winget
-    - resource: Microsoft.WinGet.DSC/WinGetPackage
-      directives:
         description: Install KDiff3
       id: kdiff3
       settings:
@@ -385,19 +353,6 @@ properties:
         id: FlorianHeidenreich.Mp3tag
         source: winget
 {{- end }}
-    # mise comes from its own release now, pinned in .chezmoidata/mise.yaml and
-    # installed by run_onchange_before_00-install-mise.ps1 -- the winget manifest
-    # trailed upstream by six releases. Removing the package keeps a stale copy
-    # from shadowing the pinned one on PATH; hosts provisioned before the switch
-    # converge on the next apply.
-    - resource: Microsoft.WinGet.DSC/WinGetPackage
-      directives:
-        description: Remove the winget mise package
-      id: miseWinGetAbsent
-      settings:
-        id: jdx.mise
-        source: winget
-        Ensure: Absent
 {{- if eq .hosttype "ewn" }}
     - resource: Microsoft.WinGet.DSC/WinGetPackage
       directives:
@@ -472,17 +427,6 @@ properties:
       settings:
         id: FireDaemon.OpenSSL
         source: winget
-    # pnpm comes from mise now, pinned in dot_config/mise/conf.d/pnpm.toml --
-    # winget's went unpinned and never upgraded. Removing the package keeps a
-    # stale copy from shadowing the pinned one on PATH.
-    - resource: Microsoft.WinGet.DSC/WinGetPackage
-      directives:
-        description: Remove the winget pnpm package
-      id: pnpmWinGetAbsent
-      settings:
-        id: pnpm.pnpm
-        source: winget
-        Ensure: Absent
     - resource: Microsoft.WinGet.DSC/WinGetPackage
       directives:
         description: Install psmux
@@ -591,14 +535,6 @@ properties:
         id: RaspberryPiFoundation.RaspberryPiImager
         source: winget
 {{- end }}
-    - resource: Microsoft.WinGet.DSC/WinGetPackage
-      directives:
-        description: Uninstall ripgrep
-      id: ripgrep
-      settings:
-        id: BurntSushi.ripgrep.MSVC
-        ensure: Absent
-        source: winget
 {{- if eq .hosttype "ewn" }}
     - resource: Microsoft.WinGet.DSC/WinGetPackage
       directives:
@@ -631,18 +567,6 @@ properties:
       settings:
         id: Microsoft.SQLServerManagementStudio.22
         source: winget
-    # Starship comes from the global mise config now, so remove the winget copy
-    # rather than leaving a second, unpinned one on PATH. Idempotent -- no-op on
-    # machines that never had it. Safe to remove this entry once all known
-    # machines have applied this config.
-    - resource: Microsoft.WinGet.DSC/WinGetPackage
-      directives:
-        description: Uninstall Starship
-      id: starship
-      settings:
-        id: Starship.Starship
-        ensure: Absent
-        source: winget
 {{- if eq .hosttype "personal" }}
     - resource: Microsoft.WinGet.DSC/WinGetPackage
       directives:
@@ -658,28 +582,6 @@ properties:
       id: sysinternals
       settings:
         id: Microsoft.Sysinternals.Suite
-        source: winget
-    # Terraform and TFLint are project toolchains, so they belong in each
-    # project's mise.toml at the version that project builds with, not in one
-    # unpinned copy on PATH. Uninstall the global one rather than leaving it to
-    # shadow a pinned copy. Idempotent -- no-op on machines that never had it.
-    # Safe to remove these entries once all known machines have applied this
-    # config.
-    - resource: Microsoft.WinGet.DSC/WinGetPackage
-      directives:
-        description: Uninstall Terraform
-      id: terraform
-      settings:
-        id: Hashicorp.Terraform
-        ensure: Absent
-        source: winget
-    - resource: Microsoft.WinGet.DSC/WinGetPackage
-      directives:
-        description: Uninstall TFLint
-      id: tflint
-      settings:
-        id: TerraformLinters.tflint
-        ensure: Absent
         source: winget
 {{- if eq .hosttype "personal" }}
     - resource: Microsoft.WinGet.DSC/WinGetPackage
@@ -793,18 +695,6 @@ properties:
       settings:
         id: VideoLAN.VLC
         source: winget
-    # WezTerm installs per user from the DSC user document now. Its old
-    # installer registered as wez.wezterm, so this removes that copy, nightly
-    # included. Safe to remove this entry once all known machines have
-    # applied this config.
-    - resource: Microsoft.WinGet.DSC/WinGetPackage
-      directives:
-        description: Remove WezTerm
-      id: wezTerm
-      settings:
-        ensure: absent
-        id: wez.wezterm
-        source: winget
     - resource: Microsoft.WinGet.DSC/WinGetPackage
       directives:
         description: Install WinDirStat
@@ -835,31 +725,6 @@ properties:
       settings:
         id: WiresharkFoundation.Wireshark
         source: winget
-    # Worktrunk comes from the global mise config now, which shims both `wt`
-    # and `git-wt`. Remove the winget copy rather than leaving a second one on
-    # PATH: this resource installed but never upgraded, so it drifted far behind
-    # the pinned version while still winning from `WinGet\Links\`. Idempotent --
-    # no-op on machines that never had it. Safe to remove this entry once all
-    # known machines have applied this config.
-    - resource: Microsoft.WinGet.DSC/WinGetPackage
-      directives:
-        description: Uninstall worktrunk
-      id: worktrunk
-      settings:
-        id: max-sixty.worktrunk
-        ensure: Absent
-        source: winget
-    # Uninstall the previous worktree manager (timvw/wt). Idempotent --
-    # no-op on machines that never had it. Safe to remove this entry once
-    # all known machines have applied this config.
-    - resource: Microsoft.WinGet.DSC/WinGetPackage
-      directives:
-        description: Uninstall legacy timvw/wt
-      id: timvwWt
-      settings:
-        id: timvw.wt
-        source: winget
-        ensure: Absent
 {{- if eq .hosttype "personal" }}
     - resource: Microsoft.WinGet.DSC/WinGetPackage
       directives:

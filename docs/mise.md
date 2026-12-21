@@ -34,7 +34,6 @@ project's `mise.toml` (the canonical reference here is `gtbuchanan/tooling`'s
 | [`home/dot_config/mise/mise.lock`](../home/dot_config/mise/mise.lock)                                                                                       | Global tools' lockfile, with dependency graphs in `locks/` (`mise run lock:global`) |
 | [`home/dot_config/powershell/profile.d/15-mise.ps1`](../home/dot_config/powershell/profile.d/15-mise.ps1)                                                   | `mise activate pwsh`                                                                |
 | [`home/dot_profile.tmpl`](../home/dot_profile.tmpl)                                                                                                         | Shims dir on PATH (non-interactive)                                                 |
-| [`home/winget.yaml.tmpl`](../home/winget.yaml.tmpl)                                                                                                         | Removes the superseded winget mise package                                          |
 
 ## mise Installation Per Platform
 
@@ -63,9 +62,8 @@ script, so the next apply re-runs it.
 
 `install.ps1` puts `mise-shim.exe` beside `mise.exe`: absent that, mise warns
 and drops from the default `exe` shim mode to writing batch shims instead. The
-winget manifest carries an `Ensure: Absent` entry for `jdx.mise`, and the macOS
-script uninstalls Homebrew's formula, so a host provisioned before the switch
-drops its old copy rather than leaving two on PATH.
+macOS script uninstalls Homebrew's formula, so a host provisioned before the
+switch drops its old copy rather than leaving two on PATH.
 
 The pin is what makes `min_version` in a project `mise.toml` enforceable: with
 winget supplying the binary, a floor the repo declared could sit above
