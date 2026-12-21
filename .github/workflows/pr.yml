@@ -12,7 +12,7 @@ jobs:
     permissions:
       contents: read
       id-token: write # Codecov Upload authenticates with OIDC
-    uses: gtbuchanan/tooling/.github/workflows/ci.yml@833a984de818ee5f769f3924c8433ab6ac8b1e26 # v3.0.0
+    uses: gtbuchanan/tooling/.github/workflows/ci.yml@85bb3cdcd6cb8fb4f35bb7dac998fc61f6447e88 # v3.1.0
     with:
       # Each leg renders and tests its own platform's templates and scripts
       os: '["macos-26", "ubuntu-26.04", "windows-2025"]'
@@ -26,13 +26,13 @@ jobs:
     permissions:
       contents: read
       pull-requests: write # Dependency Review posts a PR comment
-    uses: gtbuchanan/tooling/.github/workflows/dependency-review.yml@833a984de818ee5f769f3924c8433ab6ac8b1e26 # v3.0.0
+    uses: gtbuchanan/tooling/.github/workflows/dependency-review.yml@85bb3cdcd6cb8fb4f35bb7dac998fc61f6447e88 # v3.1.0
 
   pre-commit:
     name: Pre-Commit
     # The eslint step shells out to `pnpm exec eslint`, so hk needs the
     # project's deps installed.
-    uses: gtbuchanan/tooling/.github/workflows/pre-commit.yml@833a984de818ee5f769f3924c8433ab6ac8b1e26 # v3.0.0
+    uses: gtbuchanan/tooling/.github/workflows/pre-commit.yml@85bb3cdcd6cb8fb4f35bb7dac998fc61f6447e88 # v3.1.0
     with:
       use-pnpm: true
 
