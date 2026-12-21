@@ -8,4 +8,4 @@
 # Plain TOML, not a template, so Renovate's mise manager can read the version
 # (docs/mise.md).
 [tools]
-uv = "0.13.15"
+uv = "0.14.0"
