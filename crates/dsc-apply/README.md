@@ -5,12 +5,13 @@ Applies a [DSC v3](https://learn.microsoft.com/powershell/dsc/overview) document
 ## Usage
 
 ```text
-dsc-apply --dsc <PATH> --document <PATH> [--restart <SERVICE=RESOURCE,...>]...
+dsc-apply --dsc <PATH> --document <PATH> [--restart <SERVICE=RESOURCE,...>]... [--hide <PROGRAM>]...
 ```
 
 1. `--dsc` is the real `dsc` executable, not mise's shim. `dsc` finds its resources in its own directory, which an elevated process can't reach through the shims.
 1. `--document` is the rendered configuration document.
 1. `--restart` names a service that reads its configuration only at start and the document's resource names that configure it. Repeat it per service. The Windows admin runner passes `sshd=sshdConfig,sshdKeysOnly,sshdPowerShell`.
+1. `--hide` names a program to keep off the PATH `dsc` receives; repeat it per program. See [PATH the child dsc receives](#path-the-child-dsc-receives).
 
 ## What it reports
 
@@ -21,6 +22,10 @@ A restart follows only when a changed resource appears in a `--restart` spec and
 ## PATH the child dsc receives
 
 dsc runs a resource by the bare name in its manifest, resolved through PATH, and the elevated PATH holds mise's shims. A JSON-RPC resource started through a shim misses the 250ms `dsc` allows for its handshake. So `dsc-apply` hands `dsc` a PATH that begins with `dsc`'s own directory, then the directory holding `dsc-apply` itself, then the inherited PATH. The second entry is where `install:binaries` puts the repo's own resources, such as dsc-path-entry, so they are found even on a host whose PATH doesn't hold `~/.local/bin` yet, which is one of the things they set.
+
+`--hide` drops every inherited directory holding the named program; `dsc`'s directory and `dsc-apply`'s stay. dsc starts a discovery extension by its executable's bare name and skips it with a warning when that isn't found, so hiding the executable skips the extension. The Windows user runner passes `--hide powershell.exe`: the Appx extension starts Windows PowerShell, about 4 s of every run, to find resources only the admin document uses. It prints each directory it hides, and a warning for a `--hide` that matched none, since a name missing its `.exe` would otherwise bring the cost back unseen. An empty PATH entry is never hidden.
+
+Every resource inherits `dsc`'s PATH, and so does every program a resource runs, such as the install scripts pnpm runs. A program is therefore safe to hide only while nothing the document runs needs it. Should one start needing it, its `set` fails for want of the program, and `--hide` goes rather than the resource.
 
 ## Service restarts by platform
 

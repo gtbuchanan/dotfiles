@@ -7,6 +7,7 @@ mod services;
 
 use clap::Parser;
 use dotfiles_dsc_apply::{Dsc, Restart, apply, restart};
+use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode, Stdio};
 
@@ -25,6 +26,11 @@ struct Args {
     /// when one of them changed
     #[arg(long, value_name = "SERVICE=RESOURCE,...")]
     restart: Vec<Restart>,
+    /// A program whose directories are dropped from the PATH dsc inherits,
+    /// so a discovery extension that runs it is skipped. dsc's directory and
+    /// the resource directory stay
+    #[arg(long, value_name = "PROGRAM")]
+    hide: Vec<OsString>,
 }
 
 /// `dsc config set` on `document`, run by the `dsc` executable at `dsc`.
@@ -33,34 +39,72 @@ struct Args {
 /// would find mise's shims, so dsc's own directory goes first. `resources`,
 /// dsc-apply's own directory, comes next: the repo's own resources install
 /// beside it, in a directory that may not be on PATH yet. See docs/dsc.md.
-fn command(dsc: &Path, resources: Option<&Path>, document: &Path) -> Command {
+fn command(dsc: &Path, resources: Option<&Path>, document: &Path, hide: &[OsString]) -> Command {
     let mut command = Command::new(dsc);
     command
         .args(["--progress-format", "none", "config", "set", "--file"])
         .arg(document);
     let inherited = std::env::var_os("PATH").unwrap_or_default();
-    let searched = dsc
-        .parent()
-        .into_iter()
-        .chain(resources)
-        .map(Path::to_path_buf)
-        .chain(std::env::split_paths(&inherited));
+    let holds_hidden = |dir: &Path| hide.iter().any(|program| dir.join(program).is_file());
+    let search = search(dsc, resources, &inherited, holds_hidden);
+    for program in hide {
+        if !search.hidden.iter().any(|dir| dir.join(program).is_file()) {
+            eprintln!(
+                "dsc-apply: no PATH directory holds {}",
+                program.to_string_lossy()
+            );
+        }
+    }
+    for dir in &search.hidden {
+        eprintln!("dsc-apply: hiding {} from dsc", dir.display());
+    }
     /* A directory holding the separator can't be joined; dsc then runs with
      * the inherited PATH, as it did before. */
-    if let Ok(path) = std::env::join_paths(searched) {
+    if let Ok(path) = std::env::join_paths(&search.searched) {
         command.env("PATH", path);
     }
     command
 }
 
+/// The PATH dsc receives, and the inherited directories kept off it.
+struct Search {
+    /// The directories dsc searches, in order.
+    searched: Vec<PathBuf>,
+    /// The inherited directories hidden from dsc.
+    hidden: Vec<PathBuf>,
+}
+
+/// `dsc`'s own directory, then `resources`, then each of `inherited` that
+/// `hidden` doesn't reject. An empty entry is never rejected: it would be
+/// checked against the working directory.
+fn search(
+    dsc: &Path,
+    resources: Option<&Path>,
+    inherited: &OsStr,
+    hidden: impl Fn(&Path) -> bool,
+) -> Search {
+    let (rejected, kept): (Vec<PathBuf>, Vec<PathBuf>) = std::env::split_paths(inherited)
+        .partition(|dir| !dir.as_os_str().is_empty() && hidden(dir));
+    Search {
+        searched: dsc
+            .parent()
+            .into_iter()
+            .chain(resources)
+            .map(Path::to_path_buf)
+            .chain(kept)
+            .collect(),
+        hidden: rejected,
+    }
+}
+
 /// `dsc` at a path, run as a child process, finding resources also in the
-/// directory beside it.
-struct Process(PathBuf, Option<PathBuf>);
+/// directory beside it, and not finding the programs hidden from it.
+struct Process(PathBuf, Option<PathBuf>, Vec<OsString>);
 
 impl Dsc for Process {
     fn set(&self, document: &Path) -> Result<String, String> {
         /* dsc writes its trace to stderr, which passes straight through. */
-        let output = command(&self.0, self.1.as_deref(), document)
+        let output = command(&self.0, self.1.as_deref(), document, &self.2)
             .stdin(Stdio::null())
             .stderr(Stdio::inherit())
             .output()
@@ -82,8 +126,12 @@ fn main() -> ExitCode {
     let resources = std::env::current_exe()
         .ok()
         .and_then(|exe| exe.parent().map(Path::to_path_buf));
-    let applied = apply(&Process(args.dsc, resources), &args.document, &mut report)
-        .and_then(|changes| restart(&services::Native, &args.restart, &changes, &mut report));
+    let applied = apply(
+        &Process(args.dsc, resources, args.hide),
+        &args.document,
+        &mut report,
+    )
+    .and_then(|changes| restart(&services::Native, &args.restart, &changes, &mut report));
     match applied {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
@@ -95,9 +143,51 @@ fn main() -> ExitCode {
 
 #[cfg(test)]
 mod tests {
-    use super::command;
-    use std::ffi::OsStr;
+    use super::{command, search};
+    use std::ffi::{OsStr, OsString};
     use std::path::{Path, PathBuf};
+
+    /// `dirs` joined as PATH joins them on this OS.
+    fn path(dirs: &[&str]) -> OsString {
+        std::env::join_paths(dirs).unwrap()
+    }
+
+    #[test]
+    fn drops_an_inherited_directory_holding_a_hidden_program() {
+        let dsc = Path::new("tools").join("dsc").join("dsc.exe");
+
+        let dirs = search(&dsc, None, &path(&["a", "ps", "b"]), |dir| {
+            dir == Path::new("ps")
+        })
+        .searched;
+
+        assert_eq!(
+            dirs,
+            [Path::new("tools").join("dsc"), "a".into(), "b".into()]
+        );
+    }
+
+    /* An empty entry would be checked against the working directory, so
+     * whether it was dropped would depend on where dsc-apply ran. */
+    #[test]
+    fn keeps_an_empty_inherited_entry() {
+        let dsc = Path::new("tools").join("dsc").join("dsc.exe");
+
+        let dirs = search(&dsc, None, &path(&["a", "", "b"]), |_| true).searched;
+
+        assert_eq!(dirs, [Path::new("tools").join("dsc"), PathBuf::new()]);
+    }
+
+    /* dsc and the repo's resources must stay reachable whatever is hidden. */
+    #[test]
+    fn keeps_dsc_s_directory_and_the_resource_directory_whatever_they_hold() {
+        let dsc = Path::new("tools").join("dsc").join("dsc.exe");
+        let resources = Path::new("home").join("bin");
+
+        let dirs = search(&dsc, Some(&resources), &path(&["a"]), |_| true).searched;
+
+        assert_eq!(dirs, [Path::new("tools").join("dsc"), resources]);
+    }
 
     /// The directories `command` searches, in order, for what it runs by name.
     fn path_of(command: &std::process::Command) -> Vec<PathBuf> {
@@ -115,7 +205,7 @@ mod tests {
     fn searches_dsc_s_own_directory_first() {
         let dsc = Path::new("tools").join("dsc").join("dsc.exe");
 
-        let path = path_of(&command(&dsc, None, Path::new("admin.dsc.yaml")));
+        let path = path_of(&command(&dsc, None, Path::new("admin.dsc.yaml"), &[]));
 
         assert_eq!(path.first(), Some(&Path::new("tools").join("dsc")));
     }
@@ -129,6 +219,7 @@ mod tests {
             &dsc,
             Some(&resources),
             Path::new("admin.dsc.yaml"),
+            &[],
         ));
 
         assert_eq!(path.get(1), Some(&resources));

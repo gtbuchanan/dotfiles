@@ -97,7 +97,10 @@ there, such as pnpm, work on a new host's first apply: the document's own
 `miseShimsPath` entry reaches only processes started after it. It then
 appends whatever the machine and user `PATH` in the registry have gained
 since chezmoi started, such as VS Code's `bin` from `winget configure`
-earlier in the same apply.
+earlier in the same apply. It passes `--hide powershell.exe`, which skips
+the Appx discovery extension the user document has no use for; the
+[`dsc-apply` README](../crates/dsc-apply/README.md#path-the-child-dsc-receives)
+covers the trade.
 
 ## macOS Runner
 

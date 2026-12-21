@@ -28,6 +28,102 @@ fn run(sandbox: &Sandbox, dsc: &Path, extra: &[&str]) -> Output {
     )
 }
 
+/// A sandbox whose PATH is `visible`, then `hidden`, which holds a
+/// `powershell.exe`, with a `dsc` stub that records the PATH it ran with.
+fn with_windows_powershell() -> (Sandbox, PathBuf, PathBuf) {
+    let sandbox = Sandbox::new();
+    let dsc = sandbox.answering_stub("bin/dsc", RESULTS);
+    sandbox.record_env("bin/dsc", "PATH");
+    let hidden = sandbox.root().join("WindowsPowerShell");
+    std::fs::create_dir_all(&hidden).unwrap();
+    std::fs::write(hidden.join("powershell.exe"), "").unwrap();
+    std::fs::create_dir_all(sandbox.root().join("visible")).unwrap();
+    (sandbox, dsc, hidden)
+}
+
+/// The directories the `dsc` stub ran with on its PATH, or `None` when it
+/// never ran.
+fn dsc_path(sandbox: &Sandbox) -> Option<Vec<PathBuf>> {
+    let path = sandbox.recorded_env("bin/dsc", "PATH")?;
+    Some(std::env::split_paths(&path).collect())
+}
+
+/// `dsc-apply` run as `run` does, with `hidden` last on PATH.
+fn run_on_path(sandbox: &Sandbox, dsc: &Path, hidden: &Path, extra: &[&str]) -> Output {
+    let path = std::env::join_paths([sandbox.root().join("visible").as_path(), hidden]).unwrap();
+    sandbox.output(
+        Command::new(env!("CARGO_BIN_EXE_dsc-apply"))
+            .arg("--dsc")
+            .arg(dsc)
+            .arg("--document")
+            .arg(document(sandbox))
+            .args(extra)
+            .env("PATH", path),
+    )
+}
+
+#[test]
+fn hides_the_directory_holding_a_hidden_program_from_dsc() {
+    let (sandbox, dsc, hidden) = with_windows_powershell();
+
+    let _ = run_on_path(&sandbox, &dsc, &hidden, &["--hide", "powershell.exe"]);
+
+    assert_eq!(
+        dsc_path(&sandbox).map(|path| path.contains(&hidden)),
+        Some(false)
+    );
+}
+
+#[test]
+fn keeps_the_directories_not_holding_a_hidden_program() {
+    let (sandbox, dsc, hidden) = with_windows_powershell();
+
+    let _ = run_on_path(&sandbox, &dsc, &hidden, &["--hide", "powershell.exe"]);
+
+    let visible = sandbox.root().join("visible");
+    assert_eq!(
+        dsc_path(&sandbox).map(|path| path.contains(&visible)),
+        Some(true)
+    );
+}
+
+#[test]
+fn reports_each_directory_it_hid() {
+    let (sandbox, dsc, hidden) = with_windows_powershell();
+
+    let output = run_on_path(&sandbox, &dsc, &hidden, &["--hide", "powershell.exe"]);
+
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains(&hidden.display().to_string()), "{stderr}");
+}
+
+/* A name that matches nothing, such as one missing its `.exe`, would
+ * otherwise bring the extension's cost back without a sign. */
+#[test]
+fn warns_of_a_hidden_program_no_directory_holds() {
+    let (sandbox, dsc, hidden) = with_windows_powershell();
+
+    let output = run_on_path(&sandbox, &dsc, &hidden, &["--hide", "powershell"]);
+
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        stderr.contains("no PATH directory holds powershell"),
+        "{stderr}"
+    );
+}
+
+#[test]
+fn hides_nothing_by_default() {
+    let (sandbox, dsc, hidden) = with_windows_powershell();
+
+    let _ = run_on_path(&sandbox, &dsc, &hidden, &[]);
+
+    assert_eq!(
+        dsc_path(&sandbox).map(|path| path.contains(&hidden)),
+        Some(true)
+    );
+}
+
 #[test]
 fn hands_dsc_the_document_through_config_set() {
     let sandbox = Sandbox::new();
