@@ -11,7 +11,7 @@ catalog:
   '@types/node': 26.6.12
   '@vitest/coverage-v8': 5.1.2
   eslint: 10.17.0
-  turbo: 2.11.14
+  turbo: 2.11.17
   typescript: 6.0.3
   vitest: 5.1.2
 
