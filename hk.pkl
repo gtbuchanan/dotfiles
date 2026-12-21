@@ -1,9 +1,9 @@
 /// Pre-commit config for developing this chezmoi repo. Adopts the shared
 /// @gtbuchanan/hk-config `recommended` preset and its `gtb verify` step, which
 /// keeps mise's generated tasks in sync. Tool versions come from .config/mise.toml.
-amends "package://github.com/jdx/hk/releases/download/v2.17.0/hk@2.17.0#/Config.pkl"
+amends "package://github.com/jdx/hk/releases/download/v2.18.0/hk@2.18.0#/Config.pkl"
 
-import "package://github.com/jdx/hk/releases/download/v2.17.0/hk@2.17.0#/Builtins.pkl"
+import "package://github.com/jdx/hk/releases/download/v2.18.0/hk@2.18.0#/Builtins.pkl"
 
 import "package://github.com/gtbuchanan/tooling/releases/download/hk-config@0.9.0/hk-config@0.9.0#/Defaults.pkl"
 import "package://github.com/gtbuchanan/tooling/releases/download/hk-config@0.9.0/hk-config@0.9.0#/Exclude.pkl"
