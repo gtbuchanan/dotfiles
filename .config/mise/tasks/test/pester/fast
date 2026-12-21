@@ -13,7 +13,7 @@
 # and a mise task name cannot carry one. Same split as the psscriptanalyzer hk
 # step: a thin wrapper here, the logic in scripts/.
 #
-#   mise run test:pester [-- -FilterName '*cache*' | -FilterTag ...]
+#   mise run test:pester:fast [-- -FilterName '*cache*' | -FilterTag ...]
 set -euo pipefail
 
 # Termux has no pwsh, and the aggregate runs there too. Skipping keeps a host

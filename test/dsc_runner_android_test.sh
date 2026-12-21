@@ -12,8 +12,6 @@
 # Nothing real is reached: HOME points at a
 # sandbox, and stubs stand in for mise and dsc-apply.
 #
-#   mise run test:shunit2 [-- shUnit2 args, e.g. a test_* name filter]
-#
 # Built on the vendored shUnit2 (vendor/shunit2). Deliberately no `set -e` --
 # errexit fights shUnit2.
 

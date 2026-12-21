@@ -9,8 +9,6 @@
 # stand-in "binary" file, because the cache key is derived from the binary's
 # identity on disk -- stubbing that away would leave the invalidation logic,
 # which is the only interesting part, untested.
-#
-#   mise run test:pester [-- -FilterName '*init cache*']
 
 Describe 'init cache' {
 

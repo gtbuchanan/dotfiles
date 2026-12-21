@@ -14,7 +14,7 @@
 # arrives, so `grep '\[<suite>\]'` recovers one suite's output in order. Run
 # a suite directly (bash test/<suite>_test.sh) for its output alone.
 #
-#   mise run test:shunit2 [-- shUnit2 args, e.g. a test_* name filter]
+#   mise run test:shunit2:fast [-- shUnit2 args, e.g. a test_* name filter]
 set -euo pipefail
 
 cd "$MISE_PROJECT_ROOT"

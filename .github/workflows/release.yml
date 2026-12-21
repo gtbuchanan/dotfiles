@@ -1,14 +1,30 @@
 ---
+# Runs queue rather than cancel, so every push to main gets its own result.
+concurrency:
+  cancel-in-progress: false
+  group: ${{ github.workflow }}-caller-${{ github.ref }}
+
 jobs:
   ci:
     name: CI
-    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+      id-token: write # Codecov Upload authenticates with OIDC
+    uses: gtbuchanan/tooling/.github/workflows/ci.yml@833a984de818ee5f769f3924c8433ab6ac8b1e26 # v3.0.0
+    # Keep in step with pr.yml's, so main's coverage covers the same legs
+    with:
+      os: '["macos-26", "ubuntu-26.04", "windows-2025"]'
+      run-e2e: false
+      termux: true
+      termux-packages: chezmoi
+      termux-setup: scripts/termux-setup.sh
 
 name: Release
 
-# The main-branch pipeline: re-validate templates post-integration. pre-commit
-# is intentionally absent — its hooks diff against a base ref, which a push to
-# main has none of, so only the full-tree CI checks apply here.
+# The main-branch pipeline: re-run CI after integration, which also gives
+# Codecov main's coverage to compare pull requests against. Nothing here
+# publishes, and pre-commit is absent because its hooks diff against a base
+# ref a push to main has none of.
 on:
   push:
     branches: [main]

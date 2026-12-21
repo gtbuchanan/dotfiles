@@ -9,8 +9,6 @@
 #
 # The part renders as an ewn host, which leaves out the personal-only rdp block
 # and with it every key a `chezmoi init` config would supply; CI has none.
-#
-#   mise run test:pester [-- -FilterName '*ssh host completion*']
 
 BeforeDiscovery {
   $script:ChezmoiAvailable = [bool](Get-Command chezmoi -ErrorAction SilentlyContinue)

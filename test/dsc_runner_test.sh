@@ -13,8 +13,6 @@
 # reached: HOME points at a sandbox, and stubs stand in for sudo, mise and
 # osascript, each logging what it was asked to run.
 #
-#   mise run test:shunit2 [-- shUnit2 args, e.g. a test_* name filter]
-#
 # Built on the vendored shUnit2 (vendor/shunit2). Deliberately no `set -e` --
 # errexit fights shUnit2.
 

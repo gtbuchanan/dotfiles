@@ -9,8 +9,6 @@
 # under the sandbox's root/, so the files the script writes can be read back.
 # `dpkg-query` reports installed only the packages $STUB_INSTALLED names.
 #
-#   mise run test:shunit2 [-- shUnit2 args, e.g. a test_* name filter]
-#
 # Built on the vendored shUnit2 (vendor/shunit2): each behavior is a `test_*`
 # function, discovered and summarized by the framework. Deliberately no `set -e`
 # -- errexit fights shUnit2.

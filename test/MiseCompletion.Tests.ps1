@@ -14,8 +14,6 @@
 # PSFzf's Tab handler calls, as in PoshGitLazy.Tests.ps1.
 #
 # Skipped where mise is absent.
-#
-#   mise run test:pester [-- -FilterName '*mise completion*']
 
 BeforeDiscovery {
   $script:MiseAvailable = [bool](

@@ -10,8 +10,6 @@
 # case runs a copy of it inside a sandboxed repo layout rather than the real one.
 # Save-PSResource and Start-Sleep are mocked: the gallery is the thing being
 # simulated, and the backoff would only slow the suite down.
-#
-#   mise run test:pester [-- -FilterName '*provision*']
 
 Describe 'provision psmodules' {
 

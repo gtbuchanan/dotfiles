@@ -10,8 +10,6 @@
 # The rdp block renders only for hosttype personal on Windows, so the suite
 # skips anywhere but Windows and supplies the data itself: CI has no
 # `chezmoi init` config to read hosttype or codeDir from.
-#
-#   mise run test:pester [-- -FilterName '*rdp*']
 
 BeforeDiscovery {
   $script:Applicable = $IsWindows -and [bool](Get-Command chezmoi -ErrorAction SilentlyContinue)

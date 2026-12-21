@@ -5,7 +5,7 @@
 
 # The hk hook, the lockfile and the release-age quarantine come from `gtb
 # sync`'s mise/conf.d/gtb.toml beside this file, and the file tasks
-# (test:templates and the like) from mise/tasks/, both of which mise loads
+# (test:templates:fast and the like) from mise/tasks/, both of which mise loads
 # with no include.
 
 # The oldest mise that reads `lockfile_version = 5`, the format `mise lock

@@ -11,8 +11,6 @@
 #   home/.local/bin/ssh-agent-seed   fails when $STUB_SEED_FAILS is set
 #   bin/ssh-agent, bin/ssh-add
 #
-#   mise run test:shunit2 [-- shUnit2 args, e.g. a test_* name filter]
-#
 # Built on the vendored shUnit2 (vendor/shunit2). Deliberately no `set -e` --
 # errexit fights shUnit2.
 

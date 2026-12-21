@@ -15,8 +15,6 @@
 # ccr makes, and a `claude` function shadowing the executable records the argv
 # it was handed -- which is the whole claim these tests make. TMUX_PANE is
 # cleared, so a real pane-session on PATH has no pane to answer for.
-#
-#   mise run test:pester [-- -FilterName '*ccr*']
 
 BeforeDiscovery {
   # Skipping is decided here because Pester evaluates -Skip while discovering,

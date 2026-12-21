@@ -33,15 +33,18 @@ minimum_release_age = "3d"
 minimum_release_age_excludes = ["github:gtbuchanan/*", "npm:@gtbuchanan/*"]
 
 [tasks.build]
-description = "Run turbo's build"
+depends_post = ["test:*:fast"]
+description = "Run turbo's build, then the repository's build tasks"
 run = "pnpm exec gtb turbo run build"
 
 [tasks."build:ci"]
-description = "Run turbo's build:ci"
+depends_post = ["test:*:fast"]
+description = "Run turbo's build:ci, then the repository's build:ci tasks"
 run = "pnpm exec gtb turbo run build:ci"
 
 [tasks.check]
-description = "Run turbo's check"
+depends_post = ["test:*:fast"]
+description = "Run turbo's check, then the repository's check tasks"
 run = "pnpm exec gtb turbo run check"
 
 [tasks."hk:all"]

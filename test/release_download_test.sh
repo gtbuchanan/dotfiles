@@ -8,8 +8,6 @@
 # PATH. The stub serves each URL's last segment from a fixture directory, to
 # wherever -o says or else stdout, and fails like `curl -f` when it is absent.
 #
-#   mise run test:shunit2 [-- shUnit2 args, e.g. a test_* name filter]
-#
 # Built on the vendored shUnit2 (vendor/shunit2): each behavior is a `test_*`
 # function, discovered and summarized by the framework. Deliberately no `set -e`
 # -- errexit fights shUnit2.

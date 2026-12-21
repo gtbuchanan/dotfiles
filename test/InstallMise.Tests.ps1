@@ -15,8 +15,6 @@
 #
 # The script deploys only on Windows and builds Windows paths, so the suite
 # skips anywhere else.
-#
-#   mise run test:pester [-- -FilterName '*install mise*']
 
 BeforeDiscovery {
   $script:Applicable = $IsWindows -and [bool](Get-Command chezmoi -ErrorAction SilentlyContinue)

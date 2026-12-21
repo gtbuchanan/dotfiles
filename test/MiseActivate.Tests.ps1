@@ -12,8 +12,6 @@
 # whole question. The part runs as a child process rather than being
 # dot-sourced, because what is under test is what a fresh shell does with the
 # environment it inherits.
-#
-#   mise run test:pester [-- -FilterName '*mise activation*']
 
 Describe 'mise activation' {
 

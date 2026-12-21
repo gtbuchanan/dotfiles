@@ -18,8 +18,6 @@
 # part, which imports both, so it needs them installed rather than merely a git
 # binary -- the hosted CI runners have git but not the modules, which the DSC
 # user document provisions on a real host.
-#
-#   mise run test:pester [-- -FilterName '*lazy posh-git*']
 
 BeforeDiscovery {
   $poshGit = [bool](Get-Module -ListAvailable posh-git)

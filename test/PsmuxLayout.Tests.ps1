@@ -9,8 +9,6 @@
 # which belongs in Pester's own session. A `psmux` function shadowing the
 # executable answers `list-panes` with the pane pids the case chose, and logs
 # its argv so a case can tell which server was asked.
-#
-#   mise run test:pester [-- -FilterName '*psmux layout*']
 
 Describe 'psmux layout forgotten on exit' {
 

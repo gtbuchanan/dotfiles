@@ -37,13 +37,13 @@ local allSteps = (baseSteps) {
     fix = "pnpm exec eslint --fix --max-warnings=0 --no-warn-ignored {{files}}"
   }
 
-  // Delegates to the test:templates mise task (the single render entrypoint the
+  // Delegates to the test:templates:fast mise task (the single render entrypoint the
   // CI legs also call) rather than invoking lint-templates.sh directly, so the
   // hook and CI render through one definition. The task self-selects via
   // `chezmoi ignored`, checking only this OS's templates.
   ["render-templates"] {
     glob = List("**/*.tmpl")
-    check = "mise run test:templates -- {{files}}"
+    check = "mise run test:templates:fast -- {{files}}"
   }
 
   // Relocks the global mise tools when a pin or the lockfile changes. The

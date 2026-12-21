@@ -1,7 +1,7 @@
 #!/usr/bin/env pwsh
 # Run the Pester suites under test/, mirroring scripts/lint-powershell.ps1: the
 # mise task stays a one-liner and the module wrangling lives here. Invoked by
-# `mise run test:pester`, which runs every suite under test/.
+# `mise run test:pester:fast`, which runs every suite under test/.
 #
 # Suites that cannot apply to the host skip themselves rather than failing, so
 # this is safe to run anywhere -- on a non-Windows host the rdp suite reports

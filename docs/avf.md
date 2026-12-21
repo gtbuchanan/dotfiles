@@ -20,7 +20,7 @@ path, so a bind mount names the same files on both sides. Wired up on
 | [`home/dot_docker/cli-plugins/executable_docker-buildx`](../home/dot_docker/cli-plugins/executable_docker-buildx) | The buildx plugin docker runs, through the proxy script for Termux's CA bundle                                                                                                                               |
 | [`home/dot_local/lib/avf-provision.sh`](../home/dot_local/lib/avf-provision.sh)                                   | Runs in the VM: Docker, sshfs, FUSE `user_allow_other`, the docker group                                                                                                                                     |
 | [`home/private_dot_ssh/config.tmpl`](../home/private_dot_ssh/config.tmpl)                                         | The `avf` host: the forwarded port, its own host key alias, a shared connection                                                                                                                              |
-| [`test/avf_provision_test.sh`](../test/avf_provision_test.sh)                                                     | shUnit2 suite for the provisioning script, every CI leg (`mise run test:shunit2`)                                                                                                                            |
+| [`test/avf_provision_test.sh`](../test/avf_provision_test.sh)                                                     | shUnit2 suite for the provisioning script, every CI leg (`mise run test:shunit2:fast`)                                                                                                                       |
 
 ## Setting Up the VM From Scratch
 
