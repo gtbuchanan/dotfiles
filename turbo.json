@@ -22,7 +22,8 @@
     },
     "//#check": {
       "dependsOn": [
-        "//#lint"
+        "//#lint",
+        "//#test:bats:fast"
       ]
     },
     "//#lint": {
@@ -41,6 +42,15 @@
       "outputs": [
         "dist/.eslintcache",
         "dist/findings/eslint.sarif"
+      ]
+    },
+    "//#test:bats:fast": {
+      "dependsOn": [
+        "^transit"
+      ],
+      "env": [
+        "BATS_LIB_PATH",
+        "BATS_NO_PARALLELIZE_ACROSS_FILES"
       ]
     },
     "build": {

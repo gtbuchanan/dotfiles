@@ -4,6 +4,7 @@
   "scripts": {
     "coverage:merge": "gtb turbo run coverage:merge",
     "lint:eslint": "gtb task lint:eslint",
+    "test:bats:fast": "gtb task test:bats:fast",
     "test:slow": "gtb turbo run test:slow",
     "verify": "gtb verify"
   },
