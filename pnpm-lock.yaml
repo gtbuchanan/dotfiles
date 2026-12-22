@@ -184,8 +184,8 @@ settings:
 catalogs:
   default:
     '@gtbuchanan/cli':
-      specifier: 4.1.0
-      version: 4.1.0
+      specifier: 4.2.0
+      version: 4.2.0
     '@gtbuchanan/eslint-config':
       specifier: 0.8.0
       version: 0.8.0
@@ -223,7 +223,7 @@ importers:
     devDependencies:
       '@gtbuchanan/cli':
         specifier: 'catalog:'
-        version: 4.1.0(eslint@10.17.0)(turbo@2.11.17)(typescript@6.0.3)
+        version: 4.2.0(eslint@10.17.0)(turbo@2.11.17)(typescript@6.0.3)
       '@gtbuchanan/eslint-config':
         specifier: 'catalog:'
         version: 0.8.0(@typescript-eslint/eslint-plugin@8.64.0(@typescript-eslint/parser@8.64.0(eslint@10.17.0)(typescript@6.0.3))(eslint@10.17.0)(typescript@6.0.3))(@typescript-eslint/utils@8.72.1(eslint@10.17.0)(typescript@6.0.3))(eslint@10.17.0)(postcss@8.5.34)(typescript@6.0.3)(vitest@5.1.2)
@@ -424,8 +424,8 @@ packages:
     resolution: {integrity: sha512-IkO+/KEUvwbVpiURZg+P7zF74z5Jxe0UgJxVni+RtoHQ6IZieXaO02kmadomap/q+l6bc/jdPGGqTjhuZnuz1Q==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
 
-  '@gtbuchanan/cli@4.1.0':
-    resolution: {integrity: sha512-Q+THwYdEcnjhoaA4KYvu1vuSbcIQFJ5XYssvo1wxHc3B8M/nY8F+4WztpRhThXTc9NSrgxF8XBMZh6UdOqqqmA==}
+  '@gtbuchanan/cli@4.2.0':
+    resolution: {integrity: sha512-fHeo/dcyB1tBXMC1syqlaJ8VCeArm313lfBYbyt2tdM4/efxMZS7rnrxARsG8GlFdIptDyEGgwoAU7DTCNEtSA==}
     engines: {node: '>=24.0.0'}
     hasBin: true
     peerDependencies:
@@ -2887,7 +2887,7 @@ snapshots:
       '@eslint/core': 1.2.1
       levn: 0.4.1
 
-  '@gtbuchanan/cli@4.1.0(eslint@10.17.0)(turbo@2.11.17)(typescript@6.0.3)':
+  '@gtbuchanan/cli@4.2.0(eslint@10.17.0)(turbo@2.11.17)(typescript@6.0.3)':
     dependencies:
       '@changesets/config': 4.1.0
       bats: 1.13.0
