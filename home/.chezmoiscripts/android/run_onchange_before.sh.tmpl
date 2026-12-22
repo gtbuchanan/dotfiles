@@ -1,12 +1,11 @@
 #!/data/data/com.termux/files/usr/bin/bash
 # The Termux packages the apply itself runs: chezmoi; mise, which provides
 # dsc; rust, its standard library, clang, nodejs-lts and turbo, which build
-# the repo's binaries; jq for the release helpers; openssh, which clones
-# the externals; and python and uv, which mise's pipx backend installs
-# through. Everyday tools are in the DSC user document's packages shard, and
-# a package one tool needs is in that tool's shard. Claude Code's glibc deps
-# are owned by the claude-code-termux package, installed by
-# run_onchange_after_claude-code-install.sh.tmpl.
+# the repo's binaries; openssh, which clones the externals; and python and
+# uv, which mise's pipx backend installs through. Everyday tools are in the
+# DSC user document's packages shard, and a package one tool needs is in that
+# tool's shard. Claude Code's glibc deps are owned by the claude-code-termux
+# package, which the user document's claude-code shard installs.
 #
 # chezmoi, jq, nodejs-lts, python, rust and uv stand in for tools mise would
 # otherwise install. Each is in disable_tools in

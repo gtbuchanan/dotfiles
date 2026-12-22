@@ -1,0 +1,53 @@
+  # Claude Code on Termux, through the claude-code-termux package: Anthropic
+  # ships no android-arm64 build, and the package's launcher downloads the
+  # linux-arm64 one and patches it for glibc-runner. Both pins are in
+  # .chezmoidata/claude-code.yaml. See docs/claude-code.md.
+{{- $dirArgs := "envvar('HOME'), '.local', 'share', 'claude-code-termux', 'release'" }}
+{{- $deb := "claude-code-termux.deb" }}
+  # postinst reads the drop-in, so the first install fetches the pinned binary
+  # and leaves settings.json to chezmoi, which owns the keys the package would
+  # merge. A drop-in rather than the conffile, which apt would stop to ask
+  # about on the next upgrade.
+  - name: claudeCodeTermuxConfig
+    type: Microsoft.Filesystem.File/Content
+    properties:
+      path: "[path(envvar('PREFIX'), 'etc', 'claude-code-termux.conf.d', '50-dotfiles.conf')]"
+      content: |
+        CLAUDE_CODE_SKIP_SETTINGS=1
+        CLAUDE_CODE_VERSION={{ .claude_code_version }}
+  - name: claudeCodeTermuxRelease
+    type: Dotfiles/GitHubReleaseAsset
+    properties:
+      repo: gtbuchanan/claude-code-termux
+      tag: v{{ .claude_code_termux_version }}
+      asset: claude-code-termux_{{ .claude_code_termux_version }}_aarch64.deb
+      executable: {{ $deb }}
+      path: "[path({{ $dirArgs }})]"
+  # The package depends on glibc-runner, which apt finds only through
+  # glibc-repo.
+  - name: claudeCodeTermux
+    type: Dotfiles.Termux/Deb
+    dependsOn:
+      - "[resourceId('Microsoft.Filesystem.File/Content', 'claudeCodeTermuxConfig')]"
+      - "[resourceId('Dotfiles/GitHubReleaseAsset', 'claudeCodeTermuxRelease')]"
+      - "[resourceId('Dotfiles.Termux/Package', 'glibcRunner')]"
+    properties:
+      package: claude-code-termux
+      version: {{ .claude_code_termux_version | quote }}
+      path: "[path({{ $dirArgs }}, '{{ $deb }}')]"
+{{- /* The package ships this resource's manifest, and dsc fails a document
+       naming a type it can't find, so the instance joins once an installed
+       package carries the manifest: the apply that installs or upgrades the
+       package renders the document first. Releases before 2026.12.12 ship
+       claude-code-termux-update without it, so only the manifest tells. The
+       drop-in has already pinned that install's binary. */ -}}
+{{- if stat (joinPath (env "PREFIX") "bin" "claude-code-termux.dsc.resource.json") }}
+  # Keeps the binary at the pin when only claude_code_version moves, which
+  # leaves the package as it is.
+  - name: claudeCode
+    type: ClaudeCodeTermux/Binary
+    dependsOn:
+      - "[resourceId('Dotfiles.Termux/Deb', 'claudeCodeTermux')]"
+    properties:
+      version: {{ .claude_code_version | quote }}
+{{- end }}
