@@ -145,8 +145,7 @@ crates/                            # Rust crates for command wrappers, in the ro
 lib/                               # Shell libraries chezmoi scripts source at run time (not deployed)
 packages/                          # pnpm workspace packages apply-time code runs from (not deployed)
 scripts/                           # Repo-local dev/lint scripts wired into hk (not deployed)
-test/                              # shUnit2 suites, run via `mise run test:*` (not deployed)
-vendor/                            # Vendored dev dependencies (shUnit2); excluded from lint
+test/                              # bats suites (turbo's check) and Pester suites (`mise run test:pester:fast`) (not deployed)
 home/
 ├── .chezmoi.yaml.tmpl           # Chezmoi config; prompts for hosttype on first run
 ├── .chezmoiexternal.yaml.tmpl   # External resources fetched during apply (skills, vim-plug, ~/Code dev repos)

@@ -4,7 +4,7 @@
 # `--continue` where the pane has no record.
 #
 # This is the half that matters most on Windows: psmux runs there, and the
-# bash half is unreachable from a pwsh pane. test/claude_resume_test.sh makes
+# bash half is unreachable from a pwsh pane. test/claude_resume.bats makes
 # the same assertions of the bash function, so the two stay in step.
 #
 # Each case runs in a child pwsh rather than dot-sourcing in-process: the part

@@ -2,7 +2,7 @@
 # (home/.chezmoiscripts/windows/run_onchange_before_00-install-mise.ps1.tmpl),
 # which installs the version pinned in home/.chezmoidata/mise.yaml through the
 # install.ps1 that release publishes. The Linux and macOS counterpart is
-# covered by install_mise_test.sh.
+# covered by install_mise.bats.
 #
 # Each case runs the rendered script in a child pwsh, as in
 # RdpCommand.Tests.ps1, so the MISE_ variables it sets never reach Pester's own
