@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/usr/bin/env bats
 #
 # Tests for the macOS DSC runners
 # (home/.chezmoiscripts/darwin/run_*_zz-dsc-*.sh.tmpl). The admin
@@ -12,53 +12,37 @@
 # no chezmoi config to supply, so the render supplies them. Nothing real is
 # reached: HOME points at a sandbox, and stubs stand in for sudo, mise and
 # osascript, each logging what it was asked to run.
-#
-# Built on the vendored shUnit2 (vendor/shunit2). Deliberately no `set -e` --
-# errexit fights shUnit2.
 
-cd "$(dirname "$0")/.." || exit 1
+bats_load_library bats-support
+bats_load_library bats-assert
 
-readonly ROOT="$PWD"
-readonly SCRIPTS="$ROOT/home/.chezmoiscripts/darwin"
+ROOT="$BATS_TEST_DIRNAME/.."
+ADMIN_RUNNER="$BATS_FILE_TMPDIR/admin.sh"
+USER_RUNNER="$BATS_FILE_TMPDIR/user.sh"
+SANDBOX="$BATS_TEST_TMPDIR"
+BIN="$SANDBOX/bin"
+SUDO_LOG="$SANDBOX/sudo.log"
+OSASCRIPT_LOG="$SANDBOX/osascript"
+DSC_APPLY_LOG="$SANDBOX/dsc-apply"
 
-if ! command -v chezmoi >/dev/null 2>&1; then
-  echo "SKIP: chezmoi not available"
-  exit 0
-fi
-if ! command -v perl >/dev/null 2>&1 || ! command -v script >/dev/null 2>&1; then
-  echo "SKIP: needs perl's setsid and script(1) to control the terminal"
-  exit 0
-fi
-
-# --- harness ----------------------------------------------------------------
-
-# Renders a runner template into a temporary file and prints its path.
+# Renders runner template $1 to $2.
 render() {
-  local rendered
-  rendered=$(mktemp)
-  if ! chezmoi execute-template --source "$ROOT/home" --no-tty \
+  chezmoi execute-template --source "$ROOT/home" --no-tty \
     --override-data '{"font":"CaskaydiaCove NF","fontpack":"CascadiaCode"}' \
-    <"$SCRIPTS/$1" >"$rendered" 2>/dev/null; then
-    fail "could not render $1"
+    <"$ROOT/home/.chezmoiscripts/darwin/$1" >"$2"
+}
+
+# Rendering is the slow part, and every test runs the same output.
+setup_file() {
+  command -v chezmoi >/dev/null 2>&1 || skip 'chezmoi not available'
+  if ! command -v perl >/dev/null 2>&1 || ! command -v script >/dev/null 2>&1; then
+    skip "needs perl's setsid and script(1) to control the terminal"
   fi
-  echo "$rendered"
+  render run_onchange_after_zz-dsc-admin.sh.tmpl "$ADMIN_RUNNER"
+  render run_after_zz-dsc-user.sh.tmpl "$USER_RUNNER"
 }
 
-oneTimeSetUp() {
-  ADMIN_RUNNER=$(render run_onchange_after_zz-dsc-admin.sh.tmpl)
-  USER_RUNNER=$(render run_after_zz-dsc-user.sh.tmpl)
-}
-
-oneTimeTearDown() {
-  rm -f "${ADMIN_RUNNER:-}" "${USER_RUNNER:-}"
-}
-
-setUp() {
-  SANDBOX=$(mktemp -d)
-  BIN="$SANDBOX/bin"
-  SUDO_LOG="$SANDBOX/sudo.log"
-  OSASCRIPT_LOG="$SANDBOX/osascript"
-  DSC_APPLY_LOG="$SANDBOX/dsc-apply"
+make_sandbox() {
   mkdir -p "$BIN" "$SANDBOX/.local/bin"
 
   cat >"$BIN/sudo" <<'STUB'
@@ -91,10 +75,6 @@ STUB
   chmod +x "$BIN"/* "$SANDBOX/.local/bin/dsc-apply"
 }
 
-tearDown() {
-  rm -rf "$SANDBOX"
-}
-
 # Runs the rendered admin runner with no controlling terminal, as under an
 # agent.
 # setsid refuses a process group leader, which perl may be depending on how
@@ -118,53 +98,61 @@ run_on_terminal() {
   fi
 }
 
-# --- tests ------------------------------------------------------------------
-
-test_runs_dsc_apply_with_administrator_privileges_without_a_terminal() {
+@test "runs dsc-apply with administrator privileges without a terminal" {
+  make_sandbox
   run_without_terminal
-  assertContains "$(cat "$OSASCRIPT_LOG.script")" \
-    'with administrator privileges'
-  assertEquals "$SANDBOX/.local/bin/dsc-apply"$'\n'/opt/dsc/dsc \
-    "$(head -n 2 "$OSASCRIPT_LOG.argv")"
+
+  run cat "$OSASCRIPT_LOG.script"
+  assert_output --partial 'with administrator privileges'
+  run head -n 2 "$OSASCRIPT_LOG.argv"
+  assert_output "$SANDBOX/.local/bin/dsc-apply"$'\n'/opt/dsc/dsc
 }
 
-test_runs_dsc_apply_in_a_clean_environment_without_a_terminal() {
+@test "runs dsc-apply in a clean environment without a terminal" {
+  make_sandbox
   run_without_terminal
-  assertContains "$(cat "$OSASCRIPT_LOG.script")" '"/usr/bin/env -i '
+
+  run cat "$OSASCRIPT_LOG.script"
+  assert_output --partial '"/usr/bin/env -i '
 }
 
-test_merges_dsc_apply_s_stderr_into_stdout_without_a_terminal() {
+@test "merges dsc-apply's stderr into stdout without a terminal" {
+  make_sandbox
   run_without_terminal
-  assertContains "$(cat "$OSASCRIPT_LOG.script")" '" 2>&1"'
+
+  run cat "$OSASCRIPT_LOG.script"
+  assert_output --partial '" 2>&1"'
 }
 
-test_names_the_command_in_the_administrator_dialog() {
+@test "names the command in the administrator dialog" {
   local tilde='~'
+  make_sandbox
   run_without_terminal
-  assertContains "$(tail -n 1 "$OSASCRIPT_LOG.argv")" \
-    "$tilde/.local/bin/dsc-apply --dsc /opt/dsc/dsc --document"
+
+  run tail -n 1 "$OSASCRIPT_LOG.argv"
+  assert_output --partial "$tilde/.local/bin/dsc-apply --dsc /opt/dsc/dsc --document"
 }
 
-test_leaves_the_prompt_to_sudo_on_a_terminal() {
+@test "leaves the prompt to sudo on a terminal" {
+  make_sandbox
   run_on_terminal "$ADMIN_RUNNER"
-  assertEquals \
-    "args: $SANDBOX/.local/bin/dsc-apply --dsc /opt/dsc/dsc --document" \
-    "$(sed 's/ [^ ]*$//' "$SUDO_LOG")"
+
+  run sed 's/ [^ ]*$//' "$SUDO_LOG"
+  assert_output "args: $SANDBOX/.local/bin/dsc-apply --dsc /opt/dsc/dsc --document"
 }
 
-test_applies_the_user_document_without_root() {
+@test "applies the user document without root" {
+  make_sandbox
   run_on_terminal "$USER_RUNNER"
-  assertContains "$(cat "$DSC_APPLY_LOG.documents" 2>/dev/null)" \
-    'securityContext: restricted'
+
+  run cat "$DSC_APPLY_LOG.documents"
+  assert_output --partial 'securityContext: restricted'
 }
 
-test_leaves_the_user_document_to_the_user_runner() {
+@test "leaves the user document to the user runner" {
+  make_sandbox
   run_on_terminal "$ADMIN_RUNNER"
-  assertNotContains "$(cat "$DSC_APPLY_LOG.documents" 2>/dev/null)" \
-    'securityContext: restricted'
-}
 
-# shUnit2 takes over here: it discovers the test_* functions above and prints
-# the run summary.
-# shellcheck source=/dev/null
-. ./vendor/shunit2
+  run cat "$DSC_APPLY_LOG.documents"
+  refute_output --partial 'securityContext: restricted'
+}
