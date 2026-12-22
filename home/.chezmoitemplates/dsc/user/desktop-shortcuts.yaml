@@ -2,11 +2,15 @@
   # on every apply, after the winget packages install. The admin document
   # makes the Public Desktop writable for this; see
   # dsc/admin/desktop-shortcuts.yaml. Included by dsc/user.yaml on Windows.
+  # Only personal hosts declare the Store packages, and dsc rejects a document
+  # whose dependsOn names a resource it lacks.
   - name: userDesktopShortcuts
     type: Dotfiles/FilePurge
     dependsOn:
       - "[resourceId('Dotfiles/WinGetPackage', 'wingetPackages')]"
+{{- if eq .hosttype "personal" }}
       - "[resourceId('Dotfiles/WinGetPackage', 'wingetStorePackages')]"
+{{- end }}
     properties:
       directory: "[path(envvar('USERPROFILE'), 'Desktop')]"
       extension: lnk
@@ -14,7 +18,9 @@
     type: Dotfiles/FilePurge
     dependsOn:
       - "[resourceId('Dotfiles/WinGetPackage', 'wingetPackages')]"
+{{- if eq .hosttype "personal" }}
       - "[resourceId('Dotfiles/WinGetPackage', 'wingetStorePackages')]"
+{{- end }}
     properties:
       directory: "[path(envvar('PUBLIC'), 'Desktop')]"
       extension: lnk
