@@ -224,6 +224,13 @@
         "lint:eslint"
       ]
     },
+    "dotfiles-crates#check": {
+      "cache": true,
+      "dependsOn": [
+        "lint",
+        "test"
+      ]
+    },
     "dotfiles-crates#coverage:codecov:upload": {
       "cache": false,
       "command": [
@@ -254,9 +261,7 @@
         "-D",
         "warnings"
       ],
-      "dependsOn": [
-        "lint:eslint"
-      ]
+      "dependsOn": []
     },
     "dotfiles-crates#test": {
       "cache": true,
