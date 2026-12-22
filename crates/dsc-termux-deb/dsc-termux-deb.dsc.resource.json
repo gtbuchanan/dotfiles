@@ -1,0 +1,82 @@
+{
+  "$schema": "https://aka.ms/dsc/schemas/v3/bundled/resource/manifest.json",
+  "description": "One Termux package, installed from a local .deb through apt-get when another version or none is installed.",
+  "exitCodes": {
+    "0": "Success",
+    "1": "Error"
+  },
+  "get": {
+    "args": [
+      "get",
+      {
+        "jsonInputArg": "--input",
+        "mandatory": true
+      }
+    ],
+    "executable": "dsc-termux-deb"
+  },
+  "schema": {
+    "embedded": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "_inDesiredState": {
+          "readOnly": true,
+          "type": "boolean"
+        },
+        "installed": {
+          "description": "The version installed now, absent when the package isn't.",
+          "readOnly": true,
+          "type": "string"
+        },
+        "package": {
+          "description": "The package the .deb installs, as dpkg names it.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "path": {
+          "description": "The .deb to install from, as an absolute path.",
+          "pattern": "^/",
+          "type": "string"
+        },
+        "version": {
+          "description": "The version the .deb installs, as dpkg reports it.",
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "package",
+        "path",
+        "version"
+      ],
+      "title": "Deb",
+      "type": "object"
+    }
+  },
+  "set": {
+    "args": [
+      "set",
+      {
+        "jsonInputArg": "--input",
+        "mandatory": true
+      }
+    ],
+    "executable": "dsc-termux-deb",
+    "implementsPretest": true,
+    "return": "state"
+  },
+  "test": {
+    "args": [
+      "test",
+      {
+        "jsonInputArg": "--input",
+        "mandatory": true
+      }
+    ],
+    "executable": "dsc-termux-deb",
+    "return": "state"
+  },
+  "type": "Dotfiles.Termux/Deb",
+  "version": "0.1.0"
+}

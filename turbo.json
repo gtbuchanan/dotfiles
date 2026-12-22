@@ -830,6 +830,40 @@
         "lint:eslint"
       ]
     },
+    "dotfiles-dsc-termux-deb#build": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "build",
+        "--release",
+        "--locked",
+        "--package=dotfiles-dsc-termux-deb"
+      ],
+      "dependsOn": [
+        "check",
+        "test:slow"
+      ],
+      "outputs": [
+        "$TURBO_ROOT$/dist/target/release/dsc-termux-deb",
+        "$TURBO_ROOT$/dist/target/release/dsc-termux-deb.exe"
+      ]
+    },
+    "dotfiles-dsc-termux-deb#lint": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "clippy",
+        "--package=dotfiles-dsc-termux-deb",
+        "--locked",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "dependsOn": [
+        "lint:eslint"
+      ]
+    },
     "dotfiles-dsc-termux-package#build": {
       "cache": true,
       "command": [
