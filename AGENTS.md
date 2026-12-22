@@ -225,8 +225,8 @@ conditionals within a script (e.g., WSL vs. native Linux, personal vs. ewn).
 `scripts/lint-templates.sh` (the hk `render-templates` step) proves every
 `*.tmpl` renders, skipping ones chezmoi ignores on the current OS/hosttype (via
 `chezmoi ignored`). CI runs it natively per-OS plus, since android has no hosted
-runner, in a Termux container (`pnpm exec gtb termux run build:ci`, with
-`scripts/termux-setup.sh`); see `.github/workflows/pr.yml`.
+runner, in a Termux container (`pnpm exec gtb termux run build:ci`); see
+`.github/workflows/pr.yml`.
 
 `chezmoi ignored` realizes every `.chezmoiexternal` entry (downloading archives,
 SSH-cloning repos) just to enumerate targets, which breaks the offline check on

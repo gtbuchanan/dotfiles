@@ -17,7 +17,6 @@ jobs:
       run-e2e: false
       termux: true
       termux-packages: chezmoi
-      termux-setup: scripts/termux-setup.sh
 
 name: Release
 

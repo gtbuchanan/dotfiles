@@ -19,7 +19,6 @@ jobs:
       run-e2e: false # no package publishes a tarball to test
       termux: true # android, whose branches only a Termux userland renders
       termux-packages: chezmoi # the template render and the shell suites
-      termux-setup: scripts/termux-setup.sh # the keystore stub, chezmoi config
 
   dependencies:
     name: Dependencies
