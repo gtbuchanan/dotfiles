@@ -87,6 +87,16 @@ pub fn run(name: &'static str, resource: &impl Resource) -> ExitCode {
     }
 }
 
+/// Reports `message` to dsc as a warning: a JSON line on stderr, which dsc
+/// logs at warning level without failing the resource.
+pub fn warn(message: &str) {
+    eprintln!("{}", warning(message));
+}
+
+fn warning(message: &str) -> String {
+    serde_json::json!({ "warn": message }).to_string()
+}
+
 fn parse<T: DeserializeOwned>(input: &str) -> Result<T, String> {
     serde_json::from_str(input).map_err(|error| format!("invalid instance: {error}"))
 }

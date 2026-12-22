@@ -382,6 +382,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "dotfiles-dsc-file-purge"
+version = "0.0.0"
+dependencies = [
+ "dotfiles-dsc-resource",
+ "serde",
+ "tempfile",
+]
+
+[[package]]
 name = "dotfiles-dsc-font"
 version = "0.0.0"
 dependencies = [

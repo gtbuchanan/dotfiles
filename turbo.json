@@ -492,6 +492,40 @@
         "lint:eslint"
       ]
     },
+    "dotfiles-dsc-file-purge#build": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "build",
+        "--release",
+        "--locked",
+        "--package=dotfiles-dsc-file-purge"
+      ],
+      "dependsOn": [
+        "check",
+        "test:slow"
+      ],
+      "outputs": [
+        "$TURBO_ROOT$/dist/target/release/dsc-file-purge",
+        "$TURBO_ROOT$/dist/target/release/dsc-file-purge.exe"
+      ]
+    },
+    "dotfiles-dsc-file-purge#lint": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "clippy",
+        "--package=dotfiles-dsc-file-purge",
+        "--locked",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "dependsOn": [
+        "lint:eslint"
+      ]
+    },
     "dotfiles-dsc-font#build": {
       "cache": true,
       "command": [

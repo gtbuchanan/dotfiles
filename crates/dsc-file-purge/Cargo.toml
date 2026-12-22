@@ -1,0 +1,21 @@
+[package]
+name = "dotfiles-dsc-file-purge"
+version = "0.0.0"
+edition.workspace = true
+publish.workspace = true
+readme = "README.md"
+rust-version.workspace = true
+
+[[bin]]
+name = "dsc-file-purge"
+path = "src/main.rs"
+
+[dependencies]
+dotfiles-dsc-resource.workspace = true
+serde.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

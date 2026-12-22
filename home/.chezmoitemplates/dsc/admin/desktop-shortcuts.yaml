@@ -1,0 +1,18 @@
+  # The Public Desktop, where machine-wide installers leave shortcuts, opened
+  # to deletion by the user applying the document, so the user document can
+  # purge them on every apply without elevating; see
+  # dsc/user/desktop-shortcuts.yaml. Delete-child on the folder alone lets
+  # that user remove what's there but neither create nor change a file, so
+  # nothing they could plant lands on another account's desktop. sudo keeps
+  # the user, so USERNAME names them. Merging (_purge: false) leaves the stock
+  # entries alone. Included by dsc/admin.yaml on Windows.
+  - name: publicDesktopAcl
+    type: Microsoft.Windows.Filesystem/AccessControlList
+    properties:
+      path: "[path(envvar('PUBLIC'), 'Desktop')]"
+      accessControlList:
+        _purge: false
+        discretionary:
+          - principal: "[concat(envvar('USERDOMAIN'), '\\', envvar('USERNAME'))]"
+            type: allow
+            accessMask: [deleteChild]

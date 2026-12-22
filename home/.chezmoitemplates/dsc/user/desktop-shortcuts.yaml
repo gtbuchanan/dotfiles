@@ -1,0 +1,20 @@
+  # Shortcuts installers leave on the user's and the Public Desktop, deleted
+  # on every apply, after the winget packages install. The admin document
+  # makes the Public Desktop writable for this; see
+  # dsc/admin/desktop-shortcuts.yaml. Included by dsc/user.yaml on Windows.
+  - name: userDesktopShortcuts
+    type: Dotfiles/FilePurge
+    dependsOn:
+      - "[resourceId('Dotfiles/WinGetPackage', 'wingetPackages')]"
+      - "[resourceId('Dotfiles/WinGetPackage', 'wingetStorePackages')]"
+    properties:
+      directory: "[path(envvar('USERPROFILE'), 'Desktop')]"
+      extension: lnk
+  - name: publicDesktopShortcuts
+    type: Dotfiles/FilePurge
+    dependsOn:
+      - "[resourceId('Dotfiles/WinGetPackage', 'wingetPackages')]"
+      - "[resourceId('Dotfiles/WinGetPackage', 'wingetStorePackages')]"
+    properties:
+      directory: "[path(envvar('PUBLIC'), 'Desktop')]"
+      extension: lnk

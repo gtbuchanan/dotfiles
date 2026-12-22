@@ -4,25 +4,17 @@
 properties:
   configurationVersion: 0.2.0
   resources:
+    # The DSC user document purges desktop shortcuts now; see
+    # dsc/user/desktop-shortcuts.yaml. This unregisters the task that did it
+    # before, and goes once every Windows host has applied it.
     - resource: ComputerManagementDsc/ScheduledTask
       directives:
         allowPrerelease: true
-        description: Configure Desktop Shortcut Purge Task
+        description: Remove Desktop Shortcut Purge Task
         securityContext: elevated
       id: purgeDesktopShortcutsTask
       settings:
-        ActionArguments: >-
-          -NoProfile -WindowStyle Hidden
-          -Command "Remove-Item -Path '{{ .chezmoi.homeDir }}/Desktop/*.lnk','C:/Users/Public/Desktop/*.lnk' -ErrorAction SilentlyContinue"
-        ActionExecutable: powershell.exe
-        BuiltInAccount: SYSTEM
-        Description: Removes .lnk files from the current user's Desktop and the Public Desktop
-        Enable: true
-        RepeatInterval: '00:30:00'
-        RepetitionDuration: '9999.00:00:00'
-        RunLevel: Highest
-        ScheduleType: Once
-        StartTime: '2026-01-01T00:00:00'
+        Ensure: Absent
         TaskName: Purge Desktop Shortcuts
         TaskPath: \gtbuchanan
     - resource: Microsoft.WinGet.DSC/WinGetPackage

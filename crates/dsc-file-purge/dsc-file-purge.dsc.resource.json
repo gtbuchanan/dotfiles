@@ -1,0 +1,70 @@
+{
+  "$schema": "https://aka.ms/dsc/schemas/v3/bundled/resource/manifest.json",
+  "description": "One directory kept free of files with one extension, such as the .lnk shortcuts installers leave on the desktop.",
+  "exitCodes": {
+    "0": "Success",
+    "1": "Error"
+  },
+  "get": {
+    "args": [
+      "get",
+      { "jsonInputArg": "--input", "mandatory": true }
+    ],
+    "executable": "dsc-file-purge"
+  },
+  "schema": {
+    "embedded": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "_inDesiredState": {
+          "readOnly": true,
+          "type": "boolean"
+        },
+        "directory": {
+          "description": "The directory to purge. Its subdirectories are left alone.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "extension": {
+          "description": "The extension of the files to delete, without its dot, matched ignoring case.",
+          "minLength": 1,
+          "pattern": "^[^.]",
+          "type": "string"
+        },
+        "files": {
+          "description": "The names of the matching files the directory holds.",
+          "items": {
+            "type": "string"
+          },
+          "readOnly": true,
+          "type": "array"
+        }
+      },
+      "required": [
+        "directory",
+        "extension"
+      ],
+      "title": "File purge",
+      "type": "object"
+    }
+  },
+  "set": {
+    "args": [
+      "set",
+      { "jsonInputArg": "--input", "mandatory": true }
+    ],
+    "executable": "dsc-file-purge",
+    "return": "state"
+  },
+  "test": {
+    "args": [
+      "test",
+      { "jsonInputArg": "--input", "mandatory": true }
+    ],
+    "executable": "dsc-file-purge",
+    "return": "state"
+  },
+  "type": "Dotfiles/FilePurge",
+  "version": "0.1.0"
+}

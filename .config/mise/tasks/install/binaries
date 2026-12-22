@@ -53,6 +53,7 @@ if [ -n "$windows" ]; then
     "dotfiles-coderabbit coderabbit .local/bin"
     # DSC resources, which dsc-apply finds beside itself; see docs/dsc.md.
     "dotfiles-dsc-app-alias dsc-app-alias .local/bin"
+    "dotfiles-dsc-file-purge dsc-file-purge .local/bin"
     "dotfiles-dsc-font dsc-font .local/bin"
     "dotfiles-dsc-github-release-asset dsc-github-release-asset .local/bin"
     "dotfiles-dsc-path-entry dsc-path-entry .local/bin"
