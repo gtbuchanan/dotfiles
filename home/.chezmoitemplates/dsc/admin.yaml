@@ -6,7 +6,7 @@
 */ -}}
 {{- $shards := list -}}
 {{- if eq .chezmoi.os "windows" -}}
-{{-   $shards = list "desktop-shortcuts" "developer-mode" "git" "openssh-client" "sshd" "vim" "visual-studio" -}}
+{{-   $shards = list "desktop-shortcuts" "developer-mode" "edge" "git" "openssh-client" "sshd" "vim" "visual-studio" -}}
 {{- else if eq .chezmoi.os "darwin" -}}
 {{-   $shards = list "sshd" -}}
 {{- end -}}
