@@ -1,5 +1,5 @@
 # Applies the DSC v3 user document; see docs/dsc.md. It is rendered into its
-# runner, so a run_onchange_ runner re-runs only when the document changes. It
+# runner, a run_after_ script that applies it on every apply. It
 # runs as the user, which the document's restricted security context requires,
 # and after the admin runner where the OS has one, since what it configures
 # can depend on what the admin document installs.

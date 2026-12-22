@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Tests for the macOS DSC runners
-# (home/.chezmoiscripts/darwin/run_onchange_after_zz-dsc-*.sh.tmpl). The admin
+# (home/.chezmoiscripts/darwin/run_*_zz-dsc-*.sh.tmpl). The admin
 # runner applies the admin document as root in one step, and what is asserted
 # is how it gets there: through sudo on a terminal, and through macOS's
 # administrator dialog when there is none, as when an agent runs
@@ -46,7 +46,7 @@ render() {
 
 oneTimeSetUp() {
   ADMIN_RUNNER=$(render run_onchange_after_zz-dsc-admin.sh.tmpl)
-  USER_RUNNER=$(render run_onchange_after_zz-dsc-user.sh.tmpl)
+  USER_RUNNER=$(render run_after_zz-dsc-user.sh.tmpl)
 }
 
 oneTimeTearDown() {

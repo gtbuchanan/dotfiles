@@ -18,8 +18,8 @@ resources converge in seconds when `dsc` runs the document itself.
 | [`home/.chezmoiscripts/windows/run_onchange_after_zz-dsc-admin.ps1.tmpl`](../home/.chezmoiscripts/windows/run_onchange_after_zz-dsc-admin.ps1.tmpl) | Windows admin runner: the admin document through sudo                                                           |
 | [`home/.chezmoiscripts/windows/run_after_zz-dsc-user.ps1.tmpl`](../home/.chezmoiscripts/windows/run_after_zz-dsc-user.ps1.tmpl)                     | Windows user runner: the user document, unelevated                                                              |
 | [`home/.chezmoiscripts/darwin/run_onchange_after_zz-dsc-admin.sh.tmpl`](../home/.chezmoiscripts/darwin/run_onchange_after_zz-dsc-admin.sh.tmpl)     | macOS admin runner: the same, with one password prompt                                                          |
-| [`home/.chezmoiscripts/darwin/run_onchange_after_zz-dsc-user.sh.tmpl`](../home/.chezmoiscripts/darwin/run_onchange_after_zz-dsc-user.sh.tmpl)       | macOS user runner                                                                                               |
-| [`home/.chezmoiscripts/linux/run_onchange_after_zz-dsc-user.sh.tmpl`](../home/.chezmoiscripts/linux/run_onchange_after_zz-dsc-user.sh.tmpl)         | Linux runner: the user document alone                                                                           |
+| [`home/.chezmoiscripts/darwin/run_after_zz-dsc-user.sh.tmpl`](../home/.chezmoiscripts/darwin/run_after_zz-dsc-user.sh.tmpl)                         | macOS user runner                                                                                               |
+| [`home/.chezmoiscripts/linux/run_after_zz-dsc-user.sh.tmpl`](../home/.chezmoiscripts/linux/run_after_zz-dsc-user.sh.tmpl)                           | Linux runner: the user document alone                                                                           |
 | [`home/.chezmoiscripts/android/run_after_zz-dsc-user.sh.tmpl`](../home/.chezmoiscripts/android/run_after_zz-dsc-user.sh.tmpl)                       | Termux runner: the user document alone                                                                          |
 | [`home/.chezmoitemplates/dsc-user-apply`](../home/.chezmoitemplates/dsc-user-apply)                                                                 | The body of every bash user runner                                                                              |
 | [`home/dot_config/mise/conf.d/dsc.toml`](../home/dot_config/mise/conf.d/dsc.toml)                                                                   | The `dsc` pin, and why it is a preview                                                                          |
@@ -110,11 +110,14 @@ covers the trade.
 ## macOS Runner
 
 The macOS runners work as the Windows ones do: each renders its document into
-itself, and both run after `run_after_mise-install`. The admin runner makes one
-elevated call to `dsc-apply`, passing the real `dsc` from `mise which` because
-the elevated process searches a reset `PATH`, and the user runner applies its
-document without elevation. On a terminal that elevated call is `sudo`, which
-asks for the password there.
+itself, and both run after `run_after_mise-install`. The admin runner is
+`run_onchange_`, so its password prompt comes only when its document changes,
+and the user runner is `run_after_` and applies on every apply, which restores
+anything that has drifted since; a no-op run reaches no network. The admin
+runner makes one elevated call to `dsc-apply`, passing the real `dsc` from
+`mise which` because the elevated process searches a reset `PATH`, and the
+user runner applies its document without elevation. On a terminal that
+elevated call is `sudo`, which asks for the password there.
 
 An apply run by an agent has no terminal for sudo to read from, so there the
 runner raises macOS's authorization dialog instead, through `osascript`'s
@@ -132,7 +135,8 @@ says why the macOS runner asks for no service restart.
 Linux takes only the user document, through one runner that includes the same
 `dsc-user-apply` body as the macOS user runner and runs after
 `run_after_mise-install`. Nothing on Linux needs elevation yet, so it has no
-admin runner, which spares an apply a sudo prompt. WSL runs the same runner.
+admin runner, which spares an apply a sudo prompt. The runner is `run_after_`,
+as on macOS, so it applies on every apply. WSL runs the same runner.
 
 ## Termux Runner
 
