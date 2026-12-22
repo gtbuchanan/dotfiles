@@ -1,8 +1,7 @@
 # Tests for the Windows DSC documents (home/.chezmoitemplates/dsc/admin.yaml
-# and dsc/user.yaml): every resource a `dependsOn` names has to be in the
-# same rendered document, or dsc rejects the whole document before applying
-# any of it. Shards drop resources by host type, so each document is checked
-# under every host type.
+# and dsc/user.yaml), checking the dependsOn checks dsc runs before applying
+# any of a document. Shards drop resources by host type, so each document is
+# checked under every host type.
 #
 # The suite skips anywhere but Windows, where the shards it checks render. CI
 # has no `chezmoi init` config, so the render supplies the data the shards
@@ -22,25 +21,45 @@ Describe 'Windows DSC documents' -Skip:(-not $script:Applicable) {
   BeforeAll {
     $script:source = Join-Path (Split-Path $PSScriptRoot -Parent) 'home'
 
-    function script:Get-Rendered([string] $Document, [string] $HostType) {
+    # The document's resources in order, each as its type/name key and the
+    # keys its dependsOn names.
+    function script:Get-Resource([string] $Document, [string] $HostType) {
       $data = @{ font = 'CaskaydiaCove NF'; fontpack = 'CascadiaCode'; hosttype = $HostType } |
         ConvertTo-Json -Compress
       $rendered = "{{ includeTemplate `"dsc/$Document.yaml`" . }}" |
         chezmoi execute-template --source $script:source --no-tty --override-data $data
       if ($LASTEXITCODE -ne 0) { throw "rendering dsc/$Document.yaml failed" }
-      $rendered -join "`n"
+      [regex]::Split(($rendered -join "`n"), '(?m)^  - (?=name:)') | Select-Object -Skip 1 |
+        ForEach-Object {
+          $head = [regex]::Match($_, 'name:\s*(\S+)\s*\n\s+type:\s*(\S+)')
+          $references = [regex]::Matches($_, "resourceId\('([^']+)',\s*'([^']+)'\)")
+          [pscustomobject]@{
+            Key = "$($head.Groups[2].Value)/$($head.Groups[1].Value)"
+            DependsOn = @($references | ForEach-Object { "$($_.Groups[1])/$($_.Groups[2])" })
+          }
+        }
     }
   }
 
+  # dsc rejects a document whose dependsOn names a resource it lacks.
   It 'declares every resource the <Document> document depends on for <HostType>' `
     -ForEach $script:Cases {
-    $rendered = Get-Rendered $Document $HostType
-    $declared = [regex]::Matches($rendered, '-\s+name:\s*(\S+)\s*\n\s+type:\s*(\S+)') |
-      ForEach-Object { "$($_.Groups[2].Value)/$($_.Groups[1].Value)" }
-    $referenced = [regex]::Matches($rendered, "resourceId\('([^']+)',\s*'([^']+)'\)") |
-      ForEach-Object { "$($_.Groups[1].Value)/$($_.Groups[2].Value)" } |
-      Sort-Object -Unique
+    $resources = Get-Resource $Document $HostType
 
-    $referenced | Where-Object { $_ -notin $declared } | Should -BeNullOrEmpty
+    $resources.DependsOn | Where-Object { $_ -notin $resources.Key } | Should -BeNullOrEmpty
+  }
+
+  # dsc 3.4.0-preview.4 reports a circular dependency, naming none, when a
+  # resource comes before a dependency that has dependencies of its own.
+  It 'declares each dependency of the <Document> document before its dependents for <HostType>' `
+    -ForEach $script:Cases {
+    $resources = Get-Resource $Document $HostType
+
+    $late = for ($i = 0; $i -lt $resources.Count; $i++) {
+      $earlier = $resources[0..$i].Key
+      $resources[$i].DependsOn | Where-Object { $_ -notin $earlier } |
+        ForEach-Object { "$($resources[$i].Key) -> $_" }
+    }
+    $late | Should -BeNullOrEmpty
   }
 }
