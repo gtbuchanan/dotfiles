@@ -13,4 +13,14 @@ DOCUMENT
 
 {{ template "find-dsc.sh" . }}
 dsc=$(find_dsc)
+
+# Resources find tools such as pnpm through PATH, and the shell running this
+# apply has paths only for the tools mise had when it started. On a new host
+# the document's miseInstall installs the rest, which mise's shims then
+# reach. Appended, so a tool the shell has runs without a shim.
+shims="${MISE_DATA_DIR:-$HOME/.local/share/mise}/shims"
+case ":$PATH:" in
+  *":$shims:"*) ;;
+  *) PATH="$PATH:$shims" ;;
+esac
 "$HOME/.local/bin/dsc-apply" --dsc "$dsc" --document "$document"

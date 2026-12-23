@@ -123,6 +123,12 @@ runner makes one elevated call to `dsc-apply`, passing the real `dsc` from
 user runner applies its document without elevation. On a terminal that
 elevated call is `sudo`, which asks for the password there.
 
+The user runner's `dsc-user-apply` body, which Linux and Termux share,
+appends mise's shims to its own `PATH`, as the Windows user runner does: the
+shell running the apply has paths only for the tools mise had when it
+started, so on a new host a tool the document's `miseInstall` installs, such
+as pnpm, is reached through its shim.
+
 An apply run by an agent has no terminal for sudo to read from, so there the
 runner raises macOS's authorization dialog instead, through `osascript`'s
 `do shell script ... with administrator privileges`. The dialog names the
