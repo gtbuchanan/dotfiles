@@ -434,6 +434,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "dotfiles-dsc-mise-install"
+version = "0.0.0"
+dependencies = [
+ "dotfiles-dsc-resource",
+ "dotfiles-test-utils",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "dotfiles-dsc-path-entry"
 version = "0.0.0"
 dependencies = [

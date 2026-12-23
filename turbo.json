@@ -644,6 +644,40 @@
         "lint:eslint"
       ]
     },
+    "dotfiles-dsc-mise-install#build": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "build",
+        "--release",
+        "--locked",
+        "--package=dotfiles-dsc-mise-install"
+      ],
+      "dependsOn": [
+        "check",
+        "test:slow"
+      ],
+      "outputs": [
+        "$TURBO_ROOT$/dist/target/release/dsc-mise-install",
+        "$TURBO_ROOT$/dist/target/release/dsc-mise-install.exe"
+      ]
+    },
+    "dotfiles-dsc-mise-install#lint": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "clippy",
+        "--package=dotfiles-dsc-mise-install",
+        "--locked",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "dependsOn": [
+        "lint:eslint"
+      ]
+    },
     "dotfiles-dsc-path-entry#build": {
       "cache": true,
       "command": [

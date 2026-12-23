@@ -1,0 +1,65 @@
+{
+  "$schema": "https://aka.ms/dsc/schemas/v3/bundled/resource/manifest.json",
+  "description": "Every tool the global mise config pins, installed through mise install when any is missing.",
+  "exitCodes": {
+    "0": "Success",
+    "1": "Error"
+  },
+  "get": {
+    "args": [
+      "get",
+      {
+        "jsonInputArg": "--input",
+        "mandatory": true
+      }
+    ],
+    "executable": "dsc-mise-install"
+  },
+  "schema": {
+    "embedded": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "_inDesiredState": {
+          "readOnly": true,
+          "type": "boolean"
+        },
+        "missing": {
+          "description": "Each pinned tool not installed now, as tool@version.",
+          "items": {
+            "type": "string"
+          },
+          "readOnly": true,
+          "type": "array"
+        }
+      },
+      "title": "MiseInstall",
+      "type": "object"
+    }
+  },
+  "set": {
+    "args": [
+      "set",
+      {
+        "jsonInputArg": "--input",
+        "mandatory": true
+      }
+    ],
+    "executable": "dsc-mise-install",
+    "implementsPretest": true,
+    "return": "state"
+  },
+  "test": {
+    "args": [
+      "test",
+      {
+        "jsonInputArg": "--input",
+        "mandatory": true
+      }
+    ],
+    "executable": "dsc-mise-install",
+    "return": "state"
+  },
+  "type": "Dotfiles/MiseInstall",
+  "version": "0.1.0"
+}

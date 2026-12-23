@@ -1,0 +1,22 @@
+[package]
+name = "dotfiles-dsc-mise-install"
+version = "0.0.0"
+edition.workspace = true
+publish.workspace = true
+readme = "README.md"
+rust-version.workspace = true
+
+[[bin]]
+name = "dsc-mise-install"
+path = "src/main.rs"
+
+[dependencies]
+dotfiles-dsc-resource.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+dotfiles-test-utils.workspace = true
+
+[lints]
+workspace = true

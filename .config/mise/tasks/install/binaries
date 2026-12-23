@@ -40,6 +40,7 @@ crates=(
   "dotfiles-dsc-claude-plugin dsc-claude-plugin .local/bin"
   "dotfiles-dsc-download dsc-download .local/bin"
   "dotfiles-dsc-github-release-asset dsc-github-release-asset .local/bin"
+  "dotfiles-dsc-mise-install dsc-mise-install .local/bin"
   "dotfiles-dsc-pnpm-global dsc-pnpm-global .local/bin"
   "dotfiles-dsc-ps-module dsc-ps-module .local/bin"
   "dotfiles-dsc-symlink dsc-symlink .local/bin"
