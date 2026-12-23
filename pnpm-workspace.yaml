@@ -23,7 +23,7 @@ catalogs:
     '@playwright/cli': 0.1.27
     '@readonly-mcp/server': 2.0.0
     '@vtsls/language-server': 0.3.0
-    '@vue/language-server': 2.2.12
+    '@vue/language-server': 3.4.4
     vscode-langservers-extracted: 4.10.0
     # eslint-enable pnpm/yaml-no-unused-catalog-item
 
