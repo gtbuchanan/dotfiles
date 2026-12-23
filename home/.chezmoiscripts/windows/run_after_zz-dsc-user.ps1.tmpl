@@ -8,10 +8,8 @@ $Document = @'
 {{ includeTemplate "dsc/user.yaml" . }}
 '@
 
-$Dsc = mise -C $HOME which dsc
-if ($LASTEXITCODE -ne 0 -or -not $Dsc) {
-  throw 'dsc is not installed. See ~/.config/mise/conf.d/dsc.toml.'
-}
+{{ template "find-dsc.ps1" . }}
+$Dsc = Find-Dsc
 
 $DscApply = Join-Path $HOME '.local/bin/dsc-apply.exe'
 <# Resources find tools such as pnpm through PATH. mise's shims reach the user

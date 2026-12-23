@@ -81,8 +81,9 @@ its own document changes. The user runner runs unelevated, so it is
 within a day of GitHub serving it, a setting Windows resets is put back, and a
 package from the winget-packages shard that has gone missing is installed
 again, raising UAC where its installer needs elevation. The `zz-` prefix
-orders both after `run_after_mise-install`, which installs `dsc` on a fresh
-host, and chezmoi's alphabetical order runs the admin runner first.
+orders both after the other after-scripts, and chezmoi's alphabetical order
+runs the admin runner first. Each runner installs `dsc`'s mise pin itself on
+a host that lacks it, through the `find-dsc` partial.
 
 `dsc` cannot elevate itself, so the admin runner hands its document to `dsc-apply`
 through `sudo`, which runs it in one elevated process. Inline sudo raises a

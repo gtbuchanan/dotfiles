@@ -49,9 +49,16 @@ make_sandbox() {
 #!/usr/bin/env bash
 echo "args: $*" >>"$SUDO_LOG"
 STUB
+  # Logs each call. dsc is installed unless a test removes the marker, and
+  # installing its pin puts the marker back.
+  touch "$SANDBOX/dsc-installed"
   cat >"$BIN/mise" <<'STUB'
 #!/usr/bin/env bash
-echo /opt/dsc/dsc
+echo "$*" >>"$HOME/mise.log"
+case "$*" in
+  *' which dsc') [ -e "$HOME/dsc-installed" ] && echo /opt/dsc/dsc ;;
+  *' install '*) touch "$HOME/dsc-installed" ;;
+esac
 STUB
   # Logs the AppleScript it read from stdin and the arguments passed to its
   # run handler, one per line.
@@ -135,6 +142,15 @@ run_on_terminal() {
 
 @test "leaves the prompt to sudo on a terminal" {
   make_sandbox
+  run_on_terminal "$ADMIN_RUNNER"
+
+  run sed 's/ [^ ]*$//' "$SUDO_LOG"
+  assert_output "args: $SANDBOX/.local/bin/dsc-apply --dsc /opt/dsc/dsc --document"
+}
+
+@test "installs the dsc pin before sudo when mise has none" {
+  make_sandbox
+  rm "$SANDBOX/dsc-installed"
   run_on_terminal "$ADMIN_RUNNER"
 
   run sed 's/ [^ ]*$//' "$SUDO_LOG"

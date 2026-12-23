@@ -1,20 +1,15 @@
 # Applies the DSC v3 admin document; see docs/dsc.md. It is rendered into this
 # script, so run_onchange_ re-runs it, and raises the UAC prompt, only when the
-# document changes. The zz- prefix orders it after run_after_mise-install, which
-# is what installs dsc on a fresh host, and its -admin suffix before the user
-# runner.
+# document changes. The zz- prefix orders it after the other after-scripts,
+# and its -admin suffix before the user runner.
 $ErrorActionPreference = 'Stop'
 
 $Document = @'
 {{ includeTemplate "dsc/admin.yaml" . }}
 '@
 
-# The real executable rather than mise's shim: dsc finds its resources in its
-# own directory, which the elevated process has no other way to locate.
-$Dsc = mise -C $HOME which dsc
-if ($LASTEXITCODE -ne 0 -or -not $Dsc) {
-  throw 'dsc is not installed. See ~/.config/mise/conf.d/dsc.toml.'
-}
+{{ template "find-dsc.ps1" . }}
+$Dsc = Find-Dsc
 # bootstrap.ps1 turns inline sudo on; a host provisioned before it did may not
 # have it.
 if ((sudo config 2>$null) -notmatch 'Inline') {

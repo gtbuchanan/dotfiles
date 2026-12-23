@@ -1,9 +1,8 @@
 #!/bin/bash
 # Applies the DSC v3 admin document; see docs/dsc.md. It is rendered into this
 # script, so run_onchange_ re-runs it, and asks for the password, only when the
-# document changes. The zz- prefix orders it after run_after_mise-install, which
-# is what installs dsc on a fresh host, and its -admin suffix before the user
-# runner.
+# document changes. The zz- prefix orders it after the other after-scripts,
+# and its -admin suffix before the user runner.
 
 set -euo pipefail
 
@@ -14,9 +13,9 @@ cat >"$document" <<'DOCUMENT'
 {{ includeTemplate "dsc/admin.yaml" . }}
 DOCUMENT
 
-# The real executable rather than mise's shim: sudo resets PATH, and dsc finds
-# its resources in its own directory.
-dsc=$(mise -C "$HOME" which dsc)
+{{ template "find-dsc.sh" . }}
+# By full path, since sudo resets PATH.
+dsc=$(find_dsc)
 
 # Everything privileged goes through this one elevated call, as on Windows, so
 # an apply asks for the password once.

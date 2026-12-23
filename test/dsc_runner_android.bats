@@ -32,9 +32,16 @@ setup_file() {
 make_sandbox() {
   mkdir -p "$SANDBOX/bin" "$SANDBOX/.local/bin"
 
+  # Logs each call. dsc is installed unless a test removes the marker, and
+  # installing its pin puts the marker back.
+  touch "$SANDBOX/dsc-installed"
   cat >"$SANDBOX/bin/mise" <<'STUB'
 #!/usr/bin/env bash
-echo /opt/dsc/dsc
+echo "$*" >>"$HOME/mise.log"
+case "$*" in
+  *' which dsc') [ -e "$HOME/dsc-installed" ] && echo /opt/dsc/dsc ;;
+  *' install '*) touch "$HOME/dsc-installed" ;;
+esac
 STUB
   # Logs its arguments, and keeps a copy of the document it's handed, since
   # the runner deletes its temporary files.
@@ -68,4 +75,21 @@ run_user_runner() {
 
   run head -n 2 "$DSC_APPLY_LOG.argv"
   assert_output $'--dsc\n/opt/dsc/dsc'
+}
+
+@test "installs the dsc pin when mise has none" {
+  make_sandbox
+  rm "$SANDBOX/dsc-installed"
+  run_user_runner
+
+  run head -n 2 "$DSC_APPLY_LOG.argv"
+  assert_output $'--dsc\n/opt/dsc/dsc'
+}
+
+@test "leaves an installed dsc to mise" {
+  make_sandbox
+  run_user_runner
+
+  run grep -c ' install ' "$SANDBOX/mise.log"
+  assert_output 0
 }
