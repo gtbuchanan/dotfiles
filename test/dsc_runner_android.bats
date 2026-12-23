@@ -7,8 +7,8 @@
 #
 # Rendered with `chezmoi execute-template`, which consults no .chezmoiignore,
 # so the suite runs off Termux too. A shard for the host's OS may read the host
-# type and the font names, which CI has no chezmoi config to supply, so the
-# render supplies them.
+# type, the font names and the code directory, which CI has no chezmoi config
+# to supply, so the render supplies them.
 # Nothing real is reached: HOME points at a
 # sandbox, and stubs stand in for mise and dsc-apply.
 
@@ -24,7 +24,7 @@ DSC_APPLY_LOG="$SANDBOX/dsc-apply"
 setup_file() {
   command -v chezmoi >/dev/null 2>&1 || skip 'chezmoi not available'
   chezmoi execute-template --source "$ROOT/home" --no-tty \
-    --override-data '{"font":"CaskaydiaCove NF","fontpack":"CascadiaCode","hosttype":"personal"}' \
+    --override-data '{"codeDir":"code","font":"CaskaydiaCove NF","fontpack":"CascadiaCode","hosttype":"personal"}' \
     <"$ROOT/home/.chezmoiscripts/android/run_after_zz-dsc-user.sh.tmpl" \
     >"$USER_RUNNER"
 }

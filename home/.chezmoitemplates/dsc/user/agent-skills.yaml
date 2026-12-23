@@ -1,0 +1,13 @@
+  # Every skill in the gtbuchanan/skills clone, which .chezmoiexternal.yaml.tmpl
+  # keeps up to date beside the other dev repos, linked into ~/.agents/skills,
+  # where every tool reads them. The resource finds the skills when it runs, so
+  # one added or removed upstream is linked or pruned on the next apply. It
+  # owns only links into the clone, so the archive externals' skill
+  # directories and links of other tools stay. See docs/agent-config.md.
+{{- $home := ternary "USERPROFILE" "HOME" (eq .chezmoi.os "windows") }}
+  - name: agentSkills
+    type: Dotfiles/SymlinkList
+    properties:
+      source: "[path(envvar('{{ $home }}'), '{{ .codeDir }}', 'gtbuchanan', 'skills', 'skills')]"
+      path: "[path(envvar('{{ $home }}'), '.agents', 'skills')]"
+      marker: SKILL.md

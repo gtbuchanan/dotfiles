@@ -120,11 +120,13 @@ into `.agents/skills/<name>/` on its own.
 Instead, a `git-repo` external in
 [`home/.chezmoiexternal.yaml.tmpl`](../home/.chezmoiexternal.yaml.tmpl)
 clones the repo alongside the other dev repos,
-and then a per-OS `run_after` script
-symlinks each skill from the clone into `.agents/skills/`.
-The POSIX logic is shared via
-[`home/.chezmoitemplates/agent-skills-sync`](../home/.chezmoitemplates/agent-skills-sync)
-(included by the linux/darwin/android scripts);
-Windows has its own PowerShell copy.
-Only symlinks the script created are pruned —
+and then the DSC user document's
+[`agent-skills`](../home/.chezmoitemplates/dsc/user/agent-skills.yaml) shard
+links each skill from the clone into `.agents/skills/` on every OS,
+through the
+[`Dotfiles/SymlinkList`](../crates/dsc-symlink/docs/symlink-list.md)
+resource.
+It finds the skills when it runs,
+so a skill added or removed upstream is linked or pruned on the next apply.
+It owns only links into the clone —
 the third-party skill directories above are left untouched.

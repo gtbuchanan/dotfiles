@@ -1,8 +1,8 @@
   # Claude Code reads skills only from ~/.claude/skills, so it links to
-  # ~/.agents/skills, where chezmoi's externals put them for every tool. The
-  # link is relative, so it survives a moved home directory. On Windows it is
-  # a directory link, which takes the Developer Mode the admin document turns
-  # on to create unelevated.
+  # ~/.agents/skills, where chezmoi's externals and the agent-skills shard put
+  # them for every tool. The link is relative, so it survives a moved home
+  # directory. On Windows it is a directory link, which takes the Developer
+  # Mode the admin document turns on to create unelevated.
 {{- $home := ternary "USERPROFILE" "HOME" (eq .chezmoi.os "windows") }}
   - name: claudeSkills
     type: Dotfiles/Symlink

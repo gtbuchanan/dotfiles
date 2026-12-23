@@ -128,10 +128,11 @@
 # Personal skills — all trusted, since I author the repo. Cloned whole (not
 # enumerated per-skill) so every skill is installed and new ones are picked up
 # automatically, without pinning a repo I author to a SHA and fielding Renovate
-# PRs on my own work; a per-OS run_after script then symlinks each skills/*
-# into .agents/skills/<name>. This clone-then-symlink indirection is required
-# because a git-repo external can't flatten the repo's skills/<name> layout the
-# way the archive externals above do with stripComponents.
+# PRs on my own work; the DSC user document's agent-skills shard then symlinks
+# each skills/* into .agents/skills/<name>. This clone-then-symlink indirection
+# is required because a git-repo external can't flatten the repo's
+# skills/<name> layout the way the archive externals above do with
+# stripComponents.
 '{{ .codeDir }}/gtbuchanan/skills':
   refreshPeriod: {{ $refresh }}
   type: git-repo

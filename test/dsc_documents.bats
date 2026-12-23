@@ -22,7 +22,7 @@ setup_file() {
   local os hosttype document data
   for os in android darwin linux; do
     for hosttype in ewn personal; do
-      data=$(printf '{"chezmoi":{"os":"%s"},"font":"CaskaydiaCove NF","fontpack":"CascadiaCode","hosttype":"%s"}' "$os" "$hosttype")
+      data=$(printf '{"chezmoi":{"os":"%s"},"codeDir":"code","font":"CaskaydiaCove NF","fontpack":"CascadiaCode","hosttype":"%s"}' "$os" "$hosttype")
       for document in admin user; do
         chezmoi execute-template --source "$ROOT/home" --no-tty --override-data "$data" \
           "{{ includeTemplate \"dsc/$document.yaml\" . }}" \
@@ -108,6 +108,18 @@ pnpm_without_mise() { # $1 = rendered document
     $1 == "depends" && $3 == "Dotfiles/MiseInstall/miseInstall" { ordered[$2] = 1 }
     END { for (key in pnpm) if (!(key in ordered)) print doc ": " key }
   '
+}
+
+# Prints the file name of a user document with no agentSkills instance.
+without_agent_skills() { # $1 = rendered document
+  case $1 in *-user.yaml) ;; *) return ;; esac
+  resources "$1" | grep -qx $'resource\tDotfiles/SymlinkList/agentSkills' ||
+    basename "$1"
+}
+
+@test "every user document links the agent skills" {
+  run each_document without_agent_skills
+  assert_output ''
 }
 
 @test "every user document installs mise's pins" {

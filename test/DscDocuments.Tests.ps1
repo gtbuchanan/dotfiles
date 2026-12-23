@@ -24,8 +24,12 @@ Describe 'Windows DSC documents' -Skip:(-not $script:Applicable) {
     # The document's resources in order, each as its type/name key and the
     # keys its dependsOn names.
     function script:Get-Resource([string] $Document, [string] $HostType) {
-      $data = @{ font = 'CaskaydiaCove NF'; fontpack = 'CascadiaCode'; hosttype = $HostType } |
-        ConvertTo-Json -Compress
+      $data = @{
+        codeDir = 'Code'
+        font = 'CaskaydiaCove NF'
+        fontpack = 'CascadiaCode'
+        hosttype = $HostType
+      } | ConvertTo-Json -Compress
       $rendered = "{{ includeTemplate `"dsc/$Document.yaml`" . }}" |
         chezmoi execute-template --source $script:source --no-tty --override-data $data
       if ($LASTEXITCODE -ne 0) { throw "rendering dsc/$Document.yaml failed" }
@@ -61,6 +65,13 @@ Describe 'Windows DSC documents' -Skip:(-not $script:Applicable) {
         ForEach-Object { "$($resources[$i].Key) -> $_" }
     }
     $late | Should -BeNullOrEmpty
+  }
+
+  It 'links the agent skills from the user document for <HostType>' `
+    -ForEach ($script:Cases | Where-Object Document -EQ 'user') {
+    $resources = Get-Resource $Document $HostType
+
+    $resources.Key | Should -Contain 'Dotfiles/SymlinkList/agentSkills'
   }
 
   It 'installs mise''s pins from the user document for <HostType>' `

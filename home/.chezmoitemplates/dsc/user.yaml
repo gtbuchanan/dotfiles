@@ -6,7 +6,7 @@
 */ -}}
 {{- $shards := list -}}
 {{- if eq .chezmoi.os "windows" -}}
-{{-   $shards = list "app-aliases" "claude-pane" "claude-skills" "dark-mode" "explorer" "local-bin" "mise" "nerd-font" "pnpm-globals" "ps-modules" "taskbar" "vscode-extensions" "wezterm" "winget-packages" -}}
+{{-   $shards = list "agent-skills" "app-aliases" "claude-pane" "claude-skills" "dark-mode" "explorer" "local-bin" "mise" "nerd-font" "pnpm-globals" "ps-modules" "taskbar" "vscode-extensions" "wezterm" "winget-packages" -}}
 {{- /* After winget-packages, which its resources depend on: dsc
          3.4.0-preview.4 reports a circular dependency when a resource comes
          before a dependency that has dependencies of its own. */ -}}
@@ -16,21 +16,21 @@
 {{-     $shards = append $shards "feather" -}}
 {{-   end -}}
 {{- else if eq .chezmoi.os "darwin" -}}
-{{-   $shards = list "blesh" "claude-skills" "mise" "nerd-font" "pnpm-globals" -}}
+{{-   $shards = list "agent-skills" "blesh" "claude-skills" "mise" "nerd-font" "pnpm-globals" -}}
 {{- /* Nothing here installs PowerShell on macOS. Once something does, the
          document renders differently, so its runner applies it again. */ -}}
 {{-   if lookPath "pwsh" -}}
 {{-     $shards = append $shards "ps-modules" -}}
 {{-   end -}}
 {{- else if eq .chezmoi.os "linux" -}}
-{{-   $shards = list "blesh" "claude-skills" "mise" "nerd-font" "pnpm-globals" -}}
+{{-   $shards = list "agent-skills" "blesh" "claude-skills" "mise" "nerd-font" "pnpm-globals" -}}
 {{- /* Only Ubuntu gets PowerShell, as a snap from run_onchange_before. As on
          macOS, a host that gains it renders a new document. */ -}}
 {{-   if lookPath "pwsh" -}}
 {{-     $shards = append $shards "ps-modules" -}}
 {{-   end -}}
 {{- else if eq .chezmoi.os "android" -}}
-{{-   $shards = list "blesh" "claude-skills" "gh-stack" "glibc" "mise" "nerd-font" "packages" "pkl" "pnpm-globals" "powershell" "ps-modules" "ssh-agent-hook" "sshd" -}}
+{{-   $shards = list "agent-skills" "blesh" "claude-skills" "gh-stack" "glibc" "mise" "nerd-font" "packages" "pkl" "pnpm-globals" "powershell" "ps-modules" "ssh-agent-hook" "sshd" -}}
 {{- end -}}
 {{- /* After glibc, which Termux's install depends on, for the reason
        desktop-shortcuts comes last on Windows. */ -}}

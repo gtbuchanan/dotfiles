@@ -8,10 +8,10 @@
 # `chezmoi apply`. The user runner applies the user document without root.
 #
 # Rendered with `chezmoi execute-template`, which consults no .chezmoiignore,
-# so the suite runs on Linux too. A shard may read the font names, which CI has
-# no chezmoi config to supply, so the render supplies them. Nothing real is
-# reached: HOME points at a sandbox, and stubs stand in for sudo, mise and
-# osascript, each logging what it was asked to run.
+# so the suite runs on Linux too. A shard may read the font names or the code
+# directory, which CI has no chezmoi config to supply, so the render supplies
+# them. Nothing real is reached: HOME points at a sandbox, and stubs stand in
+# for sudo, mise and osascript, each logging what it was asked to run.
 
 bats_load_library bats-support
 bats_load_library bats-assert
@@ -28,7 +28,7 @@ DSC_APPLY_LOG="$SANDBOX/dsc-apply"
 # Renders runner template $1 to $2.
 render() {
   chezmoi execute-template --source "$ROOT/home" --no-tty \
-    --override-data '{"font":"CaskaydiaCove NF","fontpack":"CascadiaCode"}' \
+    --override-data '{"codeDir":"code","font":"CaskaydiaCove NF","fontpack":"CascadiaCode"}' \
     <"$ROOT/home/.chezmoiscripts/darwin/$1" >"$2"
 }
 
