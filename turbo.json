@@ -845,7 +845,9 @@
       ],
       "outputs": [
         "$TURBO_ROOT$/dist/target/release/dsc-symlink",
-        "$TURBO_ROOT$/dist/target/release/dsc-symlink.exe"
+        "$TURBO_ROOT$/dist/target/release/dsc-symlink.exe",
+        "$TURBO_ROOT$/dist/target/release/dsc-symlink-list",
+        "$TURBO_ROOT$/dist/target/release/dsc-symlink-list.exe"
       ]
     },
     "dotfiles-dsc-symlink#lint": {

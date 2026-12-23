@@ -22,6 +22,7 @@
       "properties": {
         "_exist": {
           "default": true,
+          "description": "Whether the link should exist. False removes a link at the path and leaves anything that isn't one.",
           "type": "boolean"
         },
         "_inDesiredState": {

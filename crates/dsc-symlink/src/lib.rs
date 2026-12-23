@@ -26,6 +26,7 @@ pub fn in_desired_state(exist: bool, found: &Found, target: &Path) -> bool {
 }
 
 pub mod link;
+pub mod list;
 
 #[cfg(test)]
 mod tests {

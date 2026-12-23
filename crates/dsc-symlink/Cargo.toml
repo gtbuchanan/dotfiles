@@ -10,11 +10,16 @@ rust-version.workspace = true
 name = "dsc-symlink"
 path = "src/main.rs"
 
+[[bin]]
+name = "dsc-symlink-list"
+path = "src/bin/dsc-symlink-list.rs"
+
 [dependencies]
 dotfiles-dsc-resource.workspace = true
 serde.workspace = true
 
 [dev-dependencies]
+serde_json.workspace = true
 tempfile.workspace = true
 
 [lints]

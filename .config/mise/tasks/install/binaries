@@ -44,6 +44,7 @@ crates=(
   "dotfiles-dsc-pnpm-global dsc-pnpm-global .local/bin"
   "dotfiles-dsc-ps-module dsc-ps-module .local/bin"
   "dotfiles-dsc-symlink dsc-symlink .local/bin"
+  "dotfiles-dsc-symlink dsc-symlink-list .local/bin"
   "dotfiles-pane-session pane-session .local/bin"
   "dotfiles-statusline statusline .local/bin"
   "dotfiles-wt-hooks wt-hooks .local/bin"

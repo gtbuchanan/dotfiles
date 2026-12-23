@@ -1,0 +1,108 @@
+{
+  "$schema": "https://aka.ms/dsc/schemas/v3/bundled/resource/manifest.json",
+  "description": "A directory holding one symbolic link per qualifying child of a source directory, pruning the links into the source whose child is gone.",
+  "exitCodes": {
+    "0": "Success",
+    "1": "Error"
+  },
+  "get": {
+    "args": [
+      "get",
+      {
+        "jsonInputArg": "--input",
+        "mandatory": true
+      }
+    ],
+    "executable": "dsc-symlink-list"
+  },
+  "schema": {
+    "embedded": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "_inDesiredState": {
+          "readOnly": true,
+          "type": "boolean"
+        },
+        "blocked": {
+          "description": "Children whose name a file, a directory or a link outside the source already holds.",
+          "items": {
+            "type": "string"
+          },
+          "readOnly": true,
+          "type": "array"
+        },
+        "links": {
+          "description": "Children linked now.",
+          "items": {
+            "type": "string"
+          },
+          "readOnly": true,
+          "type": "array"
+        },
+        "marker": {
+          "description": "A file a child must hold to be linked; absent, every child directory is.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "missing": {
+          "description": "Children with no link of their own.",
+          "items": {
+            "type": "string"
+          },
+          "readOnly": true,
+          "type": "array"
+        },
+        "path": {
+          "description": "The directory of links, as an absolute path.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "source": {
+          "description": "The directory whose children are linked, as an absolute path.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "stale": {
+          "description": "Links into the source whose child is gone.",
+          "items": {
+            "type": "string"
+          },
+          "readOnly": true,
+          "type": "array"
+        }
+      },
+      "required": [
+        "path",
+        "source"
+      ],
+      "title": "SymlinkList",
+      "type": "object"
+    }
+  },
+  "set": {
+    "args": [
+      "set",
+      {
+        "jsonInputArg": "--input",
+        "mandatory": true
+      }
+    ],
+    "executable": "dsc-symlink-list",
+    "implementsPretest": true,
+    "return": "state"
+  },
+  "test": {
+    "args": [
+      "test",
+      {
+        "jsonInputArg": "--input",
+        "mandatory": true
+      }
+    ],
+    "executable": "dsc-symlink-list",
+    "return": "state"
+  },
+  "type": "Dotfiles/SymlinkList",
+  "version": "0.1.0"
+}
