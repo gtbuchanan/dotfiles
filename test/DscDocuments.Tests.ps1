@@ -62,4 +62,21 @@ Describe 'Windows DSC documents' -Skip:(-not $script:Applicable) {
     }
     $late | Should -BeNullOrEmpty
   }
+
+  It 'installs mise''s pins from the user document for <HostType>' `
+    -ForEach ($script:Cases | Where-Object Document -EQ 'user') {
+    $resources = Get-Resource $Document $HostType
+
+    $resources.Key | Should -Contain 'Dotfiles/MiseInstall/miseInstall'
+  }
+
+  # mise's install is what puts pnpm on a new host.
+  It 'orders every pnpm global of the <Document> document after mise''s install for <HostType>' `
+    -ForEach $script:Cases {
+    $resources = Get-Resource $Document $HostType
+
+    $resources | Where-Object Key -Like 'Dotfiles/PnpmGlobal/*' |
+      Where-Object DependsOn -NotContains 'Dotfiles/MiseInstall/miseInstall' |
+      ForEach-Object Key | Should -BeNullOrEmpty
+  }
 }

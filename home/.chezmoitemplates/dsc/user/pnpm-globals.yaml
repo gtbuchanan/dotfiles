@@ -23,9 +23,12 @@
 {{- end }}
   # The pnpm globals, at the versions pinned in the globals catalog of the
   # repo-root pnpm-workspace.yaml, with the pnpmfile beside the pnpm-globals
-  # package wired into each install. See docs/pnpm-globals.md.
+  # package wired into each install. pnpm itself is a mise pin, which the mise
+  # shard installs. See docs/pnpm-globals.md.
   - name: pnpmGlobals
     type: Dotfiles/PnpmGlobal
+    dependsOn:
+      - "[resourceId('Dotfiles/MiseInstall', 'miseInstall')]"
     properties:
       # Set whole, since pnpm refuses a dotted key in `config set`, so it names
       # every package's permissions, whether or not this host installs it.
@@ -69,6 +72,8 @@
   # could stand in for the wrapper.
   - name: retiredPnpmGlobals
     type: Dotfiles/PnpmGlobal
+    dependsOn:
+      - "[resourceId('Dotfiles/MiseInstall', 'miseInstall')]"
     properties:
       _exist: false
       pnpmHome: "[path(envvar('LOCALAPPDATA'), 'pnpm')]"

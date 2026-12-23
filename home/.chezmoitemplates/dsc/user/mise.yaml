@@ -1,3 +1,12 @@
+  # Every tool the global mise config pins. Deploying a conf.d fragment only
+  # writes the pin, and tools also go missing for reasons no pin records: a
+  # pruned install directory, a version removed by hand, a machine restored
+  # from a backup that skipped them. A resource that runs a pinned tool, such
+  # as pnpm, depends on this one. See docs/mise.md.
+  - name: miseInstall
+    type: Dotfiles/MiseInstall
+    properties: {}
+{{- if eq .chezmoi.os "windows" }}
   # mise: its shims on the user PATH, for callers that never activate mise.
   - name: miseShimsPath
     type: Dotfiles.Windows/PathEntry
@@ -16,4 +25,5 @@
       before:
         - '%LOCALAPPDATA%\mise\shims'
         - '%LOCALAPPDATA%\pnpm\bin'
+{{- end }}
 {{- end }}

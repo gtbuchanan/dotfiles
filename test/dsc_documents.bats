@@ -91,3 +91,31 @@ each_document() { # $1 = check
   run each_document declared_late
   assert_output ''
 }
+
+# Prints the file name of a user document with no Dotfiles/MiseInstall
+# instance.
+without_mise_install() { # $1 = rendered document
+  case $1 in *-user.yaml) ;; *) return ;; esac
+  resources "$1" | grep -qx $'resource\tDotfiles/MiseInstall/miseInstall' ||
+    basename "$1"
+}
+
+# Prints each Dotfiles/PnpmGlobal resource whose dependsOn doesn't name
+# mise's install, which is what puts pnpm on a new host.
+pnpm_without_mise() { # $1 = rendered document
+  resources "$1" | awk -F'\t' -v doc="$(basename "$1")" '
+    $1 == "resource" && $2 ~ /^Dotfiles\/PnpmGlobal\// { pnpm[$2] = 1 }
+    $1 == "depends" && $3 == "Dotfiles/MiseInstall/miseInstall" { ordered[$2] = 1 }
+    END { for (key in pnpm) if (!(key in ordered)) print doc ": " key }
+  '
+}
+
+@test "every user document installs mise's pins" {
+  run each_document without_mise_install
+  assert_output ''
+}
+
+@test "every pnpm global depends on mise's install" {
+  run each_document pnpm_without_mise
+  assert_output ''
+}

@@ -6,8 +6,8 @@
 # its own release. Fetched from the release rather than mise.run, which serves
 # the newest installer.
 #
-# `before`, so mise exists by the time run_after_mise-install.sh materializes
-# the tools pinned in the global conf.d fragments. A version bump changes the
+# `before`, so mise exists by the time the DSC user document installs the
+# tools pinned in the global conf.d fragments. A version bump changes the
 # rendered script, so the next apply runs it again.
 set -euo pipefail
 

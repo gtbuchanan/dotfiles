@@ -28,7 +28,7 @@ project's `mise.toml` (the canonical reference here is `gtbuchanan/tooling`'s
 | [`home/.chezmoitemplates/dsc/user/packages.yaml`](../home/.chezmoitemplates/dsc/user/packages.yaml)                                                         | Termux native-bionic everyday tools and linters (`pkg`), from the DSC user document |
 | [`home/.chezmoitemplates/install-mise.sh`](../home/.chezmoitemplates/install-mise.sh)                                                                       | Linux and macOS pinned mise install, through the release's `install.sh`             |
 | [`home/.chezmoiscripts/windows/run_onchange_before_00-install-mise.ps1.tmpl`](../home/.chezmoiscripts/windows/run_onchange_before_00-install-mise.ps1.tmpl) | Windows pinned mise install, through the release's `install.ps1`                    |
-| [`home/.chezmoitemplates/mise-install`](../home/.chezmoitemplates/mise-install)                                                                             | Shared body of the per-platform global-tool install script                          |
+| [`home/.chezmoitemplates/dsc/user/mise.yaml`](../home/.chezmoitemplates/dsc/user/mise.yaml)                                                                 | The DSC user document's shard that installs the global tools                        |
 | [`home/dot_bashrc.tmpl`](../home/dot_bashrc.tmpl)                                                                                                           | `mise activate bash` (interactive)                                                  |
 | [`home/dot_config/mise/conf.d/`](../home/dot_config/mise/conf.d)                                                                                            | Global mise config fragments, gated per-platform by their own ignore                |
 | [`home/dot_config/mise/mise.lock`](../home/dot_config/mise/mise.lock)                                                                                       | Global tools' lockfile, with dependency graphs in `locks/` (`mise run lock:global`) |
@@ -183,17 +183,19 @@ and `not_found_auto_install` fetched it, and the caller waits out the download.
 That is survivable for a command typed on demand and not for one the shell
 resolves while starting up.
 
-So a `run_after_mise-install` script per platform — `.sh.tmpl` on Linux, macOS,
-and Termux over the shared
-[`mise-install`](../home/.chezmoitemplates/mise-install) body, `.ps1` on
-Windows — runs `mise -C "$HOME" install` at the end of every apply. `$HOME`
-keeps the global config the only thing in scope, since the same command inside a
-project would install that project's toolchain too.
+So the DSC user document's `mise` shard holds one
+[`Dotfiles/MiseInstall`](../crates/dsc-mise-install/README.md) instance, which
+runs `mise install` from `$HOME` whenever a pin is missing. `$HOME` keeps the
+global config the only thing in scope, since the same command inside a project
+would install that project's toolchain too. A resource that runs a pinned tool,
+such as the pnpm-globals shard's, depends on the instance, so `dsc` installs
+the tool first on a new host. `dsc` is itself a pin, and the one the document
+can't install, so each DSC runner installs it before applying.
 
 It converges on every apply rather than firing on a change, because a tool can
 go missing for reasons no pin records: an install directory pruned, a version
 removed by hand, a machine restored from a backup that skipped it. Where
-everything is present it costs a no-op.
+everything is present it costs a dry run.
 
 ## Global mise Release-Age Quarantine
 

@@ -114,7 +114,7 @@ covers the trade.
 ## macOS Runner
 
 The macOS runners work as the Windows ones do: each renders its document into
-itself, and both run after `run_after_mise-install`. The admin runner is
+itself, and both run after the other after-scripts. The admin runner is
 `run_onchange_`, so its password prompt comes only when its document changes,
 and the user runner is `run_after_` and applies on every apply, which restores
 anything that has drifted since; a no-op run reaches no network. The admin
@@ -137,8 +137,8 @@ says why the macOS runner asks for no service restart.
 ## Linux Runner
 
 Linux takes only the user document, through one runner that includes the same
-`dsc-user-apply` body as the macOS user runner and runs after
-`run_after_mise-install`. Nothing on Linux needs elevation yet, so it has no
+`dsc-user-apply` body as the macOS user runner and runs after the other
+after-scripts. Nothing on Linux needs elevation yet, so it has no
 admin runner, which spares an apply a sudo prompt. The runner is `run_after_`,
 as on macOS, so it applies on every apply. WSL runs the same runner.
 

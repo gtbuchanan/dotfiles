@@ -9,8 +9,8 @@ $ErrorActionPreference = 'Stop'
    The installer puts mise-shim.exe beside mise.exe, which mise needs for its
    default `exe` shim mode, and moves a running mise.exe aside to replace it.
 
-   `before`, so mise exists by the time run_after_mise-install.ps1
-   materializes the tools pinned in the global conf.d fragments. #>
+   `before`, so mise exists by the time the DSC user document installs the
+   tools pinned in the global conf.d fragments. #>
 
 $Version = '{{ .mise_version }}'
 $InstallDir = Join-Path $HOME '.local\bin'
