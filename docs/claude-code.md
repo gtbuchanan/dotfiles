@@ -128,9 +128,12 @@ which Renovate bumps. Each release is immutable, so the tag pins the bytes.
    to it, where Claude's own installer puts the binary. On Windows the link
    takes the Developer Mode the admin document turns on.
 
-`settings.json` sets `autoUpdates: false` on every OS, so the in-session
-updater can't move the install off the pin between applies. Windows used to
-take Claude Code from winget, which never upgraded it, and winget's
+`settings.json` sets `DISABLE_UPDATES=1` in `env` on every OS, so neither the
+background updater nor `claude update` can move the install off the pin
+between applies. The legacy `autoUpdates: false` it replaced didn't: a native
+install ignores it, so the updater swapped the link for a newer binary, which
+the next apply then couldn't replace while a session held it open. Windows
+used to take Claude Code from winget, which never upgraded it, and winget's
 retired-packages list now uninstalls that copy.
 
 ## Android: claude-code-termux Package
@@ -167,6 +170,6 @@ The `claude-code` shard of the DSC user document installs it on every apply:
 
 The `settings.json` template sets `LD_PRELOAD` in `env` on Android, so
 subprocesses get termux-exec, behind `libc++_shared.so`, which unrs-resolver
-1.13's android binding needs. Its `autoUpdates: false`, set on every OS, also
-keeps the in-session updater from replacing the ELF-patched binary with a
+1.13's android binding needs. Its `DISABLE_UPDATES`, set on every OS, also
+keeps Claude's updater from replacing the ELF-patched binary with a
 stock build that won't exec.

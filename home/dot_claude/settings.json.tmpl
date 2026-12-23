@@ -1,9 +1,5 @@
 {
   "autoMemoryEnabled": false,
-{{- /* The DSC user document's claude-code shard installs the pinned binary on
-       every OS, so the in-session updater would only replace it until the
-       next apply, and on Android with a stock build that won't exec. */}}
-  "autoUpdates": false,
 {{- if eq .chezmoi.os "windows" }}
   "defaultShell": "powershell",
 {{- end }}
@@ -19,7 +15,16 @@
   },
   "env": {
     "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1",
-    "CLAUDE_CODE_USE_POWERSHELL_TOOL": "1"{{- if eq .chezmoi.os "android" }},
+    "CLAUDE_CODE_USE_POWERSHELL_TOOL": "1",
+{{- /*
+  The DSC user document's claude-code shard installs the pinned binary on
+  every OS, so any update Claude makes itself only lasts until the next apply,
+  and on Android installs a stock build that won't exec. A native install
+  ignores the legacy `autoUpdates: false`, and DISABLE_AUTOUPDATER would still
+  let `claude update` and `claude install` move the pin, so this blocks every
+  update path.
+*/}}
+    "DISABLE_UPDATES": "1"{{- if eq .chezmoi.os "android" }},
 {{- /*
   Android: re-arm termux-exec for subprocesses so /usr/bin/env shebangs
   resolve (pnpm, etc.). Claude's own process can't have this preloaded —
