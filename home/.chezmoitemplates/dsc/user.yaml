@@ -31,13 +31,12 @@
 {{-   end -}}
 {{- else if eq .chezmoi.os "android" -}}
 {{-   $shards = list "blesh" "claude-skills" "gh-stack" "glibc" "nerd-font" "packages" "pkl" "pnpm-globals" "powershell" "ps-modules" "ssh-agent-hook" "sshd" -}}
-{{- /* After glibc, which its resources depend on, for the reason
-         desktop-shortcuts comes last on Windows. */ -}}
-{{-   $shards = append $shards "claude-code" -}}
 {{- end -}}
-{{- /* Claude Code comes from winget on Windows and claude-code-termux on
-       Termux, and from nothing here elsewhere. A host that gains it renders
-       a new document, so its runner applies it again. */ -}}
+{{- /* After glibc, which Termux's install depends on, for the reason
+       desktop-shortcuts comes last on Windows. */ -}}
+{{- $shards = append $shards "claude-code" -}}
+{{- /* The claude-code shard installs Claude Code, but this renders before it
+       runs, so a fresh host takes these on its next apply. */ -}}
 {{- if lookPath "claude" -}}
 {{-   $shards = append $shards "claude-mcp" -}}
 {{-   $shards = append $shards "claude-plugins" -}}

@@ -39,6 +39,7 @@ crates=(
   "dotfiles-dsc-claude-mcp-server dsc-claude-mcp-server .local/bin"
   "dotfiles-dsc-claude-plugin dsc-claude-plugin .local/bin"
   "dotfiles-dsc-download dsc-download .local/bin"
+  "dotfiles-dsc-github-release-asset dsc-github-release-asset .local/bin"
   "dotfiles-dsc-pnpm-global dsc-pnpm-global .local/bin"
   "dotfiles-dsc-ps-module dsc-ps-module .local/bin"
   "dotfiles-dsc-symlink dsc-symlink .local/bin"
@@ -55,7 +56,6 @@ if [ -n "$windows" ]; then
     "dotfiles-dsc-app-alias dsc-app-alias .local/bin"
     "dotfiles-dsc-file-purge dsc-file-purge .local/bin"
     "dotfiles-dsc-font dsc-font .local/bin"
-    "dotfiles-dsc-github-release-asset dsc-github-release-asset .local/bin"
     "dotfiles-dsc-path-entry dsc-path-entry .local/bin"
     "dotfiles-dsc-shortcut dsc-shortcut .local/bin"
     "dotfiles-dsc-vscode-extension dsc-vscode-extension .local/bin"
@@ -93,7 +93,6 @@ if [ "$(uname -o 2>/dev/null)" = Android ]; then
     "dotfiles-docker docker .local/bin/wrappers"
     # DSC resources, which dsc-apply finds beside itself; see docs/dsc.md.
     "dotfiles-dsc-font dsc-font .local/bin"
-    "dotfiles-dsc-github-release-asset dsc-github-release-asset .local/bin"
     "dotfiles-dsc-glibc-patch dsc-glibc-patch .local/bin"
     "dotfiles-dsc-termux-deb dsc-termux-deb .local/bin"
     "dotfiles-dsc-termux-package dsc-termux-package .local/bin"

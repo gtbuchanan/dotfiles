@@ -1,3 +1,31 @@
+{{- if ne .chezmoi.os "android" }}
+  # Claude Code from Anthropic's GitHub release, at claude_code_version in
+  # .chezmoidata/claude-code.yaml. The release is immutable, so its tag pins
+  # the bytes. ~/.local/bin/claude links to it, where Claude's own installer
+  # puts it, and settings.json turns the self-updater off. See
+  # docs/claude-code.md.
+{{- $windows := eq .chezmoi.os "windows" }}
+{{- $home := ternary "USERPROFILE" "HOME" $windows }}
+{{- $platform := get (dict "darwin" "darwin" "linux" "linux" "windows" "win32") .chezmoi.os }}
+{{- $arch := get (dict "amd64" "x64" "arm64" "arm64") .chezmoi.arch }}
+{{- $exe := ternary "claude.exe" "claude" $windows }}
+  - name: claudeCodeRelease
+    type: Dotfiles/GitHubReleaseAsset
+    properties:
+      repo: anthropics/claude-code
+      tag: v{{ .claude_code_version }}
+      asset: claude-{{ $platform }}-{{ $arch }}.{{ ternary "zip" "tar.gz" $windows }}
+      path: "[path(envvar('{{ $home }}'), '.local', 'share', 'claude-code', 'release')]"
+  # Relative, so it survives a moved home directory. On Windows it takes the
+  # Developer Mode the admin document turns on to create unelevated.
+  - name: claudeCodeLink
+    type: Dotfiles/Symlink
+    dependsOn:
+      - "[resourceId('Dotfiles/GitHubReleaseAsset', 'claudeCodeRelease')]"
+    properties:
+      path: "[path(envvar('{{ $home }}'), '.local', 'bin', '{{ $exe }}')]"
+      target: "[path('..', 'share', 'claude-code', 'release', '{{ $exe }}')]"
+{{- else }}
   # Claude Code on Termux, through the claude-code-termux package: Anthropic
   # ships no android-arm64 build, and the package's launcher downloads the
   # linux-arm64 one and patches it for glibc-runner. Both pins are in
@@ -50,4 +78,5 @@
       - "[resourceId('Dotfiles.Termux/Deb', 'claudeCodeTermux')]"
     properties:
       version: {{ .claude_code_version | quote }}
+{{- end }}
 {{- end }}

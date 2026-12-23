@@ -1,9 +1,9 @@
 {
   "autoMemoryEnabled": false,
-{{- /* Android: binary is managed by the claude-code-termux package; block the in-session updater from clobbering the ELF-patched binary. */ -}}
-{{- if eq .chezmoi.os "android" }}
+{{- /* The DSC user document's claude-code shard installs the pinned binary on
+       every OS, so the in-session updater would only replace it until the
+       next apply, and on Android with a stock build that won't exec. */}}
   "autoUpdates": false,
-{{- end }}
 {{- if eq .chezmoi.os "windows" }}
   "defaultShell": "powershell",
 {{- end }}

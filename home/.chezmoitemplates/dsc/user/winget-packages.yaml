@@ -1,12 +1,14 @@
 {{- /* Included by dsc/user.yaml on Windows. */ -}}
   # Packages from winget. A package installed under winget's EXE manifest for
   # Chrome (Google's own installer, preinstalled or downloaded by hand) is
-  # removed before the list installs the one winget maintains.
+  # removed before the list installs the one winget maintains. Claude Code
+  # comes from its GitHub release instead; see the claude-code shard.
   - name: wingetRetiredPackages
     type: Dotfiles/WinGetPackage
     properties:
       _exist: false
       packages:
+        - Anthropic.ClaudeCode
         - Google.Chrome.EXE
   # Present, at whatever version winget installs: Dotfiles/WinGetPackage never
   # upgrades one. An installer that needs elevation raises UAC itself or
@@ -47,7 +49,6 @@
         - calibre.calibre
 {{- end }}
         - Anthropic.Claude
-        - Anthropic.ClaudeCode
         - Google.Chrome
         - OpenAI.Codex
 {{- if eq .hosttype "personal" }}

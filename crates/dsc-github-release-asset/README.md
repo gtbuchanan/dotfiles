@@ -45,4 +45,4 @@ A `digest` fixes the bytes a mutable release can't: `set` installs only an asset
 
 ## Platform behavior
 
-curl and tar come from System32 on Windows and from PATH elsewhere, for the reasons in [`dotfiles-dsc-install`](../dsc-install/README.md#platform-behavior). Windows and Termux install the binary.
+curl and tar come from System32 on Windows and from PATH elsewhere, for the reasons in [`dotfiles-dsc-install`](../dsc-install/README.md#platform-behavior). Every OS installs the binary.

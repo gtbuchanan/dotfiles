@@ -6,20 +6,20 @@ chain that lets desktop toasts switch focus into the right psmux pane.
 
 ## File Map
 
-| File                                                                                                            | Role                                                                                                                                                                                                                          |
-| --------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`crates/command-guard/`](../crates/command-guard/)                                                             | `PreToolUse` guard refusing the commands that print a vault secret or end PowerShell processes by name, built and installed as `~/.local/bin/deny-unsafe-commands` by the `install:binaries` mise task                        |
-| [`crates/statusline/`](../crates/statusline/)                                                                   | The [`statusline`](../crates/statusline/README.md) bar, built and installed as `~/.local/bin/statusline` by the `install:binaries` mise task; see [Claude Code Statusline Cost Segment](#claude-code-statusline-cost-segment) |
-| [`home/.chezmoitemplates/dsc/user/claude-code.yaml`](../home/.chezmoitemplates/dsc/user/claude-code.yaml)       | Termux install of the [`claude-code-termux`](https://github.com/gtbuchanan/claude-code-termux) package through the DSC user document; see [Android: claude-code-termux Package](#android-claude-code-termux-package)          |
-| [`home/dot_claude/CLAUDE.md.tmpl`](../home/dot_claude/CLAUDE.md.tmpl)                                           | Wrapper that includes shared user instructions + Claude-only sections                                                                                                                                                         |
-| [`home/dot_claude/focus-pane.ps1.tmpl`](../home/dot_claude/focus-pane.ps1.tmpl)                                 | `claude-pane://` URL handler — switches psmux pane and brings WezTerm to front                                                                                                                                                |
-| [`home/dot_claude/notify-input.ps1.tmpl`](../home/dot_claude/notify-input.ps1.tmpl)                             | Notification hook handler — emits a BurntToast with a `Focus` button                                                                                                                                                          |
-| [`crates/pane-session/`](../crates/pane-session/)                                                               | [`pane-session`](../crates/pane-session/README.md) pairs a pane with the session started in it; see [Pane Session Resume](#pane-session-resume)                                                                               |
-| [`home/dot_claude/settings.json.tmpl`](../home/dot_claude/settings.json.tmpl)                                   | Claude config (auto-allow MCP tools, plugin enablement, hooks, env, statusLine)                                                                                                                                               |
-| [`home/.chezmoitemplates/dsc/user/claude-plugins.yaml`](../home/.chezmoitemplates/dsc/user/claude-plugins.yaml) | Plugins and the `claude-code-lsps` marketplace, on every OS with `claude`                                                                                                                                                     |
-| [`home/.chezmoitemplates/dsc/user/claude-pane.yaml`](../home/.chezmoitemplates/dsc/user/claude-pane.yaml)       | `claude-pane://` URL-protocol registration (Windows)                                                                                                                                                                          |
-| [`home/.chezmoitemplates/dsc/user/claude-mcp.yaml`](../home/.chezmoitemplates/dsc/user/claude-mcp.yaml)         | User-scope MCP servers (see [`mcp.md`](mcp.md))                                                                                                                                                                               |
-| [`home/.chezmoitemplates/dsc/user/claude-skills.yaml`](../home/.chezmoitemplates/dsc/user/claude-skills.yaml)   | `~/.claude/skills` → `~/.agents/skills` (see [`agent-config.md`](agent-config.md))                                                                                                                                            |
+| File                                                                                                            | Role                                                                                                                                                                                                                                              |
+| --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`crates/command-guard/`](../crates/command-guard/)                                                             | `PreToolUse` guard refusing the commands that print a vault secret or end PowerShell processes by name, built and installed as `~/.local/bin/deny-unsafe-commands` by the `install:binaries` mise task                                            |
+| [`crates/statusline/`](../crates/statusline/)                                                                   | The [`statusline`](../crates/statusline/README.md) bar, built and installed as `~/.local/bin/statusline` by the `install:binaries` mise task; see [Claude Code Statusline Cost Segment](#claude-code-statusline-cost-segment)                     |
+| [`home/.chezmoitemplates/dsc/user/claude-code.yaml`](../home/.chezmoitemplates/dsc/user/claude-code.yaml)       | Claude Code install through the DSC user document; see [Windows, macOS and Linux: Claude Code GitHub Release](#windows-macos-and-linux-claude-code-github-release) and [Android: claude-code-termux Package](#android-claude-code-termux-package) |
+| [`home/dot_claude/CLAUDE.md.tmpl`](../home/dot_claude/CLAUDE.md.tmpl)                                           | Wrapper that includes shared user instructions + Claude-only sections                                                                                                                                                                             |
+| [`home/dot_claude/focus-pane.ps1.tmpl`](../home/dot_claude/focus-pane.ps1.tmpl)                                 | `claude-pane://` URL handler — switches psmux pane and brings WezTerm to front                                                                                                                                                                    |
+| [`home/dot_claude/notify-input.ps1.tmpl`](../home/dot_claude/notify-input.ps1.tmpl)                             | Notification hook handler — emits a BurntToast with a `Focus` button                                                                                                                                                                              |
+| [`crates/pane-session/`](../crates/pane-session/)                                                               | [`pane-session`](../crates/pane-session/README.md) pairs a pane with the session started in it; see [Pane Session Resume](#pane-session-resume)                                                                                                   |
+| [`home/dot_claude/settings.json.tmpl`](../home/dot_claude/settings.json.tmpl)                                   | Claude config (auto-allow MCP tools, plugin enablement, hooks, env, statusLine)                                                                                                                                                                   |
+| [`home/.chezmoitemplates/dsc/user/claude-plugins.yaml`](../home/.chezmoitemplates/dsc/user/claude-plugins.yaml) | Plugins and the `claude-code-lsps` marketplace, on every OS with `claude`                                                                                                                                                                         |
+| [`home/.chezmoitemplates/dsc/user/claude-pane.yaml`](../home/.chezmoitemplates/dsc/user/claude-pane.yaml)       | `claude-pane://` URL-protocol registration (Windows)                                                                                                                                                                                              |
+| [`home/.chezmoitemplates/dsc/user/claude-mcp.yaml`](../home/.chezmoitemplates/dsc/user/claude-mcp.yaml)         | User-scope MCP servers (see [`mcp.md`](mcp.md))                                                                                                                                                                                                   |
+| [`home/.chezmoitemplates/dsc/user/claude-skills.yaml`](../home/.chezmoitemplates/dsc/user/claude-skills.yaml)   | `~/.claude/skills` → `~/.agents/skills` (see [`agent-config.md`](agent-config.md))                                                                                                                                                                |
 
 ## Settings Drift
 
@@ -117,6 +117,24 @@ A successful `--record` or `--forget` also backgrounds a snapshot. See
 [Layout Snapshot and Restore](tmux.md#layout-snapshot-and-restore) for what that
 snapshot is for and how it comes back after a reboot.
 
+## Windows, macOS and Linux: Claude Code GitHub Release
+
+The `claude-code` shard of the DSC user document installs Claude Code from
+[its GitHub release](https://github.com/anthropics/claude-code/releases) at
+`claude_code_version` in [`home/.chezmoidata/claude-code.yaml`](../home/.chezmoidata/claude-code.yaml),
+which Renovate bumps. Each release is immutable, so the tag pins the bytes.
+
+1. `Dotfiles/GitHubReleaseAsset` extracts the OS's archive into
+   `~/.local/share/claude-code/release`.
+1. `Dotfiles/Symlink` links `~/.local/bin/claude` (`claude.exe` on Windows)
+   to it, where Claude's own installer puts the binary. On Windows the link
+   takes the Developer Mode the admin document turns on.
+
+`settings.json` sets `autoUpdates: false` on every OS, so the in-session
+updater can't move the install off the pin between applies. Windows used to
+take Claude Code from winget, which never upgraded it, and winget's
+retired-packages list now uninstalls that copy.
+
 ## Android: claude-code-termux Package
 
 Anthropic ships Claude Code as a bun-compiled glibc ELF with no
@@ -149,9 +167,8 @@ The `claude-code` shard of the DSC user document installs it on every apply:
    package's manifest is in `$PREFIX/bin`. Until then the drop-in holds the
    pin.
 
-The `settings.json` template carries the matching Android branches:
-
-- `LD_PRELOAD` in `env` so subprocesses get termux-exec, behind
-  `libc++_shared.so`, which unrs-resolver 1.13's android binding needs.
-- `autoUpdates: false` so the in-session updater doesn't clobber the
-  ELF-patched binary the package installs.
+The `settings.json` template sets `LD_PRELOAD` in `env` on Android, so
+subprocesses get termux-exec, behind `libc++_shared.so`, which unrs-resolver
+1.13's android binding needs. Its `autoUpdates: false`, set on every OS, also
+keeps the in-session updater from replacing the ELF-patched binary with a
+stock build that won't exec.
