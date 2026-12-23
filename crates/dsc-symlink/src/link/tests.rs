@@ -134,6 +134,81 @@ fn replaces_a_file_in_the_way() {
     assert_eq!(fs::read_link(&link).ok(), Some(new));
 }
 
+/// A program running from `path`, stopped when dropped.
+///
+/// Windows won't delete the file a running program was loaded from, and
+/// replacing it by rename is a delete, but it will move it.
+#[cfg(windows)]
+struct Running(std::process::Child);
+
+#[cfg(windows)]
+impl Running {
+    fn at(path: &Path) -> Self {
+        let system = std::env::var_os("SystemRoot").expect("SystemRoot set");
+        fs::copy(Path::new(&system).join("System32").join("PING.EXE"), path).expect("a program");
+        Self(
+            std::process::Command::new(path)
+                .args(["-n", "60", "127.0.0.1"])
+                .stdout(std::process::Stdio::null())
+                .spawn()
+                .expect("running"),
+        )
+    }
+
+    fn stop(&mut self) {
+        let _ = self.0.kill();
+        let _ = self.0.wait();
+    }
+}
+
+#[cfg(windows)]
+impl Drop for Running {
+    fn drop(&mut self) {
+        self.stop();
+    }
+}
+
+#[cfg(windows)]
+#[test]
+fn replaces_a_running_program_in_the_way() {
+    let dir = sandbox();
+    let link = dir.path().join("claude.exe");
+    let _running = Running::at(&link);
+    let new = file_in(dir.path(), "new");
+    create(&link, &new).expect("replaced");
+    assert_eq!(fs::read_link(&link).ok(), Some(new));
+}
+
+#[cfg(windows)]
+#[test]
+fn removes_a_program_set_aside_once_it_stops() {
+    let dir = sandbox();
+    let link = dir.path().join("claude.exe");
+    let mut running = Running::at(&link);
+    let _ = create(&link, &file_in(dir.path(), "old"));
+    running.stop();
+    create(&link, &file_in(dir.path(), "new")).expect("replaced");
+    assert_eq!(fs::read_dir(dir.path()).expect("listed").count(), 3);
+}
+
+/* A handle that doesn't share delete access refuses even a rename of the
+file, unlike a running program's, so there's nothing to move aside. */
+#[cfg(windows)]
+#[test]
+fn keeps_a_file_open_without_shared_delete() {
+    use std::os::windows::fs::OpenOptionsExt;
+    let dir = sandbox();
+    let link = dir.path().join("link");
+    fs::write(&link, "kept").expect("a file");
+    let _open = fs::OpenOptions::new()
+        .read(true)
+        .share_mode(0)
+        .open(&link)
+        .expect("opened");
+    let _ = create(&link, &file_in(dir.path(), "new"));
+    assert_eq!(find(&link), Ok(Found::Other));
+}
+
 #[test]
 fn refuses_to_replace_a_directory() {
     let dir = sandbox();

@@ -20,6 +20,7 @@ Its properties and what `get` and `test` report are described by the schema embe
 1. Targets compare as stored, unresolved, so a relative target stays relative.
 1. `set` creates the link's directory, writes the new link beside the path and renames it over the path, so the path holds the old link or the new one at every moment.
 1. A regular file at the path is replaced, as `ln -sf` would. A directory there is an error, and is left alone.
+1. Windows refuses to replace a file a running program was loaded from, such as a `claude.exe` that Claude's own updater left where the link belongs. `set` renames that file to `<path>.dsc-symlink-old`, which Windows allows, then links the path. Once the program stops, the next `set` deletes the old file.
 1. `_exist: false` removes a link at the path and leaves anything that isn't a link.
 
 ## Link kinds on Windows

@@ -24,6 +24,9 @@ pub fn find(path: &Path) -> Result<Found, String> {
 /// Makes `path` a link to `target`, creating its directory and replacing a
 /// link or file already there. A directory there is left alone.
 ///
+/// A file a running program holds is moved aside to `<path>.dsc-symlink-old`
+/// and removed by the first run after the program stops.
+///
 /// # Errors
 ///
 /// When the directory can't be created, a directory is in the way, or the
@@ -41,20 +44,51 @@ pub fn create(path: &Path, target: &Path) -> Result<(), String> {
     #[cfg(windows)]
     let link = os::Link::to(target, path)
         .map_err(|error| format!("couldn't link {}: {error}", path.display()))?;
+    /* An earlier run's, which a program still running from it kept from
+    being removed then. */
+    let _ = fs::remove_file(beside(path, SET_ASIDE));
     /* Written beside the path and renamed over it, so the path never goes
     missing in between. */
-    let mut staged = path.as_os_str().to_owned();
-    staged.push(".dsc-symlink");
-    let staged = Path::new(&staged);
+    let staged = beside(path, ".dsc-symlink");
+    let staged = staged.as_path();
     if let Ok(Found::Symlink(_)) = find(staged) {
         let _ = os::unlink(staged);
     }
     link.create(staged)
         .map_err(|error| format!("couldn't create {}: {error}", staged.display()))?;
-    fs::rename(staged, path).map_err(|error| {
-        let _ = os::unlink(staged);
-        format!("couldn't replace {}: {error}", path.display())
-    })
+    fs::rename(staged, path)
+        .or_else(|error| replace_held_file(staged, path, error))
+        .map_err(|error| {
+            let _ = os::unlink(staged);
+            format!("couldn't replace {}: {error}", path.display())
+        })
+}
+
+/// Renames `staged` over `path` once the file there, which refused to be
+/// replaced, has been moved aside.
+///
+/// Windows won't delete a file a running program was loaded from, and a
+/// rename over it deletes it, but it will rename the file itself.
+fn replace_held_file(staged: &Path, path: &Path, error: std::io::Error) -> std::io::Result<()> {
+    let aside = beside(path, SET_ASIDE);
+    /* A file held some other way refuses the move too, and the replace's
+    error says more than the move's would. */
+    fs::rename(path, &aside).map_err(|_| error)?;
+    /* Puts the held file back rather than leave the path empty. */
+    fs::rename(staged, path).inspect_err(|_| drop(fs::rename(&aside, path)))?;
+    /* Fails while the program still runs; the next run retries. */
+    let _ = fs::remove_file(&aside);
+    Ok(())
+}
+
+/// The suffix of the name a held file is moved aside to.
+const SET_ASIDE: &str = ".dsc-symlink-old";
+
+/// `path` with `suffix` appended to its file name.
+fn beside(path: &Path, suffix: &str) -> std::path::PathBuf {
+    let mut name = path.as_os_str().to_owned();
+    name.push(suffix);
+    name.into()
 }
 
 /// Removes the link at `path`, leaving anything that isn't a link.
