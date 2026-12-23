@@ -47,7 +47,7 @@ why the file is shaped as it is, are in the
    [`dsc/user/pnpm-globals.yaml`](../home/.chezmoitemplates/dsc/user/pnpm-globals.yaml).
 1. If it needs a build or skill permission, add it to the shard's `config`.
 1. If a step has to follow the install, such as registering an MCP server, make
-   it one that doesn't need the package installed yet. The `claude-mcp` shard's
+   it one that doesn't need the package installed yet. The `claude-code` shard's
    `readonly` entry is one; see [`mcp.md`](mcp.md).
 
 Renovate's pnpm-catalog support picks up version bumps and opens PRs.

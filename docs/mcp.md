@@ -9,7 +9,7 @@ CLI via a chezmoi-managed `~/.copilot/mcp-config.json`.
 
 | File                                                                                                                          | Role                                                                                                |
 | ----------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| [`home/.chezmoitemplates/dsc/user/claude-mcp.yaml`](../home/.chezmoitemplates/dsc/user/claude-mcp.yaml)                       | The DSC shard registering Claude's servers, on every OS with `claude`                               |
+| [`home/.chezmoitemplates/dsc/user/claude-code.yaml`](../home/.chezmoitemplates/dsc/user/claude-code.yaml)                     | The DSC shard installing Claude and registering its servers, on every OS                            |
 | [`crates/dsc-claude-mcp-server/`](../crates/dsc-claude-mcp-server)                                                            | The [`Dotfiles/ClaudeMcpServer`](../crates/dsc-claude-mcp-server/README.md) resource the shard uses |
 | [`home/.chezmoitemplates/vscode_mcp.json`](../home/.chezmoitemplates/vscode_mcp.json)                                         | VS Code `servers` config, rendered into each OS's user `mcp.json`                                   |
 | [`home/dot_claude/settings.json.tmpl`](../home/dot_claude/settings.json.tmpl)                                                 | Claude permissions `allow` list — explicitly enumerates every MCP tool                              |
@@ -29,7 +29,7 @@ for the current tool allowlist.
 Installed on every OS by the pnpm-globals DSC shard, and
 registered per client:
 
-- **Claude**: the `claude-mcp` DSC shard registers the binary as a
+- **Claude**: the `claude-code` DSC shard registers the binary as a
   user-scope stdio MCP. Registration only names the command, so it holds
   before the pnpm-globals shard installs the binary.
 - **VS Code**: a `servers.readonly` entry in the shared
@@ -48,7 +48,7 @@ shard.
 
 Microsoft's hosted HTTP MCP. Registered per client:
 
-- **Claude**: the `claude-mcp` DSC shard registers the endpoint as a
+- **Claude**: the `claude-code` DSC shard registers the endpoint as a
   user-scope HTTP MCP.
 - **VS Code**: a `servers.microsoft-learn` entry in the shared
   [`vscode_mcp.json`](../home/.chezmoitemplates/vscode_mcp.json) template.
@@ -100,8 +100,6 @@ Windows is the only platform that has it.
 
 ## Gaps
 
-- **Linux/macOS**: nothing here installs Claude Code, so the
-  `claude-mcp` shard registers its servers only once a person has.
 - **Codex** is configured by this repo (see
   [`agent-config.md`](agent-config.md)) but gets no MCP registration
   at all — it reads `~/.codex/config.toml`, which isn't managed here.

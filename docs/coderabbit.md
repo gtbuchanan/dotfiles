@@ -17,7 +17,7 @@ copy installed inside WSL.
 | [`home/.chezmoitemplates/install-coderabbit.sh`](../home/.chezmoitemplates/install-coderabbit.sh)                                                                                                                                                     | Runs the pinned release's installer                                             |
 | [`home/.chezmoiscripts/linux/run_onchange_after_coderabbit-install.sh.tmpl`](../home/.chezmoiscripts/linux/run_onchange_after_coderabbit-install.sh.tmpl), [`darwin/…`](../home/.chezmoiscripts/darwin/run_onchange_after_coderabbit-install.sh.tmpl) | Include the partial on Linux (inside WSL on Windows) and macOS                  |
 | [`test/install_coderabbit.bats`](../test/install_coderabbit.bats)                                                                                                                                                                                     | bats suite for the partial                                                      |
-| [`home/.chezmoitemplates/dsc/user/claude-plugins.yaml`](../home/.chezmoitemplates/dsc/user/claude-plugins.yaml)                                                                                                                                       | Installs the plugin on every OS with `claude`                                   |
+| [`home/.chezmoitemplates/dsc/user/claude-code.yaml`](../home/.chezmoitemplates/dsc/user/claude-code.yaml)                                                                                                                                             | Installs Claude and the plugin on every OS                                      |
 | [`home/dot_claude/settings.json.tmpl`](../home/dot_claude/settings.json.tmpl)                                                                                                                                                                         | Enables `coderabbit@claude-plugins-official`                                    |
 
 ## CLI Install
@@ -45,6 +45,6 @@ Code marketplace exposes two skills:
   GitHub and applies fixes with per-change approval.
 
 The plugin is enabled in [`home/dot_claude/settings.json.tmpl`](../home/dot_claude/settings.json.tmpl) and
-installed by the user DSC document's `claude-plugins` shard, on every OS
-with `claude`. See [`claude-code.md`](claude-code.md) for the wider
+installed by the user DSC document's `claude-code` shard, on every OS.
+See [`claude-code.md`](claude-code.md) for the wider
 picture.

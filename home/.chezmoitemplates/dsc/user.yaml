@@ -35,12 +35,6 @@
 {{- /* After glibc, which Termux's install depends on, for the reason
        desktop-shortcuts comes last on Windows. */ -}}
 {{- $shards = append $shards "claude-code" -}}
-{{- /* The claude-code shard installs Claude Code, but this renders before it
-       runs, so a fresh host takes these on its next apply. */ -}}
-{{- if lookPath "claude" -}}
-{{-   $shards = append $shards "claude-mcp" -}}
-{{-   $shards = append $shards "claude-plugins" -}}
-{{- end -}}
 $schema: https://aka.ms/dsc/schemas/v3/bundled/config/document.json
 directives:
   securityContext: restricted
