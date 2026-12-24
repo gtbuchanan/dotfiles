@@ -1,0 +1,126 @@
+{
+  "$schema": "https://aka.ms/dsc/schemas/v3/bundled/resource/manifest.json",
+  "description": "A list of components in one Visual Studio installation, added through one quiet installer run when any is missing, or, where _exist is false, removed through one when any is installed. It never installs Visual Studio itself.",
+  "exitCodes": {
+    "0": "Success",
+    "1": "Error"
+  },
+  "get": {
+    "args": [
+      "get",
+      {
+        "jsonInputArg": "--input",
+        "mandatory": true
+      }
+    ],
+    "executable": "dsc-vs-components"
+  },
+  "schema": {
+    "embedded": {
+      "$defs": {
+        "https://raw.githubusercontent.com/PowerShell/DSC/main/schemas/v3/resource/properties/exist.json": {
+          "$id": "https://raw.githubusercontent.com/PowerShell/DSC/main/schemas/v3/resource/properties/exist.json",
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "default": true,
+          "description": "Indicates whether the DSC resource instance should exist.",
+          "enum": [
+            false,
+            true
+          ],
+          "title": "Instance should exist",
+          "type": "boolean"
+        },
+        "https://raw.githubusercontent.com/PowerShell/DSC/main/schemas/v3/resource/properties/inDesiredState.json": {
+          "$id": "https://raw.githubusercontent.com/PowerShell/DSC/main/schemas/v3/resource/properties/inDesiredState.json",
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "description": "Indicates whether the instance is in the desired state. This property is only returned by the `test` method.",
+          "readOnly": true,
+          "title": "Instance is in the Desired State",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "_exist": {
+          "$ref": "https://raw.githubusercontent.com/PowerShell/DSC/main/schemas/v3/resource/properties/exist.json"
+        },
+        "_inDesiredState": {
+          "$ref": "https://raw.githubusercontent.com/PowerShell/DSC/main/schemas/v3/resource/properties/inDesiredState.json"
+        },
+        "channelId": {
+          "description": "The channel the installation comes from, such as VisualStudio.18.Release.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "components": {
+          "description": "The component IDs, such as Microsoft.VisualStudio.Component.VC.Tools.x86.x64, to keep installed, or where _exist is false, uninstalled.",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
+        },
+        "missing": {
+          "description": "The components of the list not installed now.",
+          "items": {
+            "type": "string"
+          },
+          "readOnly": true,
+          "type": "array"
+        },
+        "present": {
+          "description": "Where _exist is false, the components of the list installed now.",
+          "items": {
+            "type": "string"
+          },
+          "readOnly": true,
+          "type": "array"
+        },
+        "productId": {
+          "description": "The installation's product, such as Microsoft.VisualStudio.Product.Community.",
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "channelId",
+        "components",
+        "productId"
+      ],
+      "title": "VSComponents",
+      "type": "object"
+    }
+  },
+  "set": {
+    "args": [
+      "set",
+      {
+        "jsonInputArg": "--input",
+        "mandatory": true
+      }
+    ],
+    "executable": "dsc-vs-components",
+    "handlesExist": true,
+    "implementsPretest": true,
+    "return": "state"
+  },
+  "test": {
+    "args": [
+      "test",
+      {
+        "jsonInputArg": "--input",
+        "mandatory": true
+      }
+    ],
+    "executable": "dsc-vs-components",
+    "return": "state"
+  },
+  "type": "Dotfiles.Windows/VSComponents",
+  "version": "0.1.0"
+}

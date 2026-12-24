@@ -934,6 +934,40 @@
         "lint:eslint"
       ]
     },
+    "dotfiles-dsc-vs-components#build": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "build",
+        "--release",
+        "--locked",
+        "--package=dotfiles-dsc-vs-components"
+      ],
+      "dependsOn": [
+        "check",
+        "test:slow"
+      ],
+      "outputs": [
+        "$TURBO_ROOT$/dist/target/release/dsc-vs-components",
+        "$TURBO_ROOT$/dist/target/release/dsc-vs-components.exe"
+      ]
+    },
+    "dotfiles-dsc-vs-components#lint": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "clippy",
+        "--package=dotfiles-dsc-vs-components",
+        "--locked",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "dependsOn": [
+        "lint:eslint"
+      ]
+    },
     "dotfiles-dsc-vscode-extension#build": {
       "cache": true,
       "command": [
