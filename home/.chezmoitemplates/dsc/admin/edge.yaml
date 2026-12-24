@@ -1,0 +1,19 @@
+  # Edge's desktop shortcut. Windows ships Edge, so the install-time policy
+  # only covers a reinstall; Edge recreates the shortcut on updates, which the
+  # removal policy answers by deleting it, at user and machine level (2), each
+  # time Edge updates. Included by dsc/admin.yaml on Windows. See
+  # https://learn.microsoft.com/deployedge/microsoft-edge-update-policies
+  - name: edgeCreateDesktopShortcut
+    type: Microsoft.Windows/Registry
+    properties:
+      keyPath: HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate
+      valueName: CreateDesktopShortcutDefault
+      valueData:
+        DWord: 0
+  - name: edgeRemoveDesktopShortcut
+    type: Microsoft.Windows/Registry
+    properties:
+      keyPath: HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate
+      valueName: RemoveDesktopShortcutDefault
+      valueData:
+        DWord: 2
