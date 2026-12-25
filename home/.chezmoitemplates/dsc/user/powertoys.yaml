@@ -1,0 +1,10 @@
+  # PowerToys' settings. The winget-packages shard installs PowerToys itself.
+  # Included by dsc/user.yaml on Windows.
+  #
+  # TODO: Manage the settings once PowerToys' DSC resource can converge a
+  # partial input (microsoft/PowerToys#52940). Until then it compares and
+  # writes the whole settings object, so owning a few keys pins them all.
+  # winget configure set these, and hosts keep what it applied: AdvancedPaste,
+  # Awake, ColorPicker, FancyZones, FileLocksmith, Hosts, ImageResizer,
+  # PowerAccent and PowerRename enabled, and FindMyMouse disabled, since it
+  # interferes with the KVM switch's keybinding.

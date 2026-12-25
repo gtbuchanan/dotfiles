@@ -6,7 +6,7 @@
 */ -}}
 {{- $shards := list -}}
 {{- if eq .chezmoi.os "windows" -}}
-{{-   $shards = list "agent-skills" "app-aliases" "claude-pane" "claude-skills" "dark-mode" "explorer" "local-bin" "mise" "nerd-font" "pnpm-globals" "ps-modules" "taskbar" "vscode-extensions" "wezterm" "winget-packages" -}}
+{{-   $shards = list "agent-skills" "app-aliases" "claude-pane" "claude-skills" "dark-mode" "explorer" "local-bin" "mise" "nerd-font" "pnpm-globals" "powertoys" "ps-modules" "taskbar" "vscode-extensions" "wezterm" "winget-packages" -}}
 {{- /* After winget-packages, which its resources depend on: dsc
          3.4.0-preview.4 reports a circular dependency when a resource comes
          before a dependency that has dependencies of its own. */ -}}
