@@ -19,9 +19,9 @@ $Shims = Join-Path $env:LOCALAPPDATA 'mise\shims'
 if (($env:PATH -split ';') -notcontains $Shims) {
   $env:PATH = "$env:PATH;$Shims"
 }
-<# winget configure, earlier in the same apply, puts tools such as VS Code on
-   the machine or user PATH after this process inherited its own, so the
-   entries the registry has gained since are appended. #>
+<# winget configure, earlier in the same apply, puts tools such as Git on the
+   machine or user PATH after this process inherited its own, so the entries
+   the registry has gained since are appended. #>
 $Inherited = $env:PATH -split ';'
 $Gained = @('Machine', 'User') |
   ForEach-Object { [Environment]::GetEnvironmentVariable('Path', $_) -split ';' } |

@@ -1,7 +1,10 @@
-  # VS Code extensions. winget configure installs VS Code itself, before this
-  # document runs. Included by dsc/user.yaml on Windows.
+  # VS Code extensions. The winget-packages shard installs VS Code itself, so
+  # the list depends on it; the retired list needs no VS Code, since without
+  # one no extension is installed. Included by dsc/user.yaml on Windows.
   - name: vsCodeExtensions
     type: Dotfiles/VSCodeExtension
+    dependsOn:
+      - "[resourceId('Dotfiles/WinGetPackage', 'wingetPackages')]"
     properties:
       extensions:
         - davidanson.vscode-markdownlint

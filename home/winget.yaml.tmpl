@@ -52,10 +52,3 @@ properties:
         # It's better to use Visual Studio Installer
     # The DSC admin document installs its C++ build tools; see
     # dsc/admin/visual-studio.yaml.
-    - resource: Microsoft.WinGet.DSC/WinGetPackage
-      directives:
-        description: Install Visual Studio Code
-      id: vsCode
-      settings:
-        id: Microsoft.VisualStudioCode
-        source: winget

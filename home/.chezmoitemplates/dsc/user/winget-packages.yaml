@@ -12,10 +12,10 @@
         - Google.Chrome.EXE
   # Present, at whatever version winget installs: Dotfiles/WinGetPackage never
   # upgrades one. An installer that needs elevation raises UAC itself or
-  # through winget. Git, OpenSSH, PowerShell, Visual Studio and VS Code stay
-  # in winget.yaml, since something needs them before this document runs:
-  # the admin document, and this document's VS Code extensions, which find
-  # code through a PATH this run can't gain mid-apply. Tor Browser is left to
+  # through winget. Git, OpenSSH, PowerShell and Visual Studio stay in
+  # winget.yaml, since the admin document needs them before this document
+  # runs. VS Code installs here: the vscode-extensions shard depends on this
+  # list, and finds code on the registry's PATH. Tor Browser is left to
   # install by hand: winget's manifest runs its portable build, which unpacks
   # to the desktop and registers nothing winget can find, so it would count
   # as missing on every run, and it updates itself once installed.
@@ -142,6 +142,7 @@
         - IDRIX.VeraCrypt
 {{- end }}
         - vim.vim
+        - Microsoft.VisualStudioCode
         - VideoLAN.VLC
         - WinDirStat.WinDirStat
         - Microsoft.WindowsTerminal

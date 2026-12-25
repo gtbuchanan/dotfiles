@@ -107,8 +107,12 @@ It adds mise's shims to its own `PATH` first, so resources that find a tool
 there, such as pnpm, work on a new host's first apply: the document's own
 `miseShimsPath` entry reaches only processes started after it. It then
 appends whatever the machine and user `PATH` in the registry have gained
-since chezmoi started, such as VS Code's `bin` from `winget configure`
-earlier in the same apply. It passes `--hide powershell.exe`, which skips
+since chezmoi started, such as the directories of the packages
+`winget configure` installed earlier in the same apply. A program the user
+document itself installs, such as VS Code, lands in the registry after
+`dsc` has started, so resources that run one find it through
+`dotfiles-dsc-resource`'s `find`, which falls back to the registry's
+`PATH`. It passes `--hide powershell.exe`, which skips
 the Appx discovery extension the user document has no use for; the
 [`dsc-apply` README](../crates/dsc-apply/README.md#path-the-child-dsc-receives)
 covers the trade.
