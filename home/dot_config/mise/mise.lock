@@ -416,6 +416,27 @@ checksum_source = "mise-versions"
 url = "https://github.com/grafana/loki/releases/download/v3.7.11/logcli-windows-amd64.exe.zip"
 url_api = "https://api.github.com/repos/grafana/loki/releases/assets/800885682"
 
+[[tools.node]]
+version = "26.15.1"
+backend = "core:node"
+specifiers = ["26.15.1"]
+
+[tools.node."platforms.linux-arm64"]
+checksum = "sha256:445cbe20f8dd106dabd470c81bcb0f7758684dac81dc2b68dffcb8af6de927b5"
+url = "https://nodejs.org/dist/v26.15.1/node-v26.15.1-linux-arm64.tar.gz"
+
+[tools.node."platforms.linux-arm64-musl"]
+checksum = "sha256:27d40f7d5b93efedd7af56fc00ee1e4646ff0a33f6593d627c1c3b1ea6bfd28f"
+url = "https://unofficial-builds.nodejs.org/download/release/v26.15.1/node-v26.15.1-linux-arm64-musl.tar.gz"
+
+[tools.node."platforms.linux-x64"]
+checksum = "sha256:1866b4e5a0116e006cdffd40c32980429760613406df18fa5e8900efd0a662cd"
+url = "https://nodejs.org/dist/v26.15.1/node-v26.15.1-linux-x64.tar.gz"
+
+[tools.node."platforms.linux-x64-musl"]
+checksum = "sha256:efee4f064dca7445b102877948808658147747db940a8fa0b786c64c543e37a4"
+url = "https://unofficial-builds.nodejs.org/download/release/v26.15.1/node-v26.15.1-linux-x64-musl.tar.gz"
+
 [[tools."npm:@pnp/cli-microsoft365"]]
 version = "12.1.0"
 aube = { path = "locks/npm-pnp-cli-microsoft365/12.1.0~2c4b91d1", digest = "sha256:d42958009e474183d3c4578428e1e5313f82d7f36370f5fbcd8f2be18fa20a05" }

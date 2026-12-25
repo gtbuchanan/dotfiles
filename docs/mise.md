@@ -120,6 +120,7 @@ the plain config file free for anything hand-written on a host.
 | [`jq.toml`](../home/dot_config/mise/conf.d/jq.toml)                                 | every host      | The `jq` pin (Termux uses `pkg`)                                     |
 | [`loki.toml`](../home/dot_config/mise/conf.d/loki.toml)                             | personal Termux | The `loki-logcli` pin                                                |
 | [`m365.toml`](../home/dot_config/mise/conf.d/m365.toml)                             | ewn Windows     | The `npm:@pnp/cli-microsoft365` pin, with keytar's build approved    |
+| [`node.toml`](../home/dot_config/mise/conf.d/node.toml)                             | Linux           | node, which the pnpm globals run on                                  |
 | [`prometheus.toml`](../home/dot_config/mise/conf.d/prometheus.toml)                 | personal Termux | The `promtool` pin                                                   |
 | [`release-age.toml`](../home/dot_config/mise/conf.d/release-age.toml)               | every host      | The `minimum_release_age` quarantine                                 |
 | [`ripgrep.toml`](../home/dot_config/mise/conf.d/ripgrep.toml)                       | every host      | The `ripgrep` pin                                                    |
@@ -131,7 +132,9 @@ the plain config file free for anything hand-written on a host.
 
 **Dev toolchains stay out of the global namespace** on every platform. mise's
 `core`/`aqua` backends install them cleanly, so each project's `mise.toml`
-drives those versions.
+drives those versions. The exceptions are the runtimes other pins run on: uv
+for the `pipx:` pins, and node for the pnpm globals. A project that pins its
+own still gets it, since a project's `mise.toml` outranks the global config.
 
 What belongs here instead is the user-facing application — hass-cli, starship —
 which no project `mise.toml` would ever pin and which therefore shadows nothing

@@ -1,0 +1,12 @@
+# node, the runtime the pnpm globals install and run on: pnpm starts its
+# pnpmfile hook through `node`. Every other OS installs one outside mise, and
+# Linux had only a project's, whose shim finds no version outside that project.
+#
+# Linux only until the other OSes move off their package managers' node.
+# Termux reports linux to mise and disables node in disable-tools.toml.tmpl,
+# which says why.
+#
+# Plain TOML, not a template, so Renovate's mise manager can read the version
+# (docs/mise.md).
+[tools]
+node = { os = ["linux"], version = "26.15.1" }
