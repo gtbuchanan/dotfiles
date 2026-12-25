@@ -1,0 +1,42 @@
+# First Apply Tests
+
+A first `chezmoi apply` runs on a machine that has nothing yet: no `.profile`,
+no mise, no shims, no Rust build. Every host in use already has them, so these
+container tests are the only check of that run. Each one applies the committed
+tree at `HEAD` in a new container, and `--again` applies a second time in the
+container the last run left. `--hosttype ewn` applies for a work host rather
+than the default `personal`, in an image and container of its own.
+
+| Test                               | Image                                                                         | Task                                                                                          |
+| ---------------------------------- | ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `mise run test:first-apply:debian` | [`test/first-apply/debian/Dockerfile`](../test/first-apply/debian/Dockerfile) | [`.config/mise/tasks/test/first-apply/debian`](../.config/mise/tasks/test/first-apply/debian) |
+
+## What the Image Holds
+
+The image holds `HEAD` as `git archive` sends it, so commit what you want
+tested. It answers the `hosttype` prompt with `--hosttype` and sets
+`lintSkipExternals`, so no external is fetched: the dev repos clone over SSH,
+and the container has no key. chezmoi is in `/usr/local/bin`, where a package
+manager would put it, so the apply starts without `~/.local/bin` on PATH, as
+a new host's does.
+
+## How Long a Run Takes
+
+A run builds every crate from cold, 7 to 11 minutes from Termux, and prints
+nothing for minutes at a time while it links. `docker top <container>
+-eo pid,etime,args` shows whether it is still moving. `--again` keeps that
+build. `docker commit` of the container to save it ran past five minutes on
+the build tree, so rerun the container instead.
+
+## What a Run Leaves Behind
+
+A run keeps its container, build and all, for `--again`: several gigabytes.
+Each rebuild prunes the images earlier builds left untagged, found by the
+`dotfiles.first-apply` label. `--clean` removes the host type's container
+and image once you're done testing.
+
+## Running From Termux
+
+`docker` on Termux reaches the daemon in the Android Terminal app's VM (see
+[`avf.md`](avf.md)), which can't see Termux's files outside `~/code`. The
+build context travels over the Docker API, so the tasks need no mount.

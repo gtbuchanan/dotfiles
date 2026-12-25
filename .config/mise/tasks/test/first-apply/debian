@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+#MISE description="Run a first chezmoi apply of HEAD in a fresh Debian container"
+#USAGE flag "--again" help="Apply again in the last run's container, keeping what it installed"
+#USAGE flag "--hosttype <hosttype>" default="personal" help="The host type to apply for" { choices "personal" "ewn"; }
+#USAGE flag "--clean" help="Remove the host type's container and image instead of applying"
+#
+# The image is the host before its first apply (test/first-apply/debian/Dockerfile),
+# and each run starts a new container from it. --again reruns the apply in the
+# container a run left, which is what a second `chezmoi apply` on that host
+# would do, and keeps its Rust build. See docs/first-apply.md.
+set -euo pipefail
+
+hosttype=${usage_hosttype:-personal}
+# One image and container per host type, so testing one keeps the other's.
+name=dotfiles-first-apply-debian-$hosttype
+
+if [ "${usage_again:-false}" = true ]; then
+  exec docker start --attach "$name"
+fi
+
+if [ "${usage_clean:-false}" = true ]; then
+  docker rm --force "$name" >/dev/null 2>&1 || true
+  docker image rm "$name" >/dev/null 2>&1 || true
+  exec docker image prune --force --filter label=dotfiles.first-apply
+fi
+
+# Docker streams the build context to its daemon, which a bind mount can't
+# reach from Termux, and git archive sends HEAD as a new host would clone it:
+# committed files only.
+cd "$(git rev-parse --show-toplevel)"
+# Read from the file rather than resolved, since Termux disables mise's
+# chezmoi, which hides the pin from `mise current`.
+chezmoi_version=$(mise config get --file .config/mise.toml tools.chezmoi)
+git archive --format=tar HEAD |
+  docker build --tag "$name" --build-arg "HOSTTYPE=$hosttype" \
+    --build-arg "CHEZMOI_VERSION=$chezmoi_version" \
+    --file test/first-apply/debian/Dockerfile -
+docker rm --force "$name" >/dev/null 2>&1 || true
+# A rebuild leaves the image it replaced untagged, so each run would add one.
+# Pruned once the container that used it is gone, since Docker keeps an
+# image any container uses.
+docker image prune --force --filter label=dotfiles.first-apply >/dev/null
+# --init reaps orphans as a host's init does. Without it a process killed by
+# avf's tests stays a zombie, which `kill -0` still finds alive.
+docker run --init --name "$name" "$name"

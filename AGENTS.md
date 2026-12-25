@@ -230,8 +230,10 @@ runner, in a Termux container (`pnpm exec gtb termux run build:ci`); see
 SSH-cloning repos) just to enumerate targets, which breaks the offline check on
 fresh CI and in the container. chezmoi has no flag to suppress this, so
 `home/.chezmoiexternal.yaml.tmpl` carries a `{{ if not (get . "lintSkipExternals") }}`
-guard that the lint trips via `--override-data` on that one call. **Do not
-remove it** — the rationale is in both files' comments.
+guard that the lint trips via `--override-data` on that one call. The
+first-apply container test (`test/first-apply/`) trips it too, since the
+container has no SSH key for the dev repos. **Do not remove it** — the
+rationale is in both files' comments.
 
 ## Formatting
 
