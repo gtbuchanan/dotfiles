@@ -1476,6 +1476,22 @@
         "lint:eslint"
       ]
     },
+    "dotfiles-win-env#lint": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "clippy",
+        "--package=dotfiles-win-env",
+        "--locked",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "dependsOn": [
+        "lint:eslint"
+      ]
+    },
     "dotfiles-wt-hooks#build": {
       "cache": true,
       "command": [

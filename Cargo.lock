@@ -448,9 +448,8 @@ name = "dotfiles-dsc-path-entry"
 version = "0.0.0"
 dependencies = [
  "dotfiles-dsc-resource",
+ "dotfiles-win-env",
  "serde",
- "windows-sys 0.101.0",
- "winreg",
 ]
 
 [[package]]
@@ -688,6 +687,15 @@ dependencies = [
  "serde_json",
  "sha2",
  "windows-sys 0.101.0",
+]
+
+[[package]]
+name = "dotfiles-win-env"
+version = "0.0.0"
+dependencies = [
+ "serde",
+ "windows-sys 0.101.0",
+ "winreg",
 ]
 
 [[package]]

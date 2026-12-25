@@ -21,6 +21,7 @@ dotfiles-pane-session = { path = "crates/pane-session" }
 dotfiles-termux = { path = "crates/termux" }
 dotfiles-test-utils = { path = "crates/test-utils" }
 dotfiles-vault = { path = "crates/vault" }
+dotfiles-win-env = { path = "crates/win-env" }
 elf = { version = "0.8.0", default-features = false, features = ["std"] }
 embed-manifest = "1.5.1"
 escargot = "1.0.1"

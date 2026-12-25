@@ -1,0 +1,295 @@
+//! A user or machine environment variable in the registry, read and written
+//! as a list of entries, and `%NAME%` expanded the way Windows expands it.
+//! Off Windows, reading and writing fail and expanding leaves an entry as
+//! it is.
+
+use serde::{Deserialize, Serialize};
+
+/// The entries of a `;`-separated variable, without empty ones.
+#[must_use]
+pub fn split(value: &str) -> Vec<String> {
+    value
+        .split(';')
+        .filter(|entry| !entry.is_empty())
+        .map(String::from)
+        .collect()
+}
+
+/// Whose variable an instance manages.
+#[derive(Clone, Copy, Default, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Scope {
+    #[default]
+    CurrentUser,
+    AllUsers,
+}
+
+#[cfg(windows)]
+mod registry {
+    use super::{Scope, split};
+    use std::io::ErrorKind;
+    use winreg::RegKey;
+    use winreg::enums::{
+        HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ, KEY_WRITE, REG_EXPAND_SZ, REG_SZ,
+    };
+    use winreg::types::ToRegValue;
+
+    fn open(scope: Scope, access: u32) -> Result<RegKey, String> {
+        let (root, path) = match scope {
+            Scope::CurrentUser => (HKEY_CURRENT_USER, "Environment"),
+            Scope::AllUsers => (
+                HKEY_LOCAL_MACHINE,
+                r"SYSTEM\CurrentControlSet\Control\Session Manager\Environment",
+            ),
+        };
+        RegKey::predef(root)
+            .open_subkey_with_flags(path, access)
+            .map_err(|error| format!("couldn't open {path}: {error}"))
+    }
+
+    /// The variable's entries as stored, `%NAME%` unexpanded: winreg reads a
+    /// `REG_EXPAND_SZ` as written. None when the variable doesn't exist.
+    ///
+    /// # Errors
+    ///
+    /// When the key can't be opened or the value can't be read.
+    pub fn read(scope: Scope, name: &str) -> Result<Vec<String>, String> {
+        match open(scope, KEY_READ)?.get_value::<String, _>(name) {
+            Ok(value) => Ok(split(&value)),
+            Err(error) if error.kind() == ErrorKind::NotFound => Ok(Vec::new()),
+            Err(error) => Err(format!("couldn't read {name}: {error}")),
+        }
+    }
+
+    /// Stores `entries` as the variable. It keeps an existing `REG_SZ` unless
+    /// an entry now names a variable, which only `REG_EXPAND_SZ` expands.
+    ///
+    /// # Errors
+    ///
+    /// When the key can't be opened for writing or the value can't be set.
+    pub fn write(scope: Scope, name: &str, entries: &[String]) -> Result<(), String> {
+        let key = open(scope, KEY_READ | KEY_WRITE)?;
+        let plain = key
+            .get_raw_value(name)
+            .is_ok_and(|value| value.vtype == REG_SZ);
+        let joined = entries.join(";");
+        let mut value = joined.to_reg_value();
+        if !plain || entries.iter().any(|entry| entry.contains('%')) {
+            value.vtype = REG_EXPAND_SZ;
+        }
+        key.set_raw_value(name, &value)
+            .map_err(|error| format!("couldn't write {name}: {error}"))
+    }
+
+    /// `entry` expanded by Windows itself, so it matches the registry's own
+    /// semantics; `entry` unchanged if Windows can't expand it.
+    #[must_use]
+    pub fn expand(entry: &str) -> String {
+        use windows_sys::Win32::System::Environment::ExpandEnvironmentStringsW;
+
+        let source: Vec<u16> = entry.encode_utf16().chain(std::iter::once(0)).collect();
+        /* The first call sizes the buffer, the terminating NUL included. */
+        // SAFETY: `source` is NUL-terminated; a zero-length null buffer only
+        // asks for the size.
+        let size = unsafe { ExpandEnvironmentStringsW(source.as_ptr(), std::ptr::null_mut(), 0) };
+        if size == 0 {
+            return entry.to_owned();
+        }
+        let mut buffer = vec![0u16; size as usize];
+        // SAFETY: `buffer` holds exactly the `size` units Windows asked for.
+        let written =
+            unsafe { ExpandEnvironmentStringsW(source.as_ptr(), buffer.as_mut_ptr(), size) };
+        if written == 0 || written > size {
+            return entry.to_owned();
+        }
+        String::from_utf16_lossy(&buffer[..written as usize - 1])
+    }
+}
+
+#[cfg(windows)]
+pub use registry::{expand, read, write};
+
+/// The variable's entries, as on Windows.
+///
+/// # Errors
+///
+/// Always: only Windows keeps environment variables in a registry.
+#[cfg(not(windows))]
+pub fn read(_scope: Scope, name: &str) -> Result<Vec<String>, String> {
+    Err(format!(
+        "can't read {name}: only Windows keeps environment variables in a registry"
+    ))
+}
+
+/// Stores `entries` as the variable, as on Windows.
+///
+/// # Errors
+///
+/// Always: only Windows keeps environment variables in a registry.
+#[cfg(not(windows))]
+pub fn write(_scope: Scope, name: &str, _entries: &[String]) -> Result<(), String> {
+    Err(format!(
+        "can't write {name}: only Windows keeps environment variables in a registry"
+    ))
+}
+
+/// `entry` unchanged: only Windows expands `%NAME%`.
+#[cfg(not(windows))]
+#[must_use]
+pub fn expand(entry: &str) -> String {
+    entry.to_owned()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::split;
+
+    fn entries(entries: &[&str]) -> Vec<String> {
+        entries.iter().map(|&entry| entry.to_owned()).collect()
+    }
+
+    #[test]
+    fn splits_a_variable_at_each_semicolon() {
+        assert_eq!(
+            split(r"C:\Git\cmd;%PROGRAMFILES%\Vim"),
+            entries(&[r"C:\Git\cmd", r"%PROGRAMFILES%\Vim"])
+        );
+    }
+
+    #[test]
+    fn drops_empty_entries() {
+        assert_eq!(split(r";C:\a;;C:\b;"), entries(&[r"C:\a", r"C:\b"]));
+    }
+
+    #[test]
+    fn splits_an_empty_variable_into_no_entries() {
+        assert_eq!(split(""), Vec::<String>::new());
+    }
+
+    #[cfg(not(windows))]
+    mod off_windows {
+        use crate::{Scope, expand, read, write};
+
+        #[test]
+        fn refuses_to_read_a_variable() {
+            assert!(read(Scope::CurrentUser, "Path").is_err());
+        }
+
+        #[test]
+        fn refuses_to_write_a_variable() {
+            assert!(write(Scope::CurrentUser, "Path", &[]).is_err());
+        }
+
+        #[test]
+        fn leaves_an_entry_unexpanded() {
+            assert_eq!(expand(r"%PROGRAMFILES%\Vim"), r"%PROGRAMFILES%\Vim");
+        }
+    }
+
+    #[cfg(windows)]
+    mod on_windows {
+        use crate::{Scope, expand, read, write};
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        use winreg::RegKey;
+        use winreg::enums::{HKEY_CURRENT_USER, KEY_READ, KEY_WRITE, REG_EXPAND_SZ, REG_SZ};
+
+        /// A user variable no one else uses, deleted when dropped, so a test
+        /// that panics still leaves the registry as it found it.
+        struct Variable(String);
+
+        impl Variable {
+            fn new() -> Self {
+                static NEXT: AtomicUsize = AtomicUsize::new(0);
+                Self(format!(
+                    "DOTFILES_WIN_ENV_TEST_{}_{}",
+                    std::process::id(),
+                    NEXT.fetch_add(1, Ordering::Relaxed)
+                ))
+            }
+
+            fn key() -> RegKey {
+                RegKey::predef(HKEY_CURRENT_USER)
+                    .open_subkey_with_flags("Environment", KEY_READ | KEY_WRITE)
+                    .unwrap()
+            }
+
+            /// The value's registry type, as stored.
+            fn kind(&self) -> winreg::enums::RegType {
+                Self::key().get_raw_value(&self.0).unwrap().vtype
+            }
+        }
+
+        impl Drop for Variable {
+            fn drop(&mut self) {
+                let _ = Self::key().delete_value(&self.0);
+            }
+        }
+
+        fn entries(entries: &[&str]) -> Vec<String> {
+            entries.iter().map(|&entry| entry.to_owned()).collect()
+        }
+
+        #[test]
+        fn expands_a_variable_as_windows_does() {
+            assert_eq!(
+                expand(r"%SystemRoot%\System32"),
+                format!(r"{}\System32", std::env::var("SystemRoot").unwrap())
+            );
+        }
+
+        #[test]
+        fn reads_a_missing_variable_as_no_entries() {
+            let variable = Variable::new();
+            assert_eq!(read(Scope::CurrentUser, &variable.0), Ok(Vec::new()));
+        }
+
+        #[test]
+        fn reads_back_the_entries_it_wrote() {
+            let variable = Variable::new();
+            let written = entries(&[r"C:\a", r"%SystemRoot%\b"]);
+
+            write(Scope::CurrentUser, &variable.0, &written).unwrap();
+
+            assert_eq!(read(Scope::CurrentUser, &variable.0), Ok(written));
+        }
+
+        #[test]
+        fn keeps_a_plain_variable_plain() {
+            let variable = Variable::new();
+            Variable::key().set_value(&variable.0, &"C:\\a").unwrap();
+
+            write(
+                Scope::CurrentUser,
+                &variable.0,
+                &entries(&[r"C:\a", r"C:\b"]),
+            )
+            .unwrap();
+
+            assert_eq!(variable.kind(), REG_SZ);
+        }
+
+        #[test]
+        fn makes_a_plain_variable_expandable_once_an_entry_names_a_variable() {
+            let variable = Variable::new();
+            Variable::key().set_value(&variable.0, &"C:\\a").unwrap();
+
+            write(
+                Scope::CurrentUser,
+                &variable.0,
+                &entries(&[r"C:\a", r"%SystemRoot%\b"]),
+            )
+            .unwrap();
+
+            assert_eq!(variable.kind(), REG_EXPAND_SZ);
+        }
+
+        #[test]
+        fn writes_a_new_variable_as_expandable() {
+            let variable = Variable::new();
+
+            write(Scope::CurrentUser, &variable.0, &entries(&[r"C:\a"])).unwrap();
+
+            assert_eq!(variable.kind(), REG_EXPAND_SZ);
+        }
+    }
+}

@@ -14,16 +14,6 @@ pub struct Desired<'a> {
     pub exist: bool,
 }
 
-/// The entries of a `;`-separated variable, without empty ones.
-#[must_use]
-pub fn split(value: &str) -> Vec<String> {
-    value
-        .split(';')
-        .filter(|entry| !entry.is_empty())
-        .map(String::from)
-        .collect()
-}
-
 /// The form two entries are compared in: expanded, without a trailing `\`,
 /// and in lowercase, since Windows paths ignore case.
 fn key(entry: &str, expand: &impl Fn(&str) -> String) -> String {
@@ -130,7 +120,8 @@ pub fn applied(
 
 #[cfg(test)]
 mod tests {
-    use super::{Desired, applied, in_desired_state, in_order, present, split};
+    use super::{Desired, applied, in_desired_state, in_order, present};
+    use dotfiles_win_env::split;
 
     /// Expands the one variable the tests use, as Windows would.
     fn expand(entry: &str) -> String {

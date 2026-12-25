@@ -12,11 +12,8 @@ path = "src/main.rs"
 
 [dependencies]
 dotfiles-dsc-resource.workspace = true
+dotfiles-win-env.workspace = true
 serde.workspace = true
-
-[target."cfg(windows)".dependencies]
-windows-sys = { workspace = true, features = ["Win32_System_Environment"] }
-winreg.workspace = true
 
 [lints]
 workspace = true

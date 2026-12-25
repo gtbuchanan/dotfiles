@@ -3,13 +3,11 @@
 //! as `get`, `test` or `set`, passing the instance as JSON; see
 //! dsc-path-entry.dsc.resource.json beside this crate's manifest.
 
-mod variable;
-
 use dotfiles_dsc_path_entry::{Desired, applied, in_desired_state, in_order, present};
 use dotfiles_dsc_resource::Resource;
+use dotfiles_win_env::{self as variable, Scope};
 use serde::{Deserialize, Serialize};
 use std::process::ExitCode;
-use variable::Scope;
 
 fn path() -> String {
     "Path".to_owned()
