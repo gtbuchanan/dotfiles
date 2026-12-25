@@ -38,9 +38,11 @@ struct Instance {
 }
 
 /// `code` as PATH resolves it, so the `code.cmd` VS Code puts there serves
-/// on Windows, or `None` where VS Code isn't on PATH.
+/// on Windows, or `None` where VS Code isn't on PATH. The registry's PATH
+/// counts on Windows, which is where a VS Code installed earlier in the
+/// same dsc run puts it.
 fn find_code() -> Option<PathBuf> {
-    which::which("code").ok()
+    dotfiles_dsc_resource::find("code")
 }
 
 /// Runs `code` at `program` with `args`, keeping its output off this

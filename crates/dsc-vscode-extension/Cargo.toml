@@ -13,7 +13,6 @@ path = "src/main.rs"
 [dependencies]
 dotfiles-dsc-resource.workspace = true
 serde.workspace = true
-which.workspace = true
 
 [lints]
 workspace = true
