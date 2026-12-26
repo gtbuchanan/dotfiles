@@ -1,6 +1,12 @@
 //! The decisions behind the `Dotfiles/VSCodeExtension` DSC resource, which
 //! keeps a list of VS Code extensions installed, or absent. Reading what
-//! `code` prints is pure here; running `code` is the caller's concern.
+//! `code` prints is pure here; running `code` reaches it through
+//! `effects::Effects`.
+
+pub mod effects;
+mod instance;
+mod plan;
+pub mod resource;
 
 use std::collections::BTreeSet;
 
