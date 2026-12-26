@@ -8,16 +8,13 @@ use dotfiles_dsc_download::record::{self, Record};
 use dotfiles_dsc_download::source::{self, Source};
 use dotfiles_dsc_download::sums;
 use dotfiles_dsc_install::digest::Digest;
+use dotfiles_dsc_install::fetch;
 use dotfiles_dsc_install::unpack::{self, Unpack};
-use dotfiles_dsc_install::{fetch, swap};
 use dotfiles_dsc_resource::Resource;
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::PathBuf;
 use std::process::ExitCode;
-
-/// The file in the install directory that records the installed download.
-const STAMP: &str = ".download";
 
 /// One instance of the resource, as dsc passes it and as it's reported back.
 #[derive(Deserialize, Serialize)]
@@ -66,7 +63,7 @@ impl Instance {
 
     /// What the install directory records about the download in it.
     fn installed(&self) -> Option<Record> {
-        swap::installed(&self.path, STAMP).and_then(|text| Record::parse(&text))
+        record::read(&self.path)
     }
 
     fn source(&self) -> Result<Source, String> {
@@ -119,7 +116,7 @@ impl Instance {
         .render()?;
         dotfiles_dsc_install::update(
             &self.path,
-            STAMP,
+            record::STAMP,
             &self.url,
             &Digest::Sha256(digest),
             &unpack,

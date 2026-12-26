@@ -1,7 +1,19 @@
 //! What an install directory records about its download, and when that record
 //! settles the install.
 
+use dotfiles_dsc_install::swap;
 use serde::{Deserialize, Serialize};
+use std::path::Path;
+
+/// The file in an install directory that records the download in it.
+pub const STAMP: &str = ".download";
+
+/// What `dir` records about the download installed in it, or none when it
+/// holds no record.
+#[must_use]
+pub fn read(dir: &Path) -> Option<Record> {
+    swap::installed(dir, STAMP).and_then(|text| Record::parse(&text))
+}
 
 /// What an install directory records about the download in it.
 #[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
