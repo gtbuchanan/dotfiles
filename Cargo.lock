@@ -460,6 +460,7 @@ dependencies = [
  "dotfiles-dsc-resource",
  "dotfiles-win-env",
  "serde",
+ "serde_json",
 ]
 
 [[package]]

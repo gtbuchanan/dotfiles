@@ -15,5 +15,8 @@ dotfiles-dsc-resource.workspace = true
 dotfiles-win-env.workspace = true
 serde.workspace = true
 
+[dev-dependencies]
+serde_json.workspace = true
+
 [lints]
 workspace = true

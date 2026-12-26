@@ -45,3 +45,20 @@ impl Instance {
         }
     }
 }
+
+/// Instances the other modules' tests build.
+#[cfg(test)]
+pub(crate) mod fixtures {
+    use super::Instance;
+    use serde_json::{Value, json};
+
+    /// An instance owning `C:\wrappers` in the user's Path, with `extra`
+    /// properties.
+    pub(crate) fn instance(extra: &Value) -> Instance {
+        let mut instance = json!({"entry": r"C:\wrappers"});
+        if let (Some(instance), Some(extra)) = (instance.as_object_mut(), extra.as_object()) {
+            instance.extend(extra.clone());
+        }
+        serde_json::from_value(instance).expect("an instance")
+    }
+}
