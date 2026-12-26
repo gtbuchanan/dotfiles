@@ -463,10 +463,10 @@ trust_policy_excludes = '["fast-xml-parser@4.5.7"]'
 repository = "github.com/pnp/cli-microsoft365"
 
 [[tools."npm:cf"]]
-version = "1.1.0"
-aube = { path = "locks/npm-cf/1.1.0", digest = "sha256:72f652f56237cd373418b7ea10d40624332c83b06c4167bcd12ebf97aeb31a1d" }
+version = "1.4.0"
+aube = { path = "locks/npm-cf/1.4.0", digest = "sha256:a99e86fc888f6f9f978a0e584b50e84cde8d6b21d6857ac8a58938e09059291d" }
 backend = "npm:cf"
-specifiers = ["1.1.0"]
+specifiers = ["1.4.0"]
 
 [tools."npm:cf".provenance]
 repository = "github.com/cloudflare/cf"
