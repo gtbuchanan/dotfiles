@@ -522,7 +522,9 @@ name = "dotfiles-dsc-termux-deb"
 version = "0.0.0"
 dependencies = [
  "dotfiles-dsc-resource",
+ "dotfiles-test-utils",
  "serde",
+ "serde_json",
 ]
 
 [[package]]
