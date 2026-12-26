@@ -21,8 +21,16 @@ if ($Path.Count -eq 0) { exit 0 }
 
 # Prefer the repo-local, pinned module provisioned by provision-psmodules.ps1;
 # fall back to whatever PSScriptAnalyzer is already on PSModulePath.
+#
+# Provisioned on demand, as test-powershell.ps1 does. mise runs the
+# provisioner from the powershell tool's postinstall, and Termux disables that
+# tool, running the pwsh the DSC user document installs instead, so its
+# checkouts would otherwise never get the module.
 $root = Join-Path $PSScriptRoot '..'
 $repoModules = Join-Path $root '.psmodules'
+if (-not (Test-Path (Join-Path $repoModules 'PSScriptAnalyzer'))) {
+  & (Join-Path $PSScriptRoot 'provision-psmodules.ps1')
+}
 if (Test-Path $repoModules) {
   $env:PSModulePath = $repoModules + [IO.Path]::PathSeparator + $env:PSModulePath
 }

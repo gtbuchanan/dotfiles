@@ -16,8 +16,9 @@
 #   mise run test:pester:fast [-- -FilterName '*cache*' | -FilterTag ...]
 set -euo pipefail
 
-# Termux has no pwsh, and the aggregate runs there too. Skipping keeps a host
-# that cannot run these from failing over suites that would skip anyway.
+# A host without pwsh runs the aggregate too: Linux other than Ubuntu, which
+# installs it as a snap, never gets one. Skipping keeps such a host from
+# failing over suites that would skip anyway.
 if ! command -v pwsh >/dev/null; then
   echo 'SKIP: pwsh not available'
   exit 0

@@ -83,9 +83,10 @@ disable_tools = [
   # onto the binary, which Android refuses. Install via `npm i -g pnpm` instead
   # (also in run_onchange_before.sh).
   "pnpm",
-  # aqua installs `powershell-linux-arm64`, which needs glibc. PowerShell is
-  # only needed by the psscriptanalyzer hk step, which isn't run on Termux, so
-  # just disable it rather than shimming a glibc build with grun.
+  # aqua installs `powershell-linux-arm64`, which needs glibc. The DSC user
+  # document installs a pwsh Termux can run (dsc/user/powershell.yaml), which
+  # the psscriptanalyzer hk step resolves from PATH instead, provisioning its
+  # own modules.
   "powershell",
   # `core:python` has no bionic build. Termux packages python natively
   # (run_onchange_before.sh), so resolve it from PATH; that build tracks
