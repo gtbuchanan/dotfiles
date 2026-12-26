@@ -2,11 +2,9 @@
 # pnpmfile hook through `node`. Without a pin here, a project's pin leaves a
 # shim that finds no version outside that project.
 #
-# Not yet on macOS, where Homebrew's node serves until it moves here. Termux
-# reports linux to mise and disables node in disable-tools.toml.tmpl, which
-# says why.
+# Termux disables it in disable-tools.toml.tmpl, which says why.
 #
 # Plain TOML, not a template, so Renovate's mise manager can read the version
 # (docs/mise.md).
 [tools]
-node = { os = ["linux", "windows"], version = "26.15.1" }
+node = "26.15.1"

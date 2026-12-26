@@ -1,7 +1,7 @@
 # Cloudflare's CLI. Log in once per host with `cf auth login --use-keyring`;
 # a CLOUDFLARE_API_TOKEN in the environment would outrank that profile.
 #
-# It runs on the node already on PATH, which node.toml pins on Linux. Termux
+# It runs on the node already on PATH, which node.toml pins. Termux
 # disables it in disable-tools.toml.tmpl, which says why.
 [tools]
 "npm:cf" = "1.1.0"
