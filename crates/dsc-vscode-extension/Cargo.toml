@@ -11,6 +11,7 @@ name = "dsc-vscode-extension"
 path = "src/main.rs"
 
 [dependencies]
+dotfiles-dsc-list.workspace = true
 dotfiles-dsc-resource.workspace = true
 serde.workspace = true
 

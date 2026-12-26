@@ -547,6 +547,7 @@ dependencies = [
 name = "dotfiles-dsc-vscode-extension"
 version = "0.0.0"
 dependencies = [
+ "dotfiles-dsc-list",
  "dotfiles-dsc-resource",
  "serde",
 ]

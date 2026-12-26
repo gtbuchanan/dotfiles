@@ -4,7 +4,7 @@
 //! dsc-vscode-extension.dsc.resource.json beside this crate's manifest.
 
 use dotfiles_dsc_resource::Resource;
-use dotfiles_dsc_vscode_extension::{Unsettled, failure, installed, unsettled};
+use dotfiles_dsc_vscode_extension::{Unsettled, failure, installed, settle_args, unsettled};
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode, Output};
@@ -114,9 +114,9 @@ impl Resource for VSCodeExtension {
         }
         /* Unsettled extensions mean `observe` found code on PATH. */
         let code = find_code().ok_or("couldn't find code on PATH")?;
-        run(&code, &before.settle_args())?;
+        run(&code, &settle_args(&before))?;
         let after = instance.observe()?;
-        if let Some(leftover) = after.leftover() {
+        if let Some(leftover) = after.leftover("code", String::as_str) {
             return Err(leftover);
         }
         Ok(instance.report(&after, None))

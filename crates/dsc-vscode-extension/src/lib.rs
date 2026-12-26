@@ -18,17 +18,12 @@ pub fn installed(output: &str) -> BTreeSet<String> {
 
 /// The extensions of an instance that VS Code doesn't hold as the instance
 /// asks, by the instance's `_exist`.
-#[derive(Debug, PartialEq, Eq)]
-pub enum Unsettled {
-    /// Kept installed: the extensions not installed now.
-    Missing(Vec<String>),
-    /// Kept uninstalled: the extensions installed now.
-    Present(Vec<String>),
-}
+pub type Unsettled = dotfiles_dsc_list::Unsettled<String>;
 
-/// How far `installed` is from `extensions` under `exist`, each extension
-/// named once, in the list's order. `installed` is `None` where VS Code
-/// isn't on PATH, which leaves nothing to uninstall.
+/// How far `installed` is from `extensions` under `exist`, by
+/// `dotfiles_dsc_list::unsettled`'s rules. `installed` holds the extensions
+/// lowercased, and is `None` where VS Code isn't on PATH, which leaves
+/// nothing to uninstall.
 ///
 /// # Errors
 ///
@@ -38,73 +33,29 @@ pub fn unsettled(
     exist: bool,
     installed: Option<&BTreeSet<String>>,
 ) -> Result<Unsettled, String> {
-    let none = BTreeSet::new();
-    let installed = match (installed, exist) {
-        (Some(installed), _) => installed,
-        (None, false) => &none,
-        (None, true) => return Err("couldn't find code on PATH".to_owned()),
-    };
-    let mut seen = BTreeSet::new();
-    let off: Vec<String> = extensions
-        .iter()
-        .filter(|id| {
-            let id = id.to_lowercase();
-            installed.contains(&id) != exist && seen.insert(id)
-        })
-        .cloned()
-        .collect();
-    Ok(if exist {
-        Unsettled::Missing(off)
-    } else {
-        Unsettled::Present(off)
-    })
+    if exist && installed.is_none() {
+        return Err("couldn't find code on PATH".to_owned());
+    }
+    Ok(dotfiles_dsc_list::unsettled(
+        extensions,
+        exist,
+        String::as_str,
+        |id| installed.is_some_and(|installed| installed.contains(&id.to_lowercase())),
+    ))
 }
 
-impl Unsettled {
-    fn ids(&self) -> &[String] {
-        match self {
-            Unsettled::Missing(ids) | Unsettled::Present(ids) => ids,
-        }
-    }
-
-    /// Whether VS Code holds the instance as it asks.
-    #[must_use]
-    pub fn is_settled(&self) -> bool {
-        self.ids().is_empty()
-    }
-
-    /// The `_exist` to report: true unless the instance keeps its
-    /// extensions uninstalled and none is installed.
-    #[must_use]
-    pub fn exist(&self) -> bool {
-        match self {
-            Unsettled::Missing(_) => true,
-            Unsettled::Present(ids) => !ids.is_empty(),
-        }
-    }
-
-    /// The arguments to `code` that settle these extensions, all in one run.
-    #[must_use]
-    pub fn settle_args(&self) -> Vec<String> {
-        let flag = match self {
-            Unsettled::Missing(_) => "--install-extension",
-            Unsettled::Present(_) => "--uninstall-extension",
-        };
-        self.ids()
-            .iter()
-            .flat_map(|id| [flag.to_owned(), id.clone()])
-            .collect()
-    }
-
-    /// Where a `set` left extensions unsettled, the error that names them.
-    #[must_use]
-    pub fn leftover(&self) -> Option<String> {
-        let state = match self {
-            Unsettled::Missing(_) => "uninstalled",
-            Unsettled::Present(_) => "installed",
-        };
-        (!self.is_settled()).then(|| format!("code left {} {state}", self.ids().join(" ")))
-    }
+/// The arguments to `code` that settle `unsettled`, all in one run.
+#[must_use]
+pub fn settle_args(unsettled: &Unsettled) -> Vec<String> {
+    let flag = match unsettled {
+        Unsettled::Missing(_) => "--install-extension",
+        Unsettled::Present(_) => "--uninstall-extension",
+    };
+    unsettled
+        .items()
+        .iter()
+        .flat_map(|id| [flag.to_owned(), id.clone()])
+        .collect()
 }
 
 /// The error for a `code` run with `args` that failed, carrying what it
@@ -122,7 +73,7 @@ pub fn failure(args: &[String], stdout: &str, stderr: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{Unsettled, failure, installed, unsettled};
+    use super::{Unsettled, failure, installed, settle_args, unsettled};
     use std::collections::BTreeSet;
 
     fn ids(ids: &[&str]) -> Vec<String> {
@@ -187,22 +138,6 @@ mod tests {
     }
 
     #[test]
-    fn keeps_the_wanted_order() {
-        assert_eq!(
-            unsettled(&ids(&["b.b", "a.a"]), true, Some(&BTreeSet::new())),
-            Ok(Unsettled::Missing(ids(&["b.b", "a.a"])))
-        );
-    }
-
-    #[test]
-    fn lists_an_extension_repeated_under_other_casing_once() {
-        assert_eq!(
-            unsettled(&ids(&["A.a", "a.A"]), true, Some(&BTreeSet::new())),
-            Ok(Unsettled::Missing(ids(&["A.a"])))
-        );
-    }
-
-    #[test]
     fn refuses_a_wanted_list_without_vs_code() {
         assert!(unsettled(&ids(&["a.a"]), true, None).is_err());
     }
@@ -252,34 +187,9 @@ mod tests {
     }
 
     #[test]
-    fn finds_an_empty_list_settled() {
-        assert!(Unsettled::Present(Vec::new()).is_settled());
-    }
-
-    #[test]
-    fn finds_a_listed_extension_unsettled() {
-        assert!(!Unsettled::Missing(ids(&["a.a"])).is_settled());
-    }
-
-    #[test]
-    fn reports_a_wanted_list_existing() {
-        assert!(Unsettled::Missing(ids(&["a.a"])).exist());
-    }
-
-    #[test]
-    fn reports_an_absent_list_existing_while_any_is_installed() {
-        assert!(Unsettled::Present(ids(&["a.a"])).exist());
-    }
-
-    #[test]
-    fn reports_an_absent_list_gone_once_none_is_installed() {
-        assert!(!Unsettled::Present(Vec::new()).exist());
-    }
-
-    #[test]
     fn installs_every_missing_extension_in_one_run() {
         assert_eq!(
-            Unsettled::Missing(ids(&["a.a", "b.b"])).settle_args(),
+            settle_args(&Unsettled::Missing(ids(&["a.a", "b.b"]))),
             ["--install-extension", "a.a", "--install-extension", "b.b"]
         );
     }
@@ -287,7 +197,7 @@ mod tests {
     #[test]
     fn uninstalls_every_present_extension_in_one_run() {
         assert_eq!(
-            Unsettled::Present(ids(&["a.a", "b.b"])).settle_args(),
+            settle_args(&Unsettled::Present(ids(&["a.a", "b.b"]))),
             [
                 "--uninstall-extension",
                 "a.a",
@@ -295,27 +205,6 @@ mod tests {
                 "b.b"
             ]
         );
-    }
-
-    #[test]
-    fn names_the_extensions_a_set_left_uninstalled() {
-        assert_eq!(
-            Unsettled::Missing(ids(&["a.a", "b.b"])).leftover(),
-            Some("code left a.a b.b uninstalled".to_owned())
-        );
-    }
-
-    #[test]
-    fn names_the_extensions_a_set_left_installed() {
-        assert_eq!(
-            Unsettled::Present(ids(&["a.a"])).leftover(),
-            Some("code left a.a installed".to_owned())
-        );
-    }
-
-    #[test]
-    fn reports_nothing_left_after_a_settled_set() {
-        assert_eq!(Unsettled::Missing(Vec::new()).leftover(), None);
     }
 
     #[test]
