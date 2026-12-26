@@ -437,6 +437,10 @@ url = "https://nodejs.org/dist/v26.15.1/node-v26.15.1-linux-x64.tar.gz"
 checksum = "sha256:efee4f064dca7445b102877948808658147747db940a8fa0b786c64c543e37a4"
 url = "https://unofficial-builds.nodejs.org/download/release/v26.15.1/node-v26.15.1-linux-x64-musl.tar.gz"
 
+[tools.node."platforms.windows-x64"]
+checksum = "sha256:d2547f11d5f9b9d227c73ae32ce7c47ea9acfdf1fe77421268909c5e0c37de1e"
+url = "https://nodejs.org/dist/v26.15.1/node-v26.15.1-win-x64.zip"
+
 [[tools."npm:@pnp/cli-microsoft365"]]
 version = "12.1.0"
 aube = { path = "locks/npm-pnp-cli-microsoft365/12.1.0~2c4b91d1", digest = "sha256:d42958009e474183d3c4578428e1e5313f82d7f36370f5fbcd8f2be18fa20a05" }

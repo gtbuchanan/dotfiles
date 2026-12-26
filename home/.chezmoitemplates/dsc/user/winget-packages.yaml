@@ -2,7 +2,8 @@
   # Packages from winget. A package installed under winget's EXE manifest for
   # Chrome (Google's own installer, preinstalled or downloaded by hand) is
   # removed before the list installs the one winget maintains. Claude Code
-  # comes from its GitHub release instead; see the claude-code shard.
+  # comes from its GitHub release instead; see the claude-code shard. node
+  # comes from mise's global config; see conf.d/node.toml.
   - name: wingetRetiredPackages
     type: Dotfiles/WinGetPackage
     properties:
@@ -10,6 +11,7 @@
       packages:
         - Anthropic.ClaudeCode
         - Google.Chrome.EXE
+        - OpenJS.NodeJS.LTS
   # Present, at whatever version winget installs: Dotfiles/WinGetPackage never
   # upgrades one. An installer that needs elevation raises UAC itself or
   # through winget. Git, OpenSSH, PowerShell and Visual Studio stay in
@@ -93,7 +95,6 @@
         - mRemoteNG.mRemoteNG
 {{- end }}
         - Nextcloud.NextcloudDesktop
-        - OpenJS.NodeJS.LTS
         - albertony.npiperelay
         - gsass1.NTop
         - Microsoft.NuGet
