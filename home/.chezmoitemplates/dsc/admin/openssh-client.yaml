@@ -10,6 +10,8 @@
           state: NotPresent
   - name: sshAgent
     type: Microsoft.Windows/Service
+    dependsOn:
+      - "[resourceId('Dotfiles/WinGetPackage', 'opensshPackage')]"
     properties:
       name: ssh-agent
 {{- if eq .hosttype "personal" }}

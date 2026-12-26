@@ -8,7 +8,7 @@
   bootstrap the host: `--ssh` clones over SSH, and the git-repo externals
   authenticate over SSH mid-apply, so a usable SSH key must exist before chezmoi
   runs at all. The Windows OpenSSH client and agent are installed and configured
-  *by* the winget manifest during that same apply, which is too late -- so on
+  *by* the admin DSC document during that same apply, which is too late -- so on
   work hosts this script installs and enables them itself, ahead of the seed.
 
   This script closes that gap: it installs the handful of prerequisites winget
@@ -90,10 +90,10 @@ function Test-CommandAvailable {
 }
 
 # The Microsoft-native OpenSSH client is the canonical one on every Windows host
-# here (the winget manifest later removes the OS capability in favor of the
+# here (the admin DSC document later removes the OS capability in favor of the
 # preview package). Which build is present depends on how far provisioning has
 # got, so resolve either -- Program Files wins once the preview package is
-# installed, whether by this script or by the manifest.
+# installed, whether by this script or by the admin DSC document.
 function Get-OpenSshPath {
   param([Parameter(Mandatory = $true)][string]$Executable)
   $candidates = @(
@@ -380,7 +380,7 @@ function Assert-BitwardenAgent {
       'No SSH agent is reachable. Install Bitwarden Desktop, sign in, unlock the',
       'vault, and enable the SSH agent in Settings, then re-run this script.',
       'If the Windows ssh-agent service is running it will claim the same named',
-      'pipe -- disable it (the winget manifest does this on personal hosts).'
+      'pipe -- disable it (the admin DSC document does this on personal hosts).'
     ) + $guidance
   }
   throw ($guidance -join [Environment]::NewLine)

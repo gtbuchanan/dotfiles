@@ -66,6 +66,8 @@
   # sshd reads this per session, so it needs no restart.
   - name: sshdDefaultShell
     type: Microsoft.OpenSSH.SSHD/Windows
+    dependsOn:
+      - "[resourceId('Dotfiles/WinGetPackage', 'opensshPackage')]"
     properties:
       shell: "[path(envvar('ProgramFiles'), 'PowerShell', '7', 'pwsh.exe')]"
 {{- end }}

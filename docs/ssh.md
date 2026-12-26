@@ -13,6 +13,7 @@ checked in.
 | ----------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | [`home/.chezmoiexternal.yaml.tmpl`](../home/.chezmoiexternal.yaml.tmpl)                                                             | Clones the private host inventory under `~/Code/gtbuchanan` on personal hosts                                              |
 | [`home/.chezmoiignore`](../home/.chezmoiignore)                                                                                     | Gates the `ssh-askpass-termux` link, the `gt` and `ssh` wrappers and the agent hook to Android, `*.pub` to personal        |
+| [`home/.chezmoitemplates/dsc/admin/openssh.yaml`](../home/.chezmoitemplates/dsc/admin/openssh.yaml)                                 | Windows: installs the OpenSSH Preview build                                                                                |
 | [`home/.chezmoitemplates/dsc/admin/openssh-client.yaml`](../home/.chezmoitemplates/dsc/admin/openssh-client.yaml)                   | Windows: removes the built-in OpenSSH client, sets the agent service per host type and `GIT_SSH`                           |
 | [`home/.chezmoitemplates/dsc/admin/sshd.yaml`](../home/.chezmoitemplates/dsc/admin/sshd.yaml)                                       | Windows and macOS sshd: the keys-only drop-in; on Windows also its config, pwsh login and `administrators_authorized_keys` |
 | [`home/.chezmoitemplates/dsc/shared/sshd-keys-only.yaml`](../home/.chezmoitemplates/dsc/shared/sshd-keys-only.yaml)                 | The keys-only sshd drop-in, per OS, which both DSC documents share                                                         |
@@ -41,7 +42,6 @@ checked in.
 | [`home/private_dot_ssh/private_authorized_keys.tmpl`](../home/private_dot_ssh/private_authorized_keys.tmpl)                         | The host type's agent-held key, the one login sshd accepts                                                                 |
 | [`home/private_dot_ssh/start_agent.sh`](../home/private_dot_ssh/start_agent.sh)                                                     | Android: seeds ssh-agent from Bitwarden instead of disk                                                                    |
 | [`crates/ssh-agent-seed/`](../crates/ssh-agent-seed/README.md)                                                                      | Android: loads the vault's SSH keys into the agent for `start_agent.sh`, installed by `install:binaries`                   |
-| [`home/winget.yaml.tmpl`](../home/winget.yaml.tmpl)                                                                                 | Windows: installs the OpenSSH Preview build                                                                                |
 
 ## Shared ssh_config
 
@@ -350,14 +350,14 @@ default — but routing Git through Windows-native SSH means Git, manual
 `ssh`, WSL (via the bridge above), and anything else all share one
 agent and one key store.
 
-The winget manifest and the [admin DSC document](dsc.md) do three things
+The [admin DSC document](dsc.md) does three things
 to make that work, all because the OS defaults aren't quite right out of
 the box:
 
 - **Newer OpenSSH binaries.** The OpenSSH client shipped as a Windows
   optional capability lags upstream by a wide margin. The DSC document
-  removes that capability, and winget installs Microsoft's preview
-  package, which tracks upstream much more closely.
+  removes that capability and installs Microsoft's preview package
+  through winget, which tracks upstream much more closely.
 - **An agent on the standard pipe.** Which agent depends on the host
   type — see below. Either way something must answer
   `\\.\pipe\openssh-ssh-agent`, or the WSL bridge has nothing to

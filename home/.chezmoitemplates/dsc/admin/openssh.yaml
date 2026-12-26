@@ -1,0 +1,11 @@
+  # Microsoft's OpenSSH Preview package, which installs the client and sshd
+  # that the openssh-client and sshd shards configure. Those shards follow it
+  # in the document, which dsc applies in order, and the resources that need
+  # what it installs depend on it too. Work hosts already have it from
+  # bootstrap.ps1, which needs their agent before the first apply. Included by
+  # dsc/admin.yaml on Windows.
+  - name: opensshPackage
+    type: Dotfiles/WinGetPackage
+    properties:
+      packages:
+        - Microsoft.OpenSSH.Preview
