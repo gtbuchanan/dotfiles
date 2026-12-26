@@ -108,7 +108,7 @@ the plain config file free for anything hand-written on a host.
 
 | Fragment                                                                            | Active on       | Holds                                                                |
 | ----------------------------------------------------------------------------------- | --------------- | -------------------------------------------------------------------- |
-| [`cf.toml`](../home/dot_config/mise/conf.d/cf.toml)                                 | Windows, macOS  | The `npm:cf` pin, Cloudflare's CLI, which needs node already on PATH |
+| [`cf.toml`](../home/dot_config/mise/conf.d/cf.toml)                                 | all but Termux  | The `npm:cf` pin, Cloudflare's CLI, which needs node already on PATH |
 | [`delta.toml`](../home/dot_config/mise/conf.d/delta.toml)                           | every host      | The `delta` pin (Termux uses `pkg`)                                  |
 | [`disable-tools.toml.tmpl`](../home/dot_config/mise/conf.d/disable-tools.toml.tmpl) | every host      | Every host's `disable_tools`, Termux's workarounds included          |
 | [`dsc.toml`](../home/dot_config/mise/conf.d/dsc.toml)                               | every host      | The `github:PowerShell/DSC` pin, the DSC v3 engine                   |

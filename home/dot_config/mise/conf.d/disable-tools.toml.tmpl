@@ -64,6 +64,9 @@ disable_tools = [
   # node from source. Termux's `nodejs-lts` (run_onchange_before.sh) serves
   # from PATH instead.
   "node",
+  # cf would find no keyring for its login and keep its refresh token in a
+  # plaintext file instead.
+  "npm:cf",
   # The pipx/uv install path has no bionic-compatible wheel. Termux's `clang`
   # package supplies clang-format natively (same source), so take it from PATH
   # instead. clang-format then tracks Termux's clang release, which may lag a

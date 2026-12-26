@@ -1,9 +1,7 @@
 # Cloudflare's CLI. Log in once per host with `cf auth login --use-keyring`;
 # a CLOUDFLARE_API_TOKEN in the environment would outrank that profile.
 #
-# Windows and macOS only. cf runs on the node already on PATH, which Linux has
-# only inside a project, so its install would fail every apply there. Termux
-# reports linux to mise, which keeps cf off it too: there it has no keyring and
-# would keep its refresh token in a plaintext file.
+# It runs on the node already on PATH, which node.toml pins on Linux. Termux
+# disables it in disable-tools.toml.tmpl, which says why.
 [tools]
-"npm:cf" = { os = ["macos", "windows"], version = "1.1.0" }
+"npm:cf" = "1.1.0"
