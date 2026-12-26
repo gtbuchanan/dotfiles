@@ -1,7 +1,11 @@
-//! The decisions behind the `Dotfiles.Termux/Deb` DSC resource, which keeps
-//! one package installed from a local `.deb` at a pinned version. Reading
-//! dpkg's answer and choosing apt-get's commands are pure here; running
-//! `dpkg-query` and `apt-get` is the caller's concern.
+//! The logic behind the `Dotfiles.Termux/Deb` DSC resource, which keeps one
+//! package installed from a local `.deb` at a pinned version. Running
+//! `dpkg-query` and `apt-get` reaches it through `effects::Effects`.
+
+pub mod effects;
+mod instance;
+mod plan;
+pub mod resource;
 
 use std::ffi::OsString;
 use std::path::Path;
