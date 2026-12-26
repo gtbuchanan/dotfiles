@@ -7,10 +7,10 @@ tree at `HEAD` in a new container, and `--again` applies a second time in the
 container the last run left. `--hosttype ewn` applies for a work host rather
 than the default `personal`, in an image and container of its own.
 
-| Test                               | Image                                                                         | Task                                                                            |
-| ---------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `mise run test:first-apply debian` | [`test/first-apply/debian/Dockerfile`](../test/first-apply/debian/Dockerfile) | [`.config/mise/tasks/test/first-apply`](../.config/mise/tasks/test/first-apply) |
-| `mise run test:first-apply termux` | [`test/first-apply/termux/Dockerfile`](../test/first-apply/termux/Dockerfile) | [`.config/mise/tasks/test/first-apply`](../.config/mise/tasks/test/first-apply) |
+| Test                                | Image                                                                           | Task                                                                            |
+| ----------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `mise run test:first-apply debian`  | [`test/first-apply/debian/Dockerfile`](../test/first-apply/debian/Dockerfile)   | [`.config/mise/tasks/test/first-apply`](../.config/mise/tasks/test/first-apply) |
+| `mise run test:first-apply android` | [`test/first-apply/android/Dockerfile`](../test/first-apply/android/Dockerfile) | [`.config/mise/tasks/test/first-apply`](../.config/mise/tasks/test/first-apply) |
 
 ## First Apply in CI
 

@@ -31,7 +31,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [debian, termux]
+        os: [android, debian]
     # A cold Termux run builds every crate and installs its packages.
     timeout-minutes: 60
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #MISE description="Run a first chezmoi apply of HEAD in a fresh container"
-#USAGE arg "<os>" help="The host to apply on" { choices "debian" "termux"; }
+#USAGE arg "<os>" help="The host to apply on" { choices "debian" "android"; }
 #USAGE flag "--again" help="Apply again in the last run's container, keeping what it installed"
 #USAGE flag "--hosttype <hosttype>" default="personal" help="The host type to apply for" { choices "personal" "ewn"; }
 #USAGE flag "--clean" help="Remove the container and image instead of applying"
@@ -38,7 +38,7 @@ debian)
   # `mise current`.
   args+=(--build-arg "CHEZMOI_VERSION=$(mise config get --file .config/mise.toml tools.chezmoi)")
   ;;
-termux)
+android)
   # termux-docker's tags name the architecture they run on, which is the
   # daemon's rather than this host's: from Termux it's the Android Terminal
   # app's VM.

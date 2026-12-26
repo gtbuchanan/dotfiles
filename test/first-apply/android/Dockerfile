@@ -9,7 +9,7 @@ ARG TAG=aarch64
 FROM termux/termux-docker:${TAG}
 # The task finds the images it built by this label, to prune the ones a
 # rebuild leaves untagged.
-LABEL dotfiles.first-apply=termux
+LABEL dotfiles.first-apply=android
 
 # As the system user, which every Termux process runs as on a device. Started
 # as root, the image's entrypoint drops to it through `su … env -i`, which
