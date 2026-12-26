@@ -422,8 +422,10 @@ name = "dotfiles-dsc-glibc-patch"
 version = "0.0.0"
 dependencies = [
  "dotfiles-dsc-resource",
+ "dotfiles-test-utils",
  "elf",
  "serde",
+ "serde_json",
  "tempfile",
 ]
 
