@@ -12,11 +12,11 @@ rules live in [`home/dot_config/AGENTS.md.tmpl`](../home/dot_config/AGENTS.md.tm
 | File                                                                                                                                | Role                                                                                                               |
 | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | [`crates/wt-hooks/`](../crates/wt-hooks/)                                                                                           | The [`wt-hooks`](../crates/wt-hooks/README.md) `pre-start` and `post-start` hooks, installed by `install:binaries` |
-| [`home/.chezmoiexternal.yaml.tmpl`](../home/.chezmoiexternal.yaml.tmpl)                                                             | Skill archive → `~/.agents/skills/worktrunk/`                                                                      |
 | [`home/.chezmoitemplates/dsc/user/app-aliases.yaml`](../home/.chezmoitemplates/dsc/user/app-aliases.yaml)                           | App Execution Alias removal, in the DSC user document                                                              |
 | [`home/.chezmoitemplates/worktrunk-config.toml`](../home/.chezmoitemplates/worktrunk-config.toml)                                   | Shared user-config template                                                                                        |
 | [`home/AppData/Roaming/worktrunk/config.toml.tmpl`](../home/AppData/Roaming/worktrunk/config.toml.tmpl)                             | Renders shared config on Windows (`%APPDATA%`)                                                                     |
 | [`home/dot_bashrc.tmpl`](../home/dot_bashrc.tmpl)                                                                                   | Bash shell integration                                                                                             |
+| [`home/dot_config/mise/conf.d/skills.toml`](../home/dot_config/mise/conf.d/skills.toml)                                             | mise links the skills worktrunk ships → `~/.agents/skills/`                                                        |
 | [`home/dot_config/mise/conf.d/worktrunk.toml`](../home/dot_config/mise/conf.d/worktrunk.toml)                                       | Pinned version, binary and skill (Renovate-tracked)                                                                |
 | [`home/dot_config/powershell/profile.d/40-integrations.ps1.tmpl`](../home/dot_config/powershell/profile.d/40-integrations.ps1.tmpl) | PowerShell shell integration                                                                                       |
 | [`home/dot_config/worktrunk/config.toml.tmpl`](../home/dot_config/worktrunk/config.toml.tmpl)                                       | Renders shared config on Linux/macOS/Android (XDG)                                                                 |
@@ -88,7 +88,7 @@ It runs the mise task `prepare`, then `bootstrap`, and falls back to the package
 
 ## Skill
 
-The worktrunk skill ships as a chezmoi external archive whose version the
-template reads from the binary's mise pin in `worktrunk.toml`, so a Renovate
-bump of that pin updates both together. Deployed to
-`~/.agents/skills/worktrunk/`.
+worktrunk ships its skills, `worktrunk` and `wt-switch-create`, with the
+binary, and mise links them into `~/.agents/skills/` from the version its pin
+in `worktrunk.toml` installs, so a Renovate bump of that pin moves them too.
+See the [mise skill](mise.md#mise-skill) for how the links stay current.

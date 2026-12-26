@@ -1,0 +1,12 @@
+# Links the agent skills mise provides into ~/.agents/skills, where every
+# agent here reads skills (docs/agent-config.md): mise's own `mise` skill, for
+# the mise installed, and the skills a tool ships, such as worktrunk's, for
+# the tool's active version. auto_sync relinks them on every `mise install`,
+# one with nothing to install included, so the DSC user document's
+# miseInstall keeps them current and a pin bump moves its tool's skill.
+#
+# Third-party skills stay chezmoi externals: Renovate can't bump a [skills]
+# entry's ref and relock it, which pinning them here would need.
+[settings]
+skills.auto_sync = true
+skills.global_dirs = [".agents/skills"]

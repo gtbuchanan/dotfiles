@@ -52,13 +52,6 @@
   include: ["*/skills/cloudflare/**"]
   url: https://github.com/cloudflare/skills/archive/ff191de7d903788eceaf516a514ae7d3b56b924a.tar.gz
 
-'.agents/skills/mise-guide':
-  exact: true
-  type: archive
-  stripComponents: 2
-  include: ["*/mise-guide/**"]
-  url: https://github.com/kinoward/agent-skills/archive/fb0a14a799a1d36769bcb02af3e87b95977b619a.tar.gz
-
 '.agents/skills/skill-creator':
   exact: true
   type: archive
@@ -72,15 +65,6 @@
   stripComponents: 3
   include: ["*/skills/turborepo/**"]
   url: https://github.com/vercel/turborepo/archive/af7535ba74959ac7e672c64c3c7277fb1caeb8f7.tar.gz
-
-# Tracks the worktrunk binary's mise pin, read from its conf.d fragment so
-# Renovate's bump of that one pin moves the skill with it.
-'.agents/skills/worktrunk':
-  exact: true
-  type: archive
-  stripComponents: 3
-  include: ["*/skills/worktrunk/**"]
-  url: https://github.com/max-sixty/worktrunk/archive/refs/tags/v{{ (include "dot_config/mise/conf.d/worktrunk.toml" | fromToml).tools.worktrunk }}.tar.gz
 
 '.agents/skills/writing-for-agents':
   exact: true

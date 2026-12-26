@@ -1,2 +1,11 @@
 # Vim defaults to `vimfiles` instead of .vim on Windows
 vimfiles
+
+# mise links the `mise` and worktrunk skills into ~/.agents/skills now
+# (dot_config/mise/conf.d/skills.toml), but it skips a name that holds a
+# real directory, which the externals that installed them before left. This
+# deletes those directories. mise's own worktrunk link goes too on each
+# apply, and the same apply's `mise install` puts it back; drop both entries
+# once every host has applied them.
+.agents/skills/mise-guide
+.agents/skills/worktrunk

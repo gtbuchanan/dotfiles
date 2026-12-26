@@ -63,7 +63,9 @@ Two wrappers add tool-specific content beyond the include:
 ## Skills
 
 Skills deploy to `~/.agents/skills/<name>/` via chezmoi externals
-(archive entries in [`home/.chezmoiexternal.yaml.tmpl`](../home/.chezmoiexternal.yaml.tmpl)). That's the
+(archive entries in [`home/.chezmoiexternal.yaml.tmpl`](../home/.chezmoiexternal.yaml.tmpl)),
+except those mise provides: its own `mise` skill and the skills a tool ships,
+which mise links there itself (see [`mise.md`](mise.md#mise-skill)). That's the
 cross-tool location read natively by Codex CLI, Cursor, Gemini CLI,
 OpenCode, and GitHub Copilot (in VS Code and Visual Studio 2026).
 
@@ -73,7 +75,7 @@ DSC user document keeps, redirects it:
 ```text
 ~/.agents/skills/         ← chezmoi externals land here
     atlassian-cli/SKILL.md
-    worktrunk/SKILL.md
+    worktrunk → ~/.local/share/mise/installs/worktrunk/…   (mise's link)
     …
 
 ~/.claude/skills → ../.agents/skills   (dsc/user/claude-skills.yaml)
