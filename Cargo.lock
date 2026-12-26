@@ -478,6 +478,7 @@ dependencies = [
  "base64",
  "dotfiles-dsc-install",
  "dotfiles-dsc-resource",
+ "dotfiles-test-utils",
  "hex",
  "roxmltree",
  "serde",
