@@ -1,7 +1,12 @@
 //! The decisions behind the `Dotfiles/ClaudeMcpServer` DSC resource, which
 //! keeps one of Claude Code's user-scope MCP servers registered as declared,
-//! or unregistered. Reading Claude's config is pure here; running `claude`
-//! is the caller's concern.
+//! or unregistered. Reading Claude's config file and running `claude`
+//! reaches it through `effects::Effects`.
+
+pub mod effects;
+mod instance;
+mod plan;
+pub mod resource;
 
 use serde_json::{Map, Value};
 use std::path::{Path, PathBuf};
