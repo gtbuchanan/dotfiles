@@ -124,3 +124,134 @@ impl<E: Effects> Resource for PSModule<E> {
         Ok(instance.report(after, None))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::fixtures::{entry, instance, module, record};
+    use dotfiles_dsc_install::digest::Digest;
+    use std::cell::{Cell, RefCell};
+    use std::path::PathBuf;
+    use tempfile::TempDir;
+
+    /// Effects whose feed publishes `entry` for every module, and whose
+    /// install, when it `records`, writes each module's record from the
+    /// run's repository, as `Install-PSResource` does.
+    struct Fake {
+        root: TempDir,
+        entry: String,
+        records: bool,
+        fetched: Cell<usize>,
+        downloaded: Cell<usize>,
+        installs: Cell<usize>,
+        installed: RefCell<Vec<Module>>,
+    }
+
+    impl Fake {
+        fn publishing(entry: String) -> Self {
+            Self {
+                root: tempfile::tempdir().expect("a temp directory"),
+                entry,
+                records: true,
+                fetched: Cell::new(0),
+                downloaded: Cell::new(0),
+                installs: Cell::new(0),
+                installed: RefCell::new(Vec::new()),
+            }
+        }
+
+        /// Records `module` installed from `repository`.
+        fn record(&self, module: &Module, repository: &str) {
+            let path = record_path(self.root.path(), module);
+            fs::create_dir_all(path.parent().expect("a parent")).expect("the module directory");
+            fs::write(path, record(repository)).expect("the record");
+        }
+
+        fn recorded(&self, module: &Module) -> Option<String> {
+            let text = fs::read_to_string(record_path(self.root.path(), module)).ok()?;
+            record::repository(&text).ok()
+        }
+    }
+
+    impl Effects for &Fake {
+        fn root(&self) -> Result<PathBuf, String> {
+            Ok(self.root.path().to_path_buf())
+        }
+
+        fn metadata(&self, _url: &str) -> Result<String, String> {
+            self.fetched.set(self.fetched.get() + 1);
+            Ok(self.entry.clone())
+        }
+
+        fn download(&self, _url: &str, _file: &Path, _digest: &Digest) -> Result<(), String> {
+            self.downloaded.set(self.downloaded.get() + 1);
+            Ok(())
+        }
+
+        fn install(
+            &self,
+            _cache: &Path,
+            repository: &str,
+            modules: &[Module],
+        ) -> Result<(), String> {
+            self.installs.set(self.installs.get() + 1);
+            self.installed.borrow_mut().extend(modules.iter().cloned());
+            if self.records {
+                for module in modules {
+                    self.record(module, repository);
+                }
+            }
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn installs_nothing_when_every_module_is_installed() {
+        let fake = Fake::publishing(entry(&[]));
+        fake.record(&module("tool"), "PSGallery");
+        let _ = PSModule::new(&fake).set(&instance(&["tool"]));
+        assert_eq!(fake.installs.get(), 0);
+    }
+
+    #[test]
+    fn installs_each_missing_module() {
+        let fake = Fake::publishing(entry(&[]));
+        fake.record(&module("tool"), "PSGallery");
+        let _ = PSModule::new(&fake).set(&instance(&["tool", "other"]));
+        assert_eq!(*fake.installed.borrow(), [module("other")]);
+    }
+
+    #[test]
+    fn points_each_install_record_at_the_instance_s_repository() {
+        let fake = Fake::publishing(entry(&[]));
+        let _ = PSModule::new(&fake).set(&instance(&["tool"]));
+        assert_eq!(fake.recorded(&module("tool")).as_deref(), Some("PSGallery"));
+    }
+
+    #[test]
+    fn downloads_nothing_when_a_dependency_is_left_out() {
+        let fake = Fake::publishing(entry(&["base"]));
+        let _ = PSModule::new(&fake).set(&instance(&["tool"]));
+        assert_eq!(fake.downloaded.get(), 0);
+    }
+
+    #[test]
+    fn fails_when_the_install_writes_no_record() {
+        let fake = Fake {
+            records: false,
+            ..Fake::publishing(entry(&[]))
+        };
+        assert!(PSModule::new(&fake).set(&instance(&["tool"])).is_err());
+    }
+
+    #[test]
+    fn reports_the_modules_missing() {
+        let fake = Fake::publishing(entry(&[]));
+        fake.record(&module("tool"), "PSGallery");
+        let actual = PSModule::new(&fake).get(&instance(&["tool", "other"]));
+        assert_eq!(
+            actual.expect("a state").missing,
+            Some(vec![module("other")])
+        );
+    }
+}

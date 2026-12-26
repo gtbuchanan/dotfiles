@@ -91,3 +91,88 @@ pub(crate) fn verify(after: &[Module]) -> Result<(), String> {
         names.join(", ")
     ))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::fixtures::{entry, instance, module, record};
+
+    fn package(dependencies: &[&str]) -> Package {
+        gallery::package(&entry(dependencies)).expect("a package")
+    }
+
+    #[test]
+    fn settles_a_module_recorded_from_the_instance_s_repository() {
+        let instance = instance(&["tool"]);
+        assert!(installed(&instance, Some(&record("PSGallery"))));
+    }
+
+    #[test]
+    fn unsettles_a_module_recorded_from_another_repository() {
+        let instance = instance(&["tool"]);
+        assert!(!installed(&instance, Some(&record("dsc-ps-module-42"))));
+    }
+
+    #[test]
+    fn unsettles_a_module_without_a_record() {
+        assert!(!installed(&instance(&["tool"]), None));
+    }
+
+    #[test]
+    fn accepts_packages_whose_dependencies_install_with_them() {
+        let missing = [module("tool"), module("base")];
+        let packages = [package(&["base"]), package(&[])];
+        assert_eq!(check(&missing, &packages), Ok(()));
+    }
+
+    #[test]
+    fn rejects_a_package_depending_on_a_module_the_run_leaves_out() {
+        let missing = [module("tool")];
+        assert!(check(&missing, &[package(&["base"])]).is_err());
+    }
+
+    #[test]
+    fn downloads_each_package_from_the_instance_s_feed() {
+        let missing = [module("tool")];
+        let downloads = downloads(&instance(&["tool"]), &missing, &[package(&[])]);
+        assert_eq!(
+            downloads[0].url,
+            "https://www.powershellgallery.com/api/v2/package/tool/1.0.0"
+        );
+    }
+
+    #[test]
+    fn names_each_download_as_a_local_repository_lists_it() {
+        let missing = [module("tool")];
+        let downloads = downloads(&instance(&["tool"]), &missing, &[package(&[])]);
+        assert_eq!(downloads[0].file, "tool.1.0.0.nupkg");
+    }
+
+    #[test]
+    fn checks_each_download_against_the_feed_s_digest() {
+        let missing = [module("tool")];
+        let downloads = downloads(&instance(&["tool"]), &missing, &[package(&[])]);
+        assert_eq!(downloads[0].digest, Digest::Sha512("aa".to_owned()));
+    }
+
+    #[test]
+    fn names_the_repository_after_the_cache() {
+        assert_eq!(
+            repository(Path::new("/tmp/dsc-ps-module-42")),
+            Ok("dsc-ps-module-42".to_owned())
+        );
+    }
+
+    #[test]
+    fn accepts_an_install_leaving_nothing_missing() {
+        assert_eq!(verify(&[]), Ok(()));
+    }
+
+    #[test]
+    fn rejects_an_install_leaving_a_module_missing() {
+        assert_eq!(
+            verify(&[module("tool")]),
+            Err("Install-PSResource left tool 1.0.0 uninstalled".to_owned())
+        );
+    }
+}
