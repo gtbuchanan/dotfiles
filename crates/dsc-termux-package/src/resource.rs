@@ -53,3 +53,78 @@ impl<E: Effects> Resource for Package<E> {
         Ok(instance.actual(left, None))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::cell::{Cell, RefCell};
+    use std::collections::VecDeque;
+
+    /// Effects that answer each `dpkg-query` with the next of `queries`, the
+    /// last one again once they run out, and count pkg runs.
+    struct Fake {
+        queries: RefCell<VecDeque<String>>,
+        pkg_runs: Cell<usize>,
+    }
+
+    impl Fake {
+        fn answering(queries: &[&str]) -> Self {
+            Self {
+                queries: RefCell::new(queries.iter().map(|query| (*query).to_owned()).collect()),
+                pkg_runs: Cell::new(0),
+            }
+        }
+    }
+
+    impl Effects for &Fake {
+        fn query(&self, _packages: &[String]) -> Result<String, String> {
+            let mut queries = self.queries.borrow_mut();
+            let next = if queries.len() > 1 {
+                queries.pop_front()
+            } else {
+                queries.front().cloned()
+            };
+            next.ok_or_else(|| "no answer".to_owned())
+        }
+
+        fn pkg(&self, _args: &[String]) -> Result<(), String> {
+            self.pkg_runs.set(self.pkg_runs.get() + 1);
+            Ok(())
+        }
+    }
+
+    fn instance() -> Instance {
+        Instance {
+            packages: vec!["proot".to_owned()],
+            missing: None,
+            in_desired_state: None,
+        }
+    }
+
+    #[test]
+    fn sets_nothing_when_every_package_is_installed() {
+        let fake = Fake::answering(&["proot\tii \n"]);
+        let _ = Package::new(&fake).set(&instance());
+        assert_eq!(fake.pkg_runs.get(), 0);
+    }
+
+    #[test]
+    fn reports_nothing_missing_once_installed() {
+        let fake = Fake::answering(&["", "proot\tii \n"]);
+        let actual = Package::new(&fake).set(&instance());
+        assert_eq!(actual.expect("a state").missing, Some(Vec::new()));
+    }
+
+    #[test]
+    fn fails_when_the_install_leaves_a_package_missing() {
+        let fake = Fake::answering(&[""]);
+        assert!(Package::new(&fake).set(&instance()).is_err());
+    }
+
+    #[test]
+    fn tests_a_missing_package_as_out_of_state() {
+        let fake = Fake::answering(&[""]);
+        let actual = Package::new(&fake).test(&instance());
+        assert_eq!(actual.expect("a state").in_desired_state, Some(false));
+    }
+}

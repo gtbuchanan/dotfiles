@@ -25,3 +25,38 @@ pub(crate) fn verify(left: &[String]) -> Result<(), String> {
         Err(format!("pkg install left {} missing", left.join(" ")))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn names(names: &[&str]) -> Vec<String> {
+        names.iter().map(|&name| name.to_owned()).collect()
+    }
+
+    #[test]
+    fn installs_nothing_when_nothing_is_missing() {
+        assert_eq!(install_args(&[]), None);
+    }
+
+    #[test]
+    fn installs_every_missing_package_without_asking() {
+        assert_eq!(
+            install_args(&names(&["proot", "libicu-glibc"])),
+            Some(names(&["install", "-y", "proot", "libicu-glibc"]))
+        );
+    }
+
+    #[test]
+    fn accepts_an_install_leaving_nothing_missing() {
+        assert_eq!(verify(&[]), Ok(()));
+    }
+
+    #[test]
+    fn rejects_an_install_leaving_packages_missing() {
+        assert_eq!(
+            verify(&names(&["proot", "libicu-glibc"])),
+            Err("pkg install left proot libicu-glibc missing".to_owned())
+        );
+    }
+}
