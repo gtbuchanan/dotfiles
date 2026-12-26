@@ -42,7 +42,7 @@ struct Instance {
 /// counts on Windows, which is where a VS Code installed earlier in the
 /// same dsc run puts it.
 fn find_code() -> Option<PathBuf> {
-    dotfiles_dsc_resource::find("code")
+    dotfiles_find_program::find("code")
 }
 
 /// Runs `code` at `program` with `args`, keeping its output off this

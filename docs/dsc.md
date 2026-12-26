@@ -25,6 +25,7 @@ resources converge in seconds when `dsc` runs the document itself.
 | [`home/dot_config/mise/conf.d/dsc.toml`](../home/dot_config/mise/conf.d/dsc.toml)                                                                   | The `dsc` pin, and why it is a preview                                                                                                             |
 | [`crates/dsc-apply/`](../crates/dsc-apply)                                                                                                          | [`dsc-apply`](../crates/dsc-apply/README.md) applies each document in one process                                                                  |
 | [`crates/dsc-resource/`](../crates/dsc-resource)                                                                                                    | The [command-line contract](../crates/dsc-resource/README.md) the repo's resources share                                                           |
+| [`crates/find-program/`](../crates/find-program)                                                                                                    | [Finding a program](../crates/find-program/README.md) a resource runs, on the registry's PATH too                                                  |
 | [`crates/dsc-app-alias/`](../crates/dsc-app-alias)                                                                                                  | The [`Dotfiles.Windows/AppExecutionAlias`](../crates/dsc-app-alias/README.md) resource                                                             |
 | [`crates/dsc-path-entry/`](../crates/dsc-path-entry)                                                                                                | The [`Dotfiles.Windows/PathEntry`](../crates/dsc-path-entry/README.md) resource                                                                    |
 | [`crates/win-env/`](../crates/win-env)                                                                                                              | The [registry environment variables](../crates/win-env/README.md) it reads and writes                                                              |
@@ -112,7 +113,7 @@ since chezmoi started, such as the directories of the packages
 `winget configure` installed earlier in the same apply. A program the user
 document itself installs, such as VS Code, lands in the registry after
 `dsc` has started, so resources that run one find it through
-`dotfiles-dsc-resource`'s `find`, which falls back to the registry's
+`dotfiles-find-program`'s `find`, which falls back to the registry's
 `PATH`. It passes `--hide powershell.exe`, which skips
 the Appx discovery extension the user document has no use for; the
 [`dsc-apply` README](../crates/dsc-apply/README.md#path-the-child-dsc-receives)

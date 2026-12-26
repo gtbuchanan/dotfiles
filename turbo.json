@@ -1052,6 +1052,22 @@
         "lint:eslint"
       ]
     },
+    "dotfiles-find-program#lint": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "clippy",
+        "--package=dotfiles-find-program",
+        "--locked",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "dependsOn": [
+        "lint:eslint"
+      ]
+    },
     "dotfiles-fs#lint": {
       "cache": true,
       "command": [

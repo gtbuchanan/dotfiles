@@ -489,11 +489,8 @@ name = "dotfiles-dsc-resource"
 version = "0.0.0"
 dependencies = [
  "clap",
- "dotfiles-win-env",
  "serde",
  "serde_json",
- "tempfile",
- "which",
 ]
 
 [[package]]
@@ -549,6 +546,7 @@ version = "0.0.0"
 dependencies = [
  "dotfiles-dsc-list",
  "dotfiles-dsc-resource",
+ "dotfiles-find-program",
  "serde",
 ]
 
@@ -561,6 +559,15 @@ dependencies = [
  "dotfiles-test-utils",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "dotfiles-find-program"
+version = "0.0.0"
+dependencies = [
+ "dotfiles-win-env",
+ "tempfile",
+ "which",
 ]
 
 [[package]]
