@@ -31,17 +31,3 @@ properties:
       settings:
         id: Microsoft.PowerShell
         source: winget
-    - resource: Microsoft.WinGet.DSC/WinGetPackage
-      id: visualStudio
-      directives:
-        description: Install Visual Studio
-      settings:
-{{- if eq .hosttype "ewn" }}
-        id: Microsoft.VisualStudio.Professional
-{{- else }}
-        id: Microsoft.VisualStudio.Community
-{{- end }}
-        source: winget
-        # It's better to use Visual Studio Installer
-    # The DSC admin document installs its C++ build tools; see
-    # dsc/admin/visual-studio.yaml.

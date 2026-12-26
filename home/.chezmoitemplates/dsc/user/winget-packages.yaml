@@ -10,13 +10,14 @@
         - Google.Chrome.EXE
   # Present, at whatever version winget installs: Dotfiles/WinGetPackage never
   # upgrades one. An installer that needs elevation raises UAC itself or
-  # through winget. Git, PowerShell and Visual Studio stay in winget.yaml,
-  # since something earlier in the apply needs them, and OpenSSH is in the
-  # admin document's openssh shard. VS Code installs here: the vscode-extensions shard depends on this
-  # list, and finds code on the registry's PATH. Tor Browser is left to
-  # install by hand: winget's manifest runs its portable build, which unpacks
-  # to the desktop and registers nothing winget can find, so it would count
-  # as missing on every run, and it updates itself once installed.
+  # through winget. Git and PowerShell stay in winget.yaml, since something
+  # earlier in the apply needs them, and OpenSSH and Visual Studio are in
+  # the admin document's openssh and visual-studio shards. VS Code installs
+  # here: the vscode-extensions shard depends on this list, and finds code on
+  # the registry's PATH. Tor Browser is left to install by hand: winget's
+  # manifest runs its portable build, which unpacks to the desktop and
+  # registers nothing winget can find, so it would count as missing on every
+  # run, and it updates itself once installed.
   - name: wingetPackages
     type: Dotfiles/WinGetPackage
     dependsOn:

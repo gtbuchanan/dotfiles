@@ -1,14 +1,25 @@
-  # Visual Studio: its C++ build tools, its IDE directory on the machine PATH,
-  # and no background update downloads from its installer. Included by
-  # dsc/admin.yaml on Windows.
+  # Visual Studio: the IDE, its C++ build tools, its IDE directory on the
+  # machine PATH, and no background update downloads from its installer.
+  # Included by dsc/admin.yaml on Windows.
   #
-  # rustc's MSVC target links with link.exe from the C++ tools and with the
-  # Windows SDK's import libraries; the repo's .config/mise.toml pins Rust.
-  # winget configure installs Visual Studio itself before this document
-  # applies. The installer refuses --quiet to a process that isn't
-  # elevated, which is what holds this in the admin document.
+  # The installer refuses --quiet to a process that isn't elevated, which is
+  # what holds this in the admin document. The repo's own crates link with
+  # llvm-mingw and need none of it; the C++ tools serve rustup's default
+  # x86_64-pc-windows-msvc host, which links with link.exe and the Windows
+  # SDK's import libraries.
+  - name: visualStudioPackage
+    type: Dotfiles/WinGetPackage
+    properties:
+      packages:
+{{- if eq .hosttype "ewn" }}
+        - Microsoft.VisualStudio.Professional
+{{- else }}
+        - Microsoft.VisualStudio.Community
+{{- end }}
   - name: visualStudioComponents
     type: Dotfiles.Windows/VSComponents
+    dependsOn:
+      - "[resourceId('Dotfiles/WinGetPackage', 'visualStudioPackage')]"
     properties:
       channelId: VisualStudio.18.Release
       components:
