@@ -1,7 +1,7 @@
 # Applies the DSC v3 admin document; see docs/dsc.md. It is rendered into this
 # script, so run_onchange_ re-runs it, and raises the UAC prompt, only when the
-# document changes. The zz- prefix orders it after the other after-scripts,
-# and its -admin suffix before the user runner.
+# document changes. 70- runs it after the other after-scripts and before the
+# user runner at 80-.
 $ErrorActionPreference = 'Stop'
 
 $Document = @'

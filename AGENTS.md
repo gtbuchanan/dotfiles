@@ -84,7 +84,7 @@ Baked in, the hash follows the source directory rather than the script:
 script for a change that never touched it, then queues another re-run for the
 next apply from the usual source, which flips the path back. The winget script
 did this with `.chezmoi.sourceDir`
-(`home/.chezmoiscripts/windows/run_onchange_before_winget.ps1.tmpl`), and the
+(`home/.chezmoiscripts/windows/run_onchange_before_20-winget.ps1.tmpl`), and the
 pnpm-globals install scripts with `.chezmoi.workingTree`; both read the
 environment now, so no script under `.chezmoiscripts/` renders a
 source-dependent path. The rule is what keeps that true — the pnpm-globals DSC
@@ -217,6 +217,24 @@ on Windows. See [`docs/powershell.md`](docs/powershell.md).
 Scripts under `.chezmoiscripts/` are platform-gated via `.chezmoiignore`. Each platform
 directory is excluded on non-matching OSes. Use the template variables above for finer-grained
 conditionals within a script (e.g., WSL vs. native Linux, personal vs. ewn).
+
+chezmoi runs each phase's scripts in name order, and reads a script's phase
+from an attribute followed by an underscore: `run_onchange_before.sh` is an
+ordinary script named `before.sh`, not a before-script. So every script's name
+carries a two-digit prefix for its role, the same on every OS:
+
+| Phase  | Prefix | Role                                                      |
+| ------ | ------ | --------------------------------------------------------- |
+| before | `10-`  | Install mise                                              |
+| before | `20-`  | OS packages (`packages`, Windows `winget`)                |
+| before | `30-`  | Build and install the repo's binaries                     |
+| after  | `10-`  | Settings that need nothing from DSC                       |
+| after  | `70-`  | The DSC admin runner                                      |
+| after  | `80-`  | The DSC user runner                                       |
+| after  | `90-`  | What needs the user runner's packages (Termux's services) |
+
+Gaps of ten leave room for a script between two roles. Renaming a
+`run_onchange_` script runs it again on every host.
 
 ## Template Render Lint
 

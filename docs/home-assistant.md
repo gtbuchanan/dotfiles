@@ -6,18 +6,18 @@ hosts only**, on every platform this repo supports. Credentials are wired up on 
 
 ## File Map
 
-| File                                                                                                                      | Role                                                                   |
-| ------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| [`crates/hass-cli/`](../crates/hass-cli/README.md)                                                                        | Scopes credentials to hass-cli's process; `install:binaries` builds it |
-| [`crates/vault/`](../crates/vault/README.md)                                                                              | Vault resolver + sealed cache; `vault hass` diagnoses it               |
-| [`home/.chezmoiscripts/android/run_onchange_before.sh.tmpl`](../home/.chezmoiscripts/android/run_onchange_before.sh.tmpl) | Installs Termux's native `uv`, the install engine on Android           |
-| [`home/dot_config/mise/conf.d/home-assistant.toml`](../home/dot_config/mise/conf.d/home-assistant.toml)                   | The version pin, personal hosts                                        |
-| [`home/dot_config/mise/conf.d/uv.toml`](../home/dot_config/mise/conf.d/uv.toml)                                           | uv, the engine mise's `pipx:` backend installs through                 |
-| [`home/dot_config/mise/conf.d/wrappers.toml`](../home/dot_config/mise/conf.d/wrappers.toml)                               | Puts `wrappers/` ahead of mise's install directories                   |
-| [`home/dot_local/bin/executable_hass-cli-postinstall`](../home/dot_local/bin/executable_hass-cli-postinstall)             | Event-loop shim for Python 3.14 venvs, run by the pin's postinstall    |
-| [`home/dot_local/bin/hass-cli-postinstall.cmd`](../home/dot_local/bin/hass-cli-postinstall.cmd)                           | Windows no-op, so the shared pin's postinstall resolves there          |
-| [`home/dot_profile.tmpl`](../home/dot_profile.tmpl)                                                                       | Puts `wrappers/` ahead of the mise shims                               |
-| [`home/winget.yaml.tmpl`](../home/winget.yaml.tmpl)                                                                       | Puts `wrappers/` ahead of the mise shims on the user PATH              |
+| File                                                                                                                                              | Role                                                                   |
+| ------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| [`crates/hass-cli/`](../crates/hass-cli/README.md)                                                                                                | Scopes credentials to hass-cli's process; `install:binaries` builds it |
+| [`crates/vault/`](../crates/vault/README.md)                                                                                                      | Vault resolver + sealed cache; `vault hass` diagnoses it               |
+| [`home/.chezmoiscripts/android/run_onchange_before_20-packages.sh.tmpl`](../home/.chezmoiscripts/android/run_onchange_before_20-packages.sh.tmpl) | Installs Termux's native `uv`, the install engine on Android           |
+| [`home/dot_config/mise/conf.d/home-assistant.toml`](../home/dot_config/mise/conf.d/home-assistant.toml)                                           | The version pin, personal hosts                                        |
+| [`home/dot_config/mise/conf.d/uv.toml`](../home/dot_config/mise/conf.d/uv.toml)                                                                   | uv, the engine mise's `pipx:` backend installs through                 |
+| [`home/dot_config/mise/conf.d/wrappers.toml`](../home/dot_config/mise/conf.d/wrappers.toml)                                                       | Puts `wrappers/` ahead of mise's install directories                   |
+| [`home/dot_local/bin/executable_hass-cli-postinstall`](../home/dot_local/bin/executable_hass-cli-postinstall)                                     | Event-loop shim for Python 3.14 venvs, run by the pin's postinstall    |
+| [`home/dot_local/bin/hass-cli-postinstall.cmd`](../home/dot_local/bin/hass-cli-postinstall.cmd)                                                   | Windows no-op, so the shared pin's postinstall resolves there          |
+| [`home/dot_profile.tmpl`](../home/dot_profile.tmpl)                                                                                               | Puts `wrappers/` ahead of the mise shims                               |
+| [`home/winget.yaml.tmpl`](../home/winget.yaml.tmpl)                                                                                               | Puts `wrappers/` ahead of the mise shims on the user PATH              |
 
 ## Installation
 

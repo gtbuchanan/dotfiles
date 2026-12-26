@@ -1,5 +1,5 @@
 # Tests for the Windows mise installer
-# (home/.chezmoiscripts/windows/run_onchange_before_00-install-mise.ps1.tmpl),
+# (home/.chezmoiscripts/windows/run_onchange_before_10-install-mise.ps1.tmpl),
 # which installs the version pinned in home/.chezmoidata/mise.yaml through the
 # install.ps1 that release publishes. The Linux and macOS counterpart is
 # covered by install_mise.bats.
@@ -26,7 +26,7 @@ Describe 'install mise' -Skip:(-not $script:Applicable) {
     $script:root = Split-Path $PSScriptRoot -Parent
     $script:chezmoiSource = Join-Path $script:root 'home'
     $script:source = Join-Path $script:chezmoiSource `
-      '.chezmoiscripts/windows/run_onchange_before_00-install-mise.ps1.tmpl'
+      '.chezmoiscripts/windows/run_onchange_before_10-install-mise.ps1.tmpl'
 
     $script:rendered = Join-Path ([IO.Path]::GetTempPath()) "install-mise-$PID.ps1"
     Get-Content -LiteralPath $script:source -Raw |

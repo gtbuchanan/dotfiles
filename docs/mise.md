@@ -23,10 +23,10 @@ project's `mise.toml` (the canonical reference here is `gtbuchanan/tooling`'s
 | [`home/.chezmoiignore`](../home/.chezmoiignore)                                                                                                             | Gates the android scripts to Termux only                                            |
 | [`home/.chezmoitemplates/dsc/user/pkl.yaml`](../home/.chezmoitemplates/dsc/user/pkl.yaml)                                                                   | Termux out-of-band `pkl` install, from the DSC user document                        |
 | [`home/dot_local/bin/executable_pkl`](../home/dot_local/bin/executable_pkl)                                                                                 | Termux: launches that `pkl` through `grun`                                          |
-| [`home/.chezmoiscripts/android/run_onchange_before.sh.tmpl`](../home/.chezmoiscripts/android/run_onchange_before.sh.tmpl)                                   | Termux mise and what the apply runs (`pkg`)                                         |
+| [`home/.chezmoiscripts/android/run_onchange_before_20-packages.sh.tmpl`](../home/.chezmoiscripts/android/run_onchange_before_20-packages.sh.tmpl)           | Termux mise and what the apply runs (`pkg`)                                         |
 | [`home/.chezmoitemplates/dsc/user/packages.yaml`](../home/.chezmoitemplates/dsc/user/packages.yaml)                                                         | Termux native-bionic everyday tools and linters (`pkg`), from the DSC user document |
 | [`home/.chezmoitemplates/install-mise.sh`](../home/.chezmoitemplates/install-mise.sh)                                                                       | Linux and macOS pinned mise install, through the release's `install.sh`             |
-| [`home/.chezmoiscripts/windows/run_onchange_before_00-install-mise.ps1.tmpl`](../home/.chezmoiscripts/windows/run_onchange_before_00-install-mise.ps1.tmpl) | Windows pinned mise install, through the release's `install.ps1`                    |
+| [`home/.chezmoiscripts/windows/run_onchange_before_10-install-mise.ps1.tmpl`](../home/.chezmoiscripts/windows/run_onchange_before_10-install-mise.ps1.tmpl) | Windows pinned mise install, through the release's `install.ps1`                    |
 | [`home/.chezmoitemplates/dsc/user/mise.yaml`](../home/.chezmoitemplates/dsc/user/mise.yaml)                                                                 | The DSC user document's shard that installs the global tools                        |
 | [`home/dot_bashrc.tmpl`](../home/dot_bashrc.tmpl)                                                                                                           | `mise activate bash` (interactive)                                                  |
 | [`home/dot_config/mise/conf.d/`](../home/dot_config/mise/conf.d)                                                                                            | Global mise config fragments, gated per-platform by their own ignore                |
@@ -53,7 +53,7 @@ ship upstream and stay unreachable on the platform that wanted it, and
 `mise.run` installed the latest build once and nothing upgraded it, so a host
 kept the build it was set up with. So the version lives in
 [`.chezmoidata/mise.yaml`](../home/.chezmoidata/mise.yaml) with a `renovate:`
-annotation, and each platform's `run_onchange_before_00-install-mise` script
+annotation, and each platform's `run_onchange_before_10-install-mise` script
 runs the installer that release publishes: `install.sh`, or `install.ps1` on
 Windows. A release is immutable, so the pin fixes the installer, the archive it
 fetches and the checksums it verifies. A version bump changes the rendered
@@ -297,7 +297,7 @@ link the tool's name to it from `~/.local/bin/wrappers`, and it runs the mise
 binary with `HTTPS_PROXY` pointed at a local privoxy and `SSL_CERT_FILE` at
 Termux's bundle. privoxy resolves names through bionic. Its
 [config](../home/dot_config/privoxy/config) makes it a plain forwarding proxy,
-and [`run_after_zz-services.sh`](../home/.chezmoiscripts/android/run_after_zz-services.sh)
+and [`run_after_90-services.sh`](../home/.chezmoiscripts/android/run_after_90-services.sh)
 keeps its termux-services service enabled. A linked tool fails while privoxy
 is down, and the processes it starts inherit the proxy, as hk's steps do. uv can't be proxied this way, because
 mise's pipx backend bypasses the link; its `disable_tools` entry in
@@ -314,7 +314,7 @@ routes, both landing wrappers/symlinks in `~/.local/bin`:
 
 - **Native bionic builds from `pkg`** — tools Termux already packages are
   installed by
-  [`run_onchange_before.sh`](../home/.chezmoiscripts/android/run_onchange_before.sh.tmpl)
+  [`run_onchange_before_20-packages.sh`](../home/.chezmoiscripts/android/run_onchange_before_20-packages.sh.tmpl)
   when the apply runs them, by the DSC user document's
   [`packages` shard](../home/.chezmoitemplates/dsc/user/packages.yaml)
   otherwise, and resolved from PATH (they're in `disable_tools`).
@@ -412,7 +412,7 @@ What blocks it for this repo:
 | No archive or single-file externals; a `[bootstrap.repos]` entry clones git and nothing else.                                                                  | The `type: archive` and `type: file` externals (agent skills, vim-plug, PowerShellEditorServices).                                                                                                      |
 | Tera has no include across files. `read_file()` inserts another file without rendering it.                                                                     | [`.chezmoitemplates/`](../home/.chezmoitemplates), whose partials render into several outputs each.                                                                                                     |
 | Windows configuration stops at packages. Bootstrap settings plugins (experimental since 2026.11.8) give OS settings a home, but only macOS ships one built in. | The [DSC documents](dsc.md), and [`winget.yaml.tmpl`](../home/winget.yaml.tmpl) beyond its `WinGetPackage` resources: VS Code extensions, PowerShell modules, scripts, and the scheduled-task resource. |
-| No Termux `pkg` package manager in `[bootstrap.packages]`.                                                                                                     | [`run_onchange_before.sh.tmpl`](../home/.chezmoiscripts/android/run_onchange_before.sh.tmpl) and the `disable_tools` replacements it installs.                                                          |
+| No Termux `pkg` package manager in `[bootstrap.packages]`.                                                                                                     | [`run_onchange_before_20-packages.sh.tmpl`](../home/.chezmoiscripts/android/run_onchange_before_20-packages.sh.tmpl) and the `disable_tools` replacements it installs.                                  |
 
 Migration would also mean porting every `*.tmpl` from Go `text/template` to
 Tera, whose v1 helpers mise removes in 2027.4.0.

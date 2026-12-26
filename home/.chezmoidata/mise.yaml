@@ -1,5 +1,5 @@
 # Windows, Linux and macOS, through the installer this release publishes, run by
-# the run_onchange_before_00-install-mise script under each platform's
+# the run_onchange_before_10-install-mise script under each platform's
 # .chezmoiscripts/ directory. Termux takes `pkg`'s mise instead, a native
 # Android build where upstream publishes only linux-musl.
 #

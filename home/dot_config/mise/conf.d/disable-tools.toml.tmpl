@@ -36,7 +36,7 @@ disable_tools = [
   "aqua:docker/buildx",
 {{- end }}
 {{- if eq .chezmoi.os "android" }}
-  # mise itself comes from Termux (run_onchange_before.sh). termux.toml makes
+  # mise itself comes from Termux (run_onchange_before_20-packages.sh). termux.toml makes
   # mise pick linux-arm64 assets, musl where one exists. Each entry says what
   # that asset does here and where the tool comes from instead. An entry whose
   # asset runs is disabled only until its install moves back to mise.
@@ -49,7 +49,7 @@ disable_tools = [
   # `.chezmoiexternal` fetch. Termux's chezmoi is built for android with
   # Termux's Go, which uses bionic's resolver and reads Termux's bundle, so
   # disable the mise one and let PATH fall through to the pkg build
-  # (run_onchange_before.sh). It tracks Termux's chezmoi release, which may
+  # (run_onchange_before_20-packages.sh). It tracks Termux's chezmoi release, which may
   # lag the [tools] pin used elsewhere.
   "chezmoi",
   # delta has no aarch64 musl build, so aqua finds no asset. Termux packages it
@@ -58,10 +58,10 @@ disable_tools = [
   "delta",
   # aqua installs the static jq-linux-arm64, which Android's seccomp filter
   # kills with SIGSYS before it prints anything. Termux packages jq natively
-  # (run_onchange_before.sh), so resolve it from PATH.
+  # (run_onchange_before_20-packages.sh), so resolve it from PATH.
   "jq",
   # `core:node` ignores `os = "linux"`, finds no android tarball and compiles
-  # node from source. Termux's `nodejs-lts` (run_onchange_before.sh) serves
+  # node from source. Termux's `nodejs-lts` (run_onchange_before_20-packages.sh) serves
   # from PATH instead.
   "node",
   # cf would find no keyring for its login and keep its refresh token in a
@@ -81,7 +81,7 @@ disable_tools = [
   "pkl",
   # aqua installs pnpm-linux-arm64, and the entry hard-links `pnpx` and `pnx`
   # onto the binary, which Android refuses. Install via `npm i -g pnpm` instead
-  # (also in run_onchange_before.sh).
+  # (also in run_onchange_before_20-packages.sh).
   "pnpm",
   # aqua installs `powershell-linux-arm64`, which needs glibc. The DSC user
   # document installs a pwsh Termux can run (dsc/user/powershell.yaml), which
@@ -89,14 +89,14 @@ disable_tools = [
   # own modules.
   "powershell",
   # `core:python` has no bionic build. Termux packages python natively
-  # (run_onchange_before.sh), so resolve it from PATH; that build tracks
+  # (run_onchange_before_20-packages.sh), so resolve it from PATH; that build tracks
   # Termux's release, which may lag a repo's pin. It matters beyond repos that
   # run Python: one that pins a version otherwise fails `mise x` outright,
   # which takes every hk hook step with it.
   "python",
   # The repo's .config/mise.toml pins it for the crates. mise installs it
   # through rustup, which publishes no host toolchain for Android. Termux
-  # packages rustc and cargo for bionic (run_onchange_before.sh), resolved
+  # packages rustc and cargo for bionic (run_onchange_before_20-packages.sh), resolved
   # from PATH; that build tracks Termux's release, not the pin.
   "rust",
   # Same as jq: aqua installs the static linux.aarch64 release, which seccomp
@@ -108,7 +108,7 @@ disable_tools = [
   # skipping wrappers on PATH. Switching the backend to pipx
   # (`pipx.uvx = false`) fails too, since pipx refuses to install under
   # /data/data, a group-writable directory owned by `system`. Termux's `pkg`
-  # build (run_onchange_before.sh) resolves names itself and serves from PATH.
+  # build (run_onchange_before_20-packages.sh) resolves names itself and serves from PATH.
   # Revisit if mise gains per-tool runtime env or a way to point the backend
   # at another uv.
   "uv",

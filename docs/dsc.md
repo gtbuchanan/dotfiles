@@ -15,12 +15,12 @@ resources converge in seconds when `dsc` runs the document itself.
 | [`home/.chezmoitemplates/dsc/user.yaml`](../home/.chezmoitemplates/dsc/user.yaml)                                                                   | The user document: resources the user applies to their own account                                                                                 |
 | [`home/.chezmoitemplates/dsc/user/`](../home/.chezmoitemplates/dsc/user)                                                                            | Its shards, one per concern                                                                                                                        |
 | [`home/.chezmoitemplates/dsc/shared/`](../home/.chezmoitemplates/dsc/shared)                                                                        | Resources that shards in both documents include                                                                                                    |
-| [`home/.chezmoiscripts/windows/run_onchange_after_zz-dsc-admin.ps1.tmpl`](../home/.chezmoiscripts/windows/run_onchange_after_zz-dsc-admin.ps1.tmpl) | Windows admin runner: the admin document through sudo                                                                                              |
-| [`home/.chezmoiscripts/windows/run_after_zz-dsc-user.ps1.tmpl`](../home/.chezmoiscripts/windows/run_after_zz-dsc-user.ps1.tmpl)                     | Windows user runner: the user document, unelevated                                                                                                 |
-| [`home/.chezmoiscripts/darwin/run_onchange_after_zz-dsc-admin.sh.tmpl`](../home/.chezmoiscripts/darwin/run_onchange_after_zz-dsc-admin.sh.tmpl)     | macOS admin runner: the same, with one password prompt                                                                                             |
-| [`home/.chezmoiscripts/darwin/run_after_zz-dsc-user.sh.tmpl`](../home/.chezmoiscripts/darwin/run_after_zz-dsc-user.sh.tmpl)                         | macOS user runner                                                                                                                                  |
-| [`home/.chezmoiscripts/linux/run_after_zz-dsc-user.sh.tmpl`](../home/.chezmoiscripts/linux/run_after_zz-dsc-user.sh.tmpl)                           | Linux runner: the user document alone                                                                                                              |
-| [`home/.chezmoiscripts/android/run_after_zz-dsc-user.sh.tmpl`](../home/.chezmoiscripts/android/run_after_zz-dsc-user.sh.tmpl)                       | Termux runner: the user document alone                                                                                                             |
+| [`home/.chezmoiscripts/windows/run_onchange_after_70-dsc-admin.ps1.tmpl`](../home/.chezmoiscripts/windows/run_onchange_after_70-dsc-admin.ps1.tmpl) | Windows admin runner: the admin document through sudo                                                                                              |
+| [`home/.chezmoiscripts/windows/run_after_80-dsc-user.ps1.tmpl`](../home/.chezmoiscripts/windows/run_after_80-dsc-user.ps1.tmpl)                     | Windows user runner: the user document, unelevated                                                                                                 |
+| [`home/.chezmoiscripts/darwin/run_onchange_after_70-dsc-admin.sh.tmpl`](../home/.chezmoiscripts/darwin/run_onchange_after_70-dsc-admin.sh.tmpl)     | macOS admin runner: the same, with one password prompt                                                                                             |
+| [`home/.chezmoiscripts/darwin/run_after_80-dsc-user.sh.tmpl`](../home/.chezmoiscripts/darwin/run_after_80-dsc-user.sh.tmpl)                         | macOS user runner                                                                                                                                  |
+| [`home/.chezmoiscripts/linux/run_after_80-dsc-user.sh.tmpl`](../home/.chezmoiscripts/linux/run_after_80-dsc-user.sh.tmpl)                           | Linux runner: the user document alone                                                                                                              |
+| [`home/.chezmoiscripts/android/run_after_80-dsc-user.sh.tmpl`](../home/.chezmoiscripts/android/run_after_80-dsc-user.sh.tmpl)                       | Termux runner: the user document alone                                                                                                             |
 | [`home/.chezmoitemplates/dsc-user-apply`](../home/.chezmoitemplates/dsc-user-apply)                                                                 | The body of every bash user runner                                                                                                                 |
 | [`home/dot_config/mise/conf.d/dsc.toml`](../home/dot_config/mise/conf.d/dsc.toml)                                                                   | The `dsc` pin, and why it is a preview                                                                                                             |
 | [`crates/dsc-apply/`](../crates/dsc-apply)                                                                                                          | [`dsc-apply`](../crates/dsc-apply/README.md) applies each document in one process                                                                  |
@@ -78,16 +78,15 @@ an elevated run, which on macOS and Linux would write into root's home.
 
 ## Windows Runner
 
-Each document has its own runner, `run_onchange_after_zz-dsc-admin.ps1.tmpl`
-and `run_after_zz-dsc-user.ps1.tmpl`, which renders it into itself. The admin
+Each document has its own runner, `run_onchange_after_70-dsc-admin.ps1.tmpl`
+and `run_after_80-dsc-user.ps1.tmpl`, which renders it into itself. The admin
 runner is `run_onchange_`, so it re-runs, and raises its UAC prompt, only when
 its own document changes. The user runner runs unelevated, so it is
 `run_after_` and applies on every apply: WezTerm's nightly picks up a new build
 within a day of GitHub serving it, a setting Windows resets is put back, and a
 package from the winget-packages shard that has gone missing is installed
-again, raising UAC where its installer needs elevation. The `zz-` prefix
-orders both after the other after-scripts, and chezmoi's alphabetical order
-runs the admin runner first. Each runner installs `dsc`'s mise pin itself on
+again, raising UAC where its installer needs elevation. Their `70-` and `80-`
+prefixes run both after the other after-scripts, the admin runner first. Each runner installs `dsc`'s mise pin itself on
 a host that lacks it, through the `find-dsc` partial.
 
 `dsc` cannot elevate itself, so the admin runner hands its document to `dsc-apply`

@@ -1,7 +1,7 @@
 #!/usr/bin/env bats
 #
 # Tests for the Termux DSC runner
-# (home/.chezmoiscripts/android/run_after_zz-dsc-user.sh.tmpl).
+# (home/.chezmoiscripts/android/run_after_80-dsc-user.sh.tmpl).
 # Termux has no root, and everything it configures is the user's own, so the
 # runner applies the user document alone and without elevation.
 #
@@ -16,7 +16,7 @@ bats_load_library bats-support
 bats_load_library bats-assert
 
 ROOT="$BATS_TEST_DIRNAME/.."
-USER_RUNNER="$BATS_FILE_TMPDIR/run_after_zz-dsc-user.sh"
+USER_RUNNER="$BATS_FILE_TMPDIR/run_after_80-dsc-user.sh"
 SANDBOX="$BATS_TEST_TMPDIR"
 DSC_APPLY_LOG="$SANDBOX/dsc-apply"
 
@@ -25,7 +25,7 @@ setup_file() {
   command -v chezmoi >/dev/null 2>&1 || skip 'chezmoi not available'
   chezmoi execute-template --source "$ROOT/home" --no-tty \
     --override-data '{"codeDir":"code","font":"CaskaydiaCove NF","fontpack":"CascadiaCode","hosttype":"personal"}' \
-    <"$ROOT/home/.chezmoiscripts/android/run_after_zz-dsc-user.sh.tmpl" \
+    <"$ROOT/home/.chezmoiscripts/android/run_after_80-dsc-user.sh.tmpl" \
     >"$USER_RUNNER"
 }
 

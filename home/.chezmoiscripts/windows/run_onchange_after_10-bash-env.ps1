@@ -5,10 +5,9 @@
 #
 # User scope rather than machine: the file it names lives in this user's home,
 # so a machine-wide value would hand every other account a path belonging to
-# someone else. The DSC Environment resource the winget manifest uses for
-# GIT_SSH cannot express that -- its Target accepts Machine and Process only --
-# so the variable is set here instead, which also lands it in the same
-# `chezmoi apply` that deploys the file.
+# someone else. Setting it here also lands it in the same `chezmoi apply` that
+# deploys the file. The DSC user document could own it instead, through
+# Microsoft.Windows/EnvironmentVariable at currentUser scope.
 #
 # $HOME rather than a rendered path, so this script's content stays identical on
 # every host and its run_onchange hash tracks what the script does.

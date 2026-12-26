@@ -1,7 +1,7 @@
 #!/usr/bin/env bats
 #
 # Tests for the Linux and macOS CodeRabbit CLI installer (home/.chezmoitemplates/
-# install-coderabbit.sh, run by each OS's run_onchange_after_coderabbit-install
+# install-coderabbit.sh, run by each OS's run_onchange_after_10-coderabbit-install
 # script), which installs the version pinned in home/.chezmoidata/coderabbit.yaml
 # through the install.sh that release publishes.
 #
@@ -31,7 +31,7 @@ STDOUT="$SANDBOX/stdout"
 setup_file() {
   command -v chezmoi >/dev/null 2>&1 || skip 'chezmoi not available'
   chezmoi execute-template --source "$ROOT/home" --no-tty \
-    <"$ROOT/home/.chezmoiscripts/linux/run_onchange_after_coderabbit-install.sh.tmpl" \
+    <"$ROOT/home/.chezmoiscripts/linux/run_onchange_after_10-coderabbit-install.sh.tmpl" \
     >"$RENDERED"
   VERSION=$(chezmoi execute-template --source "$ROOT/home" --no-tty \
     '{{ .coderabbit_version }}')

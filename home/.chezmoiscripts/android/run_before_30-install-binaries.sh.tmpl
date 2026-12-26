@@ -8,7 +8,8 @@
 # path, so applying from another checkout builds that checkout.
 #
 # A before script, so a failed build aborts the apply before settings.json
-# runs a missing binary. zz- sorts it after the bootstraps it needs.
+# runs a missing binary. 30- runs it after the bootstraps it needs, at 10-
+# and 20-.
 #
 # The host type decides which wrappers the task installs. It goes in from here
 # because the task can't ask chezmoi while an apply holds its state.

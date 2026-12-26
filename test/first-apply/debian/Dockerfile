@@ -8,11 +8,12 @@ FROM debian:trixie
 LABEL dotfiles.first-apply=debian
 
 # What a desktop install already has and the apply assumes: node needs
-# libatomic, pwsh needs ICU, avf's tests read `ps`, and the Rust crates build
-# with the C toolchain.
+# libatomic, pwsh needs ICU, and avf's tests read `ps`. The C toolchain the
+# Rust crates link with is left to the apply's 20-packages, which installs it
+# before the build.
 RUN apt-get update \
   && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-    build-essential ca-certificates curl git libatomic1 libicu76 procps sudo \
+    ca-certificates curl git libatomic1 libicu76 procps sudo \
   && rm -rf /var/lib/apt/lists/*
 
 # chezmoi where a package manager puts it, as the README's snap and Homebrew

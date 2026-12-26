@@ -1,7 +1,7 @@
 #!/usr/bin/env bats
 #
 # Tests for the Linux and macOS mise installer (home/.chezmoitemplates/
-# install-mise.sh, run by each OS's run_onchange_before_00-install-mise
+# install-mise.sh, run by each OS's run_onchange_before_10-install-mise
 # script), which installs the version pinned in home/.chezmoidata/mise.yaml
 # through the install.sh that release publishes.
 #
@@ -30,7 +30,7 @@ INSTALLER_ENV="$SANDBOX/installer.env"
 setup_file() {
   command -v chezmoi >/dev/null 2>&1 || skip 'chezmoi not available'
   chezmoi execute-template --source "$ROOT/home" --no-tty \
-    <"$ROOT/home/.chezmoiscripts/linux/run_onchange_before_00-install-mise.sh.tmpl" \
+    <"$ROOT/home/.chezmoiscripts/linux/run_onchange_before_10-install-mise.sh.tmpl" \
     >"$RENDERED"
   VERSION=$(chezmoi execute-template --source "$ROOT/home" --no-tty \
     '{{ .mise_version }}')

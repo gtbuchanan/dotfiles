@@ -38,8 +38,8 @@ setup_file() {
   if ! command -v perl >/dev/null 2>&1 || ! command -v script >/dev/null 2>&1; then
     skip "needs perl's setsid and script(1) to control the terminal"
   fi
-  render run_onchange_after_zz-dsc-admin.sh.tmpl "$ADMIN_RUNNER"
-  render run_after_zz-dsc-user.sh.tmpl "$USER_RUNNER"
+  render run_onchange_after_70-dsc-admin.sh.tmpl "$ADMIN_RUNNER"
+  render run_after_80-dsc-user.sh.tmpl "$USER_RUNNER"
 }
 
 make_sandbox() {
