@@ -1,0 +1,61 @@
+//! Runs the built `dsc-termux-package` against stub `dpkg-query` and `pkg` on
+//! PATH: what the binary wires together, while the library's tests drive
+//! each decision through a fake dpkg and pkg.
+
+use dotfiles_test_utils::Sandbox;
+use std::process::{Command, Output};
+
+const INSTANCE: &str = r#"{"packages":["proot"]}"#;
+
+/// A sandbox whose `bin/dpkg-query` prints `answer`.
+fn answering(answer: &str) -> Sandbox {
+    let sandbox = Sandbox::new();
+    let _ = sandbox.answering_stub("bin/dpkg-query", answer);
+    sandbox
+}
+
+fn run(sandbox: &Sandbox, operation: &str) -> Output {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_dsc-termux-package"));
+    command
+        .args([operation, "--input", INSTANCE])
+        .env("PATH", sandbox.path_with("bin"));
+    sandbox.output(&mut command)
+}
+
+#[test]
+fn tests_an_installed_package_as_in_state() {
+    let sandbox = answering("proot\tii \n");
+
+    let output = run(&sandbox, "test");
+
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(stdout.contains(r#""_inDesiredState":true"#), "{stdout}");
+}
+
+#[test]
+fn asks_pkg_to_install_a_missing_package() {
+    let sandbox = answering("");
+    let _ = sandbox.answering_stub("bin/pkg", "");
+
+    let _ = run(&sandbox, "set");
+
+    assert_eq!(
+        sandbox.recorded_args("bin/pkg"),
+        Some(vec![
+            "install".to_owned(),
+            "-y".to_owned(),
+            "proot".to_owned()
+        ])
+    );
+}
+
+#[test]
+fn reports_pkg_failing() {
+    let sandbox = answering("");
+    let _ = sandbox.failing_stub("bin/pkg", 1);
+
+    let output = run(&sandbox, "set");
+
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("pkg install -y proot failed"), "{stderr}");
+}
