@@ -28,7 +28,7 @@ pub fn write(dir: &Path, record: &Record) -> Result<(), String> {
 }
 
 /// What an install directory records about the build in it.
-#[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Record {
     /// The sha256 of the asset installed.
     pub digest: String,
