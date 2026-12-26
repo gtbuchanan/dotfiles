@@ -1,7 +1,14 @@
-//! The decisions behind the `Dotfiles.Termux/GlibcPatch` DSC resource, which
+//! The logic behind the `Dotfiles.Termux/GlibcPatch` DSC resource, which
 //! keeps a glibc binary configured to run on Termux through glibc-runner's
-//! loader. Reading the binary is pure here; running `grun -c` is the
-//! caller's concern.
+//! loader. The Termux prefix, the machine and `grun -c` reach it through
+//! `effects::Effects`.
+
+pub mod effects;
+#[cfg(test)]
+mod fixtures;
+mod instance;
+mod plan;
+pub mod resource;
 
 use elf::ElfStream;
 use elf::abi::PT_INTERP;
@@ -60,43 +67,9 @@ pub fn loader(prefix: &Path, arch: &str) -> Result<PathBuf, String> {
 #[cfg(test)]
 mod tests {
     use super::{Interpreter, interpreter, loader};
+    use crate::fixtures::{PT_INTERP, PT_LOAD, elf};
     use std::io::Cursor;
     use std::path::Path;
-
-    const PT_LOAD: u32 = 1;
-    const PT_INTERP: u32 = 3;
-
-    /// A 64-bit little-endian ELF header followed by one program header per
-    /// entry of `segments`, each pointing at its bytes after the headers.
-    fn elf(segments: &[(u32, &[u8])]) -> Vec<u8> {
-        const HEADER: usize = 64;
-        const PHENT: usize = 56;
-        let mut bytes = vec![0u8; HEADER];
-        bytes[..4].copy_from_slice(b"\x7fELF");
-        bytes[4] = 2; // 64-bit
-        bytes[5] = 1; // little-endian
-        bytes[6] = 1; // EI_VERSION
-        bytes[0x14] = 1; // e_version
-        bytes[0x34..0x36].copy_from_slice(&u16::try_from(HEADER).expect("fits").to_le_bytes());
-        bytes[0x20..0x28].copy_from_slice(&u64::try_from(HEADER).expect("fits").to_le_bytes());
-        bytes[0x36..0x38].copy_from_slice(&u16::try_from(PHENT).expect("fits").to_le_bytes());
-        bytes[0x38..0x3a]
-            .copy_from_slice(&u16::try_from(segments.len()).expect("fits").to_le_bytes());
-        let mut offset = HEADER + PHENT * segments.len();
-        let mut data = Vec::new();
-        for (kind, content) in segments {
-            let mut header = vec![0u8; PHENT];
-            header[..4].copy_from_slice(&kind.to_le_bytes());
-            header[8..16].copy_from_slice(&u64::try_from(offset).expect("fits").to_le_bytes());
-            header[32..40]
-                .copy_from_slice(&u64::try_from(content.len()).expect("fits").to_le_bytes());
-            bytes.extend(header);
-            data.extend_from_slice(content);
-            offset += content.len();
-        }
-        bytes.extend(data);
-        bytes
-    }
 
     #[test]
     fn reads_a_dynamic_binary_s_interpreter() {

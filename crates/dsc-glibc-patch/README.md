@@ -6,7 +6,7 @@ The `Dotfiles.Termux/GlibcPatch` [DSC v3](https://learn.microsoft.com/powershell
 
 `dsc-glibc-patch.dsc.resource.json` is the resource manifest, and the binary is the executable it names. `install:binaries` installs both side by side, and `dsc-apply` puts that directory on the PATH it hands `dsc`. The command-line contract comes from `dotfiles-dsc-resource`.
 
-The manifest's embedded schema and the `Instance` struct in `src/main.rs` describe the same properties, so a change to one needs the other. The struct rejects unknown properties. `set` declares `implementsPretest`: the binary runs `grun -c` only when the interpreter is another.
+The manifest's embedded schema and the `Instance` struct in `src/instance.rs` describe the same properties, so a change to one needs the other. The struct rejects unknown properties. `set` declares `implementsPretest`: the binary runs `grun -c` only when the interpreter is another.
 
 ## Instance properties
 
