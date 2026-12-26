@@ -1,8 +1,31 @@
 //! What an install directory records about its build, and when that record
 //! settles the install without asking GitHub.
 
+use dotfiles_dsc_install::swap;
 use serde::{Deserialize, Serialize};
+use std::fs;
+use std::path::Path;
 use std::time::{Duration, SystemTime};
+
+/// The file in an install directory that records the build installed in it.
+pub const STAMP: &str = ".github-release-asset";
+
+/// What `dir` records about the build installed in it, or none when it holds
+/// no record.
+#[must_use]
+pub fn read(dir: &Path) -> Option<Record> {
+    swap::installed(dir, STAMP).and_then(|text| Record::parse(&text))
+}
+
+/// Stores `record` in `dir`, in place of what it recorded before.
+///
+/// # Errors
+///
+/// When the record can't be serialized or written.
+pub fn write(dir: &Path, record: &Record) -> Result<(), String> {
+    fs::write(dir.join(STAMP), record.render()?)
+        .map_err(|error| format!("couldn't record the install: {error}"))
+}
 
 /// What an install directory records about the build in it.
 #[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -86,6 +109,27 @@ fn recently_checked(record: &Record, now: SystemTime, check_every: Option<Durati
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reads_back_the_record_it_wrote() {
+        let dir = tempfile::tempdir().expect("a temp directory");
+        let written = record("0.33.1", true);
+        write(dir.path(), &written).expect("the record written");
+        assert_eq!(read(dir.path()), Some(written));
+    }
+
+    #[test]
+    fn reads_no_record_from_a_directory_without_one() {
+        let dir = tempfile::tempdir().expect("a temp directory");
+        assert_eq!(read(dir.path()), None);
+    }
+
+    #[test]
+    fn reads_no_record_from_a_file_holding_none() {
+        let dir = tempfile::tempdir().expect("a temp directory");
+        fs::write(dir.path().join(STAMP), "aa\n").expect("the file written");
+        assert_eq!(read(dir.path()), None);
+    }
 
     const DAY: Duration = Duration::from_hours(24);
     const HOUR: Duration = Duration::from_hours(1);

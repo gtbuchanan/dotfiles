@@ -6,10 +6,9 @@
 
 mod fetch;
 
-use dotfiles_dsc_github_release_asset::record::{self, Record};
+use dotfiles_dsc_github_release_asset::record::{self, Record, STAMP};
 use dotfiles_dsc_github_release_asset::release::{self, Latest, in_desired_state};
 use dotfiles_dsc_install::digest::Digest;
-use dotfiles_dsc_install::swap;
 use dotfiles_dsc_install::unpack::{self, Unpack};
 use dotfiles_dsc_resource::Resource;
 use serde::{Deserialize, Serialize};
@@ -17,9 +16,6 @@ use std::fs;
 use std::path::PathBuf;
 use std::process::ExitCode;
 use std::time::{Duration, SystemTime};
-
-/// The file in the install directory that records the installed build.
-const STAMP: &str = ".github-release-asset";
 
 /// One instance of the resource, as dsc passes it and as it's reported back.
 #[derive(Deserialize, Serialize)]
@@ -126,7 +122,7 @@ impl Instance {
 
     /// What the install directory records about the build in it.
     fn installed(&self) -> Option<Record> {
-        swap::installed(&self.path, STAMP).and_then(|text| Record::parse(&text))
+        record::read(&self.path)
     }
 
     /// Whether GitHub needn't be asked about the install: it's from an
@@ -149,13 +145,7 @@ impl Instance {
         let Some(record) = self.installed() else {
             return Ok(());
         };
-        record
-            .checked_at(SystemTime::now())
-            .render()
-            .and_then(|record| {
-                fs::write(self.path.join(STAMP), record)
-                    .map_err(|error| format!("couldn't record the check: {error}"))
-            })
+        record::write(&self.path, &record.checked_at(SystemTime::now()))
     }
 
     /// Whether the install matches the pin, or without one, `latest`.

@@ -411,6 +411,7 @@ dependencies = [
  "humantime",
  "serde",
  "serde_json",
+ "tempfile",
 ]
 
 [[package]]
