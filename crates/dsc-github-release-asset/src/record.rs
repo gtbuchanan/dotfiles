@@ -30,6 +30,13 @@ impl Record {
             .map_err(|error| format!("couldn't record the install: {error}"))
     }
 
+    /// The record `text`, the install directory's record file, holds, or none
+    /// when it holds no record.
+    #[must_use]
+    pub fn parse(text: &str) -> Option<Record> {
+        serde_json::from_str(text.trim()).ok()
+    }
+
     /// This record, confirmed by GitHub at `now`. A `now` before the Unix
     /// epoch records no check.
     #[must_use]
@@ -42,55 +49,19 @@ impl Record {
     }
 }
 
-/// What an install directory holds about its build.
-#[derive(Debug, PartialEq, Eq)]
-pub enum Installed {
-    /// A record of the build.
-    Recorded(Record),
-    /// A bare digest, as installs made before records were kept hold.
-    Legacy { digest: String },
-}
-
-impl Installed {
-    /// What `text`, the install directory's record file, holds, or none when
-    /// it holds nothing.
-    #[must_use]
-    pub fn parse(text: &str) -> Option<Installed> {
-        let text = text.trim();
-        if text.is_empty() {
-            None
-        } else if let Ok(record) = serde_json::from_str(text) {
-            Some(Installed::Recorded(record))
-        } else {
-            Some(Installed::Legacy {
-                digest: text.to_owned(),
-            })
-        }
-    }
-
-    /// The sha256 of the asset installed.
-    #[must_use]
-    pub fn digest(&self) -> &str {
-        match self {
-            Installed::Recorded(record) => &record.digest,
-            Installed::Legacy { digest } => digest,
-        }
-    }
-}
-
 /// Whether `installed` is settled at `tag` as of `now`, so GitHub needn't be
 /// asked. With a `pinned` digest, it is when it's that build. Without one,
 /// when it's recorded from an immutable release of that tag, which can't
 /// have changed since, or confirmed by GitHub less than `check_every` ago.
 #[must_use]
 pub fn settled(
-    installed: Option<&Installed>,
+    installed: Option<&Record>,
     tag: &str,
     now: SystemTime,
     check_every: Option<Duration>,
     pinned: Option<&str>,
 ) -> bool {
-    let Some(Installed::Recorded(record)) = installed else {
+    let Some(record) = installed else {
         return false;
     };
     record.tag == tag
@@ -119,13 +90,13 @@ mod tests {
     const DAY: Duration = Duration::from_hours(24);
     const HOUR: Duration = Duration::from_hours(1);
 
-    fn record(tag: &str, immutable: bool) -> Installed {
-        Installed::Recorded(Record {
+    fn record(tag: &str, immutable: bool) -> Record {
+        Record {
             digest: "aa".to_owned(),
             tag: tag.to_owned(),
             immutable,
             checked: None,
-        })
+        }
     }
 
     /// The time `seconds` after the Unix epoch.
@@ -134,17 +105,17 @@ mod tests {
     }
 
     /// A mutable release of `tag` that GitHub confirmed at `checked`.
-    fn checked(tag: &str, checked: SystemTime) -> Installed {
+    fn checked(tag: &str, checked: SystemTime) -> Record {
         let seconds = checked
             .duration_since(SystemTime::UNIX_EPOCH)
             .expect("after the epoch")
             .as_secs();
-        Installed::Recorded(Record {
+        Record {
             digest: "aa".to_owned(),
             tag: tag.to_owned(),
             immutable: false,
             checked: Some(seconds),
-        })
+        }
     }
 
     #[test]
@@ -164,37 +135,19 @@ mod tests {
     #[test]
     fn parses_a_record() {
         assert_eq!(
-            Installed::parse(r#"{"digest":"aa","tag":"0.33.1","immutable":true}"#),
+            Record::parse(r#"{"digest":"aa","tag":"0.33.1","immutable":true}"#),
             Some(record("0.33.1", true))
         );
     }
 
     #[test]
-    fn parses_a_bare_digest_as_a_legacy_install() {
-        assert_eq!(
-            Installed::parse("aa\n"),
-            Some(Installed::Legacy {
-                digest: "aa".to_owned()
-            })
-        );
+    fn parses_a_bare_digest_as_nothing_recorded() {
+        assert_eq!(Record::parse("aa\n"), None);
     }
 
     #[test]
     fn parses_an_empty_file_as_nothing_installed() {
-        assert_eq!(Installed::parse("\n"), None);
-    }
-
-    #[test]
-    fn reports_a_legacy_install_s_digest() {
-        let legacy = Installed::Legacy {
-            digest: "aa".to_owned(),
-        };
-        assert_eq!(legacy.digest(), "aa");
-    }
-
-    #[test]
-    fn reports_a_recorded_install_s_digest() {
-        assert_eq!(record("0.33.1", true).digest(), "aa");
+        assert_eq!(Record::parse("\n"), None);
     }
 
     #[test]
@@ -231,14 +184,6 @@ mod tests {
     }
 
     #[test]
-    fn is_unsettled_for_a_legacy_install() {
-        let legacy = Installed::Legacy {
-            digest: "aa".to_owned(),
-        };
-        assert!(!settled(Some(&legacy), "0.33.1", at(0), None, None));
-    }
-
-    #[test]
     fn is_unsettled_with_nothing_installed() {
         assert!(!settled(None, "0.33.1", at(0), None, None));
     }
@@ -260,7 +205,7 @@ mod tests {
     #[test]
     fn parses_when_github_last_confirmed_the_build() {
         assert_eq!(
-            Installed::parse(
+            Record::parse(
                 r#"{"digest":"aa","tag":"nightly","immutable":false,"checked":1800000000}"#
             ),
             Some(checked("nightly", at(1_800_000_000)))

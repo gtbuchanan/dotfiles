@@ -27,7 +27,7 @@ The manifest's embedded schema and the `Instance` struct in `src/main.rs` descri
 
 The install directory holds a `.github-release-asset` file recording, as one line of JSON, the digest it was installed from, the tag, whether GitHub reported that release immutable, and when GitHub last confirmed the build. `test` reads the asset's digest from GitHub's releases API and compares the two, so it updates only when GitHub serves a new build. When the API can't be reached, an existing install counts as current, so an offline apply keeps it rather than failing.
 
-An install from an immutable release of the instance's tag skips the API altogether: that release can't have changed, and Termux applies its document on every `chezmoi apply`, which would otherwise spend GitHub's 60 unauthenticated requests an hour on answers known in advance. A file holding only a bare digest, as installs made before the JSON record do, is asked about as before.
+An install from an immutable release of the instance's tag skips the API altogether: that release can't have changed, and Termux applies its document on every `chezmoi apply`, which would otherwise spend GitHub's 60 unauthenticated requests an hour on answers known in advance.
 
 A mutable release can change under its tag, so `set` asks about it again once `checkEvery` has passed since GitHub last confirmed the build, and records the new confirmation when the build still matches. `test` uses the confirmation but never records one, so it changes nothing on disk. A confirmation dated after the clock's current time counts as expired.
 

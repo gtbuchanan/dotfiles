@@ -6,7 +6,7 @@
 
 mod fetch;
 
-use dotfiles_dsc_github_release_asset::record::{self, Installed};
+use dotfiles_dsc_github_release_asset::record::{self, Record};
 use dotfiles_dsc_github_release_asset::release::{self, Latest, in_desired_state};
 use dotfiles_dsc_install::digest::Digest;
 use dotfiles_dsc_install::swap;
@@ -56,9 +56,7 @@ struct Instance {
 impl Instance {
     /// This instance as installed now.
     fn actual(&self) -> Instance {
-        let digest = self
-            .installed()
-            .map(|installed| installed.digest().to_owned());
+        let digest = self.installed().map(|installed| installed.digest);
         Instance {
             repo: self.repo.clone(),
             tag: self.tag.clone(),
@@ -127,8 +125,8 @@ impl Instance {
     }
 
     /// What the install directory records about the build in it.
-    fn installed(&self) -> Option<Installed> {
-        swap::installed(&self.path, STAMP).and_then(|text| Installed::parse(&text))
+    fn installed(&self) -> Option<Record> {
+        swap::installed(&self.path, STAMP).and_then(|text| Record::parse(&text))
     }
 
     /// Whether GitHub needn't be asked about the install: it's from an
@@ -148,7 +146,7 @@ impl Instance {
     /// Records that GitHub confirmed the install just now, so the next
     /// `checkEvery` of applies needn't ask it again.
     fn confirm(&self) -> Result<(), String> {
-        let Some(Installed::Recorded(record)) = self.installed() else {
+        let Some(record) = self.installed() else {
             return Ok(());
         };
         record
@@ -168,7 +166,7 @@ impl Instance {
             (None, None) => Latest::Unreachable,
         };
         let installed = self.installed();
-        let digest = installed.as_ref().map(Installed::digest);
+        let digest = installed.as_ref().map(|record| record.digest.as_str());
         in_desired_state(self.exist, digest, latest)
     }
 }
