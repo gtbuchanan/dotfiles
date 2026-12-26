@@ -377,6 +377,7 @@ version = "0.0.0"
 dependencies = [
  "dotfiles-dsc-install",
  "dotfiles-dsc-resource",
+ "dotfiles-test-utils",
  "serde",
  "serde_json",
  "tempfile",
