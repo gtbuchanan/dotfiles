@@ -131,3 +131,235 @@ fn matches(facts: &Facts<'_>, latest: Option<&Asset>) -> bool {
         .map(|record| record.digest.as_str());
     crate::release::in_desired_state(facts.instance.exist, installed, latest)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::instance::fixtures::instance;
+    use serde_json::{Value, json};
+    use std::path::Path;
+
+    const NOW: u64 = 1_000_000;
+
+    fn now() -> SystemTime {
+        SystemTime::UNIX_EPOCH + Duration::from_secs(NOW)
+    }
+
+    /// An install of `digest` from 1.0.0.
+    fn installed(digest: &str, immutable: bool, checked: Option<u64>) -> Record {
+        Record {
+            digest: digest.to_owned(),
+            tag: "1.0.0".to_owned(),
+            immutable,
+            checked,
+        }
+    }
+
+    /// What the resource finds about `instance` with `installed`, or
+    /// nothing, in its directory.
+    fn facts(instance: &Instance, installed: impl Into<Option<Record>>) -> Facts<'_> {
+        let installed = installed.into();
+        Facts {
+            instance,
+            present: installed.is_some(),
+            installed,
+            now: now(),
+            check_every: instance.check_every().expect("a duration"),
+        }
+    }
+
+    fn with(extra: &Value) -> Instance {
+        instance(Path::new("tool"), extra)
+    }
+
+    /// The properties of an instance that accepts a mutable release.
+    fn mutable() -> Value {
+        json!({"requireImmutable": false})
+    }
+
+    /// The asset GitHub serves with `digest`.
+    fn serving(digest: &str, immutable: bool) -> Asset {
+        Asset {
+            url: format!("https://example.test/{digest}"),
+            digest: digest.to_owned(),
+            immutable,
+        }
+    }
+
+    #[test]
+    fn needs_nothing_to_test_an_immutable_install_of_its_tag() {
+        let instance = with(&json!({}));
+        let facts = facts(&instance, installed("aa", true, None));
+        assert_eq!(need(&facts, Operation::Test), Need::Nothing);
+    }
+
+    #[test]
+    fn needs_nothing_to_set_an_immutable_install_of_its_tag() {
+        let instance = with(&json!({}));
+        let facts = facts(&instance, installed("aa", true, None));
+        assert_eq!(need(&facts, Operation::Set), Need::Nothing);
+    }
+
+    #[test]
+    fn needs_nothing_to_test_a_mutable_install_github_confirmed_recently() {
+        let instance = with(&json!({"requireImmutable": false, "checkEvery": "1h"}));
+        let facts = facts(&instance, installed("aa", false, Some(NOW - 60)));
+        assert_eq!(need(&facts, Operation::Test), Need::Nothing);
+    }
+
+    #[test]
+    fn needs_the_latest_build_to_test_a_mutable_install() {
+        let instance = with(&mutable());
+        let facts = facts(&instance, installed("aa", false, None));
+        assert_eq!(need(&facts, Operation::Test), Need::Latest);
+    }
+
+    #[test]
+    fn needs_nothing_to_test_an_install_against_its_pin() {
+        let instance = with(&json!({"digest": "aa"}));
+        let facts = facts(&instance, installed("cc", false, None));
+        assert_eq!(need(&facts, Operation::Test), Need::Nothing);
+    }
+
+    #[test]
+    fn needs_the_latest_build_to_set_a_pin_not_installed() {
+        let instance = with(&json!({"digest": "aa"}));
+        let facts = facts(&instance, installed("cc", false, None));
+        assert_eq!(need(&facts, Operation::Set), Need::Latest);
+    }
+
+    #[test]
+    fn needs_nothing_to_set_an_unwanted_install() {
+        let instance = with(&json!({"_exist": false}));
+        let facts = facts(&instance, installed("aa", true, None));
+        assert_eq!(need(&facts, Operation::Set), Need::Nothing);
+    }
+
+    #[test]
+    fn tests_an_install_github_confirmed_recently_as_in_state_whatever_it_serves() {
+        let instance = with(&json!({"requireImmutable": false, "checkEvery": "1h"}));
+        let facts = facts(&instance, installed("aa", false, Some(NOW - 60)));
+        assert!(in_desired_state(&facts, Some(&serving("bb", false))));
+    }
+
+    #[test]
+    fn tests_an_install_behind_the_build_github_serves_as_out_of_state() {
+        let instance = with(&mutable());
+        let facts = facts(&instance, installed("aa", false, None));
+        assert!(!in_desired_state(&facts, Some(&serving("bb", false))));
+    }
+
+    #[test]
+    fn tests_an_install_of_the_build_github_serves_as_in_state() {
+        let instance = with(&mutable());
+        let facts = facts(&instance, installed("aa", false, None));
+        assert!(in_desired_state(&facts, Some(&serving("aa", false))));
+    }
+
+    #[test]
+    fn tests_an_install_as_in_state_when_github_is_unreachable() {
+        let instance = with(&mutable());
+        let facts = facts(&instance, installed("aa", false, None));
+        assert!(in_desired_state(&facts, None));
+    }
+
+    #[test]
+    fn tests_an_install_of_another_build_than_its_pin_as_out_of_state() {
+        let instance = with(&json!({"digest": "aa"}));
+        let facts = facts(&instance, installed("cc", false, None));
+        assert!(!in_desired_state(&facts, None));
+    }
+
+    #[test]
+    fn tests_an_unwanted_install_as_out_of_state() {
+        let instance = with(&json!({"_exist": false}));
+        let facts = facts(&instance, installed("aa", true, None));
+        assert!(!in_desired_state(&facts, None));
+    }
+
+    #[test]
+    fn installs_the_build_github_serves_when_nothing_is_installed() {
+        let instance = with(&json!({}));
+        let facts = facts(&instance, None);
+        assert_eq!(
+            decide(&facts, Some(serving("aa", true))),
+            Ok(Action::Install {
+                asset: serving("aa", true),
+                record: Record {
+                    digest: "aa".to_owned(),
+                    tag: "1.0.0".to_owned(),
+                    immutable: true,
+                    checked: Some(NOW),
+                },
+            })
+        );
+    }
+
+    #[test]
+    fn installs_the_build_github_serves_over_an_older_one() {
+        let instance = with(&mutable());
+        let facts = facts(&instance, installed("aa", false, None));
+        let action = decide(&facts, Some(serving("bb", false)));
+        assert!(matches!(action, Ok(Action::Install { asset, .. }) if asset.digest == "bb"));
+    }
+
+    #[test]
+    fn keeps_an_install_of_the_build_github_serves() {
+        let instance = with(&mutable());
+        let facts = facts(&instance, installed("aa", false, None));
+        assert_eq!(decide(&facts, Some(serving("aa", false))), Ok(Action::Keep));
+    }
+
+    #[test]
+    fn keeps_an_install_github_confirmed_recently_whatever_it_serves() {
+        let instance = with(&json!({"requireImmutable": false, "checkEvery": "1h"}));
+        let facts = facts(&instance, installed("aa", false, Some(NOW - 60)));
+        assert_eq!(decide(&facts, Some(serving("bb", false))), Ok(Action::Keep));
+    }
+
+    #[test]
+    fn fails_with_nothing_installed_when_github_is_unreachable() {
+        let instance = with(&json!({}));
+        let facts = facts(&instance, None);
+        assert!(decide(&facts, None).is_err());
+    }
+
+    #[test]
+    fn confirms_a_mutable_install_github_still_serves() {
+        let instance = with(&json!({"requireImmutable": false, "checkEvery": "1h"}));
+        let facts = facts(&instance, installed("aa", false, Some(NOW - 7200)));
+        assert_eq!(
+            decide(&facts, Some(serving("aa", false))),
+            Ok(Action::Confirm(Record {
+                digest: "aa".to_owned(),
+                tag: "1.0.0".to_owned(),
+                immutable: false,
+                checked: Some(NOW),
+            }))
+        );
+    }
+
+    #[test]
+    fn removes_an_unwanted_install() {
+        let instance = with(&json!({"_exist": false}));
+        let facts = facts(&instance, installed("aa", true, None));
+        assert_eq!(decide(&facts, None), Ok(Action::Remove));
+    }
+
+    #[test]
+    fn removes_an_unwanted_directory_without_a_record() {
+        let instance = with(&json!({"_exist": false}));
+        let facts = Facts {
+            present: true,
+            ..facts(&instance, None)
+        };
+        assert_eq!(decide(&facts, None), Ok(Action::Remove));
+    }
+
+    #[test]
+    fn keeps_nothing_installed_when_nothing_is_wanted() {
+        let instance = with(&json!({"_exist": false}));
+        let facts = facts(&instance, None);
+        assert_eq!(decide(&facts, None), Ok(Action::Keep));
+    }
+}

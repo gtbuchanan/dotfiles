@@ -96,3 +96,51 @@ impl Instance {
         unpack::unpack(self.strip_components, self.executable.as_deref())
     }
 }
+
+/// Instances the other modules' tests build.
+#[cfg(test)]
+pub(crate) mod fixtures {
+    use super::Instance;
+    use serde_json::{Value, json};
+    use std::path::Path;
+
+    /// An instance installing into `path`, with `extra` properties.
+    pub(crate) fn instance(path: &Path, extra: &Value) -> Instance {
+        let mut instance = json!({
+            "repo": "owner/tool",
+            "tag": "1.0.0",
+            "asset": "tool.tar.gz",
+            "path": path,
+        });
+        if let (Some(instance), Some(extra)) = (instance.as_object_mut(), extra.as_object()) {
+            instance.extend(extra.clone());
+        }
+        serde_json::from_value(instance).expect("an instance")
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::fixtures::instance;
+    use serde_json::json;
+    use std::path::Path;
+    use std::time::Duration;
+
+    #[test]
+    fn reads_check_every_as_a_duration() {
+        let instance = instance(Path::new("tool"), &json!({"checkEvery": "1h"}));
+        assert_eq!(instance.check_every(), Ok(Some(Duration::from_hours(1))));
+    }
+
+    #[test]
+    fn refuses_a_check_every_that_isnt_a_duration() {
+        let instance = instance(Path::new("tool"), &json!({"checkEvery": "daily"}));
+        assert!(instance.check_every().is_err());
+    }
+
+    #[test]
+    fn reads_a_pin_without_its_sha256_prefix() {
+        let instance = instance(Path::new("tool"), &json!({"digest": "sha256:aa"}));
+        assert_eq!(instance.pinned(), Some("aa"));
+    }
+}
