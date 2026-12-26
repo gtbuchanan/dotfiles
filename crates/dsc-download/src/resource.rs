@@ -93,3 +93,121 @@ impl<E: Effects> Resource for Download<E> {
         Ok(state(instance, None))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::instance::fixtures::{URL, instance};
+    use crate::record::Record;
+    use dotfiles_dsc_install::unpack::Unpack;
+    use serde_json::{Value, json};
+    use std::cell::{Cell, RefCell};
+    use std::path::Path;
+    use tempfile::TempDir;
+
+    /// Effects that serve `sums` as the sums file and record each install's
+    /// digest, writing its record where the real install would.
+    struct Fake {
+        sums: String,
+        fetched: Cell<usize>,
+        installs: RefCell<Vec<String>>,
+    }
+
+    impl Fake {
+        /// Effects whose sums file publishes `digest` for the download.
+        fn publishing(digest: &str) -> Self {
+            Self {
+                sums: format!("{digest}  tool.tar.gz\n"),
+                fetched: Cell::new(0),
+                installs: RefCell::new(Vec::new()),
+            }
+        }
+    }
+
+    impl Effects for &Fake {
+        fn sums(&self, _url: &str) -> Result<String, String> {
+            self.fetched.set(self.fetched.get() + 1);
+            Ok(self.sums.clone())
+        }
+
+        fn install(
+            &self,
+            path: &Path,
+            _url: &str,
+            digest: &str,
+            _unpack: &Unpack,
+            record: &str,
+        ) -> Result<(), String> {
+            self.installs.borrow_mut().push(digest.to_owned());
+            fs::create_dir_all(path).map_err(|error| error.to_string())?;
+            fs::write(path.join(record::STAMP), record).map_err(|error| error.to_string())
+        }
+    }
+
+    /// An instance installing into `dir`/tool from a sums file, with `extra`
+    /// properties.
+    fn at(dir: &TempDir, extra: &Value) -> Instance {
+        let mut properties = json!({"checksums": "https://example.test/v1/checksums.txt"});
+        if let (Some(properties), Some(extra)) = (properties.as_object_mut(), extra.as_object()) {
+            properties.extend(extra.clone());
+        }
+        instance(&dir.path().join("tool"), &properties)
+    }
+
+    /// Records an install of `URL` with `digest` in `dir`/tool.
+    fn installed(dir: &TempDir, digest: &str) {
+        let path = dir.path().join("tool");
+        fs::create_dir_all(&path).expect("the install directory");
+        let record = Record {
+            url: URL.to_owned(),
+            digest: digest.to_owned(),
+        };
+        fs::write(
+            path.join(record::STAMP),
+            record.render().expect("the record"),
+        )
+        .expect("the record file");
+    }
+
+    #[test]
+    fn fetches_no_sums_file_to_set_a_current_install() {
+        let dir = tempfile::tempdir().expect("a temp directory");
+        installed(&dir, "aa");
+        let fake = Fake::publishing("bb");
+        let _ = Download::new(&fake).set(&at(&dir, &json!({})));
+        assert_eq!(fake.fetched.get(), 0);
+    }
+
+    #[test]
+    fn installs_the_download_at_the_sha256_the_sums_file_publishes() {
+        let dir = tempfile::tempdir().expect("a temp directory");
+        let fake = Fake::publishing("aa");
+        let _ = Download::new(&fake).set(&at(&dir, &json!({})));
+        assert_eq!(*fake.installs.borrow(), ["aa"]);
+    }
+
+    #[test]
+    fn reports_the_download_it_installed() {
+        let dir = tempfile::tempdir().expect("a temp directory");
+        let fake = Fake::publishing("aa");
+        let actual = Download::new(&fake).set(&at(&dir, &json!({})));
+        assert_eq!(actual.expect("a state").digest.as_deref(), Some("aa"));
+    }
+
+    #[test]
+    fn removes_an_unwanted_install() {
+        let dir = tempfile::tempdir().expect("a temp directory");
+        installed(&dir, "aa");
+        let fake = Fake::publishing("aa");
+        let _ = Download::new(&fake).set(&at(&dir, &json!({"_exist": false})));
+        assert!(!dir.path().join("tool").exists());
+    }
+
+    #[test]
+    fn refuses_to_test_an_instance_giving_both_sha256_and_checksums() {
+        let dir = tempfile::tempdir().expect("a temp directory");
+        let fake = Fake::publishing("aa");
+        let actual = Download::new(&fake).test(&at(&dir, &json!({"sha256": "aa"})));
+        assert!(actual.is_err());
+    }
+}

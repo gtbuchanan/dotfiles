@@ -379,6 +379,7 @@ dependencies = [
  "dotfiles-dsc-resource",
  "serde",
  "serde_json",
+ "tempfile",
 ]
 
 [[package]]

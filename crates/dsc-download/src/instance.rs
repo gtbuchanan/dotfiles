@@ -72,3 +72,23 @@ impl Instance {
         Ok(())
     }
 }
+
+/// Instances the other modules' tests build.
+#[cfg(test)]
+pub(crate) mod fixtures {
+    use super::Instance;
+    use serde_json::{Value, json};
+    use std::path::Path;
+
+    /// The URL fixture instances download.
+    pub(crate) const URL: &str = "https://example.test/v1/tool.tar.gz";
+
+    /// An instance downloading `URL` into `path`, with `extra` properties.
+    pub(crate) fn instance(path: &Path, extra: &Value) -> Instance {
+        let mut instance = json!({"url": URL, "path": path});
+        if let (Some(instance), Some(extra)) = (instance.as_object_mut(), extra.as_object()) {
+            instance.extend(extra.clone());
+        }
+        serde_json::from_value(instance).expect("an instance")
+    }
+}
