@@ -80,3 +80,140 @@ impl<E: Effects> Resource for Font<E> {
         Ok(plan::report(instance, &self.observe(instance)?, None))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::instance::fixtures::instance;
+    use crate::registry::{Changes, Value};
+    use std::cell::{Cell, RefCell};
+    use std::path::{Path, PathBuf};
+    use tempfile::TempDir;
+
+    /// Effects on `platform` whose registry answers `changes` until a
+    /// register clears them, with Termux's home in `home`.
+    struct Fake {
+        platform: Platform,
+        changes: RefCell<Changes>,
+        registers: Cell<usize>,
+        home: TempDir,
+        reloads: Cell<usize>,
+    }
+
+    impl Fake {
+        fn on(platform: Platform) -> Self {
+            Self {
+                platform,
+                changes: RefCell::new(Changes::default()),
+                registers: Cell::new(0),
+                home: tempfile::tempdir().expect("a temp directory"),
+                reloads: Cell::new(0),
+            }
+        }
+    }
+
+    impl Effects for &Fake {
+        fn platform(&self) -> Platform {
+            self.platform
+        }
+
+        fn changes(&self, _dir: &Path) -> Result<Changes, String> {
+            let changes = self.changes.borrow();
+            Ok(Changes {
+                write: changes.write.clone(),
+                remove: changes.remove.clone(),
+                unload: changes.unload.clone(),
+            })
+        }
+
+        fn register(&self, _changes: &Changes) -> Result<(), String> {
+            self.registers.set(self.registers.get() + 1);
+            *self.changes.borrow_mut() = Changes::default();
+            Ok(())
+        }
+
+        fn font_file(&self) -> Result<PathBuf, String> {
+            Ok(self.home.path().join(".termux/font.ttf"))
+        }
+
+        fn reload(&self) -> Result<(), String> {
+            self.reloads.set(self.reloads.get() + 1);
+            Ok(())
+        }
+    }
+
+    fn registering() -> Changes {
+        Changes {
+            write: vec![Value {
+                name: "Mono (TrueType)".to_owned(),
+                data: r"C:\fonts\Mono.ttf".to_owned(),
+            }],
+            ..Changes::default()
+        }
+    }
+
+    #[test]
+    fn registers_the_fonts_on_windows() {
+        let fake = Fake::on(Platform::Windows);
+        *fake.changes.borrow_mut() = registering();
+        let actual = Font::new(&fake).set(&instance(Path::new("fonts"), None));
+        assert_eq!(actual.map(|state| state.registered), Ok(Some(true)));
+    }
+
+    #[test]
+    fn asks_no_registry_off_windows() {
+        let fake = Fake::on(Platform::Other);
+        *fake.changes.borrow_mut() = registering();
+        let actual = Font::new(&fake).test(&instance(Path::new("fonts"), None));
+        assert_eq!(actual.map(|state| state.in_desired_state), Ok(Some(true)));
+    }
+
+    #[test]
+    fn refuses_a_termux_font_off_termux() {
+        let fake = Fake::on(Platform::Other);
+        let actual = Font::new(&fake).get(&instance(Path::new("fonts"), Some("Mono.ttf")));
+        assert!(actual.is_err());
+    }
+
+    /// A font directory in `fake`'s home holding `Mono.ttf`.
+    #[cfg(unix)]
+    fn fonts(fake: &Fake) -> PathBuf {
+        let dir = fake.home.path().join("fonts");
+        std::fs::create_dir_all(&dir).expect("the font directory");
+        std::fs::write(dir.join("Mono.ttf"), "font").expect("the font");
+        dir
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn links_termux_s_font_file_to_the_font() {
+        let fake = Fake::on(Platform::Termux);
+        let dir = fonts(&fake);
+        let _ = Font::new(&fake).set(&instance(&dir, Some("Mono.ttf")));
+        let font_file = fake.home.path().join(".termux/font.ttf");
+        assert_eq!(
+            std::fs::read_link(font_file).ok(),
+            Some(dir.join("Mono.ttf"))
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn reloads_termux_once_the_font_is_linked() {
+        let fake = Fake::on(Platform::Termux);
+        let dir = fonts(&fake);
+        let _ = Font::new(&fake).set(&instance(&dir, Some("Mono.ttf")));
+        assert_eq!(fake.reloads.get(), 1);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn reloads_nothing_once_termux_has_the_font() {
+        let fake = Fake::on(Platform::Termux);
+        let dir = fonts(&fake);
+        let instance = instance(&dir, Some("Mono.ttf"));
+        let _ = Font::new(&fake).set(&instance);
+        let _ = Font::new(&fake).set(&instance);
+        assert_eq!(fake.reloads.get(), 1);
+    }
+}

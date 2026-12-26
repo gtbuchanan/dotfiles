@@ -32,3 +32,24 @@ pub struct Instance {
     )]
     pub(crate) in_desired_state: Option<bool>,
 }
+
+/// Instances the other modules' tests build.
+#[cfg(test)]
+pub(crate) mod fixtures {
+    use super::Instance;
+    use std::path::Path;
+
+    /// An instance making the fonts in `path` available, with `termux_font`
+    /// the terminal's when given.
+    pub(crate) fn instance(path: &Path, termux_font: Option<&str>) -> Instance {
+        Instance {
+            path: path.to_path_buf(),
+            revision: Some("1".to_owned()),
+            termux_font: termux_font.map(str::to_owned),
+            registered: None,
+            termux_linked: None,
+            termux_reloaded: None,
+            in_desired_state: None,
+        }
+    }
+}

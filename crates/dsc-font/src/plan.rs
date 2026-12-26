@@ -56,3 +56,114 @@ pub(crate) fn report(
         in_desired_state,
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::instance::fixtures::instance;
+    use crate::registry::Value;
+    use std::path::Path;
+
+    /// Changes that register one font.
+    fn registering() -> Changes {
+        Changes {
+            write: vec![Value {
+                name: "Mono (TrueType)".to_owned(),
+                data: r"C:\fonts\Mono.ttf".to_owned(),
+            }],
+            ..Changes::default()
+        }
+    }
+
+    fn termux(linked: bool, reloaded: bool) -> State {
+        State { linked, reloaded }
+    }
+
+    #[test]
+    fn accepts_an_instance_without_a_termux_font_anywhere() {
+        let instance = instance(Path::new("fonts"), None);
+        assert_eq!(validate(&instance, Platform::Other), Ok(()));
+    }
+
+    #[test]
+    fn refuses_a_termux_font_off_termux() {
+        let instance = instance(Path::new("fonts"), Some("Mono.ttf"));
+        assert!(validate(&instance, Platform::Windows).is_err());
+    }
+
+    #[test]
+    fn accepts_a_termux_font_on_termux() {
+        let instance = instance(Path::new("fonts"), Some("Mono.ttf"));
+        assert_eq!(validate(&instance, Platform::Termux), Ok(()));
+    }
+
+    #[test]
+    fn refuses_a_termux_font_that_isn_t_a_file_name() {
+        let instance = instance(Path::new("fonts"), Some("../Mono.ttf"));
+        assert!(validate(&instance, Platform::Termux).is_err());
+    }
+
+    #[test]
+    fn finds_fonts_awaiting_registration_unsettled() {
+        let observed = Observed {
+            registry: Some(registering()),
+            termux: None,
+        };
+        assert!(!observed.settled());
+    }
+
+    #[test]
+    fn finds_a_termux_font_awaiting_a_reload_unsettled() {
+        let observed = Observed {
+            registry: None,
+            termux: Some(termux(true, false)),
+        };
+        assert!(!observed.settled());
+    }
+
+    #[test]
+    fn finds_nothing_to_do_settled() {
+        let observed = Observed {
+            registry: Some(Changes::default()),
+            termux: Some(termux(true, true)),
+        };
+        assert!(observed.settled());
+    }
+
+    #[test]
+    fn reports_fonts_awaiting_registration_unregistered() {
+        let observed = Observed {
+            registry: Some(registering()),
+            termux: None,
+        };
+        let report = report(&instance(Path::new("fonts"), None), &observed, None);
+        assert_eq!(report.registered, Some(false));
+    }
+
+    #[test]
+    fn reports_no_registration_where_nothing_registers() {
+        let observed = Observed {
+            registry: None,
+            termux: None,
+        };
+        let report = report(&instance(Path::new("fonts"), None), &observed, None);
+        assert_eq!(report.registered, None);
+    }
+
+    #[test]
+    fn reports_whether_termux_links_and_reloaded_the_font() {
+        let observed = Observed {
+            registry: None,
+            termux: Some(termux(true, false)),
+        };
+        let report = report(
+            &instance(Path::new("fonts"), Some("Mono.ttf")),
+            &observed,
+            None,
+        );
+        assert_eq!(
+            (report.termux_linked, report.termux_reloaded),
+            (Some(true), Some(false))
+        );
+    }
+}
