@@ -398,7 +398,9 @@ version = "0.0.0"
 dependencies = [
  "dotfiles-dsc-resource",
  "dotfiles-dsc-symlink",
+ "dotfiles-test-utils",
  "serde",
+ "serde_json",
  "tempfile",
  "windows-sys 0.101.0",
  "winreg",

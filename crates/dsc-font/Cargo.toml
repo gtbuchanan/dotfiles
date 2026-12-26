@@ -24,6 +24,8 @@ windows-sys = { workspace = true, features = [
 winreg.workspace = true
 
 [dev-dependencies]
+dotfiles-test-utils.workspace = true
+serde_json.workspace = true
 tempfile.workspace = true
 
 [lints]
