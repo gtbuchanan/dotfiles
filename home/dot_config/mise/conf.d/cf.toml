@@ -4,4 +4,4 @@
 # It runs on the node already on PATH, which node.toml pins. Termux
 # disables it in .chezmoitemplates/mise-disable-tools.toml, which says why.
 [tools]
-"npm:cf" = "1.1.0"
+"npm:cf" = "1.4.0"
