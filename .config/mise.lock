@@ -84,6 +84,17 @@ url = "https://github.com/jdx/arbitre/releases/download/v3.1.0/arbitre_3.1.0_win
 url_api = "https://api.github.com/repos/jdx/arbitre/releases/assets/903431530"
 provenance = "github-attestations"
 
+[[tools."github:mstorsjo/llvm-mingw"]]
+version = "20261215"
+backend = "github:mstorsjo/llvm-mingw"
+specifiers = ["20261215"]
+
+[tools."github:mstorsjo/llvm-mingw"."platforms.windows-x64"]
+checksum = "sha256:3a8a99a53ba23f48e8f9c41214e3170a97aeb1b0b7d9dd2eb4e2c514669a2797"
+checksum_source = "mise-versions"
+url = "https://github.com/mstorsjo/llvm-mingw/releases/download/20261215/llvm-mingw-20261215-ucrt-x86_64.zip"
+url_api = "https://api.github.com/repos/mstorsjo/llvm-mingw/releases/assets/887229221"
+
 [[tools."github:taiki-e/cargo-llvm-cov"]]
 version = "0.9.4"
 backend = "github:taiki-e/cargo-llvm-cov"

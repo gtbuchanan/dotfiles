@@ -21,6 +21,11 @@ chezmoi = "2.75.0"
 # The full backend rather than the `arbitre` registry name, which mise only
 # resolves from releases newer than the one CI's mise-setup pins.
 "github:jdx/arbitre" = "3.1.0"
+# The C toolchain the crates link with on Windows, in place of Visual Studio's
+# MSVC: the x86_64-pc-windows-gnullvm Rust host calls its clang to link and
+# its llvm-dlltool for raw-dylib imports. The binaries it links import only
+# Windows' own DLLs and the UCRT, so nothing needs it once they're built.
+"github:mstorsjo/llvm-mingw" = { os = ["windows"], version = "20261215" }
 # gtb's test:cargo measures the crates' coverage with it.
 "github:taiki-e/cargo-llvm-cov" = "0.9.4"
 hk = "2.18.0"
