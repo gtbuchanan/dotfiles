@@ -80,3 +80,103 @@ impl<E: Effects> Resource for GlibcPatch<E> {
         Ok(instance.actual(interpreter, None))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::fixtures::naming;
+    use std::cell::Cell;
+    use std::fs;
+    use tempfile::TempDir;
+
+    /// Effects on an aarch64 machine under the prefix `/usr`, whose `grun
+    /// -c` rewrites the binary to name `patches_to`, and counts its runs.
+    struct Fake {
+        patches_to: String,
+        grun_runs: Cell<usize>,
+        arch: &'static str,
+    }
+
+    const LOADER: &str = "/usr/glibc/lib/ld-linux-aarch64.so.1";
+
+    impl Fake {
+        fn patching_to(interpreter: &str) -> Self {
+            Self {
+                patches_to: interpreter.to_owned(),
+                grun_runs: Cell::new(0),
+                arch: "aarch64",
+            }
+        }
+    }
+
+    impl Effects for &Fake {
+        fn prefix(&self) -> Result<PathBuf, String> {
+            Ok(PathBuf::from("/usr"))
+        }
+
+        fn arch(&self) -> &str {
+            self.arch
+        }
+
+        fn grun(&self, path: &Path) -> Result<(), String> {
+            self.grun_runs.set(self.grun_runs.get() + 1);
+            fs::write(path, naming(&self.patches_to)).map_err(|error| error.to_string())
+        }
+    }
+
+    /// An instance naming a binary in `dir` that names `interpreter`.
+    fn binary(dir: &TempDir, interpreter: &str) -> Instance {
+        let path = dir.path().join("tool");
+        fs::write(&path, naming(interpreter)).expect("the binary");
+        Instance {
+            path,
+            interpreter: None,
+            in_desired_state: None,
+        }
+    }
+
+    #[test]
+    fn sets_nothing_on_a_binary_naming_the_loader() {
+        let dir = tempfile::tempdir().expect("a temp directory");
+        let fake = Fake::patching_to(LOADER);
+        let _ = GlibcPatch::new(&fake).set(&binary(&dir, LOADER));
+        assert_eq!(fake.grun_runs.get(), 0);
+    }
+
+    #[test]
+    fn reports_the_loader_once_grun_patched_the_binary() {
+        let dir = tempfile::tempdir().expect("a temp directory");
+        let fake = Fake::patching_to(LOADER);
+        let actual = GlibcPatch::new(&fake).set(&binary(&dir, "/lib/ld-linux-aarch64.so.1"));
+        assert_eq!(
+            actual.expect("a state").interpreter.as_deref(),
+            Some(LOADER)
+        );
+    }
+
+    #[test]
+    fn fails_when_grun_leaves_another_interpreter() {
+        let dir = tempfile::tempdir().expect("a temp directory");
+        let fake = Fake::patching_to("/lib/ld.so");
+        let actual = GlibcPatch::new(&fake).set(&binary(&dir, "/lib/ld.so"));
+        assert!(actual.is_err());
+    }
+
+    #[test]
+    fn tests_a_binary_naming_another_interpreter_as_out_of_state() {
+        let dir = tempfile::tempdir().expect("a temp directory");
+        let fake = Fake::patching_to(LOADER);
+        let actual = GlibcPatch::new(&fake).test(&binary(&dir, "/lib/ld.so"));
+        assert_eq!(actual.expect("a state").in_desired_state, Some(false));
+    }
+
+    #[test]
+    fn refuses_a_machine_glibc_runner_has_no_loader_for() {
+        let dir = tempfile::tempdir().expect("a temp directory");
+        let fake = Fake {
+            arch: "x86_64",
+            ..Fake::patching_to(LOADER)
+        };
+        assert!(GlibcPatch::new(&fake).get(&binary(&dir, LOADER)).is_err());
+    }
+}

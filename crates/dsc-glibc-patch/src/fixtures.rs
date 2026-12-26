@@ -32,3 +32,10 @@ pub(crate) fn elf(segments: &[(u32, &[u8])]) -> Vec<u8> {
     bytes.extend(data);
     bytes
 }
+
+/// An ELF binary naming `interpreter` as its program interpreter.
+pub(crate) fn naming(interpreter: &str) -> Vec<u8> {
+    let mut path = interpreter.as_bytes().to_vec();
+    path.push(0);
+    elf(&[(PT_LOAD, b""), (PT_INTERP, &path)])
+}
