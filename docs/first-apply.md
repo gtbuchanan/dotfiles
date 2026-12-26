@@ -7,9 +7,10 @@ tree at `HEAD` in a new container, and `--again` applies a second time in the
 container the last run left. `--hosttype ewn` applies for a work host rather
 than the default `personal`, in an image and container of its own.
 
-| Test                               | Image                                                                         | Task                                                                                          |
-| ---------------------------------- | ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `mise run test:first-apply:debian` | [`test/first-apply/debian/Dockerfile`](../test/first-apply/debian/Dockerfile) | [`.config/mise/tasks/test/first-apply/debian`](../.config/mise/tasks/test/first-apply/debian) |
+| Test                               | Image                                                                         | Task                                                                            |
+| ---------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `mise run test:first-apply debian` | [`test/first-apply/debian/Dockerfile`](../test/first-apply/debian/Dockerfile) | [`.config/mise/tasks/test/first-apply`](../.config/mise/tasks/test/first-apply) |
+| `mise run test:first-apply termux` | [`test/first-apply/termux/Dockerfile`](../test/first-apply/termux/Dockerfile) | [`.config/mise/tasks/test/first-apply`](../.config/mise/tasks/test/first-apply) |
 
 ## What the Image Holds
 
@@ -20,10 +21,17 @@ and the container has no key. chezmoi is in `/usr/local/bin`, where a package
 manager would put it, so the apply starts without `~/.local/bin` on PATH, as
 a new host's does.
 
+The Termux image is `termux/termux-docker` at the daemon's architecture, with
+chezmoi and git from `pkg` and nothing else: the apply's own packages script
+installs the rest. A container has no Android framework, so the commands that
+need one get stubs in a directory ahead of `$PREFIX/bin`, each with its reason
+in the Dockerfile.
+
 ## How Long a Run Takes
 
-A run builds every crate from cold, 7 to 11 minutes from Termux, and prints
-nothing for minutes at a time while it links. `docker top <container>
+A run builds every crate from cold, 7 to 11 minutes for Debian and about 30
+for Termux, which also installs its packages, and prints nothing for minutes
+at a time while it builds. `docker top <container>
 -eo pid,etime,args` shows whether it is still moving. `--again` keeps that
 build. `docker commit` of the container to save it ran past five minutes on
 the build tree, so rerun the container instead.

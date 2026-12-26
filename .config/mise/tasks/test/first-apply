@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+#MISE description="Run a first chezmoi apply of HEAD in a fresh container"
+#USAGE arg "<os>" help="The host to apply on" { choices "debian" "termux"; }
+#USAGE flag "--again" help="Apply again in the last run's container, keeping what it installed"
+#USAGE flag "--hosttype <hosttype>" default="personal" help="The host type to apply for" { choices "personal" "ewn"; }
+#USAGE flag "--clean" help="Remove the container and image instead of applying"
+#
+# The image is the host before its first apply (test/first-apply/<os>/Dockerfile),
+# and each run starts a new container from it. --again reruns the apply in the
+# container a run left, which is what a second `chezmoi apply` on that host
+# would do, and keeps its build. See docs/first-apply.md.
+set -euo pipefail
+
+os=${usage_os:?}
+hosttype=${usage_hosttype:-personal}
+# One image and container per OS and host type, so testing one keeps the
+# others'.
+name=dotfiles-first-apply-$os-$hosttype
+
+if [ "${usage_again:-false}" = true ]; then
+  exec docker start --attach "$name"
+fi
+
+if [ "${usage_clean:-false}" = true ]; then
+  docker rm --force "$name" >/dev/null 2>&1 || true
+  docker image rm "$name" >/dev/null 2>&1 || true
+  exec docker image prune --force --filter label=dotfiles.first-apply
+fi
+
+cd "$(git rev-parse --show-toplevel)"
+
+# What each image takes beyond the host type.
+args=()
+case "$os" in
+debian)
+  # The repo's own chezmoi pin, read from the file rather than resolved,
+  # since Termux disables mise's chezmoi, which hides the pin from
+  # `mise current`.
+  args+=(--build-arg "CHEZMOI_VERSION=$(mise config get --file .config/mise.toml tools.chezmoi)")
+  ;;
+termux)
+  # termux-docker's tags name the architecture they run on, which is the
+  # daemon's rather than this host's: from Termux it's the Android Terminal
+  # app's VM.
+  case "$(docker info --format '{{.Architecture}}')" in
+  aarch64 | arm64) args+=(--build-arg TAG=aarch64) ;;
+  x86_64 | amd64) args+=(--build-arg TAG=x86_64) ;;
+  *)
+    echo "termux-docker has no image for this daemon's architecture" >&2
+    exit 1
+    ;;
+  esac
+  ;;
+esac
+
+# Docker streams the build context to its daemon, which a bind mount can't
+# reach from Termux, and git archive sends HEAD as a new host would clone it:
+# committed files only.
+git archive --format=tar HEAD |
+  docker build --tag "$name" --build-arg "HOSTTYPE=$hosttype" "${args[@]}" \
+    --file "test/first-apply/$os/Dockerfile" -
+docker rm --force "$name" >/dev/null 2>&1 || true
+# A rebuild leaves the image it replaced untagged, so each run would add one.
+# Pruned once the container that used it is gone, since Docker keeps an
+# image any container uses.
+docker image prune --force --filter label=dotfiles.first-apply >/dev/null
+# --init reaps orphans, as a host's init does. Without it a process killed by
+# avf's tests stays a zombie, which `kill -0` still finds alive.
+docker run --init --name "$name" "$name"
