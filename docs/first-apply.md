@@ -12,6 +12,15 @@ than the default `personal`, in an image and container of its own.
 | `mise run test:first-apply debian` | [`test/first-apply/debian/Dockerfile`](../test/first-apply/debian/Dockerfile) | [`.config/mise/tasks/test/first-apply`](../.config/mise/tasks/test/first-apply) |
 | `mise run test:first-apply termux` | [`test/first-apply/termux/Dockerfile`](../test/first-apply/termux/Dockerfile) | [`.config/mise/tasks/test/first-apply`](../.config/mise/tasks/test/first-apply) |
 
+## First Apply in CI
+
+[`first-apply.yml`](../.github/workflows/first-apply.yml) runs both tests on
+an Ubuntu runner, whose x86_64 Docker daemon takes termux-docker's `x86_64`
+tag. It runs on every pull request and push to `main`, weekly for what changes
+outside the repo between them, such as packages, releases and mirrors, and by
+hand. It installs mise only to run the task: the apply in the container
+installs its own tools.
+
 ## What the Image Holds
 
 The image holds `HEAD` as `git archive` sends it, so commit what you want

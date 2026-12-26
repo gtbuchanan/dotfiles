@@ -1,0 +1,54 @@
+---
+# A push supersedes the run before it on the same PR or branch.
+concurrency:
+  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+
+jobs:
+  first-apply:
+    name: First Apply (${{ matrix.os }})
+    # Docker on Ubuntu, whose x86_64 daemon termux-docker has a tag for.
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # mise only to run the task, which needs Docker and git and none of the
+      # repo's tools: the apply in the container installs its own. The pin
+      # matches tooling's mise-setup.
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          cache: false
+          install: false
+          version: 2026.12.11
+
+      - env:
+          MISE_TASK_RUN_AUTO_INSTALL: 'false'
+          OS: ${{ matrix.os }}
+        name: Apply
+        run: mise run test:first-apply "$OS"
+        shell: bash
+
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [debian, termux]
+    # A cold Termux run builds every crate and installs its packages.
+    timeout-minutes: 60
+
+name: First Apply
+
+# A first `chezmoi apply` on a fresh Debian host and a fresh Termux device,
+# which no host in use exercises. The weekly run catches what changes outside
+# the repo (packages, releases, mirrors) between pull requests. See
+# docs/first-apply.md.
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  schedule:
+    - cron: '0 9 * * 1'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
