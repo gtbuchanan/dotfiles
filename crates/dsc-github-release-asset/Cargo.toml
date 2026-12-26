@@ -18,6 +18,7 @@ serde.workspace = true
 serde_json.workspace = true
 
 [dev-dependencies]
+dotfiles-test-utils.workspace = true
 tempfile.workspace = true
 
 [lints]

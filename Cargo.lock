@@ -408,6 +408,7 @@ version = "0.0.0"
 dependencies = [
  "dotfiles-dsc-install",
  "dotfiles-dsc-resource",
+ "dotfiles-test-utils",
  "humantime",
  "serde",
  "serde_json",
