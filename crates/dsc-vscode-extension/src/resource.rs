@@ -53,3 +53,144 @@ impl<E: Effects> Resource for VSCodeExtension<E> {
         Ok(instance.report(&after, None))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::VSCodeExtension;
+    use crate::effects::Effects;
+    use crate::fixtures::{instance, reported};
+    use dotfiles_dsc_resource::Resource;
+    use serde_json::json;
+    use std::cell::RefCell;
+    use std::collections::VecDeque;
+
+    /// `code` as queued listings, one per `list`, and recorded runs.
+    #[derive(Default)]
+    struct Fake {
+        /// What each `list` answers in turn: `None` where VS Code isn't on
+        /// PATH.
+        listings: RefCell<VecDeque<Option<&'static str>>>,
+        /// Whether `code` fails.
+        failing: bool,
+        runs: RefCell<Vec<Vec<String>>>,
+    }
+
+    impl Fake {
+        fn listing(listings: &[Option<&'static str>]) -> Self {
+            Self {
+                listings: RefCell::new(listings.iter().copied().collect()),
+                ..Self::default()
+            }
+        }
+
+        fn runs(&self) -> Vec<Vec<String>> {
+            self.runs.borrow().clone()
+        }
+    }
+
+    impl Effects for &Fake {
+        fn list(&self) -> Result<Option<String>, String> {
+            Ok(self
+                .listings
+                .borrow_mut()
+                .pop_front()
+                .expect("a listing queued")
+                .map(str::to_owned))
+        }
+
+        fn code(&self, args: &[String]) -> Result<(), String> {
+            self.runs.borrow_mut().push(args.to_vec());
+            if self.failing {
+                Err("code failed".to_owned())
+            } else {
+                Ok(())
+            }
+        }
+    }
+
+    fn wanted() -> crate::instance::Instance {
+        instance(json!({"extensions": ["a.a", "b.b"]}))
+    }
+
+    #[test]
+    fn gets_the_missing_extensions() {
+        let fake = Fake::listing(&[Some("a.a\n")]);
+        let result = VSCodeExtension::new(&fake).get(&wanted()).expect("get");
+        assert_eq!(reported(&result)["missing"], json!(["b.b"]));
+    }
+
+    #[test]
+    fn tests_a_list_with_one_missing_as_out_of_state() {
+        let fake = Fake::listing(&[Some("a.a\n")]);
+        let result = VSCodeExtension::new(&fake).test(&wanted()).expect("test");
+        assert_eq!(reported(&result)["_inDesiredState"], json!(false));
+    }
+
+    #[test]
+    fn tests_a_list_all_installed_as_in_state() {
+        let fake = Fake::listing(&[Some("a.a\nb.b\n")]);
+        let result = VSCodeExtension::new(&fake).test(&wanted()).expect("test");
+        assert_eq!(reported(&result)["_inDesiredState"], json!(true));
+    }
+
+    #[test]
+    fn tests_an_absent_list_without_vs_code_as_in_state() {
+        let fake = Fake::listing(&[None]);
+        let absent = instance(json!({"extensions": ["a.a"], "_exist": false}));
+        let result = VSCodeExtension::new(&fake).test(&absent).expect("test");
+        assert_eq!(reported(&result)["_inDesiredState"], json!(true));
+    }
+
+    #[test]
+    fn sets_a_settled_list_without_running_code() {
+        let fake = Fake::listing(&[Some("a.a\nb.b\n")]);
+        VSCodeExtension::new(&fake).set(&wanted()).expect("set");
+        assert_eq!(fake.runs(), Vec::<Vec<String>>::new());
+    }
+
+    #[test]
+    fn sets_a_list_by_installing_only_the_missing() {
+        let fake = Fake::listing(&[Some("a.a\n"), Some("a.a\nb.b\n")]);
+        VSCodeExtension::new(&fake).set(&wanted()).expect("set");
+        assert_eq!(fake.runs(), [["--install-extension", "b.b"]]);
+    }
+
+    #[test]
+    fn sets_an_absent_list_by_uninstalling_the_installed() {
+        let fake = Fake::listing(&[Some("a.a\n"), Some("")]);
+        let absent = instance(json!({"extensions": ["a.a", "b.b"], "_exist": false}));
+        VSCodeExtension::new(&fake).set(&absent).expect("set");
+        assert_eq!(fake.runs(), [["--uninstall-extension", "a.a"]]);
+    }
+
+    #[test]
+    fn reports_the_list_as_code_leaves_it() {
+        let fake = Fake::listing(&[Some(""), Some("a.a\nb.b\n")]);
+        let result = VSCodeExtension::new(&fake).set(&wanted()).expect("set");
+        assert_eq!(
+            reported(&result),
+            json!({"extensions": ["a.a", "b.b"], "missing": []})
+        );
+    }
+
+    #[test]
+    fn fails_to_set_when_code_fails() {
+        let fake = Fake {
+            failing: true,
+            ..Fake::listing(&[Some("")])
+        };
+        assert_eq!(
+            VSCodeExtension::new(&fake).set(&wanted()).map(|_| ()),
+            Err("code failed".to_owned())
+        );
+    }
+
+    #[test]
+    fn fails_to_set_when_code_leaves_an_extension_missing() {
+        let fake = Fake::listing(&[Some(""), Some("a.a\n")]);
+        assert_eq!(
+            VSCodeExtension::new(&fake).set(&wanted()).map(|_| ()),
+            Err("code left b.b uninstalled".to_owned())
+        );
+    }
+}

@@ -561,6 +561,7 @@ dependencies = [
  "dotfiles-dsc-resource",
  "dotfiles-find-program",
  "serde",
+ "serde_json",
 ]
 
 [[package]]

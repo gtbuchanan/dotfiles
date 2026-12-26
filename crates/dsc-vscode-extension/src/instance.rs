@@ -49,3 +49,41 @@ impl Instance {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::Unsettled;
+    use crate::fixtures::{instance, reported};
+    use serde_json::json;
+
+    fn ids(ids: &[&str]) -> Vec<String> {
+        ids.iter().map(|&id| id.to_owned()).collect()
+    }
+
+    #[test]
+    fn reports_the_missing_extensions() {
+        let declared = instance(json!({"extensions": ["a.a", "b.b"]}));
+        assert_eq!(
+            reported(&declared.report(&Unsettled::Missing(ids(&["b.b"])), Some(false))),
+            json!({"extensions": ["a.a", "b.b"], "missing": ["b.b"], "_inDesiredState": false})
+        );
+    }
+
+    #[test]
+    fn reports_the_absent_extensions_still_installed() {
+        let declared = instance(json!({"extensions": ["a.a"], "_exist": false}));
+        assert_eq!(
+            reported(&declared.report(&Unsettled::Present(ids(&["a.a"])), None)),
+            json!({"extensions": ["a.a"], "present": ["a.a"]})
+        );
+    }
+
+    #[test]
+    fn reports_an_absent_list_none_of_which_is_installed_as_not_existing() {
+        let declared = instance(json!({"extensions": ["a.a"], "_exist": false}));
+        assert_eq!(
+            reported(&declared.report(&Unsettled::Present(Vec::new()), None)),
+            json!({"extensions": ["a.a"], "present": [], "_exist": false})
+        );
+    }
+}
