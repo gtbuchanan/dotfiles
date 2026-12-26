@@ -1,8 +1,13 @@
 //! The decisions behind the `Dotfiles.Windows/PathEntry` DSC resource, which
 //! owns one entry of a PATH-like variable. It asserts only that the entry is
 //! present and, given an anchor, that it comes before that anchor, so several
-//! instances on one variable never contend for a position. The registry is
-//! the caller's concern; everything here works on the list of entries.
+//! instances on one variable never contend for a position. The registry
+//! reaches it through `effects::Effects`.
+
+pub mod effects;
+mod instance;
+mod plan;
+pub mod resource;
 
 /// What one resource instance asks of a PATH-like variable.
 pub struct Desired<'a> {

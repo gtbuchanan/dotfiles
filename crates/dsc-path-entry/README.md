@@ -12,7 +12,7 @@ The manifest declares the type name and version, the instance schema, and how `d
 dsc-path-entry get|test|set --input '<instance JSON>'
 ```
 
-The binary prints the resulting state as JSON on stdout. An error goes to stderr behind `dsc-path-entry:` with exit code 1. The manifest's embedded schema and the `Instance` struct in `src/main.rs` describe the same properties, so a change to one needs the other. The struct rejects unknown properties. `set` declares `handlesExist` and `implementsPretest`: the binary tests for itself and writes only when the state differs, and `_exist: false` removes the entry.
+The binary prints the resulting state as JSON on stdout. An error goes to stderr behind `dsc-path-entry:` with exit code 1. The manifest's embedded schema and the `Instance` struct in `src/instance.rs` describe the same properties, so a change to one needs the other. The struct rejects unknown properties. `set` declares `handlesExist` and `implementsPretest`: the binary tests for itself and writes only when the state differs, and `_exist: false` removes the entry.
 
 ## Instance properties
 
