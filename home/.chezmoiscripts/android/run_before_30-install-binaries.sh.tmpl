@@ -13,8 +13,19 @@
 #
 # The host type decides which wrappers the task installs. It goes in from here
 # because the task can't ask chezmoi while an apply holds its state.
+#
+# So do the mise settings Termux needs, which mise reads from
+# ~/.config/mise/conf.d, deployed by a first apply only after this runs.
+# Without termux.toml's os and libc, mise looks for android builds of the
+# repo's pins, which hk and most others don't publish. Without the disable
+# list, it installs pins Termux can't run from their linux builds: it
+# compiles node from source, and rustup has no Android host.
+{{- $termux := include "dot_config/mise/conf.d/termux.toml" | fromToml }}
 
 set -euo pipefail
 
 DOTFILES_HOSTTYPE={{ .hosttype | quote }} \
+  MISE_OS={{ $termux.settings.os | quote }} \
+  MISE_LIBC={{ $termux.settings.libc | quote }} \
+  MISE_DISABLE_TOOLS={{ (includeTemplate "mise-disable-tools.toml" . | fromToml).settings.disable_tools | join "," | quote }} \
   exec mise -C "$CHEZMOI_WORKING_TREE" run --quiet install:binaries

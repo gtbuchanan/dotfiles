@@ -154,7 +154,7 @@ regex manager. Go template directives would make a file unparseable and push it
 back onto one. So the per-host split stays out of the pins: a tool gated by
 platform alone names its platforms in its own `os` option, and one gated by
 host type is disabled in
-[`disable-tools.toml.tmpl`](../home/dot_config/mise/conf.d/disable-tools.toml.tmpl),
+[`mise-disable-tools.toml`](../home/.chezmoitemplates/mise-disable-tools.toml),
 which holds no versions for Renovate to read. Every host deploys every pin, so
 one shared `mise.lock` matches all of them. Only `termux.toml` and
 `sshd.toml`, which carry settings and hooks rather than pins, are left out
@@ -281,11 +281,11 @@ pick gnu builds, which can't load on bionic. musl builds lock under
 lockfiles include it, and later `mise lock` runs keep it.
 
 The android entries in
-[`disable-tools.toml.tmpl`](../home/dot_config/mise/conf.d/disable-tools.toml.tmpl)
+[`mise-disable-tools.toml`](../home/.chezmoitemplates/mise-disable-tools.toml)
 turn off tools whose linux build fails here or that Termux packages anyway.
 Most then come from PATH, as `pkg` builds or release fetches (below).
-`powershell` gets no replacement: its only user, the psscriptanalyzer hk step,
-doesn't run on Termux. Each entry carries its own rationale; update it there
+`powershell` comes from the DSC user document instead, as a build Termux can
+run. Each entry carries its own rationale; update it there
 when a tool's Android story changes.
 
 ## Termux Proxy for Static Network Clients
@@ -301,7 +301,7 @@ and [`run_after_90-services.sh`](../home/.chezmoiscripts/android/run_after_90-se
 keeps its termux-services service enabled. A linked tool fails while privoxy
 is down, and the processes it starts inherit the proxy, as hk's steps do. uv can't be proxied this way, because
 mise's pipx backend bypasses the link; its `disable_tools` entry in
-[`disable-tools.toml.tmpl`](../home/dot_config/mise/conf.d/disable-tools.toml.tmpl)
+[`mise-disable-tools.toml`](../home/.chezmoitemplates/mise-disable-tools.toml)
 explains.
 
 ## hk Pre-Commit Toolchain on Termux
@@ -338,7 +338,7 @@ a repo's `hk.pkl` amends, and the package follows Termux's cadence.
 
 The full per-tool breakdown (which backend fails and why each tool takes the
 route it does) lives beside each android entry in
-[`conf.d/disable-tools.toml.tmpl`](../home/dot_config/mise/conf.d/disable-tools.toml.tmpl).
+[`mise-disable-tools.toml`](../home/.chezmoitemplates/mise-disable-tools.toml).
 
 ## hk Toolchain Version Pinning
 

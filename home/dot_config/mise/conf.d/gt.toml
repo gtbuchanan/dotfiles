@@ -1,5 +1,5 @@
-# gt, Gitea's CLI, which replaced tea. disable-tools.toml.tmpl disables it on
-# work hosts. On Termux, ~/.local/bin/wrappers/gt runs it through the proxy.
+# gt, Gitea's CLI, which replaced tea. .chezmoitemplates/mise-disable-tools.toml
+# disables it on work hosts. On Termux, ~/.local/bin/wrappers/gt runs it through the proxy.
 #
 # Renovate's mise manager has no `forgejo` backend, so the `renovate:`
 # annotation hands the pin to a regex manager instead (see renovate.json).

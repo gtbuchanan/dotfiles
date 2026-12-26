@@ -1,6 +1,6 @@
   # Everyday Termux tools the apply itself doesn't run (those are in
   # run_onchange_before_20-packages.sh). Some stand in for mise tools that
-  # dot_config/mise/conf.d/disable-tools.toml.tmpl turns off; its entries say
+  # .chezmoitemplates/mise-disable-tools.toml turns off; its entries say
   # why. Installed when missing, never upgraded; `pkg upgrade` does that.
   #
   # chromium is what playwright-cli drives here

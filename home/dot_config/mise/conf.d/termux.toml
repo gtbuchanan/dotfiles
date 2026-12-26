@@ -13,8 +13,8 @@
 DOTNET_SYSTEM_GLOBALIZATION_INVARIANT = "1"
 
 [settings]
-# Termux's disable_tools lives in disable-tools.toml.tmpl: setting it here
-# would replace that list, not extend it.
+# Termux's disable_tools lives in .chezmoitemplates/mise-disable-tools.toml:
+# setting it here would replace that list, not extend it.
 #
 # Lock and install as linux. As android, mise re-locks every pin for
 # android-arm64 and fails on any without an android build, even disabled ones.

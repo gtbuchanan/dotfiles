@@ -1,7 +1,8 @@
 {{- /* Only fragments that carry more than tool pins are gated here. A pin is
-       gated by its tool's `os` option, or by disable-tools.toml.tmpl where the
-       host type decides, so every host deploys the same pins and the shared
-       mise.lock matches all of them. See docs/mise.md. */}}
+       gated by its tool's `os` option, or by
+       .chezmoitemplates/mise-disable-tools.toml where the host type decides,
+       so every host deploys the same pins and the shared mise.lock matches
+       all of them. See docs/mise.md. */}}
 {{- if ne .chezmoi.os "android" }}
 termux.toml
 {{- end }}

@@ -2,7 +2,8 @@
 # pnpmfile hook through `node`. Without a pin here, a project's pin leaves a
 # shim that finds no version outside that project.
 #
-# Termux disables it in disable-tools.toml.tmpl, which says why.
+# Termux disables it in .chezmoitemplates/mise-disable-tools.toml, which says
+# why.
 #
 # Plain TOML, not a template, so Renovate's mise manager can read the version
 # (docs/mise.md).
