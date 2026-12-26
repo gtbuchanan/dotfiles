@@ -1,6 +1,11 @@
-//! The decisions behind the `Dotfiles.Termux/Package` DSC resource, which
-//! keeps a list of Termux packages installed. Reading dpkg's answer is pure
-//! here; running `dpkg-query` and `pkg` is the caller's concern.
+//! The logic behind the `Dotfiles.Termux/Package` DSC resource, which keeps a
+//! list of Termux packages installed. Running `dpkg-query` and `pkg` reaches
+//! it through `effects::Effects`.
+
+pub mod effects;
+mod instance;
+mod plan;
+pub mod resource;
 
 use std::collections::BTreeSet;
 
