@@ -644,6 +644,22 @@
         "lint:eslint"
       ]
     },
+    "dotfiles-dsc-list#lint": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "clippy",
+        "--package=dotfiles-dsc-list",
+        "--locked",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "dependsOn": [
+        "lint:eslint"
+      ]
+    },
     "dotfiles-dsc-mise-install#build": {
       "cache": true,
       "command": [

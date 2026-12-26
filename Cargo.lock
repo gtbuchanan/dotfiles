@@ -436,6 +436,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "dotfiles-dsc-list"
+version = "0.0.0"
+
+[[package]]
 name = "dotfiles-dsc-mise-install"
 version = "0.0.0"
 dependencies = [

@@ -1,0 +1,10 @@
+[package]
+name = "dotfiles-dsc-list"
+version = "0.0.0"
+edition.workspace = true
+publish.workspace = true
+readme = "README.md"
+rust-version.workspace = true
+
+[lints]
+workspace = true
