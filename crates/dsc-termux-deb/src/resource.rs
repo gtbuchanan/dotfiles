@@ -53,3 +53,72 @@ impl<E: Effects> Resource for Deb<E> {
         Ok(instance.actual(after, None))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::instance::fixtures::instance;
+    use std::cell::{Cell, RefCell};
+    use std::collections::VecDeque;
+    use std::ffi::OsString;
+
+    /// Effects that answer each `dpkg-query` with the next of `queries`, the
+    /// last one again once they run out, and record each apt-get run.
+    struct Fake {
+        queries: RefCell<VecDeque<String>>,
+        apt_runs: Cell<usize>,
+    }
+
+    impl Fake {
+        fn answering(queries: &[&str]) -> Self {
+            Self {
+                queries: RefCell::new(queries.iter().map(|query| (*query).to_owned()).collect()),
+                apt_runs: Cell::new(0),
+            }
+        }
+    }
+
+    impl Effects for &Fake {
+        fn query(&self, _package: &str) -> Result<String, String> {
+            let mut queries = self.queries.borrow_mut();
+            let next = if queries.len() > 1 {
+                queries.pop_front()
+            } else {
+                queries.front().cloned()
+            };
+            next.ok_or_else(|| "no answer".to_owned())
+        }
+
+        fn apt_get(&self, _args: &[OsString]) -> Result<(), String> {
+            self.apt_runs.set(self.apt_runs.get() + 1);
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn sets_nothing_when_the_pin_is_installed() {
+        let fake = Fake::answering(&["1.0.0\tii "]);
+        let _ = Deb::new(&fake).set(&instance());
+        assert_eq!(fake.apt_runs.get(), 0);
+    }
+
+    #[test]
+    fn reports_the_version_it_installed() {
+        let fake = Fake::answering(&["0.9.0\tii ", "1.0.0\tii "]);
+        let actual = Deb::new(&fake).set(&instance());
+        assert_eq!(actual.expect("a state").installed.as_deref(), Some("1.0.0"));
+    }
+
+    #[test]
+    fn fails_when_the_install_leaves_another_version() {
+        let fake = Fake::answering(&["0.9.0\tii "]);
+        assert!(Deb::new(&fake).set(&instance()).is_err());
+    }
+
+    #[test]
+    fn tests_another_version_as_out_of_state() {
+        let fake = Fake::answering(&["0.9.0\tii "]);
+        let actual = Deb::new(&fake).test(&instance());
+        assert_eq!(actual.expect("a state").in_desired_state, Some(false));
+    }
+}

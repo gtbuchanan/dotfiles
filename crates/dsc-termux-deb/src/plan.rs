@@ -47,3 +47,49 @@ pub(crate) fn verify(instance: &Instance, after: Option<&str>) -> Result<(), Str
         ))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::instance::fixtures::{instance, relative};
+
+    #[test]
+    fn runs_nothing_when_the_pin_is_installed() {
+        assert_eq!(steps(&instance(), Some("1.0.0")), Ok(Vec::new()));
+    }
+
+    /// The argument the last of `steps` ends on.
+    fn installs(steps: &[Vec<OsString>]) -> Option<&OsString> {
+        steps.last().and_then(|args| args.last())
+    }
+
+    #[test]
+    fn installs_the_deb_when_another_version_is_installed() {
+        let instance = instance();
+        let steps = steps(&instance, Some("0.9.0")).expect("steps");
+        assert_eq!(installs(&steps), Some(&instance.path.into_os_string()));
+    }
+
+    #[test]
+    fn installs_the_deb_when_nothing_is_installed() {
+        let instance = instance();
+        let steps = steps(&instance, None).expect("steps");
+        assert_eq!(installs(&steps), Some(&instance.path.into_os_string()));
+    }
+
+    #[test]
+    fn leaves_a_relative_path_alone_while_the_pin_is_installed() {
+        assert_eq!(steps(&relative(), Some("1.0.0")), Ok(Vec::new()));
+    }
+
+    #[test]
+    fn accepts_an_install_that_left_the_pin() {
+        assert_eq!(verify(&instance(), Some("1.0.0")), Ok(()));
+    }
+
+    #[test]
+    fn rejects_an_install_that_left_another_version() {
+        let error = verify(&instance(), Some("0.9.0")).expect_err("a rejection");
+        assert!(error.contains("left tool at 0.9.0, not 1.0.0"), "{error}");
+    }
+}

@@ -40,3 +40,30 @@ impl Instance {
         }
     }
 }
+
+/// Instances the other modules' tests build.
+#[cfg(test)]
+pub(crate) mod fixtures {
+    use super::Instance;
+    use std::path::PathBuf;
+
+    /// An instance pinning `tool` to 1.0.0 from a `.deb` at an absolute path.
+    pub(crate) fn instance() -> Instance {
+        Instance {
+            package: "tool".to_owned(),
+            version: "1.0.0".to_owned(),
+            // Absolute on every OS the suite runs on; Windows needs a drive.
+            path: std::env::temp_dir().join("tool.deb"),
+            installed: None,
+            in_desired_state: None,
+        }
+    }
+
+    /// An instance pinning `tool` to 1.0.0 from a `.deb` at a relative path.
+    pub(crate) fn relative() -> Instance {
+        Instance {
+            path: PathBuf::from("tool.deb"),
+            ..instance()
+        }
+    }
+}
