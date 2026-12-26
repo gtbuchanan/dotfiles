@@ -66,17 +66,3 @@
         - name: {{ $name | quote }}
           version: {{ $version | quote }}
 {{- end }}
-{{- if eq .chezmoi.os "windows" }}
-  # Globals once installed here that must not stay. pnpm's bw is a batch
-  # shim, and the bw wrapper runs the standalone build, so a bw.cmd on PATH
-  # could stand in for the wrapper.
-  - name: retiredPnpmGlobals
-    type: Dotfiles/PnpmGlobal
-    dependsOn:
-      - "[resourceId('Dotfiles/MiseInstall', 'miseInstall')]"
-    properties:
-      _exist: false
-      pnpmHome: "[path(envvar('LOCALAPPDATA'), 'pnpm')]"
-      packages:
-        - name: "@bitwarden/cli"
-{{- end }}

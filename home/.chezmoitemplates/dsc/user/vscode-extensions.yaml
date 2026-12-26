@@ -1,6 +1,5 @@
   # VS Code extensions. The winget-packages shard installs VS Code itself, so
-  # the list depends on it; the retired list needs no VS Code, since without
-  # one no extension is installed. Included by dsc/user.yaml on Windows.
+  # the list depends on it. Included by dsc/user.yaml on Windows.
   - name: vsCodeExtensions
     type: Dotfiles/VSCodeExtension
     dependsOn:
@@ -33,10 +32,3 @@
         - justusadam.language-haskell
         - zunix.edgerouter-conf
 {{- end }}
-  - name: vsCodeExtensionsRetired
-    type: Dotfiles/VSCodeExtension
-    properties:
-      _exist: false
-      extensions:
-        # Polyglot Notebooks is deprecated, so hosts that have it lose it.
-        - ms-dotnettools.dotnet-interactive-vscode

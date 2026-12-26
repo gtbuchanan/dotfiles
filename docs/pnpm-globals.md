@@ -55,7 +55,7 @@ Renovate's pnpm-catalog support picks up version bumps and opens PRs.
 ## Retiring a Global Package
 
 Dropping a name from the shard's list only stops managing it: the global stays
-installed. To remove it from hosts that have it, also name it in the
-`retiredPnpmGlobals` instance, whose `_exist: false` has the resource uninstall
-each package listed there. Only Windows has that instance so far; another OS
-gets one of its own the same way.
+installed. To remove it from hosts that have it, also name it in a
+`Dotfiles/PnpmGlobal` instance with `_exist: false`, which has the resource
+uninstall each package listed there. Drop that instance once every host has
+applied it.
