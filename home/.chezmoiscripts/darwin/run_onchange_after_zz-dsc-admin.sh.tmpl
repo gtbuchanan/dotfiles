@@ -13,6 +13,7 @@ cat >"$document" <<'DOCUMENT'
 {{ includeTemplate "dsc/admin.yaml" . }}
 DOCUMENT
 
+{{ template "local-bin-path.sh" . }}
 {{ template "find-dsc.sh" . }}
 # By full path, since sudo resets PATH.
 dsc=$(find_dsc)

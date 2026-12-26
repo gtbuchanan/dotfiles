@@ -11,6 +11,7 @@ cat >"$document" <<'DOCUMENT'
 {{ includeTemplate "dsc/user.yaml" . }}
 DOCUMENT
 
+{{ template "local-bin-path.sh" . }}
 {{ template "find-dsc.sh" . }}
 dsc=$(find_dsc)
 

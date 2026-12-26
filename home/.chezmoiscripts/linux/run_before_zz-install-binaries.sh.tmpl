@@ -11,5 +11,5 @@
 # runs a missing binary. zz- sorts it after the bootstraps it needs.
 
 set -euo pipefail
-
+{{ template "local-bin-path.sh" . }}
 exec mise -C "$CHEZMOI_WORKING_TREE" run --quiet install:binaries
