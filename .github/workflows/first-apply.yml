@@ -7,8 +7,7 @@ concurrency:
 jobs:
   first-apply:
     name: First Apply (${{ matrix.os }})
-    # Docker on Ubuntu, whose x86_64 daemon termux-docker has a tag for.
-    runs-on: ubuntu-26.04
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -31,7 +30,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [android, debian]
+        include:
+          # arm64, which every Android device the repo targets is: its
+          # Termux shards install aarch64 builds only, so an x86_64 daemon
+          # would test a platform nothing runs.
+          - os: android
+            runner: ubuntu-26.04-arm
+          - os: debian
+            runner: ubuntu-26.04
     # A cold Termux run builds every crate and installs its packages.
     timeout-minutes: 60
 

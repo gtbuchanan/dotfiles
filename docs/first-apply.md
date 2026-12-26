@@ -15,8 +15,9 @@ than the default `personal`, in an image and container of its own.
 ## First Apply in CI
 
 [`first-apply.yml`](../.github/workflows/first-apply.yml) runs both tests on
-an Ubuntu runner, whose x86_64 Docker daemon takes termux-docker's `x86_64`
-tag. It runs on every pull request and push to `main`, weekly for what changes
+Ubuntu runners: Debian on x86_64, and android on arm64, since every device
+the repo targets is arm64 and its Termux shards install aarch64 builds only.
+It runs on every pull request and push to `main`, weekly for what changes
 outside the repo between them, such as packages, releases and mirrors, and by
 hand. It installs mise only to run the task: the apply in the container
 installs its own tools.
