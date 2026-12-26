@@ -1,0 +1,82 @@
+//! Runs the built `dsc-pnpm-global` against a stub pnpm on PATH: what the
+//! binary wires together, while the library's tests drive each decision
+//! through a fake pnpm.
+
+use dotfiles_test_utils::Sandbox;
+use std::process::{Command, Output};
+
+/// What `pnpm ls -g --json` prints with `tool` 1.0.0 installed.
+const LISTING: &str = r#"[{"path":"/g","dependencies":{"tool":{"version":"1.0.0"}}}]"#;
+
+/// An instance holding `tool` at 1.0.0, with `extra` properties.
+fn instance(extra: &serde_json::Value) -> String {
+    let mut instance = serde_json::json!({"packages": [{"name": "tool", "version": "1.0.0"}]});
+    if let (Some(instance), Some(extra)) = (instance.as_object_mut(), extra.as_object()) {
+        instance.extend(extra.clone());
+    }
+    instance.to_string()
+}
+
+/// A sandbox whose `bin/pnpm` answers every run with `LISTING`.
+fn listing() -> Sandbox {
+    let sandbox = Sandbox::new();
+    let _ = sandbox.answering_stub("bin/pnpm", LISTING);
+    sandbox
+}
+
+fn run(sandbox: &Sandbox, operation: &str, instance: &str) -> Output {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_dsc-pnpm-global"));
+    command
+        .args([operation, "--input", instance])
+        .env("PATH", sandbox.path_with("bin"));
+    sandbox.output(&mut command)
+}
+
+#[test]
+fn tests_a_package_at_its_pinned_version_as_in_state() {
+    let sandbox = listing();
+
+    let output = run(&sandbox, "test", &instance(&serde_json::json!({})));
+
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(stdout.contains(r#""_inDesiredState":true"#), "{stdout}");
+}
+
+#[test]
+fn keeps_pnpm_s_output_off_its_own() {
+    let sandbox = listing();
+
+    let output = run(&sandbox, "get", &instance(&serde_json::json!({})));
+
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(!stdout.contains(r#""path":"/g""#), "{stdout}");
+}
+
+#[test]
+fn hands_pnpm_the_instance_s_home() {
+    let sandbox = listing();
+    sandbox.record_env("bin/pnpm", "PNPM_HOME");
+    let home = sandbox.root().join("home").display().to_string();
+
+    let _ = run(
+        &sandbox,
+        "get",
+        &instance(&serde_json::json!({"pnpmHome": home})),
+    );
+
+    assert_eq!(sandbox.recorded_env("bin/pnpm", "PNPM_HOME"), Some(home));
+}
+
+#[test]
+fn reports_pnpm_failing() {
+    let sandbox = Sandbox::new();
+    let _ = sandbox.failing_stub("bin/pnpm", 1);
+
+    let output = run(&sandbox, "get", &instance(&serde_json::json!({})));
+
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        stderr.contains("pnpm ls -g --json --depth 0 failed"),
+        "{stderr}"
+    );
+}
