@@ -304,6 +304,15 @@ specifiers = ["1.100.1"]
 components = "clippy,llvm-tools-preview,rustfmt"
 profile = "minimal"
 
+[[tools.rust]]
+version = "1.100.1-x86_64-pc-windows-gnullvm"
+backend = "core:rust"
+specifiers = ["1.100.1-x86_64-pc-windows-gnullvm"]
+
+[tools.rust.options]
+components = "clippy,llvm-tools-preview,rustfmt"
+profile = "minimal"
+
 [[tools.shellcheck]]
 version = "0.12.0"
 backend = "aqua:koalaman/shellcheck"

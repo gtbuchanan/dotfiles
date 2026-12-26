@@ -18,6 +18,18 @@
   "customManagers": [
     {
       "customType": "regex",
+      "datasourceTemplate": "rust-version",
+      "depNameTemplate": "rust",
+      "description": "The Windows rust pin in .config/mise.toml, whose version carries the x86_64-pc-windows-gnullvm host triple. Renovate's mise manager reads only the first rust entry, so this matches the second for the rust group to move with it.",
+      "managerFilePatterns": [
+        "/^\\.config/mise\\.toml$/"
+      ],
+      "matchStrings": [
+        "version = \"(?<currentValue>\\d+\\.\\d+\\.\\d+)-x86_64-pc-windows-gnullvm\""
+      ]
+    },
+    {
+      "customType": "regex",
       "managerFilePatterns": [
         "/^home/\\.chezmoidata/.+\\.ya?ml$/"
       ],
@@ -139,6 +151,13 @@
     ]
   },
   "packageRules": [
+    {
+      "description": "Both rust pins in .config/mise.toml, the one Renovate's mise manager reads and the Windows one the regex manager reads, move in one PR, so a bump never leaves Windows on the old release.",
+      "groupName": "rust",
+      "matchDepNames": [
+        "rust"
+      ]
+    },
     {
       "allowedVersions": "!/^v?3\\.4\\.0-preview\\.5$/",
       "description": "DSC 3.4.0-preview.5 ships resource manifests without their executables (PowerShell/DSC#1863), so every resource but a few fails to run. Skip it; later releases are offered as usual.",

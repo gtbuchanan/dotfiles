@@ -52,6 +52,20 @@ powershell = { version = "7.7.1", postinstall = "pwsh -NoProfile -File scripts/p
 # RUSTUP_TOOLCHAIN over this pin. Termux disables it in favor of its `rust`
 # package (see conf.d/termux.toml). cargo-llvm-cov reads coverage with
 # llvm-tools-preview, which only a rustup-managed toolchain can add.
-rust = { components = "clippy,llvm-tools-preview,rustfmt", profile = "minimal", version = "1.100.1" }
+#
+# On Windows the toolchain is the x86_64-pc-windows-gnullvm host, which links
+# with llvm-mingw above rather than Visual Studio's MSVC, so a new host builds
+# the crates before anything installs Visual Studio. Build scripts compile for
+# the host, which is why the host and not only the target changes. Both
+# entries move together.
+rust = [
+  { components = "clippy,llvm-tools-preview,rustfmt", os = [
+    "linux",
+    "macos",
+  ], profile = "minimal", version = "1.100.1" },
+  { components = "clippy,llvm-tools-preview,rustfmt", os = [
+    "windows",
+  ], profile = "minimal", version = "1.100.1-x86_64-pc-windows-gnullvm" },
+]
 shellcheck = "0.12.0"
 shfmt = "3.15.0"
