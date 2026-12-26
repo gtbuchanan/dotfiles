@@ -169,15 +169,8 @@ impl Resource for VSComponents {
             );
         }
         let after = instance.observe()?.unsettled;
-        if !after.is_settled() {
-            let state = match after {
-                Unsettled::Missing(_) => "uninstalled",
-                Unsettled::Present(_) => "installed",
-            };
-            return Err(format!(
-                "the Visual Studio installer left {} {state}",
-                after.ids().join(" ")
-            ));
+        if let Some(leftover) = after.leftover("the Visual Studio installer", String::as_str) {
+            return Err(leftover);
         }
         Ok(instance.report(&after, None))
     }

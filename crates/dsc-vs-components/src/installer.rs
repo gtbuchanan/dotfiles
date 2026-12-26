@@ -19,7 +19,7 @@ pub fn modify_args(path: &str, unsettled: &Unsettled) -> Vec<String> {
         .map(str::to_owned)
         .chain(
             unsettled
-                .ids()
+                .items()
                 .iter()
                 .flat_map(|id| [flag.to_owned(), id.clone()]),
         )
