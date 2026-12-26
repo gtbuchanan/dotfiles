@@ -10,4 +10,4 @@ mod unsettled;
 pub use check::{exported, installed, listed};
 pub use import::{SourceDetails, import_args, import_document, source_details};
 pub use package::{Package, Pinned};
-pub use unsettled::{Unsettled, unsettled};
+pub use unsettled::{Unsettled, ids, uninstalls, unsettled};

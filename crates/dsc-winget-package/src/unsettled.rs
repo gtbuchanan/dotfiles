@@ -1,20 +1,13 @@
 //! How far a list is from what its instance asks, and what settles it.
 
 use crate::package::Package;
-use std::collections::BTreeSet;
 
 /// The packages of an instance winget doesn't hold as the instance asks,
 /// by the instance's `_exist`.
-#[derive(Debug, PartialEq, Eq)]
-pub enum Unsettled {
-    /// Kept installed: the packages not installed now.
-    Missing(Vec<Package>),
-    /// Kept uninstalled: the packages installed now.
-    Present(Vec<Package>),
-}
+pub type Unsettled = dotfiles_dsc_list::Unsettled<Package>;
 
-/// How far `packages` are from `exist`, asking `installed` about each,
-/// each package named once whatever its case, in the list's order.
+/// How far `packages` are from `exist`, asking `installed` about each
+/// package's ID, by `dotfiles_dsc_list::unsettled`'s rules.
 ///
 /// # Errors
 ///
@@ -24,98 +17,53 @@ pub fn unsettled(
     exist: bool,
     mut installed: impl FnMut(&str) -> Result<bool, String>,
 ) -> Result<Unsettled, String> {
-    let mut seen = BTreeSet::new();
-    let mut off = Vec::new();
-    for package in packages {
-        let id = package.id();
-        if seen.insert(id.to_lowercase()) && installed(id)? != exist {
-            off.push(package.clone());
-        }
-    }
-    Ok(if exist {
-        Unsettled::Missing(off)
-    } else {
-        Unsettled::Present(off)
+    dotfiles_dsc_list::try_unsettled(packages, exist, Package::id, |package| {
+        installed(package.id())
     })
 }
 
-impl Unsettled {
-    /// The packages unsettled.
-    #[must_use]
-    pub fn packages(&self) -> &[Package] {
-        match self {
-            Unsettled::Missing(packages) | Unsettled::Present(packages) => packages,
-        }
-    }
+/// The IDs of the packages `unsettled` names, in order.
+#[must_use]
+pub fn ids(unsettled: &Unsettled) -> Vec<String> {
+    unsettled
+        .items()
+        .iter()
+        .map(|package| package.id().to_owned())
+        .collect()
+}
 
-    /// The IDs of the packages unsettled, in order.
-    #[must_use]
-    pub fn ids(&self) -> Vec<String> {
-        self.packages()
-            .iter()
-            .map(|package| package.id().to_owned())
-            .collect()
-    }
-
-    /// Whether winget holds the instance as it asks.
-    #[must_use]
-    pub fn is_settled(&self) -> bool {
-        self.packages().is_empty()
-    }
-
-    /// The `_exist` to report: true unless the instance keeps its packages
-    /// uninstalled and none is installed.
-    #[must_use]
-    pub fn exist(&self) -> bool {
-        match self {
-            Unsettled::Missing(_) => true,
-            Unsettled::Present(ids) => !ids.is_empty(),
-        }
-    }
-
-    /// The `winget uninstall` argument lists that remove these packages
-    /// from `source`, one run per package, since `winget import` has no
-    /// counterpart that removes. Missing packages install through one
-    /// import, so they need none.
-    #[must_use]
-    pub fn uninstalls(&self, source: &str) -> Vec<Vec<String>> {
-        let Unsettled::Present(_) = self else {
-            return Vec::new();
-        };
-        self.ids()
-            .iter()
-            .map(|id| {
-                [
-                    "uninstall",
-                    "--id",
-                    id.as_str(),
-                    "--exact",
-                    "--source",
-                    source,
-                    "--silent",
-                    "--accept-source-agreements",
-                    "--disable-interactivity",
-                ]
-                .map(str::to_owned)
-                .to_vec()
-            })
-            .collect()
-    }
-
-    /// Where a `set` left packages unsettled, the error that names them.
-    #[must_use]
-    pub fn leftover(&self) -> Option<String> {
-        let state = match self {
-            Unsettled::Missing(_) => "uninstalled",
-            Unsettled::Present(_) => "installed",
-        };
-        (!self.is_settled()).then(|| format!("winget left {} {state}", self.ids().join(" ")))
-    }
+/// The `winget uninstall` argument lists that remove the packages
+/// `unsettled` names from `source`, one run per package, since
+/// `winget import` has no counterpart that removes. Missing packages install
+/// through one import, so they need none.
+#[must_use]
+pub fn uninstalls(unsettled: &Unsettled, source: &str) -> Vec<Vec<String>> {
+    let Unsettled::Present(_) = unsettled else {
+        return Vec::new();
+    };
+    ids(unsettled)
+        .iter()
+        .map(|id| {
+            [
+                "uninstall",
+                "--id",
+                id.as_str(),
+                "--exact",
+                "--source",
+                source,
+                "--silent",
+                "--accept-source-agreements",
+                "--disable-interactivity",
+            ]
+            .map(str::to_owned)
+            .to_vec()
+        })
+        .collect()
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{Unsettled, unsettled};
+    use super::{Unsettled, uninstalls, unsettled};
     use crate::package::Package;
 
     fn ids(ids: &[&str]) -> Vec<Package> {
@@ -167,7 +115,7 @@ mod tests {
     #[test]
     fn runs_no_uninstall_for_a_missing_package() {
         assert_eq!(
-            Unsettled::Missing(ids(&["Git.Git"])).uninstalls("winget"),
+            uninstalls(&Unsettled::Missing(ids(&["Git.Git"])), "winget"),
             Vec::<Vec<String>>::new()
         );
     }
@@ -175,7 +123,7 @@ mod tests {
     #[test]
     fn uninstalls_each_present_package() {
         assert_eq!(
-            Unsettled::Present(ids(&["Git.Git"])).uninstalls("winget"),
+            uninstalls(&Unsettled::Present(ids(&["Git.Git"])), "winget"),
             vec![strings(&[
                 "uninstall",
                 "--id",
@@ -188,18 +136,5 @@ mod tests {
                 "--disable-interactivity",
             ])]
         );
-    }
-
-    #[test]
-    fn names_the_packages_a_set_left_missing() {
-        assert_eq!(
-            Unsettled::Missing(ids(&["Git.Git", "Brave.Brave"])).leftover(),
-            Some("winget left Git.Git Brave.Brave uninstalled".to_owned())
-        );
-    }
-
-    #[test]
-    fn leaves_nothing_to_report_once_settled() {
-        assert_eq!(Unsettled::Missing(Vec::new()).leftover(), None);
     }
 }

@@ -5,8 +5,8 @@
 
 use dotfiles_dsc_resource::Resource;
 use dotfiles_dsc_winget_package::{
-    Package, Unsettled, exported, import_args, import_document, installed, listed, source_details,
-    unsettled,
+    Package, Unsettled, exported, ids, import_args, import_document, installed, listed,
+    source_details, uninstalls, unsettled,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
@@ -146,8 +146,8 @@ impl Instance {
     /// This instance as winget holds it now, given what `observe` found.
     fn report(&self, unsettled: &Unsettled, in_desired_state: Option<bool>) -> Instance {
         let (missing, present) = match unsettled {
-            Unsettled::Missing(_) => (Some(unsettled.ids()), None),
-            Unsettled::Present(_) => (None, Some(unsettled.ids())),
+            Unsettled::Missing(_) => (Some(ids(unsettled)), None),
+            Unsettled::Present(_) => (None, Some(ids(unsettled))),
         };
         Instance {
             packages: self.packages.clone(),
@@ -186,11 +186,11 @@ impl Resource for WinGetPackage {
         if let Unsettled::Missing(missing) = &before {
             import(&instance.source, missing)?;
         }
-        for args in before.uninstalls(&instance.source) {
+        for args in uninstalls(&before, &instance.source) {
             run(&args)?;
         }
         let after = instance.observe()?;
-        if let Some(leftover) = after.leftover() {
+        if let Some(leftover) = after.leftover("winget", Package::id) {
             return Err(leftover);
         }
         Ok(instance.report(&after, None))

@@ -556,6 +556,7 @@ dependencies = [
 name = "dotfiles-dsc-winget-package"
 version = "0.0.0"
 dependencies = [
+ "dotfiles-dsc-list",
  "dotfiles-dsc-resource",
  "dotfiles-test-utils",
  "serde",
