@@ -6,137 +6,68 @@
 //! the instance as JSON; see dsc-font.dsc.resource.json beside this crate's
 //! manifest.
 
-mod termux_font;
 #[cfg(windows)]
 mod windows;
 
+use dotfiles_dsc_font::effects::{Effects, Platform};
 use dotfiles_dsc_font::registry::Changes;
-use dotfiles_dsc_font::termux::State;
-use dotfiles_dsc_resource::Resource;
-use serde::{Deserialize, Serialize};
-use std::path::PathBuf;
-use std::process::ExitCode;
+use dotfiles_dsc_font::resource::Font;
+use std::path::{Path, PathBuf};
+use std::process::{Command, ExitCode};
 
-/// One instance of the resource, as dsc passes it and as it's reported back.
-#[derive(Deserialize, Serialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct Instance {
-    path: PathBuf,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    revision: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    termux_font: Option<String>,
-    /// Reported, never asked for, on Windows: whether every font in `path` is
-    /// registered with the user, and no font gone from it still is.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    registered: Option<bool>,
-    /// Reported, never asked for, when the instance names a `termuxFont`:
-    /// whether Termux's font file links to it.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    termux_linked: Option<bool>,
-    /// Reported, never asked for, when the instance names a `termuxFont`:
-    /// whether Termux has reloaded it at `revision`.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    termux_reloaded: Option<bool>,
-    #[serde(
-        rename = "_inDesiredState",
-        default,
-        skip_serializing_if = "Option::is_none"
-    )]
-    in_desired_state: Option<bool>,
-}
+/// The resource's effects as the binary has them: the OS it was built for,
+/// the registry on Windows, and Termux's home and reload command.
+struct Live;
 
-/// What the instance has of its desired state now.
-struct Observed {
-    /// On Windows, what brings the registrations up to date.
-    registry: Option<Changes>,
-    /// With a `termuxFont`, what Termux has of it.
-    termux: Option<State>,
-}
-
-impl Observed {
-    fn settled(&self) -> bool {
-        self.registry.as_ref().is_none_or(Changes::is_empty)
-            && self.termux.is_none_or(State::settled)
-    }
-}
-
-impl Instance {
-    fn observe(&self) -> Result<Observed, String> {
-        if let Some(font) = self.termux_font.as_deref() {
-            if !cfg!(target_os = "android") {
-                return Err("termuxFont applies on Termux only".to_owned());
-            }
-            dotfiles_dsc_font::termux::check(font)?;
-        }
-        #[cfg(windows)]
-        let registry = Some(windows::changes(&self.path)?);
-        #[cfg(not(windows))]
-        let registry = None;
-        let termux = self
-            .termux_font
-            .as_deref()
-            .map(|font| {
-                termux_font::observe(
-                    &termux_font::font_file()?,
-                    &self.path,
-                    font,
-                    self.revision.as_deref(),
-                )
-            })
-            .transpose()?;
-        Ok(Observed { registry, termux })
-    }
-
-    /// This instance as it stands, from what was `observed`.
-    fn report(&self, observed: &Observed, in_desired_state: Option<bool>) -> Instance {
-        Instance {
-            path: self.path.clone(),
-            revision: self.revision.clone(),
-            termux_font: self.termux_font.clone(),
-            registered: observed.registry.as_ref().map(Changes::is_empty),
-            termux_linked: observed.termux.map(|state| state.linked),
-            termux_reloaded: observed.termux.map(|state| state.reloaded),
-            in_desired_state,
+impl Effects for Live {
+    fn platform(&self) -> Platform {
+        if cfg!(windows) {
+            Platform::Windows
+        } else if cfg!(target_os = "android") {
+            Platform::Termux
+        } else {
+            Platform::Other
         }
     }
-}
 
-/// The resource: the fonts in a directory made available to the OS, as
-/// `Instance` describes.
-struct Font;
-
-impl Resource for Font {
-    type Instance = Instance;
-
-    fn get(&self, instance: &Instance) -> Result<Instance, String> {
-        Ok(instance.report(&instance.observe()?, None))
+    #[cfg(windows)]
+    fn changes(&self, dir: &Path) -> Result<Changes, String> {
+        windows::changes(dir)
     }
 
-    fn test(&self, instance: &Instance) -> Result<Instance, String> {
-        let observed = instance.observe()?;
-        Ok(instance.report(&observed, Some(observed.settled())))
+    #[cfg(not(windows))]
+    fn changes(&self, _dir: &Path) -> Result<Changes, String> {
+        Err("only Windows registers fonts".to_owned())
     }
 
-    fn set(&self, instance: &Instance) -> Result<Instance, String> {
-        let observed = instance.observe()?;
-        #[cfg(windows)]
-        if let Some(changes) = &observed.registry {
-            windows::register(changes)?;
+    #[cfg(windows)]
+    fn register(&self, changes: &Changes) -> Result<(), String> {
+        windows::register(changes)
+    }
+
+    #[cfg(not(windows))]
+    fn register(&self, _changes: &Changes) -> Result<(), String> {
+        Err("only Windows registers fonts".to_owned())
+    }
+
+    fn font_file(&self) -> Result<PathBuf, String> {
+        std::env::var_os("HOME")
+            .map(|home| PathBuf::from(home).join(".termux/font.ttf"))
+            .ok_or_else(|| "HOME is not set".to_owned())
+    }
+
+    fn reload(&self) -> Result<(), String> {
+        let status = Command::new("termux-reload-settings")
+            .status()
+            .map_err(|error| format!("couldn't run termux-reload-settings: {error}"))?;
+        if status.success() {
+            Ok(())
+        } else {
+            Err(format!("termux-reload-settings failed: {status}"))
         }
-        if let (Some(font), Some(state)) = (instance.termux_font.as_deref(), observed.termux) {
-            termux_font::set(
-                &termux_font::font_file()?,
-                &instance.path,
-                font,
-                instance.revision.as_deref(),
-                state,
-            )?;
-        }
-        Ok(instance.report(&instance.observe()?, None))
     }
 }
 
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run("dsc-font", &Font)
+    dotfiles_dsc_resource::run("dsc-font", &Font::new(Live))
 }
