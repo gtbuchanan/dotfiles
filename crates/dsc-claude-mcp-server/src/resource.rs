@@ -54,3 +54,204 @@ impl<E: Effects> Resource for ClaudeMcpServer<E> {
         Ok(instance.report(after, None))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::ClaudeMcpServer;
+    use crate::effects::Effects;
+    use crate::instance::Instance;
+    use dotfiles_dsc_resource::Resource;
+    use serde_json::{Value, json};
+    use std::cell::RefCell;
+
+    /// Claude as a config held in memory, which `claude mcp` commands edit
+    /// the way the real one edits its file.
+    #[derive(Default)]
+    struct Fake {
+        config: RefCell<Option<Value>>,
+        /// Whether `claude` exits nonzero.
+        failing: bool,
+        /// Whether `claude` succeeds without changing the config.
+        inert: bool,
+        runs: RefCell<Vec<Vec<String>>>,
+    }
+
+    impl Fake {
+        fn holding(servers: Value) -> Self {
+            Self {
+                config: RefCell::new(Some(Value::Object(
+                    [("mcpServers".to_owned(), servers)].into_iter().collect(),
+                ))),
+                ..Self::default()
+            }
+        }
+
+        fn runs(&self) -> Vec<Vec<String>> {
+            self.runs.borrow().clone()
+        }
+    }
+
+    impl Effects for &Fake {
+        fn config(&self) -> Result<Option<String>, String> {
+            Ok(self.config.borrow().as_ref().map(Value::to_string))
+        }
+
+        fn claude(&self, args: &[String]) -> Result<(), String> {
+            self.runs.borrow_mut().push(args.to_vec());
+            if self.failing {
+                return Err("claude failed".to_owned());
+            }
+            if self.inert {
+                return Ok(());
+            }
+            let mut config = self.config.borrow_mut();
+            let servers = config
+                .get_or_insert_with(|| json!({}))
+                .as_object_mut()
+                .expect("an object")
+                .entry("mcpServers")
+                .or_insert_with(|| json!({}))
+                .as_object_mut()
+                .expect("an object");
+            match args {
+                [_, verb, _, _, name] if verb == "remove" => {
+                    servers.remove(name);
+                }
+                [_, verb, _, _, name, definition] if verb == "add-json" => {
+                    let mut server: Value = serde_json::from_str(definition).expect("a definition");
+                    server["args"] = json!([]);
+                    servers.insert(name.clone(), server);
+                }
+                other => panic!("unexpected claude {other:?}"),
+            }
+            Ok(())
+        }
+    }
+
+    fn instance(value: Value) -> Instance {
+        serde_json::from_value(value).expect("an instance")
+    }
+
+    fn reported(instance: Instance) -> Value {
+        serde_json::to_value(instance).expect("JSON")
+    }
+
+    fn docs() -> Instance {
+        instance(json!({"name": "docs", "server": {"type": "http", "url": "https://x"}}))
+    }
+
+    #[test]
+    fn gets_the_server_as_claude_holds_it() {
+        let fake = Fake::holding(json!({"docs": {"type": "http", "url": "https://old"}}));
+        assert_eq!(
+            reported(ClaudeMcpServer::new(&fake).get(&docs()).expect("get")),
+            json!({"name": "docs", "server": {"type": "http", "url": "https://old"}})
+        );
+    }
+
+    #[test]
+    fn gets_no_server_without_a_config() {
+        let fake = Fake::default();
+        assert_eq!(
+            reported(ClaudeMcpServer::new(&fake).get(&docs()).expect("get")),
+            json!({"name": "docs", "_exist": false})
+        );
+    }
+
+    #[test]
+    fn fails_on_a_config_that_is_not_json() {
+        struct Broken;
+        impl Effects for Broken {
+            fn config(&self) -> Result<Option<String>, String> {
+                Ok(Some("{".to_owned()))
+            }
+            fn claude(&self, _: &[String]) -> Result<(), String> {
+                Ok(())
+            }
+        }
+        assert!(ClaudeMcpServer::new(Broken).get(&docs()).is_err());
+    }
+
+    #[test]
+    fn tests_a_server_held_otherwise_as_out_of_state() {
+        let fake = Fake::holding(json!({"docs": {"type": "http", "url": "https://old"}}));
+        let result = ClaudeMcpServer::new(&fake).test(&docs()).expect("test");
+        assert_eq!(reported(result)["_inDesiredState"], json!(false));
+    }
+
+    #[test]
+    fn tests_a_server_held_as_declared_as_in_state() {
+        let fake = Fake::holding(json!({"docs": {"type": "http", "url": "https://x", "args": []}}));
+        let result = ClaudeMcpServer::new(&fake).test(&docs()).expect("test");
+        assert_eq!(reported(result)["_inDesiredState"], json!(true));
+    }
+
+    #[test]
+    fn refuses_to_test_a_kept_server_without_a_definition() {
+        let fake = Fake::default();
+        let result = ClaudeMcpServer::new(&fake).test(&instance(json!({"name": "docs"})));
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn sets_a_server_held_as_declared_without_running_claude() {
+        let fake = Fake::holding(json!({"docs": {"type": "http", "url": "https://x"}}));
+        ClaudeMcpServer::new(&fake).set(&docs()).expect("set");
+        assert_eq!(fake.runs(), Vec::<Vec<String>>::new());
+    }
+
+    #[test]
+    fn sets_a_missing_server_by_adding_it() {
+        let fake = Fake::default();
+        let result = ClaudeMcpServer::new(&fake).set(&docs()).expect("set");
+        assert_eq!(
+            reported(result),
+            json!({"name": "docs", "server": {"type": "http", "url": "https://x", "args": []}})
+        );
+    }
+
+    #[test]
+    fn sets_a_server_held_otherwise_by_replacing_it() {
+        let fake = Fake::holding(json!({"docs": {"type": "http", "url": "https://old"}}));
+        ClaudeMcpServer::new(&fake).set(&docs()).expect("set");
+        assert_eq!(
+            fake.runs()
+                .iter()
+                .map(|args| args[1].as_str())
+                .collect::<Vec<_>>(),
+            ["remove", "add-json"]
+        );
+    }
+
+    #[test]
+    fn sets_an_unkept_server_by_removing_it() {
+        let fake = Fake::holding(json!({"docs": {"type": "http", "url": "https://x"}}));
+        let absent = instance(json!({"name": "docs", "_exist": false}));
+        let result = ClaudeMcpServer::new(&fake).set(&absent).expect("set");
+        assert_eq!(reported(result), json!({"name": "docs", "_exist": false}));
+    }
+
+    #[test]
+    fn fails_to_set_when_claude_fails() {
+        let fake = Fake {
+            failing: true,
+            ..Fake::default()
+        };
+        assert_eq!(
+            ClaudeMcpServer::new(&fake).set(&docs()).map(reported),
+            Err("claude failed".to_owned())
+        );
+    }
+
+    #[test]
+    fn fails_to_set_when_claude_leaves_the_server_unchanged() {
+        let fake = Fake {
+            inert: true,
+            ..Fake::default()
+        };
+        assert_eq!(
+            ClaudeMcpServer::new(&fake).set(&docs()).map(reported),
+            Err("Claude doesn't hold docs as declared after registering it".to_owned())
+        );
+    }
+}

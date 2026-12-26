@@ -53,3 +53,61 @@ impl Instance {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::Instance;
+    use crate::Desired;
+    use crate::fixtures::server;
+    use serde_json::json;
+
+    fn instance(value: serde_json::Value) -> Instance {
+        serde_json::from_value(value).expect("an instance")
+    }
+
+    #[test]
+    fn desires_a_defined_server_present() {
+        let definition = json!({"type": "http", "url": "https://x"});
+        assert_eq!(
+            instance(json!({"name": "docs", "server": definition})).desired(),
+            Ok(Desired::Present(server(definition)))
+        );
+    }
+
+    #[test]
+    fn refuses_a_server_kept_without_a_definition() {
+        assert_eq!(
+            instance(json!({"name": "docs"})).desired(),
+            Err("a server to keep registered needs its definition".to_owned())
+        );
+    }
+
+    #[test]
+    fn desires_an_unkept_server_absent_whatever_it_defines() {
+        let declared = json!({"name": "docs", "server": {"url": "https://x"}, "_exist": false});
+        assert_eq!(instance(declared).desired(), Ok(Desired::Absent));
+    }
+
+    #[test]
+    fn reports_a_held_server_as_claude_holds_it() {
+        let declared = instance(json!({"name": "docs", "server": {"url": "https://new"}}));
+        let held = server(json!({"url": "https://old", "args": []}));
+        assert_eq!(
+            serde_json::to_value(declared.report(Some(held), Some(false))).expect("JSON"),
+            json!({
+                "name": "docs",
+                "server": {"url": "https://old", "args": []},
+                "_inDesiredState": false,
+            })
+        );
+    }
+
+    #[test]
+    fn reports_an_unheld_server_as_not_existing() {
+        let declared = instance(json!({"name": "docs", "server": {"url": "https://x"}}));
+        assert_eq!(
+            serde_json::to_value(declared.report(None, None)).expect("JSON"),
+            json!({"name": "docs", "_exist": false})
+        );
+    }
+}

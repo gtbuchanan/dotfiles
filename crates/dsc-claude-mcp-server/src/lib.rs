@@ -4,6 +4,8 @@
 //! reaches it through `effects::Effects`.
 
 pub mod effects;
+#[cfg(test)]
+mod fixtures;
 mod instance;
 mod plan;
 pub mod resource;
@@ -95,16 +97,10 @@ pub fn commands(name: &str, desired: &Desired, stored: Option<&Server>) -> Vec<V
 
 #[cfg(test)]
 mod tests {
-    use super::{Desired, Server, commands, config_file, settled, stored};
-    use serde_json::{Value, json};
+    use super::{Desired, commands, config_file, settled, stored};
+    use crate::fixtures::server;
+    use serde_json::json;
     use std::path::{Path, PathBuf};
-
-    fn server(value: Value) -> Server {
-        match value {
-            Value::Object(map) => map,
-            other => panic!("not an object: {other}"),
-        }
-    }
 
     fn strings(args: &[&str]) -> Vec<String> {
         args.iter().map(|&arg| arg.to_owned()).collect()
