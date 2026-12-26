@@ -66,3 +66,100 @@ impl<E: Effects> Resource for PnpmGlobal<E> {
         Ok(plan::report(instance, &after, None))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::instance::fixtures::{instance, listing};
+    use serde_json::json;
+    use std::cell::RefCell;
+    use std::collections::VecDeque;
+
+    /// Effects that answer each `pnpm ls` with the next of `listings`, the
+    /// last one again once they run out, and record every run.
+    struct Fake {
+        listings: RefCell<VecDeque<String>>,
+        runs: RefCell<Vec<(Option<String>, Vec<String>)>>,
+    }
+
+    impl Fake {
+        fn listing(listings: &[String]) -> Self {
+            Self {
+                listings: RefCell::new(listings.iter().cloned().collect()),
+                runs: RefCell::new(Vec::new()),
+            }
+        }
+
+        /// The first argument of each run, in order.
+        fn commands(&self) -> Vec<String> {
+            self.runs
+                .borrow()
+                .iter()
+                .map(|(_, args)| args[0].clone())
+                .collect()
+        }
+    }
+
+    impl Effects for &Fake {
+        fn pnpm(&self, home: Option<&str>, args: &[String]) -> Result<String, String> {
+            self.runs
+                .borrow_mut()
+                .push((home.map(str::to_owned), args.to_vec()));
+            match args[0].as_str() {
+                "ls" => {
+                    let mut listings = self.listings.borrow_mut();
+                    let next = if listings.len() > 1 {
+                        listings.pop_front()
+                    } else {
+                        listings.front().cloned()
+                    };
+                    next.ok_or_else(|| "no listing".to_owned())
+                }
+                "config" => Ok("{}".to_owned()),
+                _ => Ok(String::new()),
+            }
+        }
+    }
+
+    #[test]
+    fn tests_by_listing_alone() {
+        let fake = Fake::listing(&[listing(&[("tool", "0.9.0")])]);
+        let _ = PnpmGlobal::new(&fake).test(&instance(&json!({})));
+        assert_eq!(fake.commands(), ["ls"]);
+    }
+
+    #[test]
+    fn reads_the_config_for_an_instance_giving_one() {
+        let fake = Fake::listing(&[listing(&[("tool", "1.0.0")])]);
+        let _ = PnpmGlobal::new(&fake).test(&instance(&json!({"config": {}})));
+        assert_eq!(fake.commands(), ["ls", "config"]);
+    }
+
+    #[test]
+    fn sets_nothing_when_pnpm_holds_the_instance() {
+        let fake = Fake::listing(&[listing(&[("tool", "1.0.0")])]);
+        let _ = PnpmGlobal::new(&fake).set(&instance(&json!({})));
+        assert_eq!(fake.commands(), ["ls"]);
+    }
+
+    #[test]
+    fn installs_an_outdated_package_then_lists_again() {
+        let fake = Fake::listing(&[listing(&[("tool", "0.9.0")]), listing(&[("tool", "1.0.0")])]);
+        let _ = PnpmGlobal::new(&fake).set(&instance(&json!({})));
+        assert_eq!(fake.commands(), ["ls", "add", "ls"]);
+    }
+
+    #[test]
+    fn fails_when_the_install_leaves_a_package_outdated() {
+        let fake = Fake::listing(&[listing(&[("tool", "0.9.0")])]);
+        let actual = PnpmGlobal::new(&fake).set(&instance(&json!({})));
+        assert!(actual.is_err());
+    }
+
+    #[test]
+    fn runs_pnpm_with_the_instance_s_home() {
+        let fake = Fake::listing(&[listing(&[("tool", "1.0.0")])]);
+        let _ = PnpmGlobal::new(&fake).get(&instance(&json!({"pnpmHome": "/h"})));
+        assert_eq!(fake.runs.borrow()[0].0.as_deref(), Some("/h"));
+    }
+}

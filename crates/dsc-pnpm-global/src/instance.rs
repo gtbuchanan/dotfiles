@@ -45,3 +45,34 @@ pub struct Instance {
     )]
     pub(crate) in_desired_state: Option<bool>,
 }
+
+/// Instances and pnpm answers the other modules' tests build.
+#[cfg(test)]
+pub(crate) mod fixtures {
+    use super::Instance;
+    use serde_json::{Value, json};
+
+    /// An instance holding `tool` at 1.0.0, with `extra` properties.
+    pub(crate) fn instance(extra: &Value) -> Instance {
+        let mut instance = json!({"packages": [{"name": "tool", "version": "1.0.0"}]});
+        if let (Some(instance), Some(extra)) = (instance.as_object_mut(), extra.as_object()) {
+            instance.extend(extra.clone());
+        }
+        serde_json::from_value(instance).expect("an instance")
+    }
+
+    /// An instance keeping `tool` uninstalled.
+    pub(crate) fn unwanted() -> Instance {
+        instance(&json!({"packages": [{"name": "tool"}], "_exist": false}))
+    }
+
+    /// What `pnpm ls -g --json` prints with each of `packages`, a name and
+    /// version, installed.
+    pub(crate) fn listing(packages: &[(&str, &str)]) -> String {
+        let dependencies: serde_json::Map<String, Value> = packages
+            .iter()
+            .map(|(name, version)| ((*name).to_owned(), json!({"version": version})))
+            .collect();
+        json!([{"path": "/g", "dependencies": dependencies}]).to_string()
+    }
+}

@@ -155,3 +155,187 @@ pub(crate) fn report(
 fn strings(args: &[&str]) -> Vec<String> {
     args.iter().map(|&arg| arg.to_owned()).collect()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::instance::fixtures::{instance, listing, unwanted};
+    use serde_json::json;
+
+    const CONFIG: &str = r#"{"permissions":{"tool":{"build":true}}}"#;
+
+    /// What pnpm holds against `instance`, from `listing` and `held`.
+    fn observed(instance: &Instance, listing: &str, held: Option<&str>) -> Observed {
+        let wanted = wanted(instance).expect("a wanted list");
+        observe(instance, &wanted, listing, held).expect("an observation")
+    }
+
+    fn pinned(name: &str, version: &str) -> Pinned {
+        Pinned {
+            name: name.to_owned(),
+            version: version.to_owned(),
+        }
+    }
+
+    fn settled() -> Observed {
+        Observed {
+            outdated: Vec::new(),
+            present: Vec::new(),
+            configured: true,
+        }
+    }
+
+    #[test]
+    fn refuses_a_config_on_an_instance_keeping_its_packages_uninstalled() {
+        let instance = instance(&json!({
+            "packages": [{"name": "tool"}],
+            "_exist": false,
+            "config": {},
+        }));
+        assert!(wanted(&instance).is_err());
+    }
+
+    #[test]
+    fn finds_a_package_at_another_version_outdated() {
+        let instance = instance(&json!({}));
+        let observed = observed(&instance, &listing(&[("tool", "0.9.0")]), None);
+        assert_eq!(observed.outdated, [pinned("tool", "1.0.0")]);
+    }
+
+    #[test]
+    fn finds_an_unwanted_package_present() {
+        let instance = unwanted();
+        let observed = observed(&instance, &listing(&[("tool", "1.0.0")]), None);
+        assert_eq!(observed.present, ["tool"]);
+    }
+
+    #[test]
+    fn finds_a_config_pnpm_holds_configured() {
+        let instance = instance(
+            &json!({"config": serde_json::from_str::<serde_json::Value>(CONFIG).expect("JSON")}),
+        );
+        let observed = observed(&instance, &listing(&[]), Some(CONFIG));
+        assert!(observed.configured);
+    }
+
+    #[test]
+    fn finds_a_config_pnpm_holds_otherwise_unconfigured() {
+        let instance = instance(&json!({"config": {}}));
+        let observed = observed(&instance, &listing(&[]), Some(CONFIG));
+        assert!(!observed.configured);
+    }
+
+    #[test]
+    fn fails_to_observe_a_config_pnpm_wasnt_asked_for() {
+        let instance = instance(&json!({"config": {}}));
+        let wanted = wanted(&instance).expect("a wanted list");
+        assert!(observe(&instance, &wanted, &listing(&[]), None).is_err());
+    }
+
+    #[test]
+    fn sets_the_config_before_installing() {
+        let instance = instance(&json!({"config": {}}));
+        let before = Observed {
+            outdated: vec![pinned("tool", "1.0.0")],
+            configured: false,
+            ..settled()
+        };
+        let firsts: Vec<String> = steps(&instance, &before)
+            .into_iter()
+            .map(|args| args[0].clone())
+            .collect();
+        assert_eq!(firsts, ["config", "add"]);
+    }
+
+    #[test]
+    fn leaves_a_config_pnpm_holds_alone() {
+        let instance = instance(&json!({"config": {}}));
+        let before = Observed {
+            outdated: vec![pinned("tool", "1.0.0")],
+            ..settled()
+        };
+        assert!(
+            steps(&instance, &before)
+                .iter()
+                .all(|args| args[0] != "config")
+        );
+    }
+
+    #[test]
+    fn installs_the_outdated_packages_through_the_pnpmfile() {
+        let instance = instance(&json!({"pnpmfile": "/p.cjs"}));
+        let before = Observed {
+            outdated: vec![pinned("tool", "1.0.0")],
+            ..settled()
+        };
+        assert_eq!(
+            steps(&instance, &before),
+            [["add", "-g", "--config.global-pnpmfile=/p.cjs", "tool@1.0.0"]]
+        );
+    }
+
+    #[test]
+    fn removes_the_unwanted_packages_installed() {
+        let before = Observed {
+            present: vec!["tool".to_owned()],
+            ..settled()
+        };
+        assert_eq!(steps(&unwanted(), &before), [["remove", "-g", "tool"]]);
+    }
+
+    #[test]
+    fn accepts_what_pnpm_holds_once_settled() {
+        assert_eq!(verify(&settled()), Ok(()));
+    }
+
+    #[test]
+    fn rejects_a_package_left_outdated() {
+        let after = Observed {
+            outdated: vec![pinned("tool", "1.0.0")],
+            ..settled()
+        };
+        assert!(verify(&after).is_err());
+    }
+
+    #[test]
+    fn rejects_a_package_left_installed() {
+        let after = Observed {
+            present: vec!["tool".to_owned()],
+            ..settled()
+        };
+        assert!(verify(&after).is_err());
+    }
+
+    #[test]
+    fn rejects_a_config_left_unset() {
+        let after = Observed {
+            configured: false,
+            ..settled()
+        };
+        assert!(verify(&after).is_err());
+    }
+
+    #[test]
+    fn reports_the_outdated_packages_by_name() {
+        let observed = Observed {
+            outdated: vec![pinned("tool", "1.0.0")],
+            ..settled()
+        };
+        let report = report(&instance(&json!({})), &observed, None);
+        assert_eq!(report.outdated, Some(vec!["tool".to_owned()]));
+    }
+
+    #[test]
+    fn reports_an_unwanted_instance_existing_while_a_package_is_installed() {
+        let observed = Observed {
+            present: vec!["tool".to_owned()],
+            ..settled()
+        };
+        assert!(report(&unwanted(), &observed, None).exist);
+    }
+
+    #[test]
+    fn reports_an_unwanted_instance_absent_once_nothing_is_installed() {
+        assert!(!report(&unwanted(), &settled(), None).exist);
+    }
+}
