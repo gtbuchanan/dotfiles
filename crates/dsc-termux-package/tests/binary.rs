@@ -59,3 +59,19 @@ fn reports_pkg_failing() {
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(stderr.contains("pkg install -y proot failed"), "{stderr}");
 }
+
+#[test]
+fn reports_the_install_to_dsc_as_progress() {
+    let sandbox = answering("");
+    let _ = sandbox.answering_stub("bin/pkg", "");
+
+    let output = run(&sandbox, "set");
+
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    let first: serde_json::Value = serde_json::from_str(stderr.lines().next().unwrap_or_default())
+        .unwrap_or_else(|error| panic!("{error}: {stderr}"));
+    assert_eq!(
+        first,
+        serde_json::json!({ "info": "dsc-termux-package: installing proot" })
+    );
+}

@@ -3,6 +3,7 @@
 //! `Effects`.
 
 use crate::effects::Effects;
+use crate::event::Event;
 use crate::instance::Instance;
 use crate::plan;
 use crate::{installed, missing};
@@ -45,7 +46,9 @@ impl<E: Effects> Resource for Package<E> {
     }
 
     fn set(&self, instance: &Instance) -> Result<Instance, String> {
-        if let Some(args) = plan::install_args(&self.missing(instance)?) {
+        let missing = self.missing(instance)?;
+        if let Some(args) = plan::install_args(&missing) {
+            self.effects.report(Event::Installing { packages: missing });
             self.effects.pkg(&args)?;
         }
         let left = self.missing(instance)?;
@@ -65,6 +68,7 @@ mod tests {
     struct Fake {
         queries: RefCell<VecDeque<String>>,
         pkg_runs: Cell<usize>,
+        events: RefCell<Vec<Event>>,
     }
 
     impl Fake {
@@ -72,6 +76,7 @@ mod tests {
             Self {
                 queries: RefCell::new(queries.iter().map(|query| (*query).to_owned()).collect()),
                 pkg_runs: Cell::new(0),
+                events: RefCell::new(Vec::new()),
             }
         }
     }
@@ -91,6 +96,10 @@ mod tests {
             self.pkg_runs.set(self.pkg_runs.get() + 1);
             Ok(())
         }
+
+        fn report(&self, event: Event) {
+            self.events.borrow_mut().push(event);
+        }
     }
 
     fn instance() -> Instance {
@@ -106,6 +115,25 @@ mod tests {
         let fake = Fake::answering(&["proot\tii \n"]);
         let _ = Package::new(&fake).set(&instance());
         assert_eq!(fake.pkg_runs.get(), 0);
+    }
+
+    #[test]
+    fn reports_installing_the_missing_packages() {
+        let fake = Fake::answering(&["", "proot\tii \n"]);
+        let _ = Package::new(&fake).set(&instance());
+        assert_eq!(
+            *fake.events.borrow(),
+            [Event::Installing {
+                packages: vec!["proot".to_owned()]
+            }]
+        );
+    }
+
+    #[test]
+    fn reports_nothing_when_every_package_is_installed() {
+        let fake = Fake::answering(&["proot\tii \n"]);
+        let _ = Package::new(&fake).set(&instance());
+        assert!(fake.events.borrow().is_empty());
     }
 
     #[test]

@@ -3,8 +3,10 @@
 //! `get`, `test` or `set`, passing the instance as JSON; see
 //! dsc-termux-package.dsc.resource.json beside this crate's manifest.
 
+use dotfiles_dsc_resource::Log;
 use dotfiles_dsc_termux_package::QUERY_FORMAT;
 use dotfiles_dsc_termux_package::effects::Effects;
+use dotfiles_dsc_termux_package::event::Event;
 use dotfiles_dsc_termux_package::resource::Package;
 use std::process::{Command, ExitCode, Output};
 
@@ -16,8 +18,20 @@ fn run(command: &mut Command, what: &str) -> Result<Output, String> {
         .map_err(|error| format!("couldn't run {what}: {error}"))
 }
 
+/// The name dsc knows the resource by, which its messages carry.
+const NAME: &str = "dsc-termux-package";
+
+const LOG: Log = Log::new(NAME);
+
+/// `event` as the line dsc shows.
+fn render(event: &Event) -> String {
+    match event {
+        Event::Installing { packages } => format!("installing {}", packages.join(" ")),
+    }
+}
+
 /// The resource's effects as the binary has them: dpkg and pkg as PATH finds
-/// them.
+/// them, and progress on stderr where dsc reads it.
 struct Live;
 
 impl Effects for Live {
@@ -44,8 +58,12 @@ impl Effects for Live {
             ))
         }
     }
+
+    fn report(&self, event: Event) {
+        LOG.info(&render(&event));
+    }
 }
 
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run("dsc-termux-package", &Package::new(Live))
+    dotfiles_dsc_resource::run(NAME, &Package::new(Live))
 }

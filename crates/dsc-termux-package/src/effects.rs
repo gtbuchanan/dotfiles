@@ -2,6 +2,8 @@
 //! process. The binary implements it with `dpkg-query` and `pkg`; tests
 //! replace it.
 
+use crate::event::Event;
+
 /// What the resource needs from outside the process.
 pub trait Effects {
     /// What `dpkg-query` prints about `packages` in `QUERY_FORMAT`.
@@ -18,4 +20,7 @@ pub trait Effects {
     ///
     /// When it can't be run, or fails.
     fn pkg(&self, args: &[String]) -> Result<(), String>;
+
+    /// Reports `event` to dsc as progress.
+    fn report(&self, event: Event);
 }
