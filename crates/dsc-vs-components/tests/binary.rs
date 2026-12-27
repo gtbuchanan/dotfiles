@@ -132,8 +132,11 @@ fn fails_a_set_the_installer_leaves_unsettled() {
     );
 
     let stderr = String::from_utf8_lossy(&output.stderr);
-    assert!(
-        stderr.contains("left Microsoft.VisualStudio.Component.ClassDesigner uninstalled"),
+    assert_eq!(
+        stderr.lines().last(),
+        Some(
+            "dsc-vs-components: the Visual Studio installer left Microsoft.VisualStudio.Component.ClassDesigner uninstalled"
+        ),
         "{stderr}"
     );
 }
@@ -150,7 +153,13 @@ fn fails_when_the_installer_fails() {
     );
 
     let stderr = String::from_utf8_lossy(&output.stderr);
-    assert!(stderr.contains("exit code 1"), "{stderr}");
+    assert_eq!(
+        stderr.lines().last(),
+        Some(
+            "dsc-vs-components: the Visual Studio installer failed with exit code 1 (its logs are the dd_*.log files in %TEMP%)"
+        ),
+        "{stderr}"
+    );
 }
 
 #[test]
