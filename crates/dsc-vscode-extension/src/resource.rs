@@ -3,6 +3,7 @@
 //! the rest, all through `Effects`.
 
 use crate::effects::Effects;
+use crate::error::Error;
 use crate::event::Event;
 use crate::instance::Instance;
 use crate::{Unsettled, plan, settle_args};
@@ -26,25 +27,26 @@ impl<E: Effects> VSCodeExtension<E> {
     ///
     /// When `code` fails, or `instance` asks for extensions and VS Code
     /// isn't on PATH.
-    fn observe(&self, instance: &Instance) -> Result<Unsettled, String> {
-        plan::observe(instance, self.effects.list()?.as_deref())
+    fn observe(&self, instance: &Instance) -> Result<Unsettled, Error> {
+        let listing = self.effects.list().map_err(Error::Effect)?;
+        plan::observe(instance, listing.as_deref())
     }
 }
 
 impl<E: Effects> Resource for VSCodeExtension<E> {
     type Instance = Instance;
-    type Error = String;
+    type Error = Error;
 
-    fn get(&self, instance: &Instance) -> Result<Instance, String> {
+    fn get(&self, instance: &Instance) -> Result<Instance, Error> {
         Ok(instance.report(&self.observe(instance)?, None))
     }
 
-    fn test(&self, instance: &Instance) -> Result<Instance, String> {
+    fn test(&self, instance: &Instance) -> Result<Instance, Error> {
         let unsettled = self.observe(instance)?;
         Ok(instance.report(&unsettled, Some(unsettled.is_settled())))
     }
 
-    fn set(&self, instance: &Instance) -> Result<Instance, String> {
+    fn set(&self, instance: &Instance) -> Result<Instance, Error> {
         let before = self.observe(instance)?;
         if before.is_settled() {
             return Ok(instance.report(&before, None));
@@ -57,17 +59,22 @@ impl<E: Effects> Resource for VSCodeExtension<E> {
                 extensions: extensions.clone(),
             },
         });
-        self.effects.code(&settle_args(&before))?;
+        self.effects
+            .code(&settle_args(&before))
+            .map_err(Error::Effect)?;
         let after = self.observe(instance)?;
-        plan::verify(&after)?;
-        Ok(instance.report(&after, None))
+        let reported = instance.report(&after, None);
+        plan::verify(after)?;
+        Ok(reported)
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::VSCodeExtension;
+    use crate::Unsettled;
     use crate::effects::Effects;
+    use crate::error::Error;
     use crate::event::Event;
     use crate::fixtures::{instance, reported};
     use dotfiles_dsc_resource::Resource;
@@ -197,7 +204,7 @@ mod tests {
         };
         assert_eq!(
             VSCodeExtension::new(&fake).set(&wanted()).map(|_| ()),
-            Err("code failed".to_owned())
+            Err(Error::Effect("code failed".to_owned()))
         );
     }
 
@@ -206,7 +213,7 @@ mod tests {
         let fake = Fake::listing(&[Some(""), Some("a.a\n")]);
         assert_eq!(
             VSCodeExtension::new(&fake).set(&wanted()).map(|_| ()),
-            Err("code left b.b uninstalled".to_owned())
+            Err(Error::Unsettled(Unsettled::Missing(vec!["b.b".to_owned()])))
         );
     }
 

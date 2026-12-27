@@ -4,6 +4,7 @@
 //! `effects::Effects`.
 
 pub mod effects;
+pub mod error;
 pub mod event;
 #[cfg(test)]
 mod fixtures;
@@ -11,6 +12,7 @@ mod instance;
 mod plan;
 pub mod resource;
 
+use crate::error::Error;
 use std::collections::BTreeSet;
 
 /// The installed extensions, from the output of `code --list-extensions`,
@@ -41,9 +43,9 @@ pub fn unsettled(
     extensions: &[String],
     exist: bool,
     installed: Option<&BTreeSet<String>>,
-) -> Result<Unsettled, String> {
+) -> Result<Unsettled, Error> {
     if exist && installed.is_none() {
-        return Err("couldn't find code on PATH".to_owned());
+        return Err(Error::NoCode);
     }
     Ok(dotfiles_dsc_list::unsettled(
         extensions,
@@ -67,22 +69,10 @@ pub fn settle_args(unsettled: &Unsettled) -> Vec<String> {
         .collect()
 }
 
-/// The error for a `code` run with `args` that failed, carrying what it
-/// printed. `code` reports some failures on stdout, so stdout stands in
-/// where stderr is empty.
-#[must_use]
-pub fn failure(args: &[String], stdout: &str, stderr: &str) -> String {
-    let printed = if stderr.trim().is_empty() {
-        stdout
-    } else {
-        stderr
-    };
-    format!("code {} failed: {}", args.join(" "), printed.trim())
-}
-
 #[cfg(test)]
 mod tests {
-    use super::{Unsettled, failure, installed, settle_args, unsettled};
+    use super::{Unsettled, installed, settle_args, unsettled};
+    use crate::error::Error;
     use std::collections::BTreeSet;
 
     fn ids(ids: &[&str]) -> Vec<String> {
@@ -148,7 +138,7 @@ mod tests {
 
     #[test]
     fn refuses_a_wanted_list_without_vs_code() {
-        assert!(unsettled(&ids(&["a.a"]), true, None).is_err());
+        assert_eq!(unsettled(&ids(&["a.a"]), true, None), Err(Error::NoCode));
     }
 
     #[test]
@@ -213,26 +203,6 @@ mod tests {
                 "--uninstall-extension",
                 "b.b"
             ]
-        );
-    }
-
-    #[test]
-    fn carries_stderr_into_a_failure() {
-        assert_eq!(
-            failure(&ids(&["--list-extensions"]), "", "boom\n"),
-            "code --list-extensions failed: boom"
-        );
-    }
-
-    #[test]
-    fn carries_stdout_into_a_failure_without_stderr() {
-        assert_eq!(
-            failure(
-                &ids(&["--install-extension", "bad.id"]),
-                "Extension 'bad.id' not found.\n",
-                ""
-            ),
-            "code --install-extension bad.id failed: Extension 'bad.id' not found."
         );
     }
 }
