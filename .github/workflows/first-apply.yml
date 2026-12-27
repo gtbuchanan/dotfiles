@@ -20,7 +20,10 @@ jobs:
           install: false
           version: 2026.12.11
 
+      # The token lifts the GitHub API's limit on the apply's release
+      # lookups, which the runner's shared IP otherwise exhausts.
       - env:
+          GITHUB_TOKEN: ${{ github.token }}
           MISE_TASK_RUN_AUTO_INSTALL: 'false'
           OS: ${{ matrix.os }}
         name: Apply

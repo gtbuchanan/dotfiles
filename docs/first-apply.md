@@ -37,6 +37,15 @@ installs the rest. A container has no Android framework, so the commands that
 need one get stubs in a directory ahead of `$PREFIX/bin`, each with its reason
 in the Dockerfile.
 
+## GitHub API Token in a Run
+
+The apply's release lookups call GitHub's API, which allows an IP 60
+unauthenticated requests an hour. The task passes `GITHUB_TOKEN` into the
+container when it's set, and the workflow sets it from the job's token, since
+CI runners share addresses. Locally, `GITHUB_TOKEN="$(gh auth token)" mise run
+test:first-apply debian` does the same; without it, a host that has run out
+fails the apply at its first release not yet installed.
+
 ## How Long a Run Takes
 
 A run builds every crate from cold, 7 to 11 minutes for Debian and about 30

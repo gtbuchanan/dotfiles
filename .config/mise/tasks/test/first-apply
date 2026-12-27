@@ -64,6 +64,14 @@ docker rm --force "$name" >/dev/null 2>&1 || true
 # Pruned once the container that used it is gone, since Docker keeps an
 # image any container uses.
 docker image prune --force --filter label=dotfiles.first-apply >/dev/null
+# A GITHUB_TOKEN set here goes in by name, which takes its value from this
+# environment and keeps it off the command line. The apply's GitHub API calls
+# need it where an IP's 60 unauthenticated requests an hour run out, as on
+# shared CI runners.
+env=()
+if [ -n "${GITHUB_TOKEN:-}" ]; then
+  env+=(--env GITHUB_TOKEN)
+fi
 # --init reaps orphans, as a host's init does. Without it a process killed by
 # avf's tests stays a zombie, which `kill -0` still finds alive.
-docker run --init --name "$name" "$name"
+docker run --init "${env[@]}" --name "$name" "$name"
