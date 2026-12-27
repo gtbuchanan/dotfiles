@@ -139,3 +139,32 @@ fn reports_the_download_to_dsc_as_progress() {
         })
     );
 }
+
+/* On Windows the install's fetches run System32's curl by full path, so no
+ * stub on PATH stands in for it. */
+#[cfg(not(windows))]
+#[test]
+fn warns_dsc_when_github_cannot_be_reached() {
+    let sandbox = Sandbox::new();
+    let _ = sandbox.failing_stub("bin/curl", 6);
+    let mut command = Command::new(env!("CARGO_BIN_EXE_dsc-github-release-asset"));
+    command
+        .args([
+            "test",
+            "--input",
+            &instance(&sandbox.root().join("tool"), &serde_json::json!({})),
+        ])
+        .env("PATH", sandbox.path_with("bin"));
+
+    let output = sandbox.output(&mut command);
+
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    let first: serde_json::Value = serde_json::from_str(stderr.lines().next().unwrap_or_default())
+        .unwrap_or_else(|error| panic!("{error}: {stderr}"));
+    assert!(
+        first["warn"]
+            .as_str()
+            .is_some_and(|message| message.starts_with("dsc-github-release-asset: ")),
+        "{stderr}"
+    );
+}

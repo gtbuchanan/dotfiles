@@ -29,12 +29,13 @@ fn render(event: &Event) -> String {
         Event::Downloading { repo, tag, asset } => {
             format!("downloading {asset} from {repo} {tag}")
         }
+        Event::Unreachable { error } => error.clone(),
     }
 }
 
 /// The resource's effects as the binary has them: GitHub through curl, the
-/// install through `dotfiles-dsc-install`, the system clock, and progress on
-/// stderr where dsc reads it.
+/// install through `dotfiles-dsc-install`, the system clock, and progress and
+/// warnings on stderr where dsc reads them.
 struct Live;
 
 impl Effects for Live {
@@ -64,7 +65,11 @@ impl Effects for Live {
     }
 
     fn report(&self, event: Event) {
-        LOG.info(&render(&event));
+        let line = render(&event);
+        match event {
+            Event::Downloading { .. } => LOG.info(&line),
+            Event::Unreachable { .. } => LOG.warn(&line),
+        }
     }
 }
 

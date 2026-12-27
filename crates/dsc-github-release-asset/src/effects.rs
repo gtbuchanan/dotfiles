@@ -34,6 +34,6 @@ pub trait Effects {
     /// The time now.
     fn now(&self) -> SystemTime;
 
-    /// Reports `event` to dsc as progress.
+    /// Reports `event` to dsc.
     fn report(&self, event: Event);
 }

@@ -55,7 +55,7 @@ impl<E: Effects> GitHubReleaseAsset<E> {
                 .and_then(|asset| release::verified(asset, instance.pinned()))
                 .map(Some),
             Err(error) => {
-                eprintln!("dsc-github-release-asset: {error}");
+                self.effects.report(Event::Unreachable { error });
                 Ok(None)
             }
         }
@@ -262,6 +262,22 @@ mod tests {
         let extra = json!({"requireImmutable": false, "checkEvery": "1h"});
         let _ = GitHubReleaseAsset::new(&fake).set(&at(&dir, &extra));
         assert!(fake.events.borrow().is_empty());
+    }
+
+    #[test]
+    fn reports_github_unreachable() {
+        let dir = tempfile::tempdir().expect("a temp directory");
+        let fake = Fake {
+            release: Err("couldn't reach GitHub".to_owned()),
+            ..Fake::serving("aa", true)
+        };
+        let _ = GitHubReleaseAsset::new(&fake).test(&at(&dir, &json!({})));
+        assert_eq!(
+            *fake.events.borrow(),
+            [Event::Unreachable {
+                error: "couldn't reach GitHub".to_owned()
+            }]
+        );
     }
 
     #[test]
