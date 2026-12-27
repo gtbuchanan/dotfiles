@@ -170,6 +170,70 @@ fn relays_resource_progress_through_dscs_trace() {
     );
 }
 
+/// A sandbox whose `bin/dsc` traces `lines` to stderr in dsc's JSON format,
+/// then reports `RESULTS`.
+#[cfg(unix)]
+fn tracing(lines: &[(&str, &str)]) -> (Sandbox, PathBuf) {
+    let sandbox = Sandbox::new();
+    let trace = lines
+        .iter()
+        .map(|(level, message)| {
+            serde_json::json!({ "level": level, "fields": { "message": message } }).to_string()
+        })
+        .collect::<Vec<_>>()
+        .join("\n");
+    let dsc = sandbox.recording_stub(
+        "bin/dsc",
+        &format!("cat >&2 <<'TRACE'\n{trace}\nTRACE\ncat <<'RESULTS'\n{RESULTS}\nRESULTS"),
+    );
+    (sandbox, dsc)
+}
+
+#[cfg(unix)]
+#[test]
+fn shows_what_a_resource_reports() {
+    let (sandbox, dsc) = tracing(&[("INFO", "PID 7: dsc-termux-package: installing proot")]);
+
+    let output = run(&sandbox, &dsc, &[]);
+
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        stderr
+            .lines()
+            .any(|line| line == "dsc-termux-package: installing proot"),
+        "{stderr}"
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn hides_dscs_own_steps() {
+    let (sandbox, dsc) = tracing(&[(
+        "INFO",
+        "Invoking get 'Dotfiles/Symlink' using 'dsc-symlink'",
+    )]);
+
+    let output = run(&sandbox, &dsc, &[]);
+
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(!stderr.contains("Invoking get"), "{stderr}");
+}
+
+#[test]
+fn asks_dsc_for_its_trace_as_json() {
+    let sandbox = Sandbox::new();
+    let dsc = sandbox.answering_stub("bin/dsc", RESULTS);
+
+    let _ = run(&sandbox, &dsc, &[]);
+
+    let args = sandbox.recorded_args("bin/dsc").unwrap_or_default();
+    assert!(
+        args.windows(2)
+            .any(|pair| pair == ["--trace-format", "json"]),
+        "{args:?}"
+    );
+}
+
 #[test]
 fn reports_each_resource_that_changed() {
     let sandbox = Sandbox::new();

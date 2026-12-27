@@ -6,8 +6,9 @@
 mod services;
 
 use clap::Parser;
-use dotfiles_dsc_apply::{Dsc, Restart, apply, restart};
+use dotfiles_dsc_apply::{Dsc, Restart, apply, relayed, restart};
 use std::ffi::{OsStr, OsString};
+use std::io::{BufRead, BufReader, Read};
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode, Stdio};
 
@@ -45,6 +46,8 @@ fn command(dsc: &Path, resources: Option<&Path>, document: &Path, hide: &[OsStri
         .args([
             "--trace-level",
             "info",
+            "--trace-format",
+            "json",
             "--progress-format",
             "none",
             "config",
@@ -105,18 +108,45 @@ fn search(
     }
 }
 
+/// Shows the lines of dsc's trace on `stderr` that `relayed` keeps, as they
+/// arrive. It reads to the end whatever a line holds, since dsc blocks on a
+/// full pipe once nothing drains it.
+fn relay(stderr: impl Read) {
+    let mut reader = BufReader::new(stderr);
+    let mut line = Vec::new();
+    while reader
+        .read_until(b'\n', &mut line)
+        .is_ok_and(|read| read > 0)
+    {
+        if let Some(shown) = relayed(String::from_utf8_lossy(&line).trim_end()) {
+            eprintln!("{shown}");
+        }
+        line.clear();
+    }
+}
+
 /// `dsc` at a path, run as a child process, finding resources also in the
 /// directory beside it, and not finding the programs hidden from it.
 struct Process(PathBuf, Option<PathBuf>, Vec<OsString>);
 
 impl Dsc for Process {
     fn set(&self, document: &Path) -> Result<String, String> {
-        /* dsc writes its trace to stderr, which passes straight through. */
-        let output = command(&self.0, self.1.as_deref(), document, &self.2)
+        let mut child = command(&self.0, self.1.as_deref(), document, &self.2)
             .stdin(Stdio::null())
-            .stderr(Stdio::inherit())
-            .output()
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
             .map_err(|error| format!("couldn't run {}: {error}", self.0.display()))?;
+        let trace = child
+            .stderr
+            .take()
+            .map(|stderr| std::thread::spawn(move || relay(stderr)));
+        let output = child
+            .wait_with_output()
+            .map_err(|error| format!("couldn't run {}: {error}", self.0.display()))?;
+        if let Some(trace) = trace {
+            let _ = trace.join();
+        }
         if !output.status.success() {
             return Err(format!(
                 "dsc config set failed on {}: {}",
