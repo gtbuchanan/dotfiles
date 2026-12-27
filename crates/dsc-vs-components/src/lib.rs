@@ -5,6 +5,7 @@
 //! through `effects::Effects`.
 
 pub mod effects;
+pub mod event;
 #[cfg(test)]
 mod fixtures;
 mod installer;

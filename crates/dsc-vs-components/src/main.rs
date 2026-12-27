@@ -6,6 +6,7 @@
 
 use dotfiles_dsc_resource::Log;
 use dotfiles_dsc_vs_components::effects::{Effects, Ran};
+use dotfiles_dsc_vs_components::event::Event;
 use dotfiles_dsc_vs_components::resource::VSComponents;
 use std::path::PathBuf;
 use std::process::{Command, ExitCode, Output};
@@ -36,6 +37,14 @@ fn run(program: &str, args: &[String]) -> Result<Output, String> {
 const NAME: &str = "dsc-vs-components";
 
 const LOG: Log = Log::new(NAME);
+
+/// `event` as the line dsc shows.
+fn render(event: &Event) -> String {
+    match event {
+        Event::Installing { components } => format!("installing {}", components.join(" ")),
+        Event::Uninstalling { components } => format!("uninstalling {}", components.join(" ")),
+    }
+}
 
 /// The resource's effects as the binary has them: the installer's own
 /// programs, and warnings on stderr where dsc reads them.
@@ -73,6 +82,10 @@ impl Effects for Live {
             String::from_utf8_lossy(&output.stdout).into_owned(),
             String::from_utf8_lossy(&output.stderr).into_owned(),
         ))
+    }
+
+    fn report(&self, event: Event) {
+        LOG.info(&render(&event));
     }
 
     fn warn(&self, message: &str) {

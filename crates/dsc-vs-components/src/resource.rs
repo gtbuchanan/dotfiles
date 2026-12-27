@@ -3,9 +3,10 @@
 //! as asked, all through `Effects`.
 
 use crate::effects::Effects;
+use crate::event::Event;
 use crate::instance::Instance;
 use crate::plan::{self, Observed};
-use crate::{modified, modify_args};
+use crate::{Unsettled, modified, modify_args};
 use dotfiles_dsc_resource::Resource;
 
 /// The resource: components kept installed or uninstalled in one Visual
@@ -50,6 +51,14 @@ impl<E: Effects> Resource for VSComponents<E> {
         }
         /* Unsettled components mean `observe` found the installation. */
         let path = before.path.ok_or("no installation matches")?;
+        self.effects.report(match &before.unsettled {
+            Unsettled::Missing(components) => Event::Installing {
+                components: components.clone(),
+            },
+            Unsettled::Present(components) => Event::Uninstalling {
+                components: components.clone(),
+            },
+        });
         let (code, stdout, stderr) = self.effects.setup(&modify_args(&path, &before.unsettled))?;
         if let Some(warning) = plan::notice(&modified(code, &stdout, &stderr)?) {
             self.effects.warn(warning);
@@ -64,6 +73,7 @@ impl<E: Effects> Resource for VSComponents<E> {
 mod tests {
     use super::VSComponents;
     use crate::effects::{Effects, Ran};
+    use crate::event::Event;
     use crate::fixtures::{PATH, VC, listing, reported, wanting};
     use dotfiles_dsc_resource::Resource;
     use serde_json::json;
@@ -77,6 +87,7 @@ mod tests {
         ran: Result<Ran, String>,
         setups: RefCell<Vec<Vec<String>>>,
         warnings: RefCell<Vec<String>>,
+        events: RefCell<Vec<Event>>,
     }
 
     impl Fake {
@@ -87,6 +98,7 @@ mod tests {
                 ran: Ok((Some(0), String::new(), String::new())),
                 setups: RefCell::new(Vec::new()),
                 warnings: RefCell::new(Vec::new()),
+                events: RefCell::new(Vec::new()),
             }
         }
 
@@ -110,6 +122,10 @@ mod tests {
         fn setup(&self, args: &[String]) -> Result<Ran, String> {
             self.setups.borrow_mut().push(args.to_vec());
             self.ran.clone()
+        }
+
+        fn report(&self, event: Event) {
+            self.events.borrow_mut().push(event);
         }
 
         fn warn(&self, message: &str) {
@@ -258,5 +274,42 @@ mod tests {
             .set(&wanting(&[VC], true))
             .expect("set");
         assert!(fake.warnings.borrow().is_empty());
+    }
+
+    #[test]
+    fn reports_installing_the_missing_components() {
+        let fake = Fake::listing(&[Ok(listing(&[])), Ok(listing(&[VC]))]);
+        VSComponents::new(&fake)
+            .set(&wanting(&[VC], true))
+            .expect("set");
+        assert_eq!(
+            *fake.events.borrow(),
+            [Event::Installing {
+                components: vec![VC.to_owned()]
+            }]
+        );
+    }
+
+    #[test]
+    fn reports_uninstalling_the_present_components() {
+        let fake = Fake::listing(&[Ok(listing(&[VC])), Ok(listing(&[]))]);
+        VSComponents::new(&fake)
+            .set(&wanting(&[VC], false))
+            .expect("set");
+        assert_eq!(
+            *fake.events.borrow(),
+            [Event::Uninstalling {
+                components: vec![VC.to_owned()]
+            }]
+        );
+    }
+
+    #[test]
+    fn reports_nothing_when_the_components_are_settled() {
+        let fake = Fake::listing(&[Ok(listing(&[VC]))]);
+        VSComponents::new(&fake)
+            .set(&wanting(&[VC], true))
+            .expect("set");
+        assert_eq!(*fake.events.borrow(), []);
     }
 }

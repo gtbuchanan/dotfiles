@@ -228,3 +228,24 @@ fn fails_without_program_files_x86() {
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(stderr.contains("ProgramFiles(x86) isn't set"), "{stderr}");
 }
+
+#[test]
+fn reports_an_install_to_dsc_as_progress() {
+    let sandbox = fixture(COMMUNITY);
+
+    let output = run(
+        &sandbox,
+        "set",
+        &instance(r#""Microsoft.VisualStudio.Component.ClassDesigner""#, true),
+    );
+
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    let first: serde_json::Value = serde_json::from_str(stderr.lines().next().unwrap_or_default())
+        .unwrap_or_else(|error| panic!("{error}: {stderr}"));
+    assert_eq!(
+        first,
+        serde_json::json!({
+            "info": "dsc-vs-components: installing Microsoft.VisualStudio.Component.ClassDesigner"
+        })
+    );
+}
