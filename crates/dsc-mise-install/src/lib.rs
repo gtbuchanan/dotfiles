@@ -3,6 +3,7 @@
 //! pure here; running `mise` reaches it through `effects::Effects`.
 
 pub mod effects;
+pub mod event;
 mod instance;
 mod plan;
 pub mod resource;

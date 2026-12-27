@@ -4,9 +4,23 @@
 //! dsc-mise-install.dsc.resource.json beside this crate's manifest.
 
 use dotfiles_dsc_mise_install::effects::Effects;
+use dotfiles_dsc_mise_install::event::Event;
 use dotfiles_dsc_mise_install::resource::MiseInstall;
+use dotfiles_dsc_resource::Log;
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode, Output};
+
+/// The name dsc knows the resource by, which its messages carry.
+const NAME: &str = "dsc-mise-install";
+
+const LOG: Log = Log::new(NAME);
+
+/// `event` as the line dsc shows.
+fn render(event: &Event) -> String {
+    match event {
+        Event::Installing { tools } => format!("installing {}", tools.join(" ")),
+    }
+}
 
 /// Runs mise from `home` with `args`, keeping its output off this process's
 /// stdout, which dsc reads as the result. From home, only the global config
@@ -26,7 +40,7 @@ fn stderr(output: &Output) -> String {
 }
 
 /// The resource's effects as the binary has them: mise as PATH finds it, run
-/// from `home`.
+/// from `home`, and progress on stderr where dsc reads it.
 struct Live {
     home: PathBuf,
 }
@@ -49,12 +63,16 @@ impl Effects for Live {
             Err(format!("mise install failed: {}", stderr(&install)))
         }
     }
+
+    fn report(&self, event: Event) {
+        LOG.info(&render(&event));
+    }
 }
 
 fn main() -> ExitCode {
     let Some(home) = std::env::home_dir() else {
-        eprintln!("dsc-mise-install: can't find the home directory");
+        eprintln!("{NAME}: can't find the home directory");
         return ExitCode::FAILURE;
     };
-    dotfiles_dsc_resource::run("dsc-mise-install", &MiseInstall::new(Live { home }))
+    dotfiles_dsc_resource::run(NAME, &MiseInstall::new(Live { home }))
 }

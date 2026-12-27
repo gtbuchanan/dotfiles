@@ -2,6 +2,8 @@
 //! The binary implements it with `mise` run from the home directory; tests
 //! replace it.
 
+use crate::event::Event;
+
 /// What the resource needs from outside the process.
 pub trait Effects {
     /// What `mise ls --missing --json` prints.
@@ -17,4 +19,7 @@ pub trait Effects {
     ///
     /// When mise can't be run, or fails.
     fn install(&self) -> Result<(), String>;
+
+    /// Reports `event` to dsc as progress.
+    fn report(&self, event: Event);
 }

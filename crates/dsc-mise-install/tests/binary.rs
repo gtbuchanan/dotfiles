@@ -185,3 +185,18 @@ esac"#,
         stdout(&output)
     );
 }
+
+#[test]
+fn reports_the_install_to_dsc_as_progress() {
+    let sandbox = ripgrep_missing();
+
+    let output = run(&sandbox, "set");
+
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    let first: serde_json::Value = serde_json::from_str(stderr.lines().next().unwrap_or_default())
+        .unwrap_or_else(|error| panic!("{error}: {stderr}"));
+    assert_eq!(
+        first,
+        serde_json::json!({ "info": "dsc-mise-install: installing ripgrep@16.0.0" })
+    );
+}

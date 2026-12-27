@@ -2,6 +2,7 @@
 //! missing, and runs `mise install` when any are, all through `Effects`.
 
 use crate::effects::Effects;
+use crate::event::Event;
 use crate::instance::Instance;
 use crate::{missing_tools, plan};
 use dotfiles_dsc_resource::Resource;
@@ -43,9 +44,11 @@ impl<E: Effects> Resource for MiseInstall<E> {
     }
 
     fn set(&self, _instance: &Instance) -> Result<Instance, String> {
-        if self.missing()?.is_empty() {
+        let missing = self.missing()?;
+        if missing.is_empty() {
             return Ok(Instance::report(Vec::new(), false));
         }
+        self.effects.report(Event::Installing { tools: missing });
         self.effects.install()?;
         let left = self.missing()?;
         plan::verify(&left)?;
@@ -57,6 +60,7 @@ impl<E: Effects> Resource for MiseInstall<E> {
 mod tests {
     use super::MiseInstall;
     use crate::effects::Effects;
+    use crate::event::Event;
     use crate::instance::Instance;
     use dotfiles_dsc_resource::Resource;
     use std::cell::{Cell, RefCell};
@@ -70,6 +74,7 @@ mod tests {
         /// Whether `install` fails.
         failing: bool,
         installs: Cell<usize>,
+        events: RefCell<Vec<Event>>,
     }
 
     impl Fake {
@@ -98,6 +103,10 @@ mod tests {
             } else {
                 Ok(())
             }
+        }
+
+        fn report(&self, event: Event) {
+            self.events.borrow_mut().push(event);
         }
     }
 
@@ -153,6 +162,25 @@ mod tests {
         let fake = Fake::listing(&[Ok(JQ), Ok(NONE)]);
         MiseInstall::new(&fake).set(&any()).expect("set");
         assert_eq!(fake.installs.get(), 1);
+    }
+
+    #[test]
+    fn reports_installing_the_missing_pins() {
+        let fake = Fake::listing(&[Ok(JQ), Ok(NONE)]);
+        MiseInstall::new(&fake).set(&any()).expect("set");
+        assert_eq!(
+            *fake.events.borrow(),
+            [Event::Installing {
+                tools: vec!["jq@1.8.2".to_owned()]
+            }]
+        );
+    }
+
+    #[test]
+    fn reports_nothing_when_nothing_is_missing() {
+        let fake = Fake::listing(&[Ok(NONE)]);
+        MiseInstall::new(&fake).set(&any()).expect("set");
+        assert!(fake.events.borrow().is_empty());
     }
 
     #[test]
