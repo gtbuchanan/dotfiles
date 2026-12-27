@@ -219,6 +219,20 @@ fn hides_dscs_own_steps() {
     assert!(!stderr.contains("Invoking get"), "{stderr}");
 }
 
+#[cfg(unix)]
+#[test]
+fn hides_dscs_warning_about_a_program_it_hid() {
+    let (sandbox, dsc) = tracing(&[(
+        "WARN",
+        "Extension 'Ghost/Discover' failed to discover resources: Executable 'ghost' not found for executable 'ghost.exe'",
+    )]);
+
+    let output = run(&sandbox, &dsc, &["--hide", "ghost.exe"]);
+
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(!stderr.contains("failed to discover"), "{stderr}");
+}
+
 #[test]
 fn asks_dsc_for_its_trace_as_json() {
     let sandbox = Sandbox::new();

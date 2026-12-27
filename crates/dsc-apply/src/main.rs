@@ -108,17 +108,17 @@ fn search(
     }
 }
 
-/// Shows the lines of dsc's trace on `stderr` that `relayed` keeps, as they
-/// arrive. It reads to the end whatever a line holds, since dsc blocks on a
+/// Shows the lines of dsc's trace on `stderr` that `relayed` keeps, given
+/// the programs `hidden` from dsc, as they arrive. It reads to the end whatever a line holds, since dsc blocks on a
 /// full pipe once nothing drains it.
-fn relay(stderr: impl Read) {
+fn relay(stderr: impl Read, hidden: &[String]) {
     let mut reader = BufReader::new(stderr);
     let mut line = Vec::new();
     while reader
         .read_until(b'\n', &mut line)
         .is_ok_and(|read| read > 0)
     {
-        if let Some(shown) = relayed(String::from_utf8_lossy(&line).trim_end()) {
+        if let Some(shown) = relayed(String::from_utf8_lossy(&line).trim_end(), hidden) {
             eprintln!("{shown}");
         }
         line.clear();
@@ -137,10 +137,15 @@ impl Dsc for Process {
             .stderr(Stdio::piped())
             .spawn()
             .map_err(|error| format!("couldn't run {}: {error}", self.0.display()))?;
+        let hidden: Vec<String> = self
+            .2
+            .iter()
+            .map(|program| program.to_string_lossy().into_owned())
+            .collect();
         let trace = child
             .stderr
             .take()
-            .map(|stderr| std::thread::spawn(move || relay(stderr)));
+            .map(|stderr| std::thread::spawn(move || relay(stderr, &hidden)));
         let output = child
             .wait_with_output()
             .map_err(|error| format!("couldn't run {}: {error}", self.0.display()))?;

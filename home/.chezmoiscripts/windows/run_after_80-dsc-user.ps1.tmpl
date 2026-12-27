@@ -32,8 +32,8 @@ if ($Gained) {
 }
 <# dsc's Appx discovery extension starts Windows PowerShell, about 4 s of every
    run, to find resources such as Microsoft.WinGet/Package, which only the
-   admin document uses. Hidden from dsc's PATH, the extension is skipped with
-   a warning. Every resource and every program it runs loses it too, so this
+   admin document uses. Hidden from dsc's PATH, the extension is skipped, and
+   dsc-apply drops the warning dsc gives for it. Every resource and every program it runs loses it too, so this
    stays only while nothing the document runs needs Windows PowerShell. #>
 $Path = Join-Path ([IO.Path]::GetTempPath()) "dsc-user-$PID.dsc.yaml"
 try {
