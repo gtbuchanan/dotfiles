@@ -1,6 +1,7 @@
 //! The `Dotfiles.Windows/VSComponents` resource's decisions that the rest of
 //! the library doesn't already hold.
 
+use crate::event::Event;
 use crate::instance::Instance;
 use crate::{Modified, NoInstallation, Unsettled, installation, installations, unsettled};
 
@@ -37,11 +38,9 @@ pub(crate) fn observe(instance: &Instance, printed: &str) -> Result<Observed, St
     })
 }
 
-/// The warning `set` gives when the installer ended as `ended`, if any.
-pub(crate) fn notice(ended: &Modified) -> Option<&'static str> {
-    (*ended == Modified::RebootRequired).then_some(
-        "the Visual Studio installer changed the components; the change takes effect after a restart",
-    )
+/// What `set` reports when the installer ended as `ended`, if anything.
+pub(crate) fn notice(ended: &Modified) -> Option<Event> {
+    (*ended == Modified::RebootRequired).then_some(Event::RebootRequired)
 }
 
 /// Whether `set` left the installation as its instance asks, from how far
@@ -59,6 +58,7 @@ pub(crate) fn verify(after: &Unsettled) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::{Observed, notice, observe, verify};
+    use crate::event::Event;
     use crate::fixtures::{CHANNEL, PATH, PRODUCT, VC, listing, nothing, wanting};
     use crate::{Modified, Unsettled};
 
@@ -118,15 +118,15 @@ mod tests {
     }
 
     #[test]
-    fn warns_of_a_restart_when_the_installer_needs_one() {
-        assert!(
-            notice(&Modified::RebootRequired)
-                .is_some_and(|warning| warning.contains("after a restart"))
+    fn reports_a_restart_when_the_installer_needs_one() {
+        assert_eq!(
+            notice(&Modified::RebootRequired),
+            Some(Event::RebootRequired)
         );
     }
 
     #[test]
-    fn warns_of_nothing_when_the_installer_is_done() {
+    fn reports_nothing_when_the_installer_is_done() {
         assert_eq!(notice(&Modified::Done), None);
     }
 

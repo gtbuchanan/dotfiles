@@ -43,11 +43,12 @@ fn render(event: &Event) -> String {
     match event {
         Event::Installing { components } => format!("installing {}", components.join(" ")),
         Event::Uninstalling { components } => format!("uninstalling {}", components.join(" ")),
+        Event::RebootRequired => "the Visual Studio installer changed the components; the change takes effect after a restart".to_owned(),
     }
 }
 
 /// The resource's effects as the binary has them: the installer's own
-/// programs, and warnings on stderr where dsc reads them.
+/// programs, and trace lines on stderr where dsc reads them.
 struct Live;
 
 impl Effects for Live {
@@ -85,11 +86,11 @@ impl Effects for Live {
     }
 
     fn report(&self, event: Event) {
-        LOG.info(&render(&event));
-    }
-
-    fn warn(&self, message: &str) {
-        LOG.warn(message);
+        let line = render(&event);
+        match event {
+            Event::Installing { .. } | Event::Uninstalling { .. } => LOG.info(&line),
+            Event::RebootRequired => LOG.warn(&line),
+        }
     }
 }
 

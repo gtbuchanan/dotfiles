@@ -8,4 +8,7 @@ pub enum Event {
     Installing { components: Vec<String> },
     /// The installer is about to remove `components`.
     Uninstalling { components: Vec<String> },
+    /// The installer changed the components, which take effect after a
+    /// restart.
+    RebootRequired,
 }

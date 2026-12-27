@@ -60,8 +60,8 @@ impl<E: Effects> Resource for VSComponents<E> {
             },
         });
         let (code, stdout, stderr) = self.effects.setup(&modify_args(&path, &before.unsettled))?;
-        if let Some(warning) = plan::notice(&modified(code, &stdout, &stderr)?) {
-            self.effects.warn(warning);
+        if let Some(event) = plan::notice(&modified(code, &stdout, &stderr)?) {
+            self.effects.report(event);
         }
         let after = self.observe(instance)?.unsettled;
         plan::verify(&after)?;
@@ -86,7 +86,6 @@ mod tests {
         listings: RefCell<VecDeque<Result<String, String>>>,
         ran: Result<Ran, String>,
         setups: RefCell<Vec<Vec<String>>>,
-        warnings: RefCell<Vec<String>>,
         events: RefCell<Vec<Event>>,
     }
 
@@ -97,7 +96,6 @@ mod tests {
                 listings: RefCell::new(listings.iter().cloned().collect()),
                 ran: Ok((Some(0), String::new(), String::new())),
                 setups: RefCell::new(Vec::new()),
-                warnings: RefCell::new(Vec::new()),
                 events: RefCell::new(Vec::new()),
             }
         }
@@ -126,10 +124,6 @@ mod tests {
 
         fn report(&self, event: Event) {
             self.events.borrow_mut().push(event);
-        }
-
-        fn warn(&self, message: &str) {
-            self.warnings.borrow_mut().push(message.to_owned());
         }
     }
 
@@ -259,21 +253,21 @@ mod tests {
     }
 
     #[test]
-    fn warns_of_a_restart_the_installer_needs() {
+    fn reports_a_restart_the_installer_needs() {
         let fake = Fake::running(&[Ok(listing(&[])), Ok(listing(&[VC]))], Ok(exited(3010)));
         VSComponents::new(&fake)
             .set(&wanting(&[VC], true))
             .expect("set");
-        assert_eq!(fake.warnings.borrow().len(), 1);
+        assert_eq!(fake.events.borrow().last(), Some(&Event::RebootRequired));
     }
 
     #[test]
-    fn warns_of_nothing_when_the_installer_is_done() {
+    fn reports_no_restart_when_the_installer_is_done() {
         let fake = Fake::listing(&[Ok(listing(&[])), Ok(listing(&[VC]))]);
         VSComponents::new(&fake)
             .set(&wanting(&[VC], true))
             .expect("set");
-        assert!(fake.warnings.borrow().is_empty());
+        assert!(!fake.events.borrow().contains(&Event::RebootRequired));
     }
 
     #[test]

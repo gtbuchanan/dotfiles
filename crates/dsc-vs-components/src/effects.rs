@@ -1,6 +1,6 @@
 //! What the `Dotfiles.Windows/VSComponents` resource needs from outside the
 //! process. The binary implements it with the Visual Studio installer's own
-//! programs and dsc's warnings; tests replace it.
+//! programs and dsc's trace lines; tests replace it.
 
 use crate::event::Event;
 
@@ -27,7 +27,4 @@ pub trait Effects {
 
     /// Tells whoever runs the resource that `event` is under way.
     fn report(&self, event: Event);
-
-    /// Reports `message` to dsc as a warning.
-    fn warn(&self, message: &str);
 }
