@@ -1,6 +1,11 @@
 //! The decisions behind the `Dotfiles/MiseInstall` DSC resource, which keeps
 //! every tool the global mise config pins installed. Reading mise's answer is
-//! pure here; running `mise` is the caller's concern.
+//! pure here; running `mise` reaches it through `effects::Effects`.
+
+pub mod effects;
+mod instance;
+mod plan;
+pub mod resource;
 
 use serde::Deserialize;
 use std::collections::BTreeMap;
