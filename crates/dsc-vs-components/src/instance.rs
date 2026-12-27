@@ -56,3 +56,52 @@ impl Instance {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::Unsettled;
+    use crate::fixtures::{CHANNEL, PRODUCT, VC, reported, wanting};
+    use serde_json::json;
+
+    #[test]
+    fn reports_missing_components() {
+        let instance = wanting(&[VC], true);
+        assert_eq!(
+            reported(&instance.report(&Unsettled::Missing(vec![VC.to_owned()]), None)),
+            json!({
+                "productId": PRODUCT,
+                "channelId": CHANNEL,
+                "components": [VC],
+                "missing": [VC],
+            })
+        );
+    }
+
+    #[test]
+    fn reports_present_absent_components() {
+        let instance = wanting(&[VC], false);
+        assert_eq!(
+            reported(&instance.report(&Unsettled::Present(vec![VC.to_owned()]), None)),
+            json!({
+                "productId": PRODUCT,
+                "channelId": CHANNEL,
+                "components": [VC],
+                "present": [VC],
+            })
+        );
+    }
+
+    #[test]
+    fn reports_absent_components_none_of_which_is_installed_as_not_existing() {
+        let instance = wanting(&[VC], false);
+        let report = reported(&instance.report(&Unsettled::Present(Vec::new()), None));
+        assert_eq!(report["_exist"], json!(false));
+    }
+
+    #[test]
+    fn reports_whether_the_installation_is_in_its_desired_state() {
+        let instance = wanting(&[VC], true);
+        let report = reported(&instance.report(&Unsettled::Missing(Vec::new()), Some(true)));
+        assert_eq!(report["_inDesiredState"], json!(true));
+    }
+}

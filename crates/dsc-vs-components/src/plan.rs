@@ -55,3 +55,91 @@ pub(crate) fn verify(after: &Unsettled) -> Result<(), String> {
         .leftover("the Visual Studio installer", String::as_str)
         .map_or(Ok(()), Err)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{Observed, notice, observe, verify};
+    use crate::fixtures::{CHANNEL, PATH, PRODUCT, VC, listing, nothing, wanting};
+    use crate::{Modified, Unsettled};
+
+    const EDITOR: &str = "Microsoft.VisualStudio.Workload.CoreEditor";
+
+    fn ids(ids: &[&str]) -> Vec<String> {
+        ids.iter().map(|&id| id.to_owned()).collect()
+    }
+
+    #[test]
+    fn observes_the_matching_installations_path() {
+        let found = observe(&wanting(&[VC], true), &listing(&[VC])).expect("observed");
+        assert_eq!(found.path.as_deref(), Some(PATH));
+    }
+
+    #[test]
+    fn observes_a_wanted_component_the_installation_lacks_as_missing() {
+        let found = observe(&wanting(&[VC, EDITOR], true), &listing(&[EDITOR]));
+        assert_eq!(
+            found,
+            Ok(Observed {
+                path: Some(PATH.to_owned()),
+                unsettled: Unsettled::Missing(ids(&[VC])),
+            })
+        );
+    }
+
+    #[test]
+    fn observes_an_absent_component_the_installation_holds_as_present() {
+        let found = observe(&wanting(&[VC], false), &listing(&[VC])).expect("observed");
+        assert_eq!(found.unsettled, Unsettled::Present(ids(&[VC])));
+    }
+
+    #[test]
+    fn observes_absent_components_without_an_installation_as_settled() {
+        let found = observe(&wanting(&[VC], false), &nothing());
+        assert_eq!(
+            found,
+            Ok(Observed {
+                path: None,
+                unsettled: Unsettled::Present(Vec::new()),
+            })
+        );
+    }
+
+    #[test]
+    fn names_the_product_and_channel_when_wanted_components_have_no_installation() {
+        assert_eq!(
+            observe(&wanting(&[VC], true), &nothing()),
+            Err(format!("{PRODUCT} isn't installed from {CHANNEL}"))
+        );
+    }
+
+    #[test]
+    fn fails_on_output_that_is_not_vswheres_json() {
+        assert!(observe(&wanting(&[VC], false), "not json").is_err());
+    }
+
+    #[test]
+    fn warns_of_a_restart_when_the_installer_needs_one() {
+        assert!(
+            notice(&Modified::RebootRequired)
+                .is_some_and(|warning| warning.contains("after a restart"))
+        );
+    }
+
+    #[test]
+    fn warns_of_nothing_when_the_installer_is_done() {
+        assert_eq!(notice(&Modified::Done), None);
+    }
+
+    #[test]
+    fn verifies_a_settled_installation() {
+        assert_eq!(verify(&Unsettled::Missing(Vec::new())), Ok(()));
+    }
+
+    #[test]
+    fn names_a_component_the_installer_left_uninstalled() {
+        assert_eq!(
+            verify(&Unsettled::Missing(ids(&[VC]))),
+            Err(format!("the Visual Studio installer left {VC} uninstalled"))
+        );
+    }
+}
