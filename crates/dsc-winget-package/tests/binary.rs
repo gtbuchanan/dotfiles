@@ -104,3 +104,40 @@ fn reports_an_uninstall_to_dsc_as_progress() {
         serde_json::json!({ "info": "dsc-winget-package: uninstalling Git.Git" })
     );
 }
+
+/* The stub's exit code reaches the message as winget's HRESULT would. */
+#[test]
+fn words_a_winget_list_failure_for_dsc() {
+    let sandbox = fixture();
+    let args = list("Git.Git", "winget");
+    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    sandbox.fail_when(WINGET, &args, 1);
+
+    let output = run(&sandbox, "test", r#"{"packages": ["Git.Git"]}"#);
+
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(
+        stderr.lines().last(),
+        Some("dsc-winget-package: winget list failed with 0x00000001: "),
+        "{stderr}"
+    );
+}
+
+/* The stub lists every package installed, before an uninstall and after. */
+#[test]
+fn words_a_package_winget_leaves_installed_for_dsc() {
+    let sandbox = fixture();
+
+    let output = run(
+        &sandbox,
+        "set",
+        r#"{"packages": ["Git.Git"], "_exist": false}"#,
+    );
+
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(
+        stderr.lines().last(),
+        Some("dsc-winget-package: winget left Git.Git installed"),
+        "{stderr}"
+    );
+}
