@@ -5,6 +5,8 @@
 
 mod check;
 pub mod effects;
+#[cfg(test)]
+mod fixtures;
 mod import;
 mod instance;
 mod package;

@@ -57,3 +57,51 @@ impl Instance {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::fixtures::{instance, reported};
+    use crate::{Package, Unsettled};
+    use serde_json::json;
+
+    fn git() -> Vec<Package> {
+        vec![Package::Id("Git.Git".to_owned())]
+    }
+
+    #[test]
+    fn takes_the_winget_source_by_default() {
+        assert_eq!(instance(json!({"packages": []})).source, "winget");
+    }
+
+    #[test]
+    fn reports_the_missing_packages() {
+        let declared = instance(json!({"packages": ["Git.Git"]}));
+        assert_eq!(
+            reported(&declared.report(&Unsettled::Missing(git()), Some(false))),
+            json!({
+                "packages": ["Git.Git"],
+                "source": "winget",
+                "missing": ["Git.Git"],
+                "_inDesiredState": false,
+            })
+        );
+    }
+
+    #[test]
+    fn reports_the_absent_packages_still_installed() {
+        let declared = instance(json!({"packages": ["Git.Git"], "_exist": false}));
+        assert_eq!(
+            reported(&declared.report(&Unsettled::Present(git()), None)),
+            json!({"packages": ["Git.Git"], "source": "winget", "present": ["Git.Git"]})
+        );
+    }
+
+    #[test]
+    fn reports_an_absent_list_none_of_which_is_installed_as_not_existing() {
+        let declared = instance(json!({"packages": ["Git.Git"], "_exist": false}));
+        assert_eq!(
+            reported(&declared.report(&Unsettled::Present(Vec::new()), None))["_exist"],
+            json!(false)
+        );
+    }
+}
