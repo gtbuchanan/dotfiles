@@ -34,3 +34,26 @@ impl Instance {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::Found;
+    use crate::fixtures::{instance, reported};
+    use serde_json::json;
+
+    #[test]
+    fn reports_an_alias_as_existing() {
+        assert_eq!(
+            reported(&instance(false).report(Found::Alias, Some(false))),
+            json!({"name": "wt.exe", "_inDesiredState": false})
+        );
+    }
+
+    #[test]
+    fn reports_something_else_at_the_path_as_no_alias() {
+        assert_eq!(
+            reported(&instance(true).report(Found::Other, None)),
+            json!({"name": "wt.exe", "_exist": false})
+        );
+    }
+}

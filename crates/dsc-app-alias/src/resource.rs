@@ -60,3 +60,151 @@ impl<E: Effects> Resource for AppExecutionAlias<E> {
         Ok(instance.report(after, None))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::AppExecutionAlias;
+    use crate::Found;
+    use crate::effects::Effects;
+    use crate::fixtures::{instance, reported};
+    use dotfiles_dsc_resource::Resource;
+    use serde_json::json;
+    use std::cell::RefCell;
+    use std::path::{Path, PathBuf};
+
+    /// One path's contents held in memory, which `remove` empties.
+    struct Fake {
+        local_app_data: Option<PathBuf>,
+        found: RefCell<Found>,
+        /// Whether `remove` fails.
+        failing: bool,
+        removed: RefCell<Vec<PathBuf>>,
+    }
+
+    impl Fake {
+        fn finding(found: Found) -> Self {
+            Self {
+                local_app_data: Some(PathBuf::from("local")),
+                found: RefCell::new(found),
+                failing: false,
+                removed: RefCell::new(Vec::new()),
+            }
+        }
+    }
+
+    impl Effects for &Fake {
+        fn local_app_data(&self) -> Option<PathBuf> {
+            self.local_app_data.clone()
+        }
+
+        fn find(&self, _: &Path) -> Result<Found, String> {
+            Ok(*self.found.borrow())
+        }
+
+        fn remove(&self, path: &Path) -> Result<(), String> {
+            self.removed.borrow_mut().push(path.to_path_buf());
+            if self.failing {
+                return Err("couldn't remove the alias".to_owned());
+            }
+            *self.found.borrow_mut() = Found::Missing;
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn gets_an_alias_as_existing() {
+        let fake = Fake::finding(Found::Alias);
+        let result = AppExecutionAlias::new(&fake)
+            .get(&instance(false))
+            .expect("get");
+        assert_eq!(reported(&result), json!({"name": "wt.exe"}));
+    }
+
+    #[test]
+    fn fails_without_local_app_data() {
+        let fake = Fake {
+            local_app_data: None,
+            ..Fake::finding(Found::Alias)
+        };
+        assert_eq!(
+            AppExecutionAlias::new(&fake)
+                .get(&instance(false))
+                .map(|_| ()),
+            Err("LOCALAPPDATA isn't set".to_owned())
+        );
+    }
+
+    #[test]
+    fn tests_an_unwanted_alias_as_out_of_state() {
+        let fake = Fake::finding(Found::Alias);
+        let result = AppExecutionAlias::new(&fake)
+            .test(&instance(false))
+            .expect("test");
+        assert_eq!(reported(&result)["_inDesiredState"], json!(false));
+    }
+
+    #[test]
+    fn tests_something_else_at_the_path_as_in_state() {
+        let fake = Fake::finding(Found::Other);
+        let result = AppExecutionAlias::new(&fake)
+            .test(&instance(false))
+            .expect("test");
+        assert_eq!(reported(&result)["_inDesiredState"], json!(true));
+    }
+
+    #[test]
+    fn sets_an_unwanted_alias_by_removing_it_under_windows_apps() {
+        let fake = Fake::finding(Found::Alias);
+        AppExecutionAlias::new(&fake)
+            .set(&instance(false))
+            .expect("set");
+        assert_eq!(
+            *fake.removed.borrow(),
+            [Path::new("local")
+                .join("Microsoft")
+                .join("WindowsApps")
+                .join("wt.exe")]
+        );
+    }
+
+    #[test]
+    fn reports_a_removed_alias_as_gone() {
+        let fake = Fake::finding(Found::Alias);
+        let result = AppExecutionAlias::new(&fake)
+            .set(&instance(false))
+            .expect("set");
+        assert_eq!(
+            reported(&result),
+            json!({"name": "wt.exe", "_exist": false})
+        );
+    }
+
+    #[test]
+    fn sets_something_else_at_the_path_without_removing_it() {
+        let fake = Fake::finding(Found::Other);
+        AppExecutionAlias::new(&fake)
+            .set(&instance(false))
+            .expect("set");
+        assert_eq!(*fake.removed.borrow(), Vec::<PathBuf>::new());
+    }
+
+    #[test]
+    fn refuses_to_set_a_missing_alias_wanted() {
+        let fake = Fake::finding(Found::Missing);
+        assert!(AppExecutionAlias::new(&fake).set(&instance(true)).is_err());
+    }
+
+    #[test]
+    fn fails_to_set_when_the_alias_cannot_be_removed() {
+        let fake = Fake {
+            failing: true,
+            ..Fake::finding(Found::Alias)
+        };
+        assert_eq!(
+            AppExecutionAlias::new(&fake)
+                .set(&instance(false))
+                .map(|_| ()),
+            Err("couldn't remove the alias".to_owned())
+        );
+    }
+}

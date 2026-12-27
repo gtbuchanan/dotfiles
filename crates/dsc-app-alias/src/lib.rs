@@ -8,6 +8,8 @@ use std::path::{Path, PathBuf};
 #[cfg(windows)]
 pub mod alias;
 pub mod effects;
+#[cfg(test)]
+mod fixtures;
 mod instance;
 pub mod resource;
 
