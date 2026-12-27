@@ -77,3 +77,34 @@ fn tests_a_missing_directory_as_in_state() {
     let stdout = String::from_utf8_lossy(&output.stdout);
     assert!(stdout.contains(r#""_inDesiredState":true"#), "{stdout}");
 }
+
+/* A read-only directory makes deleting a file in it a permission refusal.
+ * Root ignores the mode, so where a probe file can still be written the
+ * refusal can't be staged and the test has nothing to check. */
+#[cfg(unix)]
+#[test]
+fn warns_dsc_about_a_file_it_may_not_delete() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let sandbox = desktop(&["a.lnk"], &[]);
+    let directory = sandbox.root().join("desktop");
+    let mode = |mode| fs::set_permissions(&directory, fs::Permissions::from_mode(mode));
+    mode(0o555).expect("a read-only directory");
+    if fs::write(directory.join("probe"), "").is_ok() {
+        mode(0o755).expect("a writable directory");
+        return;
+    }
+
+    let output = run(&sandbox, "set");
+    mode(0o755).expect("a writable directory");
+
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    let first: serde_json::Value = serde_json::from_str(stderr.lines().next().unwrap_or_default())
+        .unwrap_or_else(|error| panic!("{error}: {stderr}"));
+    assert_eq!(
+        first,
+        serde_json::json!({
+            "warn": format!("dsc-file-purge: not allowed to delete {}", directory.join("a.lnk").display())
+        })
+    );
+}
