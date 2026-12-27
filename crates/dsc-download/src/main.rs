@@ -5,16 +5,31 @@
 //! beside this crate's manifest.
 
 use dotfiles_dsc_download::effects::Effects;
+use dotfiles_dsc_download::event::Event;
 use dotfiles_dsc_download::record::STAMP;
 use dotfiles_dsc_download::resource::Download;
 use dotfiles_dsc_install::digest::Digest;
 use dotfiles_dsc_install::fetch;
 use dotfiles_dsc_install::unpack::Unpack;
+use dotfiles_dsc_resource::Log;
 use std::path::Path;
 use std::process::ExitCode;
 
-/// The resource's effects as the binary has them: fetches through curl and
-/// the install through `dotfiles-dsc-install`.
+/// The name dsc knows the resource by, which its messages carry.
+const NAME: &str = "dsc-download";
+
+const LOG: Log = Log::new(NAME);
+
+/// `event` as the line dsc shows.
+fn render(event: &Event) -> String {
+    match event {
+        Event::Downloading { url } => format!("downloading {url}"),
+    }
+}
+
+/// The resource's effects as the binary has them: fetches through curl, the
+/// install through `dotfiles-dsc-install`, and progress on stderr where dsc
+/// reads it.
 struct Live;
 
 impl Effects for Live {
@@ -39,8 +54,12 @@ impl Effects for Live {
             record,
         )
     }
+
+    fn report(&self, event: Event) {
+        LOG.info(&render(&event));
+    }
 }
 
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run("dsc-download", &Download::new(Live))
+    dotfiles_dsc_resource::run(NAME, &Download::new(Live))
 }

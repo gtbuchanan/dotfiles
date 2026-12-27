@@ -1,4 +1,4 @@
-//! Runs the built `dsc-download` on operations that never reach the network,
+//! Runs the built `dsc-download` on operations that never reach the internet,
 //! with its install directory in a sandbox: what the binary wires together,
 //! while the library's tests drive each decision through a fake network.
 
@@ -92,4 +92,28 @@ fn fails_on_an_instance_giving_both_sha256_and_checksums() {
     );
 
     assert!(!output.status.success());
+}
+
+/* The download fails at once on a port nothing listens on, after the
+ * progress line that precedes it. */
+#[test]
+fn reports_the_download_to_dsc_as_progress() {
+    let sandbox = Sandbox::new();
+    let url = "https://127.0.0.1:9/tool.tar.gz";
+    let mut instance: serde_json::Value = serde_json::from_str(&instance(
+        &sandbox.root().join("tool"),
+        &serde_json::json!({}),
+    ))
+    .expect("an instance");
+    instance["url"] = serde_json::json!(url);
+
+    let output = run(&sandbox, "set", &instance.to_string());
+
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    let first: serde_json::Value = serde_json::from_str(stderr.lines().next().unwrap_or_default())
+        .unwrap_or_else(|error| panic!("{error}: {stderr}"));
+    assert_eq!(
+        first,
+        serde_json::json!({ "info": format!("dsc-download: downloading {url}") })
+    );
 }

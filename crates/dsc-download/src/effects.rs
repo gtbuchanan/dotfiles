@@ -1,6 +1,7 @@
 //! What the `Dotfiles/Download` resource needs from outside the process. The
 //! binary implements it with curl and tar; tests replace it.
 
+use crate::event::Event;
 use dotfiles_dsc_install::unpack::Unpack;
 use std::path::Path;
 
@@ -27,4 +28,7 @@ pub trait Effects {
         unpack: &Unpack,
         record: &str,
     ) -> Result<(), String>;
+
+    /// Reports `event` to dsc as progress.
+    fn report(&self, event: Event);
 }

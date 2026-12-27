@@ -3,6 +3,7 @@
 //! what the plan decides, all through `Effects`.
 
 use crate::effects::Effects;
+use crate::event::Event;
 use crate::instance::Instance;
 use crate::plan::{self, Action, Facts, Need};
 use crate::record;
@@ -41,13 +42,18 @@ impl<E: Effects> Download<E> {
     fn act(&self, instance: &Instance, action: Action) -> Result<(), String> {
         match action {
             Action::Keep => Ok(()),
-            Action::Install { digest, record } => self.effects.install(
-                &instance.path,
-                &instance.url,
-                &digest,
-                &instance.unpack()?,
-                &record.render()?,
-            ),
+            Action::Install { digest, record } => {
+                self.effects.report(Event::Downloading {
+                    url: instance.url.clone(),
+                });
+                self.effects.install(
+                    &instance.path,
+                    &instance.url,
+                    &digest,
+                    &instance.unpack()?,
+                    &record.render()?,
+                )
+            }
             Action::Remove => fs::remove_dir_all(&instance.path)
                 .map_err(|error| format!("couldn't remove the install: {error}")),
         }
@@ -111,6 +117,7 @@ mod tests {
         sums: String,
         fetched: Cell<usize>,
         installs: RefCell<Vec<String>>,
+        events: RefCell<Vec<Event>>,
     }
 
     impl Fake {
@@ -120,6 +127,7 @@ mod tests {
                 sums: format!("{digest}  tool.tar.gz\n"),
                 fetched: Cell::new(0),
                 installs: RefCell::new(Vec::new()),
+                events: RefCell::new(Vec::new()),
             }
         }
     }
@@ -141,6 +149,10 @@ mod tests {
             self.installs.borrow_mut().push(digest.to_owned());
             fs::create_dir_all(path).map_err(|error| error.to_string())?;
             fs::write(path.join(record::STAMP), record).map_err(|error| error.to_string())
+        }
+
+        fn report(&self, event: Event) {
+            self.events.borrow_mut().push(event);
         }
     }
 
@@ -192,6 +204,28 @@ mod tests {
         let fake = Fake::publishing("aa");
         let actual = Download::new(&fake).set(&at(&dir, &json!({})));
         assert_eq!(actual.expect("a state").digest.as_deref(), Some("aa"));
+    }
+
+    #[test]
+    fn reports_downloading_what_it_installs() {
+        let dir = tempfile::tempdir().expect("a temp directory");
+        let fake = Fake::publishing("aa");
+        let _ = Download::new(&fake).set(&at(&dir, &json!({})));
+        assert_eq!(
+            *fake.events.borrow(),
+            [Event::Downloading {
+                url: URL.to_owned()
+            }]
+        );
+    }
+
+    #[test]
+    fn reports_nothing_to_set_a_current_install() {
+        let dir = tempfile::tempdir().expect("a temp directory");
+        installed(&dir, "aa");
+        let fake = Fake::publishing("aa");
+        let _ = Download::new(&fake).set(&at(&dir, &json!({})));
+        assert!(fake.events.borrow().is_empty());
     }
 
     #[test]
