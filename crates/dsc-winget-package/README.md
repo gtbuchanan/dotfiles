@@ -6,7 +6,7 @@ The `Dotfiles/WinGetPackage` [DSC v3](https://learn.microsoft.com/powershell/dsc
 
 `dsc-winget-package.dsc.resource.json` is the resource manifest, and the binary is the executable it names. `install:binaries` installs both side by side on Windows, and `dsc-apply` puts that directory on the PATH it hands `dsc`. The command-line contract comes from `dotfiles-dsc-resource`.
 
-The manifest's embedded schema and the `Instance` struct in `src/main.rs` describe the same properties, so a change to one needs the other. The struct rejects unknown properties. `set` declares `handlesExist` and `implementsPretest`, so dsc runs it on every apply without a `test` first: it runs winget to install only when a package is missing, and to uninstall only when a package of an instance with `_exist: false` is installed.
+The manifest's embedded schema and the `Instance` struct in `src/instance.rs` describe the same properties, so a change to one needs the other. The struct rejects unknown properties. `set` declares `handlesExist` and `implementsPretest`, so dsc runs it on every apply without a `test` first: it runs winget to install only when a package is missing, and to uninstall only when a package of an instance with `_exist: false` is installed.
 
 The schema names `_exist` and `_inDesiredState` by the `$ref`s DSC's manifest schema requires, and bundles the schemas they name under `$defs`, since dsc can't resolve its own canonical schemas yet ([PowerShell/DSC#1033](https://github.com/PowerShell/DSC/issues/1033)).
 
