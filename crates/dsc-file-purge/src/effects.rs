@@ -1,0 +1,27 @@
+//! What the `Dotfiles/FilePurge` resource needs from outside the process.
+//! The binary implements it with the file system and dsc's warnings; tests
+//! replace it.
+
+use std::io;
+use std::path::Path;
+
+/// What the resource needs from outside the process.
+pub trait Effects {
+    /// The names of the files directly in `directory` whose extension is
+    /// `extension`, as `crate::matching` reads them.
+    ///
+    /// # Errors
+    ///
+    /// When the directory exists but can't be read.
+    fn matching(&self, directory: &Path, extension: &str) -> Result<Vec<String>, String>;
+
+    /// Deletes the file at `path`.
+    ///
+    /// # Errors
+    ///
+    /// As the file system reports, so a refusal can be told from a failure.
+    fn remove(&self, path: &Path) -> io::Result<()>;
+
+    /// Reports `message` to dsc as a warning.
+    fn warn(&self, message: &str);
+}
