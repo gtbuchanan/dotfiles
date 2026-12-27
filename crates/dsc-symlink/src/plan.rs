@@ -24,3 +24,42 @@ pub(crate) fn step(instance: &Instance, found: &Found) -> Step {
         Step::Remove
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{Step, step};
+    use crate::Found;
+    use crate::fixtures::{TARGET, instance};
+    use std::path::PathBuf;
+
+    #[test]
+    fn keeps_a_link_to_the_target() {
+        assert_eq!(
+            step(&instance(true), &Found::Symlink(PathBuf::from(TARGET))),
+            Step::Keep
+        );
+    }
+
+    #[test]
+    fn creates_a_missing_link() {
+        assert_eq!(step(&instance(true), &Found::Missing), Step::Create);
+    }
+
+    #[test]
+    fn creates_a_link_over_a_file_in_the_way() {
+        assert_eq!(step(&instance(true), &Found::Other), Step::Create);
+    }
+
+    #[test]
+    fn removes_a_link_none_is_wanted_at() {
+        assert_eq!(
+            step(&instance(false), &Found::Symlink(PathBuf::from(TARGET))),
+            Step::Remove
+        );
+    }
+
+    #[test]
+    fn keeps_a_file_that_is_no_link_when_none_is_wanted() {
+        assert_eq!(step(&instance(false), &Found::Other), Step::Keep);
+    }
+}

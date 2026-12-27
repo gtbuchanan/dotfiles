@@ -27,6 +27,8 @@ pub fn in_desired_state(exist: bool, found: &Found, target: &Path) -> bool {
 }
 
 pub mod effects;
+#[cfg(test)]
+mod fixtures;
 mod instance;
 pub mod link;
 pub mod list;

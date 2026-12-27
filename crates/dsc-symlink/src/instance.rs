@@ -39,3 +39,40 @@ impl Instance {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::Found;
+    use crate::fixtures::{TARGET, instance, reported};
+    use serde_json::json;
+    use std::path::PathBuf;
+
+    #[test]
+    fn reports_a_link_with_its_own_target() {
+        assert_eq!(
+            reported(&instance(true).report(Found::Symlink(PathBuf::from("/old")), Some(false))),
+            json!({
+                "path": "/home/user/agent.sh",
+                "target": "/old",
+                "_exist": true,
+                "_inDesiredState": false,
+            })
+        );
+    }
+
+    #[test]
+    fn reports_a_missing_link_as_not_existing() {
+        assert_eq!(
+            reported(&instance(true).report(Found::Missing, None)),
+            json!({"path": "/home/user/agent.sh", "target": TARGET, "_exist": false})
+        );
+    }
+
+    #[test]
+    fn reports_a_file_in_the_way_as_existing() {
+        assert_eq!(
+            reported(&instance(false).report(Found::Other, None))["_exist"],
+            json!(true)
+        );
+    }
+}
