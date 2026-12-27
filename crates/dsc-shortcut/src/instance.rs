@@ -33,3 +33,30 @@ impl Instance {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::fixtures::{TARGET, instance, reported};
+    use serde_json::json;
+
+    #[test]
+    fn reports_an_existing_link_with_its_own_target() {
+        assert_eq!(
+            reported(&instance(true).report(Some(r"C:\Old.exe".to_owned()), Some(false))),
+            json!({
+                "path": r"C:\Links\WezTerm.lnk",
+                "target": r"C:\Old.exe",
+                "_exist": true,
+                "_inDesiredState": false,
+            })
+        );
+    }
+
+    #[test]
+    fn reports_a_missing_link_with_the_requested_target() {
+        assert_eq!(
+            reported(&instance(true).report(None, None)),
+            json!({"path": r"C:\Links\WezTerm.lnk", "target": TARGET, "_exist": false})
+        );
+    }
+}

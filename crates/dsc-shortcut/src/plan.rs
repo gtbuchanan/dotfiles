@@ -25,3 +25,34 @@ pub(crate) fn step(instance: &Instance, actual: Option<&str>) -> Step {
         Step::Remove
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{Step, step};
+    use crate::fixtures::{TARGET, instance};
+
+    #[test]
+    fn keeps_a_link_to_the_target() {
+        assert_eq!(step(&instance(true), Some(TARGET)), Step::Keep);
+    }
+
+    #[test]
+    fn writes_a_missing_link() {
+        assert_eq!(step(&instance(true), None), Step::Write);
+    }
+
+    #[test]
+    fn writes_a_link_to_another_target() {
+        assert_eq!(step(&instance(true), Some(r"C:\Old.exe")), Step::Write);
+    }
+
+    #[test]
+    fn removes_a_link_none_is_wanted_at() {
+        assert_eq!(step(&instance(false), Some(TARGET)), Step::Remove);
+    }
+
+    #[test]
+    fn keeps_a_missing_link_none_is_wanted_at() {
+        assert_eq!(step(&instance(false), None), Step::Keep);
+    }
+}
