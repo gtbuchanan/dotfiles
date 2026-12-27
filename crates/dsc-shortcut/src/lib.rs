@@ -1,6 +1,11 @@
 //! The decisions behind the `Dotfiles.Windows/Shortcut` DSC resource, which
-//! owns one shell link (`.lnk`) file. Reading and writing the link is the
-//! caller's concern; everything here works on its target.
+//! owns one shell link (`.lnk`) file. Reading and writing the link reaches
+//! it through `effects::Effects`.
+
+pub mod effects;
+mod instance;
+mod plan;
+pub mod resource;
 
 #[cfg(windows)]
 pub mod link;
