@@ -3,6 +3,7 @@
 //! the rest, all through `Effects`.
 
 use crate::effects::Effects;
+use crate::event::Event;
 use crate::instance::Instance;
 use crate::{Unsettled, plan, settle_args};
 use dotfiles_dsc_resource::Resource;
@@ -47,6 +48,14 @@ impl<E: Effects> Resource for VSCodeExtension<E> {
         if before.is_settled() {
             return Ok(instance.report(&before, None));
         }
+        self.effects.report(match &before {
+            Unsettled::Missing(extensions) => Event::Installing {
+                extensions: extensions.clone(),
+            },
+            Unsettled::Present(extensions) => Event::Uninstalling {
+                extensions: extensions.clone(),
+            },
+        });
         self.effects.code(&settle_args(&before))?;
         let after = self.observe(instance)?;
         plan::verify(&after)?;
@@ -58,6 +67,7 @@ impl<E: Effects> Resource for VSCodeExtension<E> {
 mod tests {
     use super::VSCodeExtension;
     use crate::effects::Effects;
+    use crate::event::Event;
     use crate::fixtures::{instance, reported};
     use dotfiles_dsc_resource::Resource;
     use serde_json::json;
@@ -73,6 +83,7 @@ mod tests {
         /// Whether `code` fails.
         failing: bool,
         runs: RefCell<Vec<Vec<String>>>,
+        events: RefCell<Vec<Event>>,
     }
 
     impl Fake {
@@ -89,6 +100,10 @@ mod tests {
     }
 
     impl Effects for &Fake {
+        fn report(&self, event: Event) {
+            self.events.borrow_mut().push(event);
+        }
+
         fn list(&self) -> Result<Option<String>, String> {
             Ok(self
                 .listings
@@ -192,5 +207,37 @@ mod tests {
             VSCodeExtension::new(&fake).set(&wanted()).map(|_| ()),
             Err("code left b.b uninstalled".to_owned())
         );
+    }
+
+    #[test]
+    fn reports_installing_the_missing_extensions() {
+        let fake = Fake::listing(&[Some("a.a\n"), Some("a.a\nb.b\n")]);
+        VSCodeExtension::new(&fake).set(&wanted()).expect("set");
+        assert_eq!(
+            *fake.events.borrow(),
+            [Event::Installing {
+                extensions: vec!["b.b".to_owned()]
+            }]
+        );
+    }
+
+    #[test]
+    fn reports_uninstalling_the_present_extensions() {
+        let fake = Fake::listing(&[Some("a.a\n"), Some("")]);
+        let absent = instance(json!({"extensions": ["a.a"], "_exist": false}));
+        VSCodeExtension::new(&fake).set(&absent).expect("set");
+        assert_eq!(
+            *fake.events.borrow(),
+            [Event::Uninstalling {
+                extensions: vec!["a.a".to_owned()]
+            }]
+        );
+    }
+
+    #[test]
+    fn reports_nothing_when_the_list_is_settled() {
+        let fake = Fake::listing(&[Some("a.a\nb.b\n")]);
+        VSCodeExtension::new(&fake).set(&wanted()).expect("set");
+        assert_eq!(*fake.events.borrow(), []);
     }
 }

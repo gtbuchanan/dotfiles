@@ -112,3 +112,18 @@ mod without_code {
         assert!(stdout.contains(r#""_inDesiredState":true"#), "{stdout}");
     }
 }
+
+#[test]
+fn reports_an_install_to_dsc_as_progress() {
+    let sandbox = listing("");
+
+    let output = run(&sandbox, "set", WANTED);
+
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    let first: serde_json::Value = serde_json::from_str(stderr.lines().next().unwrap_or_default())
+        .unwrap_or_else(|error| panic!("{error}: {stderr}"));
+    assert_eq!(
+        first,
+        serde_json::json!({ "info": "dsc-vscode-extension: installing a.a" })
+    );
+}
