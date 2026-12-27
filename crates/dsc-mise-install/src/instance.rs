@@ -30,3 +30,34 @@ impl Instance {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::Instance;
+    use serde_json::json;
+
+    #[test]
+    fn reports_the_missing_pins_out_of_state_when_tested() {
+        assert_eq!(
+            serde_json::to_value(Instance::report(vec!["jq@1.8.2".to_owned()], true))
+                .expect("JSON"),
+            json!({"missing": ["jq@1.8.2"], "_inDesiredState": false})
+        );
+    }
+
+    #[test]
+    fn reports_no_pins_missing_in_state_when_tested() {
+        assert_eq!(
+            serde_json::to_value(Instance::report(Vec::new(), true)).expect("JSON"),
+            json!({"missing": [], "_inDesiredState": true})
+        );
+    }
+
+    #[test]
+    fn reports_no_desired_state_untested() {
+        assert_eq!(
+            serde_json::to_value(Instance::report(Vec::new(), false)).expect("JSON"),
+            json!({"missing": []})
+        );
+    }
+}
