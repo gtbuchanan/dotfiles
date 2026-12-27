@@ -3,8 +3,10 @@
 //! `Effects`.
 
 use crate::effects::Effects;
+use crate::event::Event;
 use crate::instance::Instance;
 use crate::plan::{self, Observed};
+use crate::wanted::Pinned;
 use dotfiles_dsc_resource::Resource;
 
 /// The resource: a list of pnpm globals at pinned versions, as `Instance`
@@ -58,6 +60,11 @@ impl<E: Effects> Resource for PnpmGlobal<E> {
         if before.settled() {
             return Ok(plan::report(instance, &before, None));
         }
+        if !before.outdated.is_empty() {
+            self.effects.report(Event::Installing {
+                packages: before.outdated.iter().map(Pinned::spec).collect(),
+            });
+        }
         for args in plan::steps(instance, &before) {
             self.run(instance, &args)?;
         }
@@ -80,6 +87,7 @@ mod tests {
     struct Fake {
         listings: RefCell<VecDeque<String>>,
         runs: RefCell<Vec<(Option<String>, Vec<String>)>>,
+        events: RefCell<Vec<Event>>,
     }
 
     impl Fake {
@@ -87,6 +95,7 @@ mod tests {
             Self {
                 listings: RefCell::new(listings.iter().cloned().collect()),
                 runs: RefCell::new(Vec::new()),
+                events: RefCell::new(Vec::new()),
             }
         }
 
@@ -119,6 +128,10 @@ mod tests {
                 _ => Ok(String::new()),
             }
         }
+
+        fn report(&self, event: Event) {
+            self.events.borrow_mut().push(event);
+        }
     }
 
     #[test]
@@ -147,6 +160,25 @@ mod tests {
         let fake = Fake::listing(&[listing(&[("tool", "0.9.0")]), listing(&[("tool", "1.0.0")])]);
         let _ = PnpmGlobal::new(&fake).set(&instance(&json!({})));
         assert_eq!(fake.commands(), ["ls", "add", "ls"]);
+    }
+
+    #[test]
+    fn reports_installing_the_outdated_packages() {
+        let fake = Fake::listing(&[listing(&[("tool", "0.9.0")]), listing(&[("tool", "1.0.0")])]);
+        let _ = PnpmGlobal::new(&fake).set(&instance(&json!({})));
+        assert_eq!(
+            *fake.events.borrow(),
+            [Event::Installing {
+                packages: vec!["tool@1.0.0".to_owned()]
+            }]
+        );
+    }
+
+    #[test]
+    fn reports_nothing_when_removing_alone() {
+        let fake = Fake::listing(&[listing(&[("tool", "1.0.0")]), listing(&[])]);
+        let _ = PnpmGlobal::new(&fake).set(&crate::instance::fixtures::unwanted());
+        assert!(fake.events.borrow().is_empty());
     }
 
     #[test]

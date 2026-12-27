@@ -61,11 +61,7 @@ pub fn add_args(pnpmfile: Option<&str>, packages: &[Pinned]) -> Vec<String> {
     ["add".to_owned(), "-g".to_owned()]
         .into_iter()
         .chain(pnpmfile.map(|path| format!("--config.global-pnpmfile={path}")))
-        .chain(
-            packages
-                .iter()
-                .map(|package| format!("{}@{}", package.name, package.version)),
-        )
+        .chain(packages.iter().map(Pinned::spec))
         .collect()
 }
 

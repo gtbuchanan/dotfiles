@@ -80,3 +80,24 @@ fn reports_pnpm_failing() {
         "{stderr}"
     );
 }
+
+/* The stub lists 1.0.0 however often pnpm installs, so the set fails after
+ * the progress line before the install. */
+#[test]
+fn reports_the_install_to_dsc_as_progress() {
+    let sandbox = listing();
+
+    let output = run(
+        &sandbox,
+        "set",
+        &instance(&serde_json::json!({"packages": [{"name": "tool", "version": "2.0.0"}]})),
+    );
+
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    let first: serde_json::Value = serde_json::from_str(stderr.lines().next().unwrap_or_default())
+        .unwrap_or_else(|error| panic!("{error}: {stderr}"));
+    assert_eq!(
+        first,
+        serde_json::json!({ "info": "dsc-pnpm-global: installing tool@2.0.0" })
+    );
+}

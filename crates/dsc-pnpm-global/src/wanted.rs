@@ -21,6 +21,14 @@ pub struct Pinned {
     pub version: String,
 }
 
+impl Pinned {
+    /// The package as pnpm takes it: `name@version`.
+    #[must_use]
+    pub fn spec(&self) -> String {
+        format!("{}@{}", self.name, self.version)
+    }
+}
+
 /// What an instance asks of its packages, by its `_exist`.
 #[derive(Debug, PartialEq, Eq)]
 pub enum Wanted {

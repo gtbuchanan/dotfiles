@@ -4,13 +4,28 @@
 //! JSON; see dsc-pnpm-global.dsc.resource.json beside this crate's manifest.
 
 use dotfiles_dsc_pnpm_global::effects::Effects;
+use dotfiles_dsc_pnpm_global::event::Event;
 use dotfiles_dsc_pnpm_global::resource::PnpmGlobal;
 use dotfiles_dsc_pnpm_global::search_path;
+use dotfiles_dsc_resource::Log;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
 
-/// The resource's effects as the binary has them: pnpm as PATH finds it.
+/// The name dsc knows the resource by, which its messages carry.
+const NAME: &str = "dsc-pnpm-global";
+
+const LOG: Log = Log::new(NAME);
+
+/// `event` as the line dsc shows.
+fn render(event: &Event) -> String {
+    match event {
+        Event::Installing { packages } => format!("installing {}", packages.join(" ")),
+    }
+}
+
+/// The resource's effects as the binary has them: pnpm as PATH finds it, and
+/// progress on stderr where dsc reads it.
 struct Live;
 
 impl Live {
@@ -52,8 +67,12 @@ impl Effects for Live {
             ))
         }
     }
+
+    fn report(&self, event: Event) {
+        LOG.info(&render(&event));
+    }
 }
 
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run("dsc-pnpm-global", &PnpmGlobal::new(Live))
+    dotfiles_dsc_resource::run(NAME, &PnpmGlobal::new(Live))
 }
