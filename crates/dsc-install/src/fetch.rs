@@ -4,8 +4,9 @@
 
 use crate::digest::Digest;
 use std::fs;
+use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Stdio};
 
 /// The body of `url`, sent with each of `headers`.
 ///
@@ -13,14 +14,44 @@ use std::process::Command;
 ///
 /// When curl can't fetch it or it isn't UTF-8.
 pub fn text(url: &str, headers: &[&str]) -> Result<String, String> {
+    text_with_secret(url, headers, None)
+}
+
+/// As [`text`], with `secret` as one more header, which curl reads from its
+/// standard input so that it stays out of every process's arguments.
+///
+/// # Errors
+///
+/// When curl can't fetch it or it isn't UTF-8.
+pub fn text_with_secret(
+    url: &str,
+    headers: &[&str],
+    secret: Option<&str>,
+) -> Result<String, String> {
     let mut command = tool("curl");
     command.arg("-fsSL");
     for header in headers {
         command.args(["-H", header]);
     }
-    let output = command
+    if secret.is_some() {
+        command.args(["-H", "@-"]);
+    }
+    let mut child = command
         .arg(url)
-        .output()
+        .stdin(if secret.is_some() {
+            Stdio::piped()
+        } else {
+            Stdio::null()
+        })
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|error| format!("couldn't run curl: {error}"))?;
+    if let (Some(secret), Some(mut stdin)) = (secret, child.stdin.take()) {
+        writeln!(stdin, "{secret}").map_err(|error| format!("couldn't run curl: {error}"))?;
+    }
+    let output = child
+        .wait_with_output()
         .map_err(|error| format!("couldn't run curl: {error}"))?;
     if !output.status.success() {
         return Err(format!(

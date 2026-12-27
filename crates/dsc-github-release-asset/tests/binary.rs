@@ -168,3 +168,81 @@ fn warns_dsc_when_github_cannot_be_reached() {
         "{stderr}"
     );
 }
+
+/// A sandbox whose `bin/curl` keeps its standard input in `curl.stdin` and
+/// answers with a release serving `tool.tar.gz`.
+#[cfg(not(windows))]
+fn recording_curl() -> Sandbox {
+    let sandbox = Sandbox::new();
+    let stdin = sandbox.root().join("curl.stdin");
+    let release = serde_json::json!({
+        "immutable": true,
+        "assets": [{
+            "name": "tool.tar.gz",
+            "browser_download_url": "https://example.test/tool.tar.gz",
+            "digest": "sha256:aa",
+        }],
+    });
+    let _ = sandbox.recording_stub(
+        "bin/curl",
+        &format!("cat > '{}'\nprintf '%s' '{release}'", stdin.display()),
+    );
+    sandbox
+}
+
+/// `dsc-github-release-asset test` on a missing install, which asks GitHub,
+/// with `token` as `GH_TOKEN` and nothing else that could serve as one.
+#[cfg(not(windows))]
+fn test_with(sandbox: &Sandbox, token: Option<&str>) -> Output {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_dsc-github-release-asset"));
+    command
+        .args([
+            "test",
+            "--input",
+            &instance(&sandbox.root().join("tool"), &serde_json::json!({})),
+        ])
+        .env("PATH", sandbox.path_with("bin"))
+        .env_remove("GH_TOKEN")
+        .env_remove("GITHUB_TOKEN");
+    if let Some(token) = token {
+        command.env("GH_TOKEN", token);
+    }
+    sandbox.output(&mut command)
+}
+
+/* On Windows the fetches run System32's curl by full path, so no stub on
+ * PATH stands in for it. */
+#[cfg(not(windows))]
+#[test]
+fn hands_curl_the_token_on_its_standard_input() {
+    let sandbox = recording_curl();
+
+    let _ = test_with(&sandbox, Some("t0k3n"));
+
+    assert_eq!(
+        sandbox.read("curl.stdin").as_deref().map(str::trim_end),
+        Some("Authorization: Bearer t0k3n")
+    );
+}
+
+#[cfg(not(windows))]
+#[test]
+fn keeps_the_token_out_of_curls_arguments() {
+    let sandbox = recording_curl();
+
+    let _ = test_with(&sandbox, Some("t0k3n"));
+
+    let args = sandbox.recorded_args("bin/curl").unwrap_or_default();
+    assert!(!args.iter().any(|arg| arg.contains("t0k3n")), "{args:?}");
+}
+
+#[cfg(not(windows))]
+#[test]
+fn sends_no_header_from_standard_input_without_a_token() {
+    let sandbox = recording_curl();
+
+    let _ = test_with(&sandbox, None);
+
+    let args = sandbox.recorded_args("bin/curl").unwrap_or_default();
+    assert!(!args.iter().any(|arg| arg == "@-"), "{args:?}");
+}

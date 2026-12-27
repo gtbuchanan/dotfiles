@@ -6,6 +6,7 @@
 
 mod fetch;
 
+use dotfiles_dsc_github_release_asset::auth;
 use dotfiles_dsc_github_release_asset::effects::Effects;
 use dotfiles_dsc_github_release_asset::event::Event;
 use dotfiles_dsc_github_release_asset::record::STAMP;
@@ -40,7 +41,8 @@ struct Live;
 
 impl Effects for Live {
     fn release(&self, repo: &str, tag: &str) -> Result<String, String> {
-        fetch::release(repo, tag)
+        let token = auth::token(|name| std::env::var(name).ok());
+        fetch::release(repo, tag, token.as_deref())
     }
 
     fn install(

@@ -29,6 +29,8 @@ The install directory holds a `.github-release-asset` file recording, as one lin
 
 An install from an immutable release of the instance's tag skips the API altogether: that release can't have changed, and Termux applies its document on every `chezmoi apply`, which would otherwise spend GitHub's 60 unauthenticated requests an hour on answers known in advance.
 
+The API is asked with `GH_TOKEN`, or else `GITHUB_TOKEN`, when one is set, as gh looks them up; an empty one counts as unset. A token lifts the limit from an IP's 60 requests an hour, which hosts behind one shared address, such as CI runners, run out of. curl reads the header from its standard input, so the token stays out of every process's arguments.
+
 A mutable release can change under its tag, so `set` asks about it again once `checkEvery` has passed since GitHub last confirmed the build, and records the new confirmation when the build still matches. `test` uses the confirmation but never records one, so it changes nothing on disk. A confirmation dated after the clock's current time counts as expired.
 
 ## Update rules
