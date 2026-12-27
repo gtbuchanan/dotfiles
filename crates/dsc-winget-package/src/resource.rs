@@ -3,9 +3,10 @@
 //! `Effects`.
 
 use crate::effects::Effects;
+use crate::event::Event;
 use crate::instance::Instance;
 use crate::{
-    Unsettled, WINGET, exported, import_document, installed, listed, plan, source_details,
+    Unsettled, WINGET, exported, ids, import_document, installed, listed, plan, source_details,
     uninstalls, unsettled,
 };
 use dotfiles_dsc_resource::Resource;
@@ -64,9 +65,13 @@ impl<E: Effects> Resource for WinGetPackage<E> {
         }
         /* The import file's schema requires the source in full, as `winget
          * source export` reports it. */
+        let packages = ids(&before);
         if let Unsettled::Missing(missing) = &before {
             let details = source_details(&self.effects.sources()?, &instance.source)?;
+            self.effects.report(Event::Installing { packages });
             self.effects.import(&import_document(&details, missing))?;
+        } else {
+            self.effects.report(Event::Uninstalling { packages });
         }
         for args in uninstalls(&before, &instance.source) {
             self.effects.run(&args)?;
@@ -81,6 +86,7 @@ impl<E: Effects> Resource for WinGetPackage<E> {
 mod tests {
     use super::WinGetPackage;
     use crate::effects::Effects;
+    use crate::event::Event;
     use crate::fixtures::{instance, reported};
     use dotfiles_dsc_resource::Resource;
     use serde_json::{Value, json};
@@ -119,6 +125,7 @@ mod tests {
         lists: Cell<usize>,
         imports: RefCell<Vec<Value>>,
         runs: RefCell<Vec<Vec<String>>>,
+        events: RefCell<Vec<Event>>,
     }
 
     impl Fake {
@@ -131,6 +138,10 @@ mod tests {
     }
 
     impl Effects for &Fake {
+        fn report(&self, event: Event) {
+            self.events.borrow_mut().push(event);
+        }
+
         fn export(&self) -> Option<String> {
             self.exports.set(self.exports.get() + 1);
             self.exporting.then(|| {
@@ -318,5 +329,38 @@ mod tests {
             WinGetPackage::new(&fake).set(&git()).map(|_| ()),
             Err("winget left Git.Git uninstalled".to_owned())
         );
+    }
+
+    #[test]
+    fn reports_installing_the_missing_packages() {
+        let fake = Fake::holding(&["jqlang.jq"]);
+        let both = instance(json!({"packages": ["jqlang.jq", "Git.Git"]}));
+        WinGetPackage::new(&fake).set(&both).expect("set");
+        assert_eq!(
+            *fake.events.borrow(),
+            [Event::Installing {
+                packages: vec!["Git.Git".to_owned()]
+            }]
+        );
+    }
+
+    #[test]
+    fn reports_uninstalling_the_present_packages() {
+        let fake = Fake::holding(&["Git.Git"]);
+        let absent = instance(json!({"packages": ["Git.Git"], "_exist": false}));
+        WinGetPackage::new(&fake).set(&absent).expect("set");
+        assert_eq!(
+            *fake.events.borrow(),
+            [Event::Uninstalling {
+                packages: vec!["Git.Git".to_owned()]
+            }]
+        );
+    }
+
+    #[test]
+    fn reports_nothing_when_the_list_is_settled() {
+        let fake = Fake::holding(&["Git.Git"]);
+        WinGetPackage::new(&fake).set(&git()).expect("set");
+        assert_eq!(*fake.events.borrow(), []);
     }
 }

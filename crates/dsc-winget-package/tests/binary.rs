@@ -85,3 +85,22 @@ fn asks_after_a_store_package_without_an_export() {
 
     assert_eq!(sandbox.runs(WINGET), 1);
 }
+
+#[test]
+fn reports_an_uninstall_to_dsc_as_progress() {
+    let sandbox = fixture();
+
+    let output = run(
+        &sandbox,
+        "set",
+        r#"{"packages": ["Git.Git"], "_exist": false}"#,
+    );
+
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    let first: serde_json::Value = serde_json::from_str(stderr.lines().next().unwrap_or_default())
+        .unwrap_or_else(|error| panic!("{error}: {stderr}"));
+    assert_eq!(
+        first,
+        serde_json::json!({ "info": "dsc-winget-package: uninstalling Git.Git" })
+    );
+}

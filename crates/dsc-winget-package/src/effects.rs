@@ -2,8 +2,13 @@
 //! process. The binary implements it with winget and temporary files; tests
 //! replace it.
 
+use crate::event::Event;
+
 /// What the resource needs from outside the process.
 pub trait Effects {
+    /// Tells whoever runs the resource that `event` is under way.
+    fn report(&self, event: Event);
+
     /// What `winget export` writes for the winget source, or `None` where it
     /// fails, which leaves each package to `list`.
     fn export(&self) -> Option<String>;

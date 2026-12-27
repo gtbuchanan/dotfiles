@@ -3,10 +3,25 @@
 //! instance as `get`, `test` or `set`, passing the instance as JSON; see
 //! dsc-winget-package.dsc.resource.json beside this crate's manifest.
 
+use dotfiles_dsc_resource::Log;
 use dotfiles_dsc_winget_package::effects::Effects;
+use dotfiles_dsc_winget_package::event::Event;
 use dotfiles_dsc_winget_package::resource::WinGetPackage;
 use dotfiles_dsc_winget_package::{WINGET, import_args};
 use std::process::{Command, ExitCode, Output};
+
+/// The name dsc knows the resource by, which its messages carry.
+const NAME: &str = "dsc-winget-package";
+
+const LOG: Log = Log::new(NAME);
+
+/// `event` as the line dsc shows.
+fn render(event: &Event) -> String {
+    match event {
+        Event::Installing { packages } => format!("installing {}", packages.join(" ")),
+        Event::Uninstalling { packages } => format!("uninstalling {}", packages.join(" ")),
+    }
+}
 
 /// Runs winget with `args`, keeping its output off this process's stdout,
 /// which dsc reads as the result. winget is run by bare name: it's an app
@@ -23,6 +38,10 @@ fn winget(args: &[&str]) -> Result<Output, String> {
 struct Live;
 
 impl Effects for Live {
+    fn report(&self, event: Event) {
+        LOG.info(&render(&event));
+    }
+
     fn export(&self) -> Option<String> {
         let file =
             std::env::temp_dir().join(format!("dsc-winget-package-{}.json", std::process::id()));
@@ -93,5 +112,5 @@ impl Effects for Live {
 }
 
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run("dsc-winget-package", &WinGetPackage::new(Live))
+    dotfiles_dsc_resource::run(NAME, &WinGetPackage::new(Live))
 }
