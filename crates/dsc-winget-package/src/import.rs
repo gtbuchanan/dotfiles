@@ -1,5 +1,6 @@
 //! Installing missing packages through one `winget import`.
 
+use crate::error::Error;
 use crate::package::{Package, Pinned};
 use serde::{Deserialize, Serialize};
 
@@ -21,7 +22,7 @@ pub struct SourceDetails {
 /// # Errors
 ///
 /// When no line describes `source` in the shape this module knows.
-pub fn source_details(printed: &str, source: &str) -> Result<SourceDetails, String> {
+pub fn source_details(printed: &str, source: &str) -> Result<SourceDetails, Error> {
     /// One line of `winget source export`.
     #[derive(Deserialize)]
     #[serde(rename_all = "PascalCase")]
@@ -42,7 +43,9 @@ pub fn source_details(printed: &str, source: &str) -> Result<SourceDetails, Stri
             identifier: exported.identifier,
             kind: exported.kind,
         })
-        .ok_or_else(|| format!("winget has no source named {source}"))
+        .ok_or_else(|| Error::NoSource {
+            name: source.to_owned(),
+        })
 }
 
 /// An import file installing `packages` from the source `details` describe,
@@ -86,6 +89,7 @@ pub fn import_args(file: &str) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::{SourceDetails, import_args, import_document, source_details};
+    use crate::error::Error;
     use crate::package::{Package, Pinned};
 
     fn ids(ids: &[&str]) -> Vec<Package> {
@@ -124,7 +128,12 @@ mod tests {
 
     #[test]
     fn fails_for_a_source_winget_does_not_have() {
-        assert!(source_details(SOURCES, "other").is_err());
+        assert_eq!(
+            source_details(SOURCES, "other").map(|_| ()),
+            Err(Error::NoSource {
+                name: "other".to_owned()
+            })
+        );
     }
 
     #[test]

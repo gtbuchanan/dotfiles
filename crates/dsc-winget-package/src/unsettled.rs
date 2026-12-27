@@ -12,11 +12,11 @@ pub type Unsettled = dotfiles_dsc_list::Unsettled<Package>;
 /// # Errors
 ///
 /// When `installed` fails for a package.
-pub fn unsettled(
+pub fn unsettled<E>(
     packages: &[Package],
     exist: bool,
-    mut installed: impl FnMut(&str) -> Result<bool, String>,
-) -> Result<Unsettled, String> {
+    mut installed: impl FnMut(&str) -> Result<bool, E>,
+) -> Result<Unsettled, E> {
     dotfiles_dsc_list::try_unsettled(packages, exist, Package::id, |package| {
         installed(package.id())
     })
@@ -79,7 +79,7 @@ mod tests {
         let packages = ids(&["7zip.7zip", "Git.Git", "Brave.Brave"]);
 
         assert_eq!(
-            unsettled(&packages, true, |id| Ok(id == "Git.Git")),
+            unsettled(&packages, true, |id| Ok::<_, String>(id == "Git.Git")),
             Ok(Unsettled::Missing(ids(&["7zip.7zip", "Brave.Brave"])))
         );
     }
@@ -89,7 +89,7 @@ mod tests {
         let packages = ids(&["7zip.7zip", "Git.Git"]);
 
         assert_eq!(
-            unsettled(&packages, false, |id| Ok(id == "Git.Git")),
+            unsettled(&packages, false, |id| Ok::<_, String>(id == "Git.Git")),
             Ok(Unsettled::Present(ids(&["Git.Git"])))
         );
     }
@@ -99,7 +99,7 @@ mod tests {
         let packages = ids(&["Git.Git", "git.git"]);
 
         assert_eq!(
-            unsettled(&packages, true, |_| Ok(false)),
+            unsettled(&packages, true, |_| Ok::<_, String>(false)),
             Ok(Unsettled::Missing(ids(&["Git.Git"])))
         );
     }

@@ -1,35 +1,41 @@
 //! The `Dotfiles/WinGetPackage` resource's decisions that the rest of the
 //! library doesn't already hold.
 
-use crate::{Package, Unsettled};
+use crate::Unsettled;
+use crate::error::Error;
 
 /// Whether `set` left winget as its instance asks, from how far it is after.
 ///
 /// # Errors
 ///
 /// When a package is still installed or uninstalled against the instance.
-pub(crate) fn verify(after: &Unsettled) -> Result<(), String> {
-    after.leftover("winget", Package::id).map_or(Ok(()), Err)
+pub(crate) fn verify(after: Unsettled) -> Result<(), Error> {
+    if after.is_settled() {
+        Ok(())
+    } else {
+        Err(Error::Unsettled(after))
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::verify;
+    use crate::error::Error;
     use crate::{Package, Unsettled};
 
     #[test]
     fn passes_a_settled_list() {
-        assert_eq!(verify(&Unsettled::Present(Vec::new())), Ok(()));
+        assert_eq!(verify(Unsettled::Present(Vec::new())), Ok(()));
     }
 
     #[test]
     fn fails_a_list_winget_left_unsettled() {
+        let left = Unsettled::Missing(vec![Package::Id("Git.Git".to_owned())]);
         assert_eq!(
-            verify(&Unsettled::Missing(vec![
-                Package::Id("Git.Git".to_owned()),
-                Package::Id("jqlang.jq".to_owned()),
-            ])),
-            Err("winget left Git.Git jqlang.jq uninstalled".to_owned())
+            verify(left),
+            Err(Error::Unsettled(Unsettled::Missing(vec![Package::Id(
+                "Git.Git".to_owned()
+            )])))
         );
     }
 }

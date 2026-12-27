@@ -1,6 +1,7 @@
 //! Whether winget holds a package installed: from one `winget export`,
 //! or from `winget list` for a package the export misses.
 
+use crate::error::Error;
 use serde::Deserialize;
 use std::collections::BTreeSet;
 
@@ -29,9 +30,8 @@ struct Exported {
 /// # Errors
 ///
 /// When the JSON isn't an export winget wrote in a shape this module knows.
-pub fn exported(json: &str) -> Result<BTreeSet<String>, String> {
-    let export: Export = serde_json::from_str(json)
-        .map_err(|error| format!("couldn't read winget's export: {error}"))?;
+pub fn exported(json: &str) -> Result<BTreeSet<String>, serde_json::Error> {
+    let export: Export = serde_json::from_str(json)?;
     Ok(export
         .sources
         .into_iter()
@@ -51,15 +51,13 @@ const NOTHING_INSTALLED: u32 = 0x8A15_0014;
 ///
 /// When winget exited with any other code, or with none, carrying what it
 /// printed.
-pub fn listed(code: Option<i32>, printed: &str) -> Result<bool, String> {
+pub fn listed(code: Option<i32>, printed: &str) -> Result<bool, Error> {
+    let printed = printed.trim().to_owned();
     match code.map(i32::cast_unsigned) {
         Some(0) => Ok(true),
         Some(NOTHING_INSTALLED) => Ok(false),
-        Some(code) => Err(format!(
-            "winget list failed with 0x{code:08X}: {}",
-            printed.trim()
-        )),
-        None => Err(format!("winget list was killed: {}", printed.trim())),
+        Some(code) => Err(Error::ListFailed { code, printed }),
+        None => Err(Error::ListKilled { printed }),
     }
 }
 
@@ -73,11 +71,11 @@ pub fn listed(code: Option<i32>, printed: &str) -> Result<bool, String> {
 /// # Errors
 ///
 /// When `list` fails.
-pub fn installed(
+pub fn installed<E>(
     id: &str,
     exported: Option<&BTreeSet<String>>,
-    list: impl FnOnce(&str) -> Result<bool, String>,
-) -> Result<bool, String> {
+    list: impl FnOnce(&str) -> Result<bool, E>,
+) -> Result<bool, E> {
     if exported.is_some_and(|exported| exported.contains(&id.to_lowercase())) {
         return Ok(true);
     }
@@ -87,6 +85,7 @@ pub fn installed(
 #[cfg(test)]
 mod tests {
     use super::{exported, installed, listed};
+    use crate::error::Error;
     use std::cell::Cell;
     use std::collections::BTreeSet;
 
@@ -114,8 +113,8 @@ mod tests {
     #[test]
     fn lists_every_exported_package_lowercased() {
         assert_eq!(
-            exported(EXPORT),
-            Ok(set(&["7zip.7zip", "git.git", "other.tool"]))
+            exported(EXPORT).ok(),
+            Some(set(&["7zip.7zip", "git.git", "other.tool"]))
         );
     }
 
@@ -136,18 +135,31 @@ mod tests {
 
     #[test]
     fn fails_on_any_other_exit_code() {
-        assert!(listed(Some(1), "").is_err());
+        assert_eq!(
+            listed(Some(1), "boom\n"),
+            Err(Error::ListFailed {
+                code: 1,
+                printed: "boom".to_owned()
+            })
+        );
     }
 
     #[test]
     fn fails_when_winget_was_killed() {
-        assert!(listed(None, "").is_err());
+        assert_eq!(
+            listed(None, "boom\n"),
+            Err(Error::ListKilled {
+                printed: "boom".to_owned()
+            })
+        );
     }
 
     #[test]
     fn takes_a_package_the_export_lists_as_installed() {
         assert_eq!(
-            installed("Git.Git", Some(&set(&["git.git"])), |_| Ok(false)),
+            installed("Git.Git", Some(&set(&["git.git"])), |_| Ok::<_, Error>(
+                false
+            )),
             Ok(true)
         );
     }
@@ -158,7 +170,7 @@ mod tests {
 
         let _ = installed("Git.Git", Some(&set(&["git.git"])), |_| {
             asked.set(true);
-            Ok(false)
+            Ok::<_, Error>(false)
         });
 
         assert!(!asked.get());
@@ -170,7 +182,7 @@ mod tests {
             installed(
                 "OpenJS.NodeJS.LTS",
                 Some(&set(&["openjs.nodejs.24"])),
-                |id| { Ok(id == "OpenJS.NodeJS.LTS") }
+                |id| { Ok::<_, Error>(id == "OpenJS.NodeJS.LTS") }
             ),
             Ok(true)
         );
@@ -179,7 +191,7 @@ mod tests {
     #[test]
     fn asks_winget_about_every_package_without_an_export() {
         assert_eq!(
-            installed("Git.Git", None, |id| Ok(id == "Git.Git")),
+            installed("Git.Git", None, |id| Ok::<_, Error>(id == "Git.Git")),
             Ok(true)
         );
     }

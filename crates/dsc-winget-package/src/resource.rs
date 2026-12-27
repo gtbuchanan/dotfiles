@@ -3,6 +3,7 @@
 //! `Effects`.
 
 use crate::effects::Effects;
+use crate::error::Error;
 use crate::event::Event;
 use crate::instance::Instance;
 use crate::{
@@ -30,14 +31,17 @@ impl<E: Effects> WinGetPackage<E> {
     /// # Errors
     ///
     /// When a package's `winget list` fails.
-    fn observe(&self, instance: &Instance) -> Result<Unsettled, String> {
+    fn observe(&self, instance: &Instance) -> Result<Unsettled, Error> {
         let exported = (instance.source == WINGET)
             .then(|| self.effects.export())
             .flatten()
             .and_then(|json| exported(&json).ok());
         unsettled(&instance.packages, instance.exist, |id| {
             installed(id, exported.as_ref(), |id| {
-                let (code, printed) = self.effects.list(id, &instance.source)?;
+                let (code, printed) = self
+                    .effects
+                    .list(id, &instance.source)
+                    .map_err(Error::Effect)?;
                 listed(code, &printed)
             })
         })
@@ -46,20 +50,20 @@ impl<E: Effects> WinGetPackage<E> {
 
 impl<E: Effects> Resource for WinGetPackage<E> {
     type Instance = Instance;
-    type Error = String;
+    type Error = Error;
 
-    fn get(&self, instance: &Instance) -> Result<Instance, String> {
+    fn get(&self, instance: &Instance) -> Result<Instance, Error> {
         Ok(instance.report(&self.observe(instance)?, None))
     }
 
-    fn test(&self, instance: &Instance) -> Result<Instance, String> {
+    fn test(&self, instance: &Instance) -> Result<Instance, Error> {
         let unsettled = self.observe(instance)?;
         Ok(instance.report(&unsettled, Some(unsettled.is_settled())))
     }
 
     /* dsc skips `test` for a resource that implements its own pretest, so
      * this runs on every apply: a list already held starts no install. */
-    fn set(&self, instance: &Instance) -> Result<Instance, String> {
+    fn set(&self, instance: &Instance) -> Result<Instance, Error> {
         let before = self.observe(instance)?;
         if before.is_settled() {
             return Ok(instance.report(&before, None));
@@ -68,18 +72,22 @@ impl<E: Effects> Resource for WinGetPackage<E> {
          * source export` reports it. */
         let packages = ids(&before);
         if let Unsettled::Missing(missing) = &before {
-            let details = source_details(&self.effects.sources()?, &instance.source)?;
+            let printed = self.effects.sources().map_err(Error::Effect)?;
+            let details = source_details(&printed, &instance.source)?;
             self.effects.report(Event::Installing { packages });
-            self.effects.import(&import_document(&details, missing))?;
+            self.effects
+                .import(&import_document(&details, missing))
+                .map_err(Error::Effect)?;
         } else {
             self.effects.report(Event::Uninstalling { packages });
         }
         for args in uninstalls(&before, &instance.source) {
-            self.effects.run(&args)?;
+            self.effects.run(&args).map_err(Error::Effect)?;
         }
         let after = self.observe(instance)?;
-        plan::verify(&after)?;
-        Ok(instance.report(&after, None))
+        let reported = instance.report(&after, None);
+        plan::verify(after)?;
+        Ok(reported)
     }
 }
 
@@ -87,8 +95,10 @@ impl<E: Effects> Resource for WinGetPackage<E> {
 mod tests {
     use super::WinGetPackage;
     use crate::effects::Effects;
+    use crate::error::Error;
     use crate::event::Event;
     use crate::fixtures::{instance, reported};
+    use crate::{Package, Unsettled};
     use dotfiles_dsc_resource::Resource;
     use serde_json::{Value, json};
     use std::cell::{Cell, RefCell};
@@ -303,7 +313,7 @@ mod tests {
         };
         assert_eq!(
             WinGetPackage::new(&fake).set(&git()).map(|_| ()),
-            Err("winget import failed".to_owned())
+            Err(Error::Effect("winget import failed".to_owned()))
         );
     }
 
@@ -316,7 +326,7 @@ mod tests {
         let absent = instance(json!({"packages": ["Git.Git"], "_exist": false}));
         assert_eq!(
             WinGetPackage::new(&fake).set(&absent).map(|_| ()),
-            Err("winget uninstall failed".to_owned())
+            Err(Error::Effect("winget uninstall failed".to_owned()))
         );
     }
 
@@ -328,7 +338,9 @@ mod tests {
         };
         assert_eq!(
             WinGetPackage::new(&fake).set(&git()).map(|_| ()),
-            Err("winget left Git.Git uninstalled".to_owned())
+            Err(Error::Unsettled(Unsettled::Missing(vec![Package::Id(
+                "Git.Git".to_owned()
+            )])))
         );
     }
 
