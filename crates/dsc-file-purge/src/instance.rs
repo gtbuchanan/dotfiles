@@ -32,3 +32,34 @@ impl Instance {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::Instance;
+    use serde_json::json;
+
+    #[test]
+    fn reports_the_matching_files() {
+        let declared: Instance =
+            serde_json::from_value(json!({"directory": "desktop", "extension": "lnk"}))
+                .expect("an instance");
+        assert_eq!(
+            serde_json::to_value(declared.report(vec!["a.lnk".to_owned()], Some(false)))
+                .expect("JSON"),
+            json!({
+                "directory": "desktop",
+                "extension": "lnk",
+                "files": ["a.lnk"],
+                "_inDesiredState": false,
+            })
+        );
+    }
+
+    #[test]
+    fn refuses_files_given_as_input() {
+        let declared = serde_json::from_value::<Instance>(
+            json!({"directory": "desktop", "extension": "lnk", "files": ["a.lnk"]}),
+        );
+        assert!(declared.is_err());
+    }
+}

@@ -157,4 +157,55 @@ mod tests {
         };
         assert!(FilePurge::new(&fake).set(&desktop()).is_err());
     }
+
+    fn reported(instance: &Instance) -> serde_json::Value {
+        serde_json::to_value(instance).expect("JSON")
+    }
+
+    #[test]
+    fn gets_the_matching_files() {
+        let fake = Fake::holding(&["a.lnk", "b.lnk"]);
+        let result = FilePurge::new(&fake).get(&desktop()).expect("get");
+        assert_eq!(
+            reported(&result)["files"],
+            serde_json::json!(["a.lnk", "b.lnk"])
+        );
+    }
+
+    #[test]
+    fn tests_a_directory_holding_a_match_as_out_of_state() {
+        let fake = Fake::holding(&["a.lnk"]);
+        let result = FilePurge::new(&fake).test(&desktop()).expect("test");
+        assert_eq!(
+            reported(&result)["_inDesiredState"],
+            serde_json::json!(false)
+        );
+    }
+
+    #[test]
+    fn tests_a_directory_without_matches_as_in_state() {
+        let fake = Fake::default();
+        let result = FilePurge::new(&fake).test(&desktop()).expect("test");
+        assert_eq!(
+            reported(&result)["_inDesiredState"],
+            serde_json::json!(true)
+        );
+    }
+
+    #[test]
+    fn reports_the_files_left_after_set() {
+        let fake = Fake {
+            refusing: Some(("a.lnk", ErrorKind::PermissionDenied)),
+            ..Fake::holding(&["a.lnk", "b.lnk"])
+        };
+        let result = FilePurge::new(&fake).set(&desktop()).expect("set");
+        assert_eq!(reported(&result)["files"], serde_json::json!(["a.lnk"]));
+    }
+
+    #[test]
+    fn warns_about_nothing_it_deletes() {
+        let fake = Fake::holding(&["a.lnk"]);
+        FilePurge::new(&fake).set(&desktop()).expect("set");
+        assert_eq!(*fake.warnings.borrow(), Vec::<String>::new());
+    }
 }
