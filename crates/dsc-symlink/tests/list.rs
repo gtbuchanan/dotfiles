@@ -211,6 +211,27 @@ fn warns_of_a_child_whose_name_is_taken() {
     );
 }
 
+/* dsc labels a resource's JSON line with only its process ID. */
+#[test]
+fn names_itself_in_a_warning() {
+    let fixture = Fixture::new();
+    fixture.child("deploy", true);
+    fs::create_dir_all(fixture.entry("deploy")).unwrap();
+
+    let output = fixture.set();
+
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    let warning: serde_json::Value =
+        serde_json::from_str(stderr.lines().next().unwrap_or_default())
+            .unwrap_or_else(|error| panic!("{error}: {stderr}"));
+    assert!(
+        warning["warn"]
+            .as_str()
+            .is_some_and(|message| message.starts_with("dsc-symlink-list: ")),
+        "{stderr}"
+    );
+}
+
 /* What the resource can't fix doesn't hold it out of its desired state, or
  * every apply would rerun set for nothing. */
 #[test]

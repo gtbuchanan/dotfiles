@@ -87,14 +87,51 @@ pub fn run(name: &'static str, resource: &impl Resource) -> ExitCode {
     }
 }
 
-/// Reports `message` to dsc as a warning: a JSON line on stderr, which dsc
-/// logs at warning level without failing the resource.
-pub fn warn(message: &str) {
-    eprintln!("{}", warning(message));
+/// A resource's messages to dsc: JSON lines on stderr, which dsc relays at
+/// their level while the resource runs. dsc labels a line only with the
+/// process's ID, so each carries the resource's name.
+pub struct Log {
+    name: &'static str,
 }
 
-fn warning(message: &str) -> String {
-    serde_json::json!({ "warn": message }).to_string()
+/// The levels a `Log` reports at, keyed as dsc reads them.
+#[derive(Clone, Copy)]
+enum Level {
+    Info,
+    Warn,
+}
+
+impl Level {
+    const fn key(self) -> &'static str {
+        match self {
+            Level::Info => "info",
+            Level::Warn => "warn",
+        }
+    }
+}
+
+impl Log {
+    /// The log of the resource `name`, the same name `run` takes.
+    #[must_use]
+    pub const fn new(name: &'static str) -> Self {
+        Self { name }
+    }
+
+    /// Reports `message` as progress, which dsc shows from its `info` trace
+    /// level up.
+    pub fn info(&self, message: &str) {
+        eprintln!("{}", self.line(Level::Info, message));
+    }
+
+    /// Reports `message` as a warning, which dsc shows at its default trace
+    /// level without failing the resource.
+    pub fn warn(&self, message: &str) {
+        eprintln!("{}", self.line(Level::Warn, message));
+    }
+
+    fn line(&self, level: Level, message: &str) -> String {
+        serde_json::json!({ level.key(): format!("{}: {message}", self.name) }).to_string()
+    }
 }
 
 fn parse<T: DeserializeOwned>(input: &str) -> Result<T, String> {
@@ -116,4 +153,30 @@ pub const fn default_true() -> bool {
 #[must_use]
 pub const fn is_true(value: &bool) -> bool {
     *value
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Level, Log};
+    use serde_json::{Value, json};
+
+    fn line(level: Level, message: &str) -> Value {
+        serde_json::from_str(&Log::new("dsc-thing").line(level, message)).expect("JSON")
+    }
+
+    #[test]
+    fn writes_progress_under_the_info_key_behind_the_resources_name() {
+        assert_eq!(
+            line(Level::Info, "running setup"),
+            json!({ "info": "dsc-thing: running setup" })
+        );
+    }
+
+    #[test]
+    fn writes_a_warning_under_the_warn_key_behind_the_resources_name() {
+        assert_eq!(
+            line(Level::Warn, "restart needed"),
+            json!({ "warn": "dsc-thing: restart needed" })
+        );
+    }
 }

@@ -6,10 +6,16 @@
 use dotfiles_dsc_file_purge::effects::Effects;
 use dotfiles_dsc_file_purge::matching;
 use dotfiles_dsc_file_purge::resource::FilePurge;
+use dotfiles_dsc_resource::Log;
 use std::fs;
 use std::io;
 use std::path::Path;
 use std::process::ExitCode;
+
+/// The name dsc knows the resource by, which its messages carry.
+const NAME: &str = "dsc-file-purge";
+
+const LOG: Log = Log::new(NAME);
 
 /// The resource's effects as the binary has them: the file system, and
 /// warnings on stderr where dsc reads them.
@@ -25,10 +31,10 @@ impl Effects for Live {
     }
 
     fn warn(&self, message: &str) {
-        dotfiles_dsc_resource::warn(message);
+        LOG.warn(message);
     }
 }
 
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run("dsc-file-purge", &FilePurge::new(Live))
+    dotfiles_dsc_resource::run(NAME, &FilePurge::new(Live))
 }

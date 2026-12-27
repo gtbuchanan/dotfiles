@@ -4,6 +4,7 @@
 //! or `set`, passing the instance as JSON; see
 //! dsc-vs-components.dsc.resource.json beside this crate's manifest.
 
+use dotfiles_dsc_resource::Log;
 use dotfiles_dsc_vs_components::effects::{Effects, Ran};
 use dotfiles_dsc_vs_components::resource::VSComponents;
 use std::path::PathBuf;
@@ -30,6 +31,11 @@ fn run(program: &str, args: &[String]) -> Result<Output, String> {
         .output()
         .map_err(|error| format!("couldn't run {program}: {error}"))
 }
+
+/// The name dsc knows the resource by, which its messages carry.
+const NAME: &str = "dsc-vs-components";
+
+const LOG: Log = Log::new(NAME);
 
 /// The resource's effects as the binary has them: the installer's own
 /// programs, and warnings on stderr where dsc reads them.
@@ -70,10 +76,10 @@ impl Effects for Live {
     }
 
     fn warn(&self, message: &str) {
-        dotfiles_dsc_resource::warn(message);
+        LOG.warn(message);
     }
 }
 
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run("dsc-vs-components", &VSComponents::new(Live))
+    dotfiles_dsc_resource::run(NAME, &VSComponents::new(Live))
 }
