@@ -55,5 +55,9 @@ impl Effects for Live {
 }
 
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run("dsc-claude-mcp-server", &ClaudeMcpServer::new(Live))
+    dotfiles_dsc_resource::run(
+        "dsc-claude-mcp-server",
+        &ClaudeMcpServer::new(Live),
+        String::clone,
+    )
 }

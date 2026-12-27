@@ -46,6 +46,7 @@ impl<E: Effects> WinGetPackage<E> {
 
 impl<E: Effects> Resource for WinGetPackage<E> {
     type Instance = Instance;
+    type Error = String;
 
     fn get(&self, instance: &Instance) -> Result<Instance, String> {
         Ok(instance.report(&self.observe(instance)?, None))

@@ -63,6 +63,7 @@ struct ClaudePlugin;
 
 impl Resource for ClaudePlugin {
     type Instance = Instance;
+    type Error = String;
 
     fn get(&self, instance: &Instance) -> Result<Instance, String> {
         Ok(instance.report(observe(&instance.plugin)?, None))
@@ -102,5 +103,5 @@ impl Resource for ClaudePlugin {
 }
 
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run("dsc-claude-plugin", &ClaudePlugin)
+    dotfiles_dsc_resource::run("dsc-claude-plugin", &ClaudePlugin, String::clone)
 }

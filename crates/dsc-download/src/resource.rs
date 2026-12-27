@@ -82,6 +82,7 @@ fn state(instance: &Instance, in_desired_state: Option<bool>) -> Instance {
 
 impl<E: Effects> Resource for Download<E> {
     type Instance = Instance;
+    type Error = String;
 
     fn get(&self, instance: &Instance) -> Result<Instance, String> {
         Ok(state(instance, None))

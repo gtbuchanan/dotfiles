@@ -74,5 +74,5 @@ fn main() -> ExitCode {
         eprintln!("{NAME}: can't find the home directory");
         return ExitCode::FAILURE;
     };
-    dotfiles_dsc_resource::run(NAME, &MiseInstall::new(Live { home }))
+    dotfiles_dsc_resource::run(NAME, &MiseInstall::new(Live { home }), String::clone)
 }

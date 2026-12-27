@@ -36,6 +36,7 @@ impl<E: Effects> AppExecutionAlias<E> {
 
 impl<E: Effects> Resource for AppExecutionAlias<E> {
     type Instance = Instance;
+    type Error = String;
 
     fn get(&self, instance: &Instance) -> Result<Instance, String> {
         let found = self.effects.find(&self.path(instance)?)?;

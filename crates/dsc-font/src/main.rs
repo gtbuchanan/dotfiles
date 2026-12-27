@@ -69,5 +69,5 @@ impl Effects for Live {
 }
 
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run("dsc-font", &Font::new(Live))
+    dotfiles_dsc_resource::run("dsc-font", &Font::new(Live), String::clone)
 }

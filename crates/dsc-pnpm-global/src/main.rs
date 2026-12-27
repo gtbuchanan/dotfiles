@@ -74,5 +74,5 @@ impl Effects for Live {
 }
 
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run(NAME, &PnpmGlobal::new(Live))
+    dotfiles_dsc_resource::run(NAME, &PnpmGlobal::new(Live), String::clone)
 }

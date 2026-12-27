@@ -32,6 +32,7 @@ impl<E: Effects> PathEntry<E> {
 
 impl<E: Effects> Resource for PathEntry<E> {
     type Instance = Instance;
+    type Error = String;
 
     fn get(&self, instance: &Instance) -> Result<Instance, String> {
         let entries = self.read(instance)?;

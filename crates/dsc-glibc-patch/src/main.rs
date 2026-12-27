@@ -43,5 +43,5 @@ impl Effects for Live {
 }
 
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run("dsc-glibc-patch", &GlibcPatch::new(Live))
+    dotfiles_dsc_resource::run("dsc-glibc-patch", &GlibcPatch::new(Live), String::clone)
 }

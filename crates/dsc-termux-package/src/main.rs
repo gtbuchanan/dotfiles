@@ -65,5 +65,5 @@ impl Effects for Live {
 }
 
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run(NAME, &Package::new(Live))
+    dotfiles_dsc_resource::run(NAME, &Package::new(Live), String::clone)
 }

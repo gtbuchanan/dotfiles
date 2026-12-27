@@ -64,5 +64,5 @@ impl list::effects::Effects for Live {
 }
 
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run(NAME, &SymlinkList::new(Live))
+    dotfiles_dsc_resource::run(NAME, &SymlinkList::new(Live), String::clone)
 }

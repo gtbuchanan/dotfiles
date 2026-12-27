@@ -33,6 +33,7 @@ impl<E: Effects> FilePurge<E> {
 
 impl<E: Effects> Resource for FilePurge<E> {
     type Instance = Instance;
+    type Error = String;
 
     fn get(&self, instance: &Instance) -> Result<Instance, String> {
         Ok(instance.report(self.matching(instance)?, None))

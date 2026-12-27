@@ -80,6 +80,7 @@ struct ClaudeMarketplace;
 
 impl Resource for ClaudeMarketplace {
     type Instance = Instance;
+    type Error = String;
 
     fn get(&self, instance: &Instance) -> Result<Instance, String> {
         Ok(instance.report(observe(&instance.name)?, None))
@@ -125,5 +126,5 @@ impl Resource for ClaudeMarketplace {
 }
 
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run("dsc-claude-marketplace", &ClaudeMarketplace)
+    dotfiles_dsc_resource::run("dsc-claude-marketplace", &ClaudeMarketplace, String::clone)
 }

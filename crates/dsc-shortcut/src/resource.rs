@@ -23,6 +23,7 @@ impl<E: Effects> Shortcut<E> {
 
 impl<E: Effects> Resource for Shortcut<E> {
     type Instance = Instance;
+    type Error = String;
 
     fn get(&self, instance: &Instance) -> Result<Instance, String> {
         Ok(instance.report(self.effects.target(&instance.path)?, None))

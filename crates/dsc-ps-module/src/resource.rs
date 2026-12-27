@@ -101,6 +101,7 @@ fn point(instance: &Instance, path: &Path) -> Result<(), String> {
 
 impl<E: Effects> Resource for PSModule<E> {
     type Instance = Instance;
+    type Error = String;
 
     fn get(&self, instance: &Instance) -> Result<Instance, String> {
         Ok(instance.report(observe(instance, &self.effects.root()?), None))

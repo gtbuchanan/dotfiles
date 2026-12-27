@@ -58,5 +58,5 @@ impl Effects for Live {
 }
 
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run("dsc-ps-module", &PSModule::new(Live))
+    dotfiles_dsc_resource::run("dsc-ps-module", &PSModule::new(Live), String::clone)
 }

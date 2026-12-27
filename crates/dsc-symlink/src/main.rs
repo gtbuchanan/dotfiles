@@ -27,5 +27,5 @@ impl Effects for Live {
 }
 
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run("dsc-symlink", &Symlink::new(Live))
+    dotfiles_dsc_resource::run("dsc-symlink", &Symlink::new(Live), String::clone)
 }

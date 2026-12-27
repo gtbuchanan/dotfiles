@@ -112,5 +112,5 @@ impl Effects for Live {
 }
 
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run(NAME, &WinGetPackage::new(Live))
+    dotfiles_dsc_resource::run(NAME, &WinGetPackage::new(Live), String::clone)
 }

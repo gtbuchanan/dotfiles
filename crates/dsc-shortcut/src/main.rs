@@ -34,5 +34,5 @@ impl Effects for Live {
 }
 
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run("dsc-shortcut", &Shortcut::new(Live))
+    dotfiles_dsc_resource::run("dsc-shortcut", &Shortcut::new(Live), String::clone)
 }

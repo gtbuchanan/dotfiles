@@ -52,6 +52,7 @@ impl<E: Effects> Font<E> {
 
 impl<E: Effects> Resource for Font<E> {
     type Instance = Instance;
+    type Error = String;
 
     fn get(&self, instance: &Instance) -> Result<Instance, String> {
         Ok(plan::report(instance, &self.observe(instance)?, None))

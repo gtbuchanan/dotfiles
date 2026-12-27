@@ -44,5 +44,5 @@ impl Effects for Live {
 }
 
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run(NAME, &FilePurge::new(Live))
+    dotfiles_dsc_resource::run(NAME, &FilePurge::new(Live), String::clone)
 }

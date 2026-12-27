@@ -31,6 +31,7 @@ impl<E: Effects> ClaudeMcpServer<E> {
 
 impl<E: Effects> Resource for ClaudeMcpServer<E> {
     type Instance = Instance;
+    type Error = String;
 
     fn get(&self, instance: &Instance) -> Result<Instance, String> {
         Ok(instance.report(self.observe(&instance.name)?, None))

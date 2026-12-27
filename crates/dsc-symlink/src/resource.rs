@@ -23,6 +23,7 @@ impl<E: Effects> Symlink<E> {
 
 impl<E: Effects> Resource for Symlink<E> {
     type Instance = Instance;
+    type Error = String;
 
     fn get(&self, instance: &Instance) -> Result<Instance, String> {
         Ok(instance.report(self.effects.find(&instance.path)?, None))

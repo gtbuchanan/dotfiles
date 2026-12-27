@@ -26,5 +26,5 @@ impl Effects for Live {
 }
 
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run("dsc-path-entry", &PathEntry::new(Live))
+    dotfiles_dsc_resource::run("dsc-path-entry", &PathEntry::new(Live), String::clone)
 }

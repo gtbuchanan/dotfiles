@@ -57,5 +57,5 @@ impl Effects for Live {
 }
 
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run("dsc-termux-deb", &Deb::new(Live))
+    dotfiles_dsc_resource::run("dsc-termux-deb", &Deb::new(Live), String::clone)
 }

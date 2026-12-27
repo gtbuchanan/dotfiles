@@ -34,6 +34,7 @@ impl<E: Effects> VSComponents<E> {
 
 impl<E: Effects> Resource for VSComponents<E> {
     type Instance = Instance;
+    type Error = String;
 
     fn get(&self, instance: &Instance) -> Result<Instance, String> {
         Ok(instance.report(&self.observe(instance)?.unsettled, None))

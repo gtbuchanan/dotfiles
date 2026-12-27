@@ -34,6 +34,7 @@ impl<E: Effects> MiseInstall<E> {
 
 impl<E: Effects> Resource for MiseInstall<E> {
     type Instance = Instance;
+    type Error = String;
 
     fn get(&self, _instance: &Instance) -> Result<Instance, String> {
         Ok(Instance::report(self.missing()?, false))

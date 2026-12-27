@@ -59,6 +59,7 @@ fn current(path: &Path) -> Result<String, String> {
 
 impl<E: Effects> Resource for GlibcPatch<E> {
     type Instance = Instance;
+    type Error = String;
 
     fn get(&self, instance: &Instance) -> Result<Instance, String> {
         let (interpreter, _) = Self::observe(instance, &self.loader()?)?;

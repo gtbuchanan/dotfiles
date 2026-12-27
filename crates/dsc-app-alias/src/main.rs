@@ -30,5 +30,9 @@ impl Effects for Live {
 }
 
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run("dsc-app-alias", &AppExecutionAlias::new(Live))
+    dotfiles_dsc_resource::run(
+        "dsc-app-alias",
+        &AppExecutionAlias::new(Live),
+        String::clone,
+    )
 }

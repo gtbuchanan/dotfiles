@@ -38,19 +38,22 @@ enum Operation {
 pub trait Resource {
     type Instance: DeserializeOwned + Serialize;
 
+    /// Why an operation failed, which the binary words for dsc.
+    type Error;
+
     /// The instance's current state.
     ///
     /// # Errors
     ///
     /// When the state can't be read.
-    fn get(&self, instance: &Self::Instance) -> Result<Self::Instance, String>;
+    fn get(&self, instance: &Self::Instance) -> Result<Self::Instance, Self::Error>;
 
     /// The instance's current state, and whether it is the desired one.
     ///
     /// # Errors
     ///
     /// When the state can't be read.
-    fn test(&self, instance: &Self::Instance) -> Result<Self::Instance, String>;
+    fn test(&self, instance: &Self::Instance) -> Result<Self::Instance, Self::Error>;
 
     /// Puts the system in the instance's desired state, and reports the
     /// state that results.
@@ -58,20 +61,37 @@ pub trait Resource {
     /// # Errors
     ///
     /// When the state can't be read or changed.
-    fn set(&self, instance: &Self::Instance) -> Result<Self::Instance, String>;
+    fn set(&self, instance: &Self::Instance) -> Result<Self::Instance, Self::Error>;
 }
 
 /// Runs `resource` on the operation and instance dsc passed, printing the
-/// state it reports. An error goes to stderr behind `name`.
-pub fn run(name: &'static str, resource: &impl Resource) -> ExitCode {
+/// state it reports. An error goes to stderr behind `name`, as
+/// `render_error` words it.
+pub fn run<R: Resource>(
+    name: &'static str,
+    resource: &R,
+    render_error: fn(&R::Error) -> String,
+) -> ExitCode {
     let matches = Args::command().name(name).get_matches();
     let operation = Args::from_arg_matches(&matches)
         .unwrap_or_else(|error| error.exit())
         .operation;
     let reported = match operation {
-        Operation::Get { input } => parse(&input).and_then(|instance| resource.get(&instance)),
-        Operation::Test { input } => parse(&input).and_then(|instance| resource.test(&instance)),
-        Operation::Set { input } => parse(&input).and_then(|instance| resource.set(&instance)),
+        Operation::Get { input } => parse(&input).and_then(|instance| {
+            resource
+                .get(&instance)
+                .map_err(|error| render_error(&error))
+        }),
+        Operation::Test { input } => parse(&input).and_then(|instance| {
+            resource
+                .test(&instance)
+                .map_err(|error| render_error(&error))
+        }),
+        Operation::Set { input } => parse(&input).and_then(|instance| {
+            resource
+                .set(&instance)
+                .map_err(|error| render_error(&error))
+        }),
     };
     match reported.and_then(|state| {
         serde_json::to_string(&state).map_err(|error| format!("couldn't report the state: {error}"))
