@@ -1,5 +1,11 @@
 //! The decisions behind the `Dotfiles/SymlinkList` DSC resource, which keeps
 //! a directory holding one link per qualifying child of a source directory.
+//! Reading the directories and writing the links reaches it through
+//! `effects::Effects`.
+
+pub mod effects;
+mod instance;
+pub mod resource;
 
 use crate::Found;
 use std::path::Path;
@@ -18,6 +24,27 @@ pub struct Plan {
     /// Children of the source whose name something unowned already holds:
     /// a file, a directory, or a link pointing outside the source.
     pub blocked: Vec<String>,
+}
+
+impl Plan {
+    /// Whether the directory of links is as the instance asks. A blocked
+    /// name is beyond the resource, so it doesn't hold the directory out of
+    /// its desired state: otherwise every apply would rerun set for nothing.
+    #[must_use]
+    pub fn settled(&self) -> bool {
+        self.missing.is_empty() && self.stale.is_empty()
+    }
+}
+
+/// The warning for the blocked `link`, whose name something that isn't a
+/// link into `source` holds.
+#[must_use]
+pub fn blocked(link: &Path, source: &Path) -> String {
+    format!(
+        "left {} alone: it isn't a link into {}",
+        link.display(),
+        source.display()
+    )
 }
 
 /// What the directory of links needs, given the `children` of `source` that
