@@ -1,5 +1,6 @@
 //! The decisions behind the `Dotfiles/Symlink` DSC resource, which owns one
-//! symbolic link, and the filesystem calls that carry them out.
+//! symbolic link, and the filesystem calls that carry them out, which the
+//! resource reaches through `effects::Effects`.
 
 use std::path::{Path, PathBuf};
 
@@ -25,8 +26,12 @@ pub fn in_desired_state(exist: bool, found: &Found, target: &Path) -> bool {
     }
 }
 
+pub mod effects;
+mod instance;
 pub mod link;
 pub mod list;
+mod plan;
+pub mod resource;
 
 #[cfg(test)]
 mod tests {
