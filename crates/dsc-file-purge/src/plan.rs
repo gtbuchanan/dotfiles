@@ -1,15 +1,16 @@
 //! What `set` makes of each deletion it attempts.
 
 use std::io::{self, ErrorKind};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 /// What came of deleting one matching file.
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum Removal {
     Removed,
-    /// The system refused permission, which `set` warns about and skips:
-    /// failing would fail every apply until someone fixed the permissions.
-    Refused(String),
+    /// The system refused permission to delete the file at the path, which
+    /// `set` reports and skips: failing would fail every apply until
+    /// someone fixed the permissions.
+    Refused(PathBuf),
     /// Anything else, which fails `set`; the files before it stay deleted.
     Failed(String),
 }
@@ -19,7 +20,7 @@ pub(crate) fn removal(path: &Path, result: io::Result<()>) -> Removal {
     match result {
         Ok(()) => Removal::Removed,
         Err(error) if error.kind() == ErrorKind::PermissionDenied => {
-            Removal::Refused(format!("not allowed to delete {}", path.display()))
+            Removal::Refused(path.to_owned())
         }
         Err(error) => Removal::Failed(format!("couldn't delete {}: {error}", path.display())),
     }
@@ -41,10 +42,10 @@ mod tests {
     }
 
     #[test]
-    fn reads_a_permission_refusal_as_a_warning() {
+    fn reads_a_permission_refusal_as_refused() {
         assert_eq!(
             removal(&link(), Err(io::Error::from(ErrorKind::PermissionDenied))),
-            Removal::Refused(format!("not allowed to delete {}", link().display()))
+            Removal::Refused(link())
         );
     }
 

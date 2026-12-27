@@ -4,6 +4,7 @@
 //! dsc-file-purge.dsc.resource.json beside this crate's manifest.
 
 use dotfiles_dsc_file_purge::effects::Effects;
+use dotfiles_dsc_file_purge::event::Event;
 use dotfiles_dsc_file_purge::matching;
 use dotfiles_dsc_file_purge::resource::FilePurge;
 use dotfiles_dsc_resource::Log;
@@ -17,8 +18,15 @@ const NAME: &str = "dsc-file-purge";
 
 const LOG: Log = Log::new(NAME);
 
+/// `event` as the line dsc shows.
+fn render(event: &Event) -> String {
+    match event {
+        Event::Refused { path } => format!("not allowed to delete {}", path.display()),
+    }
+}
+
 /// The resource's effects as the binary has them: the file system, and
-/// warnings on stderr where dsc reads them.
+/// trace lines on stderr where dsc reads them.
 struct Live;
 
 impl Effects for Live {
@@ -30,8 +38,8 @@ impl Effects for Live {
         fs::remove_file(path)
     }
 
-    fn warn(&self, message: &str) {
-        LOG.warn(message);
+    fn report(&self, event: Event) {
+        LOG.warn(&render(&event));
     }
 }
 

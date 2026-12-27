@@ -1,7 +1,8 @@
 //! What the `Dotfiles/FilePurge` resource needs from outside the process.
-//! The binary implements it with the file system and dsc's warnings; tests
-//! replace it.
+//! The binary implements it with the file system and dsc's trace lines;
+//! tests replace it.
 
+use crate::event::Event;
 use std::io;
 use std::path::Path;
 
@@ -22,6 +23,6 @@ pub trait Effects {
     /// As the file system reports, so a refusal can be told from a failure.
     fn remove(&self, path: &Path) -> io::Result<()>;
 
-    /// Reports `message` to dsc as a warning.
-    fn warn(&self, message: &str);
+    /// Tells whoever runs the resource that `event` happened.
+    fn report(&self, event: Event);
 }

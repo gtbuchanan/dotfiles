@@ -1,9 +1,10 @@
 //! The decisions behind the `Dotfiles/FilePurge` DSC resource, which keeps
 //! one directory free of files with one extension, such as the `.lnk`
 //! shortcuts installers leave on the desktop. Deleting the files and
-//! warning about those it may not reaches it through `effects::Effects`.
+//! reporting those it may not reaches it through `effects::Effects`.
 
 pub mod effects;
+pub mod event;
 mod instance;
 mod plan;
 pub mod resource;

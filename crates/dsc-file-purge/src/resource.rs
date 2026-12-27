@@ -1,8 +1,9 @@
 //! The `Dotfiles/FilePurge` resource's shell: it lists the matching files,
-//! deletes each, and warns about the ones it may not delete, all through
+//! deletes each, and reports the ones it may not delete, all through
 //! `Effects`.
 
 use crate::effects::Effects;
+use crate::event::Event;
 use crate::instance::Instance;
 use crate::plan::{self, Removal};
 use dotfiles_dsc_resource::Resource;
@@ -48,7 +49,7 @@ impl<E: Effects> Resource for FilePurge<E> {
             let path = instance.directory.join(name);
             match plan::removal(&path, self.effects.remove(&path)) {
                 Removal::Removed => {}
-                Removal::Refused(warning) => self.effects.warn(&warning),
+                Removal::Refused(path) => self.effects.report(Event::Refused { path }),
                 Removal::Failed(error) => return Err(error),
             }
         }
@@ -60,6 +61,7 @@ impl<E: Effects> Resource for FilePurge<E> {
 mod tests {
     use super::FilePurge;
     use crate::effects::Effects;
+    use crate::event::Event;
     use crate::instance::Instance;
     use dotfiles_dsc_resource::Resource;
     use std::cell::RefCell;
@@ -74,7 +76,7 @@ mod tests {
         files: RefCell<BTreeSet<String>>,
         /// A file `remove` fails on, and how.
         refusing: Option<(&'static str, ErrorKind)>,
-        warnings: RefCell<Vec<String>>,
+        events: RefCell<Vec<Event>>,
     }
 
     impl Fake {
@@ -106,8 +108,8 @@ mod tests {
             Ok(())
         }
 
-        fn warn(&self, message: &str) {
-            self.warnings.borrow_mut().push(message.to_owned());
+        fn report(&self, event: Event) {
+            self.events.borrow_mut().push(event);
         }
     }
 
@@ -131,11 +133,10 @@ mod tests {
         };
         FilePurge::new(&fake).set(&desktop()).expect("set");
         assert_eq!(
-            *fake.warnings.borrow(),
-            [format!(
-                "not allowed to delete {}",
-                PathBuf::from("desktop").join("a.lnk").display()
-            )]
+            *fake.events.borrow(),
+            [Event::Refused {
+                path: PathBuf::from("desktop").join("a.lnk")
+            }]
         );
     }
 
@@ -203,9 +204,9 @@ mod tests {
     }
 
     #[test]
-    fn warns_about_nothing_it_deletes() {
+    fn reports_nothing_it_deletes() {
         let fake = Fake::holding(&["a.lnk"]);
         FilePurge::new(&fake).set(&desktop()).expect("set");
-        assert_eq!(*fake.warnings.borrow(), Vec::<String>::new());
+        assert_eq!(*fake.events.borrow(), []);
     }
 }
