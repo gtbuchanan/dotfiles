@@ -1,5 +1,5 @@
 //! Runs the built `dsc-github-release-asset` on operations that never reach
-//! GitHub, with its install directory in a sandbox: what the binary wires
+//! GitHub, or against a stub curl, with its install directory in a sandbox: what the binary wires
 //! together, while the library's tests drive each decision through a fake
 //! GitHub.
 
@@ -99,4 +99,43 @@ fn fails_on_a_check_every_that_isnt_a_duration() {
     );
 
     assert!(!output.status.success());
+}
+
+/* A stub curl answers the releases API and every download alike, so the
+ * install fails on what it fetched, after the progress line before it. On
+ * Windows the install's fetches run System32's curl by full path, so no
+ * stub on PATH stands in for it. */
+#[cfg(not(windows))]
+#[test]
+fn reports_the_download_to_dsc_as_progress() {
+    let sandbox = Sandbox::new();
+    let release = serde_json::json!({
+        "immutable": true,
+        "assets": [{
+            "name": "tool.tar.gz",
+            "browser_download_url": "https://example.test/tool.tar.gz",
+            "digest": "sha256:aa",
+        }],
+    });
+    let _ = sandbox.answering_stub("bin/curl", &release.to_string());
+    let mut command = Command::new(env!("CARGO_BIN_EXE_dsc-github-release-asset"));
+    command
+        .args([
+            "set",
+            "--input",
+            &instance(&sandbox.root().join("tool"), &serde_json::json!({})),
+        ])
+        .env("PATH", sandbox.path_with("bin"));
+
+    let output = sandbox.output(&mut command);
+
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    let first: serde_json::Value = serde_json::from_str(stderr.lines().next().unwrap_or_default())
+        .unwrap_or_else(|error| panic!("{error}: {stderr}"));
+    assert_eq!(
+        first,
+        serde_json::json!({
+            "info": "dsc-github-release-asset: downloading tool.tar.gz from owner/tool 1.0.0"
+        })
+    );
 }

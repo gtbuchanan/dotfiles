@@ -3,6 +3,7 @@
 //! carries out what the plan decides, all through `Effects`.
 
 use crate::effects::Effects;
+use crate::event::Event;
 use crate::instance::Instance;
 use crate::plan::{self, Action, Facts, Need, Operation};
 use crate::record;
@@ -68,12 +69,19 @@ impl<E: Effects> GitHubReleaseAsset<E> {
     fn act(&self, instance: &Instance, action: Action) -> Result<(), String> {
         match action {
             Action::Keep => Ok(()),
-            Action::Install { asset, record } => self.effects.install(
-                &instance.path,
-                &asset,
-                &instance.unpack()?,
-                &record.render()?,
-            ),
+            Action::Install { asset, record } => {
+                self.effects.report(Event::Downloading {
+                    repo: instance.repo.clone(),
+                    tag: instance.tag.clone(),
+                    asset: instance.asset.clone(),
+                });
+                self.effects.install(
+                    &instance.path,
+                    &asset,
+                    &instance.unpack()?,
+                    &record.render()?,
+                )
+            }
             Action::Confirm(record) => record::write(&instance.path, &record),
             Action::Remove => fs::remove_dir_all(&instance.path)
                 .map_err(|error| format!("couldn't remove the install: {error}")),
@@ -130,6 +138,7 @@ mod tests {
         release: Result<String, String>,
         asked: Cell<usize>,
         installs: RefCell<Vec<String>>,
+        events: RefCell<Vec<Event>>,
     }
 
     impl Fake {
@@ -147,6 +156,7 @@ mod tests {
                 release: Ok(release.to_string()),
                 asked: Cell::new(0),
                 installs: RefCell::new(Vec::new()),
+                events: RefCell::new(Vec::new()),
             }
         }
     }
@@ -171,6 +181,10 @@ mod tests {
 
         fn now(&self) -> SystemTime {
             SystemTime::UNIX_EPOCH + Duration::from_secs(NOW)
+        }
+
+        fn report(&self, event: Event) {
+            self.events.borrow_mut().push(event);
         }
     }
 
@@ -223,6 +237,31 @@ mod tests {
         let fake = Fake::serving("bb", false);
         let actual = GitHubReleaseAsset::new(&fake).set(&at(&dir, &json!({"digest": "aa"})));
         assert!(actual.is_err());
+    }
+
+    #[test]
+    fn reports_downloading_the_asset_it_installs() {
+        let dir = tempfile::tempdir().expect("a temp directory");
+        let fake = Fake::serving("aa", true);
+        let _ = GitHubReleaseAsset::new(&fake).set(&at(&dir, &json!({})));
+        assert_eq!(
+            *fake.events.borrow(),
+            [Event::Downloading {
+                repo: "owner/tool".to_owned(),
+                tag: "1.0.0".to_owned(),
+                asset: "tool.tar.gz".to_owned(),
+            }]
+        );
+    }
+
+    #[test]
+    fn reports_nothing_when_github_confirms_the_install() {
+        let dir = tempfile::tempdir().expect("a temp directory");
+        installed(&dir, "aa", false, Some(NOW - 7200));
+        let fake = Fake::serving("aa", false);
+        let extra = json!({"requireImmutable": false, "checkEvery": "1h"});
+        let _ = GitHubReleaseAsset::new(&fake).set(&at(&dir, &extra));
+        assert!(fake.events.borrow().is_empty());
     }
 
     #[test]

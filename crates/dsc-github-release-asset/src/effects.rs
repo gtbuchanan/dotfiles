@@ -2,6 +2,7 @@
 //! process. The binary implements it with curl, tar and the system clock;
 //! tests replace it.
 
+use crate::event::Event;
 use crate::release::Asset;
 use dotfiles_dsc_install::unpack::Unpack;
 use std::path::Path;
@@ -32,4 +33,7 @@ pub trait Effects {
 
     /// The time now.
     fn now(&self) -> SystemTime;
+
+    /// Reports `event` to dsc as progress.
+    fn report(&self, event: Event);
 }

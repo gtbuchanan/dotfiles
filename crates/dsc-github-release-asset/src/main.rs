@@ -7,17 +7,34 @@
 mod fetch;
 
 use dotfiles_dsc_github_release_asset::effects::Effects;
+use dotfiles_dsc_github_release_asset::event::Event;
 use dotfiles_dsc_github_release_asset::record::STAMP;
 use dotfiles_dsc_github_release_asset::release::Asset;
 use dotfiles_dsc_github_release_asset::resource::GitHubReleaseAsset;
 use dotfiles_dsc_install::digest::Digest;
 use dotfiles_dsc_install::unpack::Unpack;
+use dotfiles_dsc_resource::Log;
 use std::path::Path;
 use std::process::ExitCode;
 use std::time::SystemTime;
 
+/// The name dsc knows the resource by, which its messages carry.
+const NAME: &str = "dsc-github-release-asset";
+
+const LOG: Log = Log::new(NAME);
+
+/// `event` as the line dsc shows.
+fn render(event: &Event) -> String {
+    match event {
+        Event::Downloading { repo, tag, asset } => {
+            format!("downloading {asset} from {repo} {tag}")
+        }
+    }
+}
+
 /// The resource's effects as the binary has them: GitHub through curl, the
-/// install through `dotfiles-dsc-install`, and the system clock.
+/// install through `dotfiles-dsc-install`, the system clock, and progress on
+/// stderr where dsc reads it.
 struct Live;
 
 impl Effects for Live {
@@ -45,8 +62,12 @@ impl Effects for Live {
     fn now(&self) -> SystemTime {
         SystemTime::now()
     }
+
+    fn report(&self, event: Event) {
+        LOG.info(&render(&event));
+    }
 }
 
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run("dsc-github-release-asset", &GitHubReleaseAsset::new(Live))
+    dotfiles_dsc_resource::run(NAME, &GitHubReleaseAsset::new(Live))
 }
