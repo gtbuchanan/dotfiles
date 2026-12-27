@@ -524,6 +524,7 @@ name = "dotfiles-dsc-symlink"
 version = "0.0.0"
 dependencies = [
  "dotfiles-dsc-resource",
+ "dotfiles-test-utils",
  "serde",
  "serde_json",
  "tempfile",

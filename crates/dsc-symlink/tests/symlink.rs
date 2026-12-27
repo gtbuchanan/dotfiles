@@ -1,0 +1,78 @@
+//! Runs the built `dsc-symlink` against links in a sandbox: what the binary
+//! wires together, while the library's tests drive each decision through a
+//! path held in memory.
+
+use dotfiles_dsc_symlink::{Found, link};
+use dotfiles_test_utils::Sandbox;
+use std::fs;
+use std::process::{Command, Output};
+
+/// A sandbox holding the file `target`, for a link to point at.
+fn with_target() -> Sandbox {
+    let sandbox = Sandbox::new();
+    fs::write(sandbox.root().join("target"), "").expect("the target");
+    sandbox
+}
+
+/// Runs `operation` on a link at `links/agent` to the sandbox's `target`,
+/// kept or removed by `exist`.
+fn run(sandbox: &Sandbox, operation: &str, exist: bool) -> Output {
+    let instance = serde_json::json!({
+        "path": sandbox.root().join("links").join("agent"),
+        "target": sandbox.root().join("target"),
+        "_exist": exist,
+    });
+    sandbox.output(Command::new(env!("CARGO_BIN_EXE_dsc-symlink")).args([
+        operation,
+        "--input",
+        &instance.to_string(),
+    ]))
+}
+
+fn found(sandbox: &Sandbox) -> Found {
+    link::find(&sandbox.root().join("links").join("agent")).expect("the path inspected")
+}
+
+#[test]
+fn creates_a_link_its_directory_lacks() {
+    let sandbox = with_target();
+
+    let _ = run(&sandbox, "set", true);
+
+    assert_eq!(
+        found(&sandbox),
+        Found::Symlink(sandbox.root().join("target"))
+    );
+}
+
+#[test]
+fn tests_a_link_it_created_as_in_state() {
+    let sandbox = with_target();
+    let _ = run(&sandbox, "set", true);
+
+    let output = run(&sandbox, "test", true);
+
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(stdout.contains(r#""_inDesiredState":true"#), "{stdout}");
+}
+
+#[test]
+fn removes_a_link_none_is_wanted_at() {
+    let sandbox = with_target();
+    let _ = run(&sandbox, "set", true);
+
+    let _ = run(&sandbox, "set", false);
+
+    assert_eq!(found(&sandbox), Found::Missing);
+}
+
+#[test]
+fn leaves_a_file_that_is_no_link() {
+    let sandbox = with_target();
+    fs::create_dir(sandbox.root().join("links")).expect("a directory");
+    fs::write(sandbox.root().join("links").join("agent"), "mine").expect("a file");
+
+    let _ = run(&sandbox, "set", false);
+
+    assert_eq!(found(&sandbox), Found::Other);
+}
