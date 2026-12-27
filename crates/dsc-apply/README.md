@@ -15,7 +15,7 @@ dsc-apply --dsc <PATH> --document <PATH> [--restart <SERVICE=RESOURCE,...>]... [
 
 ## What it reports
 
-It runs `dsc --progress-format none config set --file <document>`. dsc's trace passes through on stderr, and its JSON results are read from stdout. For each resource that reported changed properties, it prints `dsc: <resource> changed <property>, <property>`. Nothing printed means the host was already in the document's state.
+It runs `dsc --trace-level info --progress-format none config set --file <document>`. dsc's trace passes through on stderr, at the level that relays each resource's progress along with dsc's own steps, and its JSON results are read from stdout. For each resource that reported changed properties, it prints `dsc: <resource> changed <property>, <property>`. Nothing printed means the host was already in the document's state.
 
 A restart follows only when a changed resource appears in a `--restart` spec and its service is running. It prints `dsc: restarting <service>`. A stopped service stays stopped, since it reads the new configuration on its next start, and a service that isn't installed counts as stopped. A failure, whether dsc failing, output that isn't dsc's results, or a service that can't be queried or restarted, prints `dsc-apply: <message>` on stderr and exits 1.
 

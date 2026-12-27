@@ -132,20 +132,41 @@ fn hands_dsc_the_document_through_config_set() {
     let _ = run(&sandbox, &dsc, &[]);
 
     let document = document(&sandbox).display().to_string();
-    assert_eq!(
-        sandbox.recorded_args("bin/dsc"),
-        Some(
-            [
-                "--progress-format",
-                "none",
-                "config",
-                "set",
-                "--file",
-                &document
-            ]
-            .map(String::from)
-            .to_vec()
-        ),
+    let args = sandbox.recorded_args("bin/dsc").unwrap_or_default();
+    assert!(
+        args.ends_with(&["config", "set", "--file", &document].map(String::from)),
+        "{args:?}"
+    );
+}
+
+#[test]
+fn turns_off_dscs_progress_bar() {
+    let sandbox = Sandbox::new();
+    let dsc = sandbox.answering_stub("bin/dsc", RESULTS);
+
+    let _ = run(&sandbox, &dsc, &[]);
+
+    let args = sandbox.recorded_args("bin/dsc").unwrap_or_default();
+    assert!(
+        args.windows(2)
+            .any(|pair| pair == ["--progress-format", "none"]),
+        "{args:?}"
+    );
+}
+
+/* dsc relays a resource's info lines, its progress, only from this level. */
+#[test]
+fn relays_resource_progress_through_dscs_trace() {
+    let sandbox = Sandbox::new();
+    let dsc = sandbox.answering_stub("bin/dsc", RESULTS);
+
+    let _ = run(&sandbox, &dsc, &[]);
+
+    let args = sandbox.recorded_args("bin/dsc").unwrap_or_default();
+    assert!(
+        args.windows(2)
+            .any(|pair| pair == ["--trace-level", "info"]),
+        "{args:?}"
     );
 }
 

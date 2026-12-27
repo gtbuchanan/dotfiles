@@ -42,7 +42,15 @@ struct Args {
 fn command(dsc: &Path, resources: Option<&Path>, document: &Path, hide: &[OsString]) -> Command {
     let mut command = Command::new(dsc);
     command
-        .args(["--progress-format", "none", "config", "set", "--file"])
+        .args([
+            "--trace-level",
+            "info",
+            "--progress-format",
+            "none",
+            "config",
+            "set",
+            "--file",
+        ])
         .arg(document);
     let inherited = std::env::var_os("PATH").unwrap_or_default();
     let holds_hidden = |dir: &Path| hide.iter().any(|program| dir.join(program).is_file());
