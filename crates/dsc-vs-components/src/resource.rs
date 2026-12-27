@@ -3,6 +3,7 @@
 //! as asked, all through `Effects`.
 
 use crate::effects::Effects;
+use crate::error::Error;
 use crate::event::Event;
 use crate::instance::Instance;
 use crate::plan::{self, Observed};
@@ -27,31 +28,35 @@ impl<E: Effects> VSComponents<E> {
     /// # Errors
     ///
     /// When vswhere fails, or as `plan::observe`.
-    fn observe(&self, instance: &Instance) -> Result<Observed, String> {
-        plan::observe(instance, &self.effects.vswhere()?)
+    fn observe(&self, instance: &Instance) -> Result<Observed, Error> {
+        let printed = self.effects.vswhere().map_err(Error::Effect)?;
+        plan::observe(instance, &printed)
     }
 }
 
 impl<E: Effects> Resource for VSComponents<E> {
     type Instance = Instance;
-    type Error = String;
+    type Error = Error;
 
-    fn get(&self, instance: &Instance) -> Result<Instance, String> {
+    fn get(&self, instance: &Instance) -> Result<Instance, Error> {
         Ok(instance.report(&self.observe(instance)?.unsettled, None))
     }
 
-    fn test(&self, instance: &Instance) -> Result<Instance, String> {
+    fn test(&self, instance: &Instance) -> Result<Instance, Error> {
         let unsettled = self.observe(instance)?.unsettled;
         Ok(instance.report(&unsettled, Some(unsettled.is_settled())))
     }
 
-    fn set(&self, instance: &Instance) -> Result<Instance, String> {
+    fn set(&self, instance: &Instance) -> Result<Instance, Error> {
         let before = self.observe(instance)?;
         if before.unsettled.is_settled() {
             return Ok(instance.report(&before.unsettled, None));
         }
         /* Unsettled components mean `observe` found the installation. */
-        let path = before.path.ok_or("no installation matches")?;
+        let path = before.path.ok_or_else(|| Error::NotInstalled {
+            product: instance.product_id.clone(),
+            channel: instance.channel_id.clone(),
+        })?;
         self.effects.report(match &before.unsettled {
             Unsettled::Missing(components) => Event::Installing {
                 components: components.clone(),
@@ -60,20 +65,26 @@ impl<E: Effects> Resource for VSComponents<E> {
                 components: components.clone(),
             },
         });
-        let (code, stdout, stderr) = self.effects.setup(&modify_args(&path, &before.unsettled))?;
+        let (code, stdout, stderr) = self
+            .effects
+            .setup(&modify_args(&path, &before.unsettled))
+            .map_err(Error::Effect)?;
         if let Some(event) = plan::notice(&modified(code, &stdout, &stderr)?) {
             self.effects.report(event);
         }
         let after = self.observe(instance)?.unsettled;
-        plan::verify(&after)?;
-        Ok(instance.report(&after, None))
+        let reported = instance.report(&after, None);
+        plan::verify(after)?;
+        Ok(reported)
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::VSComponents;
+    use crate::Unsettled;
     use crate::effects::{Effects, Ran};
+    use crate::error::Error;
     use crate::event::Event;
     use crate::fixtures::{PATH, VC, listing, reported, wanting};
     use dotfiles_dsc_resource::Resource;
@@ -149,7 +160,7 @@ mod tests {
             VSComponents::new(&fake)
                 .get(&wanting(&[VC], true))
                 .map(|got| reported(&got)),
-            Err("vswhere failed: boom".to_owned())
+            Err(Error::Effect("vswhere failed: boom".to_owned()))
         );
     }
 
@@ -228,17 +239,21 @@ mod tests {
             VSComponents::new(&fake)
                 .set(&wanting(&[VC], true))
                 .map(|set| reported(&set)),
-            Err(format!("the Visual Studio installer left {VC} uninstalled"))
+            Err(Error::Unsettled(Unsettled::Missing(vec![VC.to_owned()])))
         );
     }
 
     #[test]
     fn fails_a_set_when_the_installer_fails() {
         let fake = Fake::running(&[Ok(listing(&[]))], Ok(exited(1)));
-        assert!(
+        assert_eq!(
             VSComponents::new(&fake)
                 .set(&wanting(&[VC], true))
-                .is_err_and(|error| error.contains("failed with exit code 1"))
+                .map(|set| reported(&set)),
+            Err(Error::InstallerFailed {
+                code: 1,
+                printed: String::new()
+            })
         );
     }
 
@@ -249,7 +264,7 @@ mod tests {
             VSComponents::new(&fake)
                 .set(&wanting(&[VC], true))
                 .map(|set| reported(&set)),
-            Err("couldn't run setup".to_owned())
+            Err(Error::Effect("couldn't run setup".to_owned()))
         );
     }
 

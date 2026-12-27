@@ -1,6 +1,7 @@
 //! The `Dotfiles.Windows/VSComponents` resource's decisions that the rest of
 //! the library doesn't already hold.
 
+use crate::error::Error;
 use crate::event::Event;
 use crate::instance::Instance;
 use crate::{Modified, NoInstallation, Unsettled, installation, installations, unsettled};
@@ -19,7 +20,7 @@ pub(crate) struct Observed {
 ///
 /// When vswhere's output can't be read, more than one installation matches,
 /// or `instance` asks for components and none matches.
-pub(crate) fn observe(instance: &Instance, printed: &str) -> Result<Observed, String> {
+pub(crate) fn observe(instance: &Instance, printed: &str) -> Result<Observed, Error> {
     let all = installations(printed)?;
     let found = installation(&all, &instance.product_id, &instance.channel_id)?;
     Ok(Observed {
@@ -29,11 +30,9 @@ pub(crate) fn observe(instance: &Instance, printed: &str) -> Result<Observed, St
             instance.exist,
             found.map(|found| &found.packages),
         )
-        .map_err(|NoInstallation| {
-            format!(
-                "{} isn't installed from {}",
-                instance.product_id, instance.channel_id
-            )
+        .map_err(|NoInstallation| Error::NotInstalled {
+            product: instance.product_id.clone(),
+            channel: instance.channel_id.clone(),
         })?,
     })
 }
@@ -49,15 +48,18 @@ pub(crate) fn notice(ended: &Modified) -> Option<Event> {
 /// # Errors
 ///
 /// When a component is still installed or uninstalled against the instance.
-pub(crate) fn verify(after: &Unsettled) -> Result<(), String> {
-    after
-        .leftover("the Visual Studio installer", String::as_str)
-        .map_or(Ok(()), Err)
+pub(crate) fn verify(after: Unsettled) -> Result<(), Error> {
+    if after.is_settled() {
+        Ok(())
+    } else {
+        Err(Error::Unsettled(after))
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::{Observed, notice, observe, verify};
+    use crate::error::Error;
     use crate::event::Event;
     use crate::fixtures::{CHANNEL, PATH, PRODUCT, VC, listing, nothing, wanting};
     use crate::{Modified, Unsettled};
@@ -108,7 +110,10 @@ mod tests {
     fn names_the_product_and_channel_when_wanted_components_have_no_installation() {
         assert_eq!(
             observe(&wanting(&[VC], true), &nothing()),
-            Err(format!("{PRODUCT} isn't installed from {CHANNEL}"))
+            Err(Error::NotInstalled {
+                product: PRODUCT.to_owned(),
+                channel: CHANNEL.to_owned()
+            })
         );
     }
 
@@ -132,14 +137,14 @@ mod tests {
 
     #[test]
     fn verifies_a_settled_installation() {
-        assert_eq!(verify(&Unsettled::Missing(Vec::new())), Ok(()));
+        assert_eq!(verify(Unsettled::Missing(Vec::new())), Ok(()));
     }
 
     #[test]
     fn names_a_component_the_installer_left_uninstalled() {
         assert_eq!(
-            verify(&Unsettled::Missing(ids(&[VC]))),
-            Err(format!("the Visual Studio installer left {VC} uninstalled"))
+            verify(Unsettled::Missing(ids(&[VC]))),
+            Err(Error::Unsettled(Unsettled::Missing(ids(&[VC]))))
         );
     }
 }

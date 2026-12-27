@@ -1,5 +1,6 @@
 //! The Visual Studio installer's command line, and what its exit code means.
 
+use crate::error::Error;
 use crate::unsettled::Unsettled;
 
 /// The exit code with which the installer reports success that needs a
@@ -41,42 +42,35 @@ pub enum Modified {
 /// # Errors
 ///
 /// When the code is a failure.
-pub fn modified(code: Option<i32>, stdout: &str, stderr: &str) -> Result<Modified, String> {
+pub fn modified(code: Option<i32>, stdout: &str, stderr: &str) -> Result<Modified, Error> {
     match code {
         Some(0) => Ok(Modified::Done),
         Some(REBOOT_REQUIRED) => Ok(Modified::RebootRequired),
-        Some(code) => Err(failure(
-            &format!("failed with exit code {code}"),
-            stdout,
-            stderr,
-        )),
-        None => Err(failure("was ended by a signal", stdout, stderr)),
+        Some(code) => Err(Error::InstallerFailed {
+            code,
+            printed: printed(stdout, stderr),
+        }),
+        None => Err(Error::InstallerKilled {
+            printed: printed(stdout, stderr),
+        }),
     }
 }
 
-/// The error for an installer run that `ended` as it did, carrying what it
-/// printed. Its own detail goes to log files rather than to the console
-/// under `--quiet`, so the error names where they are. Stdout stands in
-/// where stderr is empty.
-fn failure(ended: &str, stdout: &str, stderr: &str) -> String {
-    let printed = if stderr.trim().is_empty() {
+/// What an installer run printed, for its error: stderr, or stdout where
+/// stderr is empty, trimmed.
+fn printed(stdout: &str, stderr: &str) -> String {
+    if stderr.trim().is_empty() {
         stdout.trim()
     } else {
         stderr.trim()
-    };
-    let printed = if printed.is_empty() {
-        String::new()
-    } else {
-        format!(": {printed}")
-    };
-    format!(
-        "the Visual Studio installer {ended}{printed} (its logs are the dd_*.log files in %TEMP%)"
-    )
+    }
+    .to_owned()
 }
 
 #[cfg(test)]
 mod tests {
     use super::{Modified, modified, modify_args};
+    use crate::error::Error;
     use crate::unsettled::Unsettled;
 
     fn ids(ids: &[&str]) -> Vec<String> {
@@ -129,22 +123,33 @@ mod tests {
 
     #[test]
     fn reads_another_exit_code_as_a_failure() {
-        assert!(modified(Some(1), "", "").is_err());
+        assert_eq!(
+            modified(Some(1), "", ""),
+            Err(Error::InstallerFailed {
+                code: 1,
+                printed: String::new()
+            })
+        );
     }
 
     #[test]
     fn reads_an_installer_ended_by_a_signal_as_a_failure() {
-        assert!(modified(None, "", "").is_err());
+        assert_eq!(
+            modified(None, "", ""),
+            Err(Error::InstallerKilled {
+                printed: String::new()
+            })
+        );
     }
 
     #[test]
     fn carries_what_the_installer_printed_to_stderr() {
         assert_eq!(
             modified(Some(8006), "progress\n", "  Visual Studio is running\n"),
-            Err(
-                "the Visual Studio installer failed with exit code 8006: Visual Studio is running (its logs are the dd_*.log files in %TEMP%)"
-                    .to_owned()
-            )
+            Err(Error::InstallerFailed {
+                code: 8006,
+                printed: "Visual Studio is running".to_owned()
+            })
         );
     }
 
@@ -152,21 +157,10 @@ mod tests {
     fn carries_stdout_where_stderr_is_empty() {
         assert_eq!(
             modified(Some(8006), "the installer needs an update\n", ""),
-            Err(
-                "the Visual Studio installer failed with exit code 8006: the installer needs an update (its logs are the dd_*.log files in %TEMP%)"
-                    .to_owned()
-            )
-        );
-    }
-
-    #[test]
-    fn points_at_the_logs_when_the_installer_printed_nothing() {
-        assert_eq!(
-            modified(Some(1), "", ""),
-            Err(
-                "the Visual Studio installer failed with exit code 1 (its logs are the dd_*.log files in %TEMP%)"
-                    .to_owned()
-            )
+            Err(Error::InstallerFailed {
+                code: 8006,
+                printed: "the installer needs an update".to_owned()
+            })
         );
     }
 }

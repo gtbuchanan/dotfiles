@@ -1,5 +1,6 @@
 //! The installations `vswhere` reports, and the one an instance names.
 
+use crate::error::Error;
 use serde::Deserialize;
 use std::collections::BTreeSet;
 
@@ -43,9 +44,11 @@ struct Package {
 /// # Errors
 ///
 /// When the output isn't that JSON.
-pub fn installations(output: &str) -> Result<Vec<Installation>, String> {
-    let reported: Vec<Reported> = serde_json::from_str(output)
-        .map_err(|error| format!("couldn't read vswhere's output: {error}"))?;
+pub fn installations(output: &str) -> Result<Vec<Installation>, Error> {
+    let reported: Vec<Reported> =
+        serde_json::from_str(output).map_err(|error| Error::Unreadable {
+            error: error.to_string(),
+        })?;
     Ok(reported
         .into_iter()
         .map(|reported| Installation {
@@ -74,19 +77,19 @@ pub fn installation<'a>(
     all: &'a [Installation],
     product_id: &str,
     channel_id: &str,
-) -> Result<Option<&'a Installation>, String> {
+) -> Result<Option<&'a Installation>, Error> {
     let mut matching = all.iter().filter(|installation| {
         installation.product_id.eq_ignore_ascii_case(product_id)
             && installation.channel_id.eq_ignore_ascii_case(channel_id)
     });
     match (matching.next(), matching.next()) {
-        (Some(_), Some(_)) => Err(format!(
-            "more than one installation of {product_id} from {channel_id}"
-        )),
-        (Some(found), None) if !found.complete => Err(format!(
-            "the installation at {} is incomplete; repair it in the Visual Studio Installer",
-            found.path
-        )),
+        (Some(_), Some(_)) => Err(Error::Ambiguous {
+            product: product_id.to_owned(),
+            channel: channel_id.to_owned(),
+        }),
+        (Some(found), None) if !found.complete => Err(Error::Incomplete {
+            path: found.path.clone(),
+        }),
         (found, _) => Ok(found),
     }
 }
@@ -94,6 +97,7 @@ pub fn installation<'a>(
 #[cfg(test)]
 mod tests {
     use super::{Installation, installation, installations};
+    use crate::error::Error;
     use std::collections::BTreeSet;
 
     const COMMUNITY: &str = r#"[{
@@ -156,10 +160,9 @@ mod tests {
         }];
         assert_eq!(
             installation(&all, "p", "c"),
-            Err(
-                "the installation at C:\\VS\\p is incomplete; repair it in the Visual Studio Installer"
-                    .to_owned()
-            )
+            Err(Error::Incomplete {
+                path: "C:\\VS\\p".to_owned()
+            })
         );
     }
 
@@ -220,6 +223,12 @@ mod tests {
     #[test]
     fn refuses_two_installations_of_the_product_and_channel() {
         let all = [install("p", "c"), install("p", "c")];
-        assert!(installation(&all, "p", "c").is_err());
+        assert_eq!(
+            installation(&all, "p", "c"),
+            Err(Error::Ambiguous {
+                product: "p".to_owned(),
+                channel: "c".to_owned()
+            })
+        );
     }
 }
