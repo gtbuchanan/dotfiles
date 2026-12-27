@@ -71,7 +71,11 @@ fn reports_an_extension_code_leaves_missing() {
     let output = run(&sandbox, "set", WANTED);
 
     let stderr = String::from_utf8_lossy(&output.stderr);
-    assert!(stderr.contains("code left a.a uninstalled"), "{stderr}");
+    assert_eq!(
+        stderr.lines().last(),
+        Some("dsc-vscode-extension: code left a.a uninstalled"),
+        "{stderr}"
+    );
 }
 
 /* PATH holds only the sandbox's empty `bin`, so no VS Code the host has
