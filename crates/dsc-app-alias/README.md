@@ -6,7 +6,7 @@ The `Dotfiles.Windows/AppExecutionAlias` [DSC v3](https://learn.microsoft.com/po
 
 `dsc-app-alias.dsc.resource.json` is the resource manifest, and the binary is the executable it names. `install:binaries` installs both side by side, and `dsc-apply` puts that directory on the PATH it hands `dsc`. The command-line contract comes from `dotfiles-dsc-resource`.
 
-The manifest's embedded schema and the `Instance` struct in `src/main.rs` describe the same properties, so a change to one needs the other. The struct rejects unknown properties. `set` declares `handlesExist` and `implementsPretest`: the binary deletes the alias only when one is there.
+The manifest's embedded schema and the `Instance` struct in `src/instance.rs` describe the same properties, so a change to one needs the other. The struct rejects unknown properties. `set` declares `handlesExist` and `implementsPretest`: the binary deletes the alias only when one is there.
 
 ## Instance properties
 

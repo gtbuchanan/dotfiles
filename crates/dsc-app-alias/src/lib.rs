@@ -1,12 +1,15 @@
 //! The decisions behind the `Dotfiles.Windows/AppExecutionAlias` DSC
 //! resource, which removes an app execution alias: the reparse point an app
 //! installs under `WindowsApps` so its command runs from any `PATH`. Reading
-//! and deleting the path is the caller's concern.
+//! and deleting the path reaches it through `effects::Effects`.
 
 use std::path::{Path, PathBuf};
 
 #[cfg(windows)]
 pub mod alias;
+pub mod effects;
+mod instance;
+pub mod resource;
 
 /// App execution aliases exist on Windows alone; elsewhere every call fails.
 #[cfg(not(windows))]
