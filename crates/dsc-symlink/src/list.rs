@@ -89,7 +89,7 @@ pub fn plan(source: &Path, children: &[String], entries: &[(String, Found)]) -> 
 
 #[cfg(test)]
 mod tests {
-    use super::{Plan, plan};
+    use super::{Plan, blocked, plan};
     use crate::Found;
     use std::path::{Path, PathBuf};
 
@@ -196,5 +196,41 @@ mod tests {
         )];
 
         assert_eq!(plan(Path::new(SOURCE), &[], &entries), Plan::default());
+    }
+
+    #[test]
+    fn settles_a_plan_with_nothing_missing_or_stale() {
+        let settled = Plan {
+            links: names(&["deploy"]),
+            blocked: names(&["review"]),
+            ..Plan::default()
+        };
+        assert!(settled.settled());
+    }
+
+    #[test]
+    fn unsettles_a_plan_with_a_child_missing() {
+        let missing = Plan {
+            missing: names(&["deploy"]),
+            ..Plan::default()
+        };
+        assert!(!missing.settled());
+    }
+
+    #[test]
+    fn unsettles_a_plan_with_a_stale_link() {
+        let stale = Plan {
+            stale: names(&["retired"]),
+            ..Plan::default()
+        };
+        assert!(!stale.settled());
+    }
+
+    #[test]
+    fn warns_of_a_blocked_name_with_the_link_and_the_source() {
+        assert_eq!(
+            blocked(Path::new("/agents/deploy"), Path::new(SOURCE)),
+            format!("left /agents/deploy alone: it isn't a link into {SOURCE}")
+        );
     }
 }
