@@ -161,10 +161,11 @@ fn warns_dsc_when_github_cannot_be_reached() {
     let stderr = String::from_utf8_lossy(&output.stderr);
     let first: serde_json::Value = serde_json::from_str(stderr.lines().next().unwrap_or_default())
         .unwrap_or_else(|error| panic!("{error}: {stderr}"));
-    assert!(
-        first["warn"]
-            .as_str()
-            .is_some_and(|message| message.starts_with("dsc-github-release-asset: ")),
+    assert_eq!(
+        first["warn"].as_str(),
+        Some(
+            "dsc-github-release-asset: couldn't fetch owner/tool's 1.0.0 release: couldn't fetch https://api.github.com/repos/owner/tool/releases/tags/1.0.0: "
+        ),
         "{stderr}"
     );
 }
@@ -245,4 +246,98 @@ fn sends_no_header_from_standard_input_without_a_token() {
 
     let args = sandbox.recorded_args("bin/curl").unwrap_or_default();
     assert!(!args.iter().any(|arg| arg == "@-"), "{args:?}");
+}
+
+/// Runs `operation` on the instance for `tool` with `extra` properties,
+/// `bin` first on PATH.
+#[cfg(not(windows))]
+fn run_stubbed(sandbox: &Sandbox, operation: &str, extra: &serde_json::Value) -> String {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_dsc-github-release-asset"));
+    command
+        .args([
+            operation,
+            "--input",
+            &instance(&sandbox.root().join("tool"), extra),
+        ])
+        .env("PATH", sandbox.path_with("bin"));
+    String::from_utf8_lossy(&sandbox.output(&mut command).stderr).into_owned()
+}
+
+#[cfg(not(windows))]
+#[test]
+fn refuses_to_install_when_github_cannot_be_reached() {
+    let sandbox = Sandbox::new();
+    let _ = sandbox.failing_stub("bin/curl", 6);
+
+    let stderr = run_stubbed(&sandbox, "set", &serde_json::json!({}));
+
+    assert_eq!(
+        stderr.lines().last(),
+        Some(
+            "dsc-github-release-asset: GitHub can't be reached, and the desired build isn't installed"
+        ),
+        "{stderr}"
+    );
+}
+
+#[cfg(not(windows))]
+#[test]
+fn refuses_a_release_without_the_asset() {
+    let sandbox = Sandbox::new();
+    let release = serde_json::json!({"immutable": true, "assets": []});
+    let _ = sandbox.answering_stub("bin/curl", &release.to_string());
+
+    let stderr = run_stubbed(&sandbox, "set", &serde_json::json!({}));
+
+    assert_eq!(
+        stderr.lines().last(),
+        Some("dsc-github-release-asset: the release has no asset named tool.tar.gz"),
+        "{stderr}"
+    );
+}
+
+#[cfg(not(windows))]
+#[test]
+fn refuses_a_build_other_than_the_pinned_one() {
+    let sandbox = Sandbox::new();
+    let release = serde_json::json!({
+        "immutable": true,
+        "assets": [{
+            "name": "tool.tar.gz",
+            "browser_download_url": "https://example.test/tool.tar.gz",
+            "digest": "sha256:aa",
+        }],
+    });
+    let _ = sandbox.answering_stub("bin/curl", &release.to_string());
+
+    let stderr = run_stubbed(&sandbox, "set", &serde_json::json!({"digest": "bb"}));
+
+    assert_eq!(
+        stderr.lines().last(),
+        Some("dsc-github-release-asset: GitHub serves a build with sha256 aa, not the pinned bb"),
+        "{stderr}"
+    );
+}
+
+#[test]
+fn refuses_a_check_interval_that_is_no_duration() {
+    let sandbox = Sandbox::new();
+
+    let output = run(
+        &sandbox,
+        "test",
+        &instance(
+            &sandbox.root().join("tool"),
+            &serde_json::json!({"checkEvery": "soon"}),
+        ),
+    );
+
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(
+        stderr.lines().last(),
+        Some(
+            r#"dsc-github-release-asset: checkEvery "soon" isn't a duration: expected number at 0"#
+        ),
+        "{stderr}"
+    );
 }
