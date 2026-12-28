@@ -25,34 +25,6 @@ fn render(event: &Event) -> String {
     }
 }
 
-/// `error` as the line dsc shows.
-fn render_error(error: &Error) -> String {
-    match error {
-        Error::SearchPathUnjoinable { source } => format!("couldn't build PATH: {source}"),
-        Error::WorkingDirectoryUnreadable { source } => source.to_string(),
-        Error::PnpmMissing { source } => format!("couldn't find pnpm: {source}"),
-        Error::PnpmUnrunnable { source } => format!("couldn't run pnpm: {source}"),
-        Error::PnpmFailed { args, printed } => format!("pnpm {} failed: {printed}", args.join(" ")),
-        Error::ListingUnreadable { source } => format!("couldn't read pnpm ls output: {source}"),
-        Error::ConfigUnreadable { source } => {
-            format!("couldn't read pnpm config output: {source}")
-        }
-        Error::InstallSettingsOnAbsent => {
-            "config and pnpmfile serve installs, which _exist false has none of".to_owned()
-        }
-        Error::HeldConfigUnread => "globalPackagesConfig wasn't read".to_owned(),
-        Error::NoVersionToPin { name } => format!("{name} has no version to pin"),
-        Error::VersionOnAbsent { name } => format!("{name} has a version, but _exist is false"),
-        Error::ConfigLeftUnset => "pnpm doesn't hold the globalPackagesConfig just set".to_owned(),
-        Error::RemoveLeftInstalled { names } => {
-            format!("pnpm remove left {} installed", names.join(" "))
-        }
-        Error::AddLeftOffPin { names } => {
-            format!("pnpm add left {} off its pinned version", names.join(" "))
-        }
-    }
-}
-
 /// The resource's effects as the binary has them: pnpm as PATH finds it, and
 /// progress on stderr where dsc reads it.
 struct Live;
@@ -103,53 +75,9 @@ impl Effects for Live {
 }
 
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run(NAME, &PnpmGlobal::new(Live), render_error)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::render_error;
-    use dotfiles_dsc_pnpm_global::error::Error;
-
-    #[test]
-    fn words_a_failed_run_with_its_arguments() {
-        let error = Error::PnpmFailed {
-            args: vec!["add".to_owned(), "-g".to_owned(), "tool@1.0.0".to_owned()],
-            printed: "ERR_PNPM_FETCH_404".to_owned(),
-        };
-        assert_eq!(
-            render_error(&error),
-            "pnpm add -g tool@1.0.0 failed: ERR_PNPM_FETCH_404"
-        );
-    }
-
-    #[test]
-    fn words_a_package_with_a_version_on_an_absent_instance() {
-        let error = Error::VersionOnAbsent {
-            name: "tool".to_owned(),
-        };
-        assert_eq!(
-            render_error(&error),
-            "tool has a version, but _exist is false"
-        );
-    }
-
-    #[test]
-    fn words_every_package_left_installed() {
-        let error = Error::RemoveLeftInstalled {
-            names: vec!["a".to_owned(), "b".to_owned()],
-        };
-        assert_eq!(render_error(&error), "pnpm remove left a b installed");
-    }
-
-    #[test]
-    fn words_every_package_left_off_its_pin() {
-        let error = Error::AddLeftOffPin {
-            names: vec!["a".to_owned(), "b".to_owned()],
-        };
-        assert_eq!(
-            render_error(&error),
-            "pnpm add left a b off its pinned version"
-        );
-    }
+    dotfiles_dsc_resource::run(
+        NAME,
+        &PnpmGlobal::new(Live),
+        dotfiles_dsc_resource::render_chain,
+    )
 }
