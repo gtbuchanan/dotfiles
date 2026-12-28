@@ -48,7 +48,7 @@ fn render_error(error: &Error) -> String {
     match error {
         Error::Effect(message) => message.clone(),
         Error::NoLoader { arch } => format!("glibc-runner has no loader for {arch}"),
-        Error::Open { path, error } => format!("couldn't open {}: {error}", path.display()),
+        Error::Unopenable { path, error } => format!("couldn't open {}: {error}", path.display()),
         Error::Unreadable { path, why } => {
             let why = match why {
                 Unreadable::Elf(error) => format!("couldn't read the ELF binary: {error}"),

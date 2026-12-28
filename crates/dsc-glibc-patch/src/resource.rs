@@ -53,7 +53,7 @@ impl<E: Effects> GlibcPatch<E> {
 ///
 /// When it can't be read, or is statically linked.
 fn current(path: &Path) -> Result<String, Error> {
-    let mut file = File::open(path).map_err(|error| Error::Open {
+    let mut file = File::open(path).map_err(|error| Error::Unopenable {
         path: path.to_owned(),
         error: error.to_string(),
     })?;

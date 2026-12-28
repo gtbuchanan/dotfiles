@@ -11,7 +11,7 @@ pub enum Error {
     /// glibc-runner ships no loader for the machine `arch` names.
     NoLoader { arch: String },
     /// The binary at `path` couldn't be opened; `error` says why.
-    Open { path: PathBuf, error: String },
+    Unopenable { path: PathBuf, error: String },
     /// The binary at `path` couldn't be read as ELF.
     Unreadable { path: PathBuf, why: Unreadable },
     /// The binary at `path` is statically linked, with no interpreter to
