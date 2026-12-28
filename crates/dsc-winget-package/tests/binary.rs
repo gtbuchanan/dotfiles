@@ -141,3 +141,60 @@ fn words_a_package_winget_leaves_installed_for_dsc() {
         "{stderr}"
     );
 }
+
+#[test]
+fn words_a_failed_uninstall_for_dsc() {
+    let sandbox = fixture();
+    sandbox.fail_when(
+        WINGET,
+        &[
+            "uninstall",
+            "--id",
+            "Git.Git",
+            "--exact",
+            "--source",
+            "winget",
+            "--silent",
+            "--accept-source-agreements",
+            "--disable-interactivity",
+        ],
+        1,
+    );
+
+    let output = run(
+        &sandbox,
+        "set",
+        r#"{"packages": ["Git.Git"], "_exist": false}"#,
+    );
+
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(
+        stderr.lines().last(),
+        Some(
+            "dsc-winget-package: winget uninstall --id Git.Git --exact --source winget --silent \
+             --accept-source-agreements --disable-interactivity failed: "
+        ),
+        "{stderr}"
+    );
+}
+
+/* PATH holds only the sandbox's empty `bin`. The export's failure only
+ * sends the check to `winget list`, which reports it. */
+#[cfg(not(windows))]
+#[test]
+fn words_no_winget_to_run_for_dsc() {
+    let sandbox = Sandbox::new();
+    let mut command = Command::new(env!("CARGO_BIN_EXE_dsc-winget-package"));
+    command
+        .args(["test", "--input", r#"{"packages": ["Git.Git"]}"#])
+        .env("PATH", sandbox.root().join("bin"));
+
+    let output = sandbox.output(&mut command);
+
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    let last = stderr.lines().last().unwrap_or_default();
+    assert!(
+        last.starts_with("dsc-winget-package: couldn't run winget: "),
+        "{stderr}"
+    );
+}
