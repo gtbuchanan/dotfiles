@@ -91,7 +91,12 @@ fn fails_on_an_instance_giving_both_sha256_and_checksums() {
         ),
     );
 
-    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(
+        stderr.lines().last(),
+        Some("dsc-download: give either sha256 or checksums, not both"),
+        "{stderr}"
+    );
 }
 
 /* The download fails at once on a port nothing listens on, after the
@@ -186,4 +191,53 @@ fn refuses_a_download_with_another_sha256() {
         ),
         "{stderr}"
     );
+}
+
+/// An instance downloading `url` into the sandbox's `tool`, its sha256 looked
+/// up in the sums file at `checksums`.
+fn summed(sandbox: &Sandbox, url: &str, checksums: &str) -> String {
+    serde_json::json!({
+        "url": url,
+        "path": sandbox.root().join("tool"),
+        "checksums": checksums,
+    })
+    .to_string()
+}
+
+#[test]
+fn refuses_a_url_naming_no_file_to_look_up() {
+    let sandbox = Sandbox::new();
+
+    let output = run(
+        &sandbox,
+        "set",
+        &summed(
+            &sandbox,
+            "https://example.test/v1/",
+            "https://example.test/sums",
+        ),
+    );
+
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(
+        stderr.lines().last(),
+        Some("dsc-download: https://example.test/v1/ names no file to look up"),
+        "{stderr}"
+    );
+}
+
+/* A Windows path makes no file URL by prefixing `file://`. */
+#[cfg(unix)]
+#[test]
+fn refuses_a_download_its_sums_file_lacks() {
+    let sandbox = Sandbox::new();
+    let sums = sandbox.root().join("sums.txt");
+    fs::write(&sums, "aa  other.tar.gz\n").expect("a sums file");
+    let checksums = format!("file://{}", sums.display());
+
+    let output = run(&sandbox, "set", &summed(&sandbox, URL, &checksums));
+
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    let line = format!("dsc-download: {checksums} publishes no sha256 for tool.tar.gz");
+    assert_eq!(stderr.lines().last(), Some(line.as_str()), "{stderr}");
 }
