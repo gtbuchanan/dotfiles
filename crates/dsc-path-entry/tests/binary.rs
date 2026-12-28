@@ -35,8 +35,11 @@ fn reports_no_registry_off_windows() {
     let output = run("get", r#"{"entry":"C:\\wrappers"}"#);
 
     let stderr = String::from_utf8_lossy(&output.stderr);
-    assert!(
-        stderr.contains("only Windows keeps environment variables in a registry"),
+    assert_eq!(
+        stderr.lines().last(),
+        Some(
+            "dsc-path-entry: can't read Path: only Windows keeps environment variables in a registry"
+        ),
         "{stderr}"
     );
 }
