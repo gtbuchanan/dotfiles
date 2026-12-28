@@ -5,6 +5,7 @@
 
 use dotfiles_dsc_resource::Log;
 use dotfiles_dsc_symlink::error::Error;
+use dotfiles_dsc_symlink::list::Warning;
 use dotfiles_dsc_symlink::list::resource::SymlinkList;
 use dotfiles_dsc_symlink::render::render_error;
 use dotfiles_dsc_symlink::{Found, effects, link, list};
@@ -68,8 +69,19 @@ impl list::effects::Effects for Live {
         path.is_file()
     }
 
-    fn warn(&self, message: &str) {
-        LOG.warn(message);
+    fn warn(&self, warning: &Warning) {
+        LOG.warn(&render_warning(warning));
+    }
+}
+
+/// What `warning` reads as on stderr.
+fn render_warning(warning: &Warning) -> String {
+    match warning {
+        Warning::NameTaken { link, source } => format!(
+            "left {} alone: it isn't a link into {}",
+            link.display(),
+            source.display()
+        ),
     }
 }
 

@@ -4,7 +4,7 @@
 
 use super::effects::Effects;
 use super::instance::Instance;
-use super::{Plan, blocked, plan};
+use super::{Plan, Warning, plan};
 use crate::error::Error;
 use dotfiles_dsc_resource::Resource;
 
@@ -84,8 +84,10 @@ impl<E: Effects> Resource for SymlinkList<E> {
             self.effects.remove(&instance.path.join(name))?;
         }
         for name in &needed.blocked {
-            self.effects
-                .warn(&blocked(&instance.path.join(name), &instance.source));
+            self.effects.warn(&Warning::NameTaken {
+                link: instance.path.join(name),
+                source: instance.source.clone(),
+            });
         }
         Ok(instance.report(self.plan(instance)?, false))
     }
@@ -96,6 +98,7 @@ mod tests {
     use super::SymlinkList;
     use crate::Found;
     use crate::error::Error;
+    use crate::list::Warning;
     use crate::list::effects::Effects;
     use crate::list::instance::Instance;
     use dotfiles_dsc_resource::Resource;
@@ -103,7 +106,7 @@ mod tests {
     use std::cell::RefCell;
     use std::collections::{BTreeMap, BTreeSet};
     use std::io;
-    use std::path::Path;
+    use std::path::{Path, PathBuf};
 
     const SOURCE: &str = "/skills";
     const LINKS: &str = "/agents";
@@ -122,7 +125,7 @@ mod tests {
         links: RefCell<BTreeMap<String, Found>>,
         /// Whether `create` fails.
         failing: bool,
-        warnings: RefCell<Vec<String>>,
+        warnings: RefCell<Vec<Warning>>,
     }
 
     impl Fake {
@@ -206,8 +209,8 @@ mod tests {
                 && path.file_name().is_some_and(|file| file == "SKILL.md")
         }
 
-        fn warn(&self, message: &str) {
-            self.warnings.borrow_mut().push(message.to_owned());
+        fn warn(&self, warning: &Warning) {
+            self.warnings.borrow_mut().push(warning.clone());
         }
     }
 
@@ -290,10 +293,10 @@ mod tests {
         SymlinkList::new(&fake).set(&instance(None)).expect("set");
         assert_eq!(
             *fake.warnings.borrow(),
-            [format!(
-                "left {} alone: it isn't a link into {SOURCE}",
-                Path::new(LINKS).join("deploy").display()
-            )]
+            [Warning::NameTaken {
+                link: Path::new(LINKS).join("deploy"),
+                source: PathBuf::from(SOURCE),
+            }]
         );
     }
 

@@ -8,7 +8,7 @@ mod instance;
 pub mod resource;
 
 use crate::Found;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 /// What a directory of links needs, by the names of its entries, each list
 /// sorted.
@@ -36,15 +36,12 @@ impl Plan {
     }
 }
 
-/// The warning for the blocked `link`, whose name something that isn't a
-/// link into `source` holds.
-#[must_use]
-pub fn blocked(link: &Path, source: &Path) -> String {
-    format!(
-        "left {} alone: it isn't a link into {}",
-        link.display(),
-        source.display()
-    )
+/// What the resource tells dsc about without failing.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Warning {
+    /// The name of `link` is held by something that isn't a link into
+    /// `source`, so the resource left it alone.
+    NameTaken { link: PathBuf, source: PathBuf },
 }
 
 /// What the directory of links needs, given the `children` of `source` that
@@ -89,7 +86,7 @@ pub fn plan(source: &Path, children: &[String], entries: &[(String, Found)]) -> 
 
 #[cfg(test)]
 mod tests {
-    use super::{Plan, blocked, plan};
+    use super::{Plan, plan};
     use crate::Found;
     use std::path::{Path, PathBuf};
 
@@ -224,13 +221,5 @@ mod tests {
             ..Plan::default()
         };
         assert!(!stale.settled());
-    }
-
-    #[test]
-    fn warns_of_a_blocked_name_with_the_link_and_the_source() {
-        assert_eq!(
-            blocked(Path::new("/agents/deploy"), Path::new(SOURCE)),
-            format!("left /agents/deploy alone: it isn't a link into {SOURCE}")
-        );
     }
 }

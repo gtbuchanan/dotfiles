@@ -3,6 +3,7 @@
 //! the file system and dsc's warnings; tests replace it.
 
 use crate::error::Error;
+use crate::list::Warning;
 use std::path::Path;
 
 /// What the resource needs from outside the process: the links themselves,
@@ -21,6 +22,6 @@ pub trait Effects: crate::effects::Effects {
     /// Whether `path` is a file, following a link there.
     fn is_file(&self, path: &Path) -> bool;
 
-    /// Reports `message` to dsc as a warning.
-    fn warn(&self, message: &str);
+    /// Reports `warning` to dsc.
+    fn warn(&self, warning: &Warning);
 }
