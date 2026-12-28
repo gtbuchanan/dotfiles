@@ -58,3 +58,72 @@ fn gets_a_module_without_a_record_as_missing() {
         "{stdout}"
     );
 }
+
+/// Runs `set` with the feed's every answer `entry`, by a stub curl first on
+/// PATH, and returns its stderr.
+fn set_against(entry: &str) -> String {
+    let sandbox = Sandbox::new();
+    let _ = sandbox.answering_stub("bin/curl", entry);
+    let mut command = Command::new(env!("CARGO_BIN_EXE_dsc-ps-module"));
+    command
+        .args(["set", "--input", INSTANCE])
+        .env("HOME", sandbox.root())
+        .env("PATH", sandbox.path_with("bin"));
+    String::from_utf8_lossy(&sandbox.output(&mut command).stderr).into_owned()
+}
+
+#[test]
+fn reports_no_home() {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_dsc-ps-module"));
+    command
+        .args(["get", "--input", INSTANCE])
+        .env_remove("HOME");
+
+    let output = command.output().expect("the binary runs");
+
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(
+        stderr.lines().last(),
+        Some("dsc-ps-module: HOME isn't set"),
+        "{stderr}"
+    );
+}
+
+#[test]
+fn refuses_a_feed_hashing_with_another_algorithm() {
+    let stderr = set_against(
+        r#"<entry xmlns:d="d"><d:PackageHashAlgorithm>SHA256</d:PackageHashAlgorithm></entry>"#,
+    );
+
+    assert_eq!(
+        stderr.lines().last(),
+        Some(r#"dsc-ps-module: the feed hashes with "SHA256", where SHA512 is expected"#),
+        "{stderr}"
+    );
+}
+
+#[test]
+fn refuses_a_feed_publishing_no_hash() {
+    let stderr = set_against(
+        r#"<entry xmlns:d="d"><d:PackageHashAlgorithm>SHA512</d:PackageHashAlgorithm></entry>"#,
+    );
+
+    assert_eq!(
+        stderr.lines().last(),
+        Some("dsc-ps-module: the feed publishes no hash"),
+        "{stderr}"
+    );
+}
+
+#[test]
+fn refuses_a_module_whose_dependency_the_run_leaves_out() {
+    let stderr = set_against(
+        r#"<entry xmlns:d="d"><d:Dependencies>other:[1.0.0, ):</d:Dependencies><d:PackageHash>qg==</d:PackageHash><d:PackageHashAlgorithm>SHA512</d:PackageHashAlgorithm></entry>"#,
+    );
+
+    assert_eq!(
+        stderr.lines().last(),
+        Some("dsc-ps-module: tool depends on other, which this run doesn't install"),
+        "{stderr}"
+    );
+}
