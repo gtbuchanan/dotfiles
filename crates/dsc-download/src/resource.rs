@@ -3,6 +3,7 @@
 //! what the plan decides, all through `Effects`.
 
 use crate::effects::Effects;
+use crate::error::Error;
 use crate::event::Event;
 use crate::instance::Instance;
 use crate::plan::{self, Action, Facts, Need};
@@ -27,7 +28,7 @@ impl<E: Effects> Download<E> {
     /// # Errors
     ///
     /// When it can't be fetched.
-    fn sums(&self, need: Need) -> Result<Option<String>, String> {
+    fn sums(&self, need: Need) -> Result<Option<String>, Error> {
         match need {
             Need::Nothing => Ok(None),
             Need::Sums(url) => self.effects.sums(&url).map(Some),
@@ -39,7 +40,7 @@ impl<E: Effects> Download<E> {
     /// # Errors
     ///
     /// When the install or the removal fails.
-    fn act(&self, instance: &Instance, action: Action) -> Result<(), String> {
+    fn act(&self, instance: &Instance, action: Action) -> Result<(), Error> {
         match action {
             Action::Keep => Ok(()),
             Action::Install { digest, record } => {
@@ -55,7 +56,7 @@ impl<E: Effects> Download<E> {
                 )
             }
             Action::Remove => fs::remove_dir_all(&instance.path)
-                .map_err(|error| format!("couldn't remove the install: {error}")),
+                .map_err(|source| Error::InstallUndeletable { source }),
         }
     }
 }
@@ -65,7 +66,7 @@ impl<E: Effects> Download<E> {
 /// # Errors
 ///
 /// When the instance can't be applied.
-fn facts(instance: &Instance) -> Result<Facts<'_>, String> {
+fn facts(instance: &Instance) -> Result<Facts<'_>, Error> {
     instance.validate()?;
     Ok(Facts {
         instance,
@@ -82,18 +83,18 @@ fn state(instance: &Instance, in_desired_state: Option<bool>) -> Instance {
 
 impl<E: Effects> Resource for Download<E> {
     type Instance = Instance;
-    type Error = String;
+    type Error = Error;
 
-    fn get(&self, instance: &Instance) -> Result<Instance, String> {
+    fn get(&self, instance: &Instance) -> Result<Instance, Error> {
         Ok(state(instance, None))
     }
 
-    fn test(&self, instance: &Instance) -> Result<Instance, String> {
+    fn test(&self, instance: &Instance) -> Result<Instance, Error> {
         let facts = facts(instance)?;
         Ok(state(instance, Some(plan::in_desired_state(&facts))))
     }
 
-    fn set(&self, instance: &Instance) -> Result<Instance, String> {
+    fn set(&self, instance: &Instance) -> Result<Instance, Error> {
         let facts = facts(instance)?;
         let sums = self.sums(plan::need(&facts)?)?;
         self.act(instance, plan::decide(&facts, sums.as_deref())?)?;
@@ -134,7 +135,7 @@ mod tests {
     }
 
     impl Effects for &Fake {
-        fn sums(&self, _url: &str) -> Result<String, String> {
+        fn sums(&self, _url: &str) -> Result<String, Error> {
             self.fetched.set(self.fetched.get() + 1);
             Ok(self.sums.clone())
         }
@@ -146,10 +147,11 @@ mod tests {
             digest: &str,
             _unpack: &Unpack,
             record: &str,
-        ) -> Result<(), String> {
+        ) -> Result<(), Error> {
             self.installs.borrow_mut().push(digest.to_owned());
-            fs::create_dir_all(path).map_err(|error| error.to_string())?;
-            fs::write(path.join(record::STAMP), record).map_err(|error| error.to_string())
+            fs::create_dir_all(path).expect("the install directory");
+            fs::write(path.join(record::STAMP), record).expect("the record");
+            Ok(())
         }
 
         fn report(&self, event: Event) {
@@ -243,6 +245,6 @@ mod tests {
         let dir = tempfile::tempdir().expect("a temp directory");
         let fake = Fake::publishing("aa");
         let actual = Download::new(&fake).test(&at(&dir, &json!({"sha256": "aa"})));
-        assert!(actual.is_err());
+        assert!(matches!(actual, Err(Error::NotExactlyOneSource)));
     }
 }

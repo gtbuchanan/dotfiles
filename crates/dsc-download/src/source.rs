@@ -1,6 +1,8 @@
 //! Where an instance's expected digest comes from, and the name its download
 //! goes by.
 
+use crate::error::Error;
+
 /// Where the expected sha256 of a download comes from.
 #[derive(Debug, PartialEq, Eq)]
 pub enum Source {
@@ -15,11 +17,11 @@ pub enum Source {
 /// # Errors
 ///
 /// Unless exactly one is given.
-pub fn source(sha256: Option<&str>, checksums: Option<&str>) -> Result<Source, String> {
+pub fn source(sha256: Option<&str>, checksums: Option<&str>) -> Result<Source, Error> {
     match (sha256, checksums) {
         (Some(digest), None) => Ok(Source::Digest(digest.to_ascii_lowercase())),
         (None, Some(url)) => Ok(Source::Sums(url.to_owned())),
-        _ => Err("give either sha256 or checksums, not both".to_owned()),
+        _ => Err(Error::NotExactlyOneSource),
     }
 }
 
@@ -37,39 +39,46 @@ pub fn file_name(url: &str) -> Option<&str> {
 #[cfg(test)]
 mod tests {
     use super::{Source, file_name, source};
+    use crate::error::Error;
 
     #[test]
     fn takes_a_given_digest() {
         assert_eq!(
-            source(Some("aa11"), None),
-            Ok(Source::Digest("aa11".to_owned()))
+            source(Some("aa11"), None).ok(),
+            Some(Source::Digest("aa11".to_owned()))
         );
     }
 
     #[test]
     fn lowercases_a_given_digest() {
         assert_eq!(
-            source(Some("AA11"), None),
-            Ok(Source::Digest("aa11".to_owned()))
+            source(Some("AA11"), None).ok(),
+            Some(Source::Digest("aa11".to_owned()))
         );
     }
 
     #[test]
     fn takes_a_sums_file() {
         assert_eq!(
-            source(None, Some("https://example.com/sums")),
-            Ok(Source::Sums("https://example.com/sums".to_owned()))
+            source(None, Some("https://example.com/sums")).ok(),
+            Some(Source::Sums("https://example.com/sums".to_owned()))
         );
     }
 
     #[test]
     fn rejects_both_sources() {
-        assert!(source(Some("aa11"), Some("https://example.com/sums")).is_err());
+        assert!(matches!(
+            source(Some("aa11"), Some("https://example.com/sums")),
+            Err(Error::NotExactlyOneSource)
+        ));
     }
 
     #[test]
     fn rejects_neither_source() {
-        assert!(source(None, None).is_err());
+        assert!(matches!(
+            source(None, None),
+            Err(Error::NotExactlyOneSource)
+        ));
     }
 
     #[test]

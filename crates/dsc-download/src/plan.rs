@@ -2,6 +2,7 @@
 //! the resource found: whether the sums file must be fetched, and what to do
 //! once it has or hasn't been.
 
+use crate::error::Error;
 use crate::instance::Instance;
 use crate::record::{self, Record};
 use crate::source::{self, Source};
@@ -52,7 +53,7 @@ pub(crate) fn in_desired_state(facts: &Facts<'_>) -> bool {
 ///
 /// When the download must be looked up in a sums file and its URL names no
 /// file to look up.
-pub(crate) fn need(facts: &Facts<'_>) -> Result<Need, String> {
+pub(crate) fn need(facts: &Facts<'_>) -> Result<Need, Error> {
     if !facts.instance.exist || in_desired_state(facts) {
         return Ok(Need::Nothing);
     }
@@ -72,7 +73,7 @@ pub(crate) fn need(facts: &Facts<'_>) -> Result<Need, String> {
 ///
 /// When the sums file publishes no sha256 for the download, or wasn't
 /// fetched.
-pub(crate) fn decide(facts: &Facts<'_>, sums: Option<&str>) -> Result<Action, String> {
+pub(crate) fn decide(facts: &Facts<'_>, sums: Option<&str>) -> Result<Action, Error> {
     let instance = facts.instance;
     if in_desired_state(facts) {
         return Ok(Action::Keep);
@@ -84,9 +85,13 @@ pub(crate) fn decide(facts: &Facts<'_>, sums: Option<&str>) -> Result<Action, St
         Source::Digest(digest) => digest,
         Source::Sums(checksums) => {
             let name = name(instance)?;
-            let text = sums.ok_or_else(|| format!("{checksums} wasn't fetched"))?;
-            sums::lookup(text, name)
-                .ok_or_else(|| format!("{checksums} publishes no sha256 for {name}"))?
+            let text = sums.ok_or_else(|| Error::SumsUnfetched {
+                checksums: checksums.clone(),
+            })?;
+            sums::lookup(text, name).ok_or_else(|| Error::NoSha256 {
+                checksums: checksums.clone(),
+                name: name.to_owned(),
+            })?
         }
     };
     let record = Record {
@@ -97,9 +102,10 @@ pub(crate) fn decide(facts: &Facts<'_>, sums: Option<&str>) -> Result<Action, St
 }
 
 /// The file name a sums file lists the download under.
-fn name(instance: &Instance) -> Result<&str, String> {
-    source::file_name(&instance.url)
-        .ok_or_else(|| format!("{} names no file to look up", instance.url))
+fn name(instance: &Instance) -> Result<&str, Error> {
+    source::file_name(&instance.url).ok_or_else(|| Error::NoFileName {
+        url: instance.url.clone(),
+    })
 }
 
 #[cfg(test)]
@@ -146,21 +152,21 @@ mod tests {
     fn needs_nothing_to_set_an_install_from_its_url() {
         let instance = from_sums();
         let facts = facts(&instance, installed(URL, "aa"));
-        assert_eq!(need(&facts), Ok(Need::Nothing));
+        assert_eq!(need(&facts).ok(), Some(Need::Nothing));
     }
 
     #[test]
     fn needs_nothing_to_install_a_download_whose_sha256_the_instance_gives() {
         let instance = with(&json!({"sha256": "aa"}));
-        assert_eq!(need(&facts(&instance, None)), Ok(Need::Nothing));
+        assert_eq!(need(&facts(&instance, None)).ok(), Some(Need::Nothing));
     }
 
     #[test]
     fn needs_the_sums_file_to_install_a_download_it_publishes() {
         let instance = from_sums();
         assert_eq!(
-            need(&facts(&instance, None)),
-            Ok(Need::Sums(SUMS.to_owned()))
+            need(&facts(&instance, None)).ok(),
+            Some(Need::Sums(SUMS.to_owned()))
         );
     }
 
@@ -168,7 +174,7 @@ mod tests {
     fn needs_nothing_to_remove_an_unwanted_install() {
         let instance = with(&json!({"checksums": SUMS, "_exist": false}));
         let facts = facts(&instance, installed(URL, "aa"));
-        assert_eq!(need(&facts), Ok(Need::Nothing));
+        assert_eq!(need(&facts).ok(), Some(Need::Nothing));
     }
 
     #[test]
@@ -179,15 +185,18 @@ mod tests {
             "checksums": SUMS,
         }))
         .expect("an instance");
-        assert!(need(&facts(&instance, None)).is_err());
+        assert!(matches!(
+            need(&facts(&instance, None)),
+            Err(Error::NoFileName { url }) if url == "https://example.test/v1/"
+        ));
     }
 
     #[test]
     fn installs_the_sha256_the_instance_gives() {
         let instance = with(&json!({"sha256": "AA"}));
         assert_eq!(
-            decide(&facts(&instance, None), None),
-            Ok(Action::Install {
+            decide(&facts(&instance, None), None).ok(),
+            Some(Action::Install {
                 digest: "aa".to_owned(),
                 record: installed(URL, "aa"),
             })
@@ -206,7 +215,10 @@ mod tests {
     fn fails_when_the_sums_file_publishes_no_sha256_for_the_download() {
         let instance = from_sums();
         let sums = "bb  other.tar.gz\n";
-        assert!(decide(&facts(&instance, None), Some(sums)).is_err());
+        assert!(matches!(
+            decide(&facts(&instance, None), Some(sums)),
+            Err(Error::NoSha256 { name, .. }) if name == "tool.tar.gz"
+        ));
     }
 
     #[test]
@@ -224,19 +236,22 @@ mod tests {
     fn keeps_an_install_from_its_url() {
         let instance = from_sums();
         let facts = facts(&instance, installed(URL, "aa"));
-        assert_eq!(decide(&facts, None), Ok(Action::Keep));
+        assert_eq!(decide(&facts, None).ok(), Some(Action::Keep));
     }
 
     #[test]
     fn removes_an_unwanted_install() {
         let instance = with(&json!({"sha256": "aa", "_exist": false}));
         let facts = facts(&instance, installed(URL, "aa"));
-        assert_eq!(decide(&facts, None), Ok(Action::Remove));
+        assert_eq!(decide(&facts, None).ok(), Some(Action::Remove));
     }
 
     #[test]
     fn keeps_nothing_installed_when_nothing_is_wanted() {
         let instance = with(&json!({"sha256": "aa", "_exist": false}));
-        assert_eq!(decide(&facts(&instance, None), None), Ok(Action::Keep));
+        assert_eq!(
+            decide(&facts(&instance, None), None).ok(),
+            Some(Action::Keep)
+        );
     }
 }

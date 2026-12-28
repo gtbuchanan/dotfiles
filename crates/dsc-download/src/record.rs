@@ -1,6 +1,7 @@
 //! What an install directory records about its download, and when that record
 //! settles the install.
 
+use crate::error::Error;
 use dotfiles_dsc_install::swap;
 use serde::{Deserialize, Serialize};
 use std::path::Path;
@@ -30,10 +31,10 @@ impl Record {
     /// # Errors
     ///
     /// When the record can't be serialized.
-    pub fn render(&self) -> Result<String, String> {
+    pub fn render(&self) -> Result<String, Error> {
         serde_json::to_string(self)
             .map(|json| format!("{json}\n"))
-            .map_err(|error| format!("couldn't record the install: {error}"))
+            .map_err(|source| Error::RecordUnserializable { source })
     }
 
     /// The record `text` holds, or none when it holds no record.

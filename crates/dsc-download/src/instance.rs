@@ -1,8 +1,8 @@
 //! One instance of the `Dotfiles/Download` resource, and what it says on its
 //! own about the download it wants.
 
+use crate::error::Error;
 use crate::source::{self, Source};
-use dotfiles_dsc_install::render::render_error;
 use dotfiles_dsc_install::unpack::{self, Unpack};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
@@ -57,18 +57,18 @@ impl Instance {
     }
 
     /// Where the sha256 the download must have comes from.
-    pub(crate) fn source(&self) -> Result<Source, String> {
+    pub(crate) fn source(&self) -> Result<Source, Error> {
         source::source(self.sha256.as_deref(), self.checksums.as_deref())
     }
 
     /// How the download becomes its files.
-    pub(crate) fn unpack(&self) -> Result<Unpack, String> {
+    pub(crate) fn unpack(&self) -> Result<Unpack, Error> {
         unpack::unpack(self.strip_components, self.executable.as_deref())
-            .map_err(|error| render_error(&error))
+            .map_err(Error::InstallStep)
     }
 
     /// Rejects an instance that can't be applied, before anything runs.
-    pub(crate) fn validate(&self) -> Result<(), String> {
+    pub(crate) fn validate(&self) -> Result<(), Error> {
         self.source()?;
         self.unpack()?;
         Ok(())

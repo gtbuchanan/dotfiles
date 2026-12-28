@@ -1,6 +1,7 @@
 //! What the `Dotfiles/Download` resource needs from outside the process. The
 //! binary implements it with curl and tar; tests replace it.
 
+use crate::error::Error;
 use crate::event::Event;
 use dotfiles_dsc_install::unpack::Unpack;
 use std::path::Path;
@@ -12,7 +13,7 @@ pub trait Effects {
     /// # Errors
     ///
     /// When it can't be fetched.
-    fn sums(&self, url: &str) -> Result<String, String>;
+    fn sums(&self, url: &str) -> Result<String, Error>;
 
     /// Downloads `url`, checks it against the sha256 `digest`, unpacks it as
     /// `unpack` says, and swaps it into `path` beside `record`.
@@ -27,7 +28,7 @@ pub trait Effects {
         digest: &str,
         unpack: &Unpack,
         record: &str,
-    ) -> Result<(), String>;
+    ) -> Result<(), Error>;
 
     /// Reports `event` to dsc as progress.
     fn report(&self, event: Event);
