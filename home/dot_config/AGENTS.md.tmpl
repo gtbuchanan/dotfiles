@@ -389,10 +389,13 @@
 
 ## TypeScript
 
-- Avoid type assertions (`as`, `!`; `as const` is fine) and user-defined type
-  guards — they are usually a code smell. Prefer correcting types at the
-  source (e.g., `satisfies`, narrowing, generics) or schema parsing (e.g.,
-  valibot) for untyped data like JSON.
+- Avoid type assertions (`as`, `!`) and user-defined type guards — they are
+  usually a code smell. Prefer correcting types at the source (e.g.,
+  `satisfies`, narrowing, generics) or schema parsing (e.g., valibot) for
+  untyped data like JSON. `as const` and a bare `as unknown` are fine, since
+  neither can claim a type the value lacks; use `as unknown` to contain an
+  `any` where a `: unknown` annotation won't fit inline, such as Vitest's
+  asymmetric matchers. `as unknown as T` is a forced assertion like any other.
 - Prefer `undefined` over `null` to reduce cognitive overhead
 
 ## Node.js
