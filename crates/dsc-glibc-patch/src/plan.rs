@@ -16,7 +16,7 @@ use std::path::Path;
 pub(crate) fn dynamic(path: &Path, named: Interpreter) -> Result<String, Error> {
     match named {
         Interpreter::Dynamic(interpreter) => Ok(interpreter),
-        Interpreter::Static => Err(Error::Static {
+        Interpreter::Static => Err(Error::StaticallyLinked {
             path: path.to_owned(),
         }),
     }
@@ -62,7 +62,7 @@ mod tests {
     fn rejects_a_static_binary() {
         assert_eq!(
             dynamic(Path::new("tool"), Interpreter::Static),
-            Err(Error::Static {
+            Err(Error::StaticallyLinked {
                 path: "tool".into()
             })
         );

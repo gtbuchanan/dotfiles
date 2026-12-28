@@ -16,7 +16,7 @@ pub enum Error {
     Unreadable { path: PathBuf, why: Unreadable },
     /// The binary at `path` is statically linked, with no interpreter to
     /// patch.
-    Static { path: PathBuf },
+    StaticallyLinked { path: PathBuf },
     /// `grun -c` left the binary at `path` naming another interpreter.
     Unpatched { path: PathBuf },
 }

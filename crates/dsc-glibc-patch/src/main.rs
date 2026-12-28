@@ -57,7 +57,7 @@ fn render_error(error: &Error) -> String {
             };
             format!("{}: {why}", path.display())
         }
-        Error::Static { path } => format!(
+        Error::StaticallyLinked { path } => format!(
             "{} is statically linked, with no interpreter to patch",
             path.display()
         ),
@@ -91,7 +91,7 @@ mod tests {
     #[test]
     fn words_a_statically_linked_binary() {
         assert_eq!(
-            render_error(&Error::Static {
+            render_error(&Error::StaticallyLinked {
                 path: PathBuf::from("/usr/bin/tool")
             }),
             "/usr/bin/tool is statically linked, with no interpreter to patch"
