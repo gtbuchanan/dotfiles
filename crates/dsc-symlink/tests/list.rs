@@ -205,8 +205,19 @@ fn warns_of_a_child_whose_name_is_taken() {
 
     assert!(output.status.success());
     let stderr = String::from_utf8_lossy(&output.stderr);
-    assert!(
-        stderr.contains("warn") && stderr.contains("deploy"),
+    let warning: serde_json::Value =
+        serde_json::from_str(stderr.lines().next().unwrap_or_default())
+            .unwrap_or_else(|error| panic!("{error}: {stderr}"));
+    assert_eq!(
+        warning["warn"].as_str(),
+        Some(
+            format!(
+                "dsc-symlink-list: left {} alone: it isn't a link into {}",
+                fixture.entry("deploy").display(),
+                fixture.source.display()
+            )
+            .as_str()
+        ),
         "{stderr}"
     );
 }
