@@ -3,6 +3,7 @@
 //! the fonts are in place, and what to report.
 
 use crate::effects::Platform;
+use crate::error::Error;
 use crate::instance::Instance;
 use crate::registry::Changes;
 use crate::termux::{self, State};
@@ -29,12 +30,12 @@ impl Observed {
 /// # Errors
 ///
 /// When it names a `termuxFont` off Termux, or one that isn't a file name.
-pub(crate) fn validate(instance: &Instance, platform: Platform) -> Result<(), String> {
+pub(crate) fn validate(instance: &Instance, platform: Platform) -> Result<(), Error> {
     let Some(font) = instance.termux_font.as_deref() else {
         return Ok(());
     };
     if platform != Platform::Termux {
-        return Err("termuxFont applies on Termux only".to_owned());
+        return Err(Error::TermuxFontOffTermux);
     }
     termux::check(font)
 }
@@ -82,25 +83,31 @@ mod tests {
     #[test]
     fn accepts_an_instance_without_a_termux_font_anywhere() {
         let instance = instance(Path::new("fonts"), None);
-        assert_eq!(validate(&instance, Platform::Other), Ok(()));
+        assert!(matches!(validate(&instance, Platform::Other), Ok(())));
     }
 
     #[test]
     fn refuses_a_termux_font_off_termux() {
         let instance = instance(Path::new("fonts"), Some("Mono.ttf"));
-        assert!(validate(&instance, Platform::Windows).is_err());
+        assert!(matches!(
+            validate(&instance, Platform::Windows),
+            Err(Error::TermuxFontOffTermux)
+        ));
     }
 
     #[test]
     fn accepts_a_termux_font_on_termux() {
         let instance = instance(Path::new("fonts"), Some("Mono.ttf"));
-        assert_eq!(validate(&instance, Platform::Termux), Ok(()));
+        assert!(matches!(validate(&instance, Platform::Termux), Ok(())));
     }
 
     #[test]
     fn refuses_a_termux_font_that_isn_t_a_file_name() {
         let instance = instance(Path::new("fonts"), Some("../Mono.ttf"));
-        assert!(validate(&instance, Platform::Termux).is_err());
+        assert!(matches!(
+            validate(&instance, Platform::Termux),
+            Err(Error::NotAFileName { .. })
+        ));
     }
 
     #[test]

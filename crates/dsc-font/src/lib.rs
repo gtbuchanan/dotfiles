@@ -4,6 +4,7 @@
 //! Termux's reload reach it through `effects::Effects`.
 
 pub mod effects;
+pub mod error;
 pub mod files;
 mod instance;
 mod plan;

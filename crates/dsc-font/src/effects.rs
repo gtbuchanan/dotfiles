@@ -2,6 +2,7 @@
 //! binary implements it with the OS it was built for, the registry on
 //! Windows and `termux-reload-settings` on Termux; tests replace it.
 
+use crate::error::Error;
 use crate::registry::Changes;
 use std::path::{Path, PathBuf};
 
@@ -27,7 +28,7 @@ pub trait Effects {
     /// # Errors
     ///
     /// When the directory or the registry can't be read.
-    fn changes(&self, dir: &Path) -> Result<Changes, String>;
+    fn changes(&self, dir: &Path) -> Result<Changes, Error>;
 
     /// Applies `changes` to the user's registrations and the session's
     /// loaded fonts. Asked on Windows only.
@@ -35,19 +36,19 @@ pub trait Effects {
     /// # Errors
     ///
     /// When a registration can't be written or removed.
-    fn register(&self, changes: &Changes) -> Result<(), String>;
+    fn register(&self, changes: &Changes) -> Result<(), Error>;
 
     /// Termux's font file, which links to the instance's font.
     ///
     /// # Errors
     ///
     /// When the home directory is unknown.
-    fn font_file(&self) -> Result<PathBuf, String>;
+    fn font_file(&self) -> Result<PathBuf, Error>;
 
     /// Has Termux load its font again.
     ///
     /// # Errors
     ///
     /// When `termux-reload-settings` can't be run, or fails.
-    fn reload(&self) -> Result<(), String>;
+    fn reload(&self) -> Result<(), Error>;
 }

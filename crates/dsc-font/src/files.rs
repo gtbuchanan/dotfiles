@@ -1,5 +1,6 @@
 //! The fonts in a directory.
 
+use crate::error::Error;
 use crate::registry;
 use std::ffi::OsStr;
 use std::fs;
@@ -22,23 +23,30 @@ fn is_font(name: &OsStr) -> bool {
 ///
 /// When `dir` or an entry in it can't be read, or a font's name isn't valid
 /// Unicode.
-pub fn fonts(dir: &Path) -> Result<Vec<String>, String> {
+pub fn fonts(dir: &Path) -> Result<Vec<String>, Error> {
+    let unreadable = |source| Error::Unreadable {
+        path: dir.to_owned(),
+        source,
+    };
     let entries = match fs::read_dir(dir) {
         Err(error) if error.kind() == ErrorKind::NotFound => return Ok(Vec::new()),
-        entries => entries.map_err(|error| format!("couldn't read {}: {error}", dir.display()))?,
+        entries => entries.map_err(unreadable)?,
     };
     let mut fonts = Vec::new();
     for entry in entries {
-        let entry = entry.map_err(|error| format!("couldn't read {}: {error}", dir.display()))?;
+        let entry = entry.map_err(unreadable)?;
         let name = entry.file_name();
         let is_file = entry
             .file_type()
-            .map_err(|error| format!("couldn't inspect {}: {error}", name.display()))?
+            .map_err(|source| Error::Uninspectable {
+                path: name.clone().into(),
+                source,
+            })?
             .is_file();
         if is_file && is_font(&name) {
             fonts.push(
                 name.into_string()
-                    .map_err(|name| format!("{} isn't valid Unicode", name.display()))?,
+                    .map_err(|name| Error::NotUnicode { path: name.into() })?,
             );
         }
     }
@@ -53,7 +61,7 @@ mod tests {
     #[test]
     fn lists_no_files_in_a_directory_not_created_yet() {
         let dir = tempfile::tempdir().expect("a temporary directory");
-        assert_eq!(fonts(&dir.path().join("missing")), Ok(Vec::new()));
+        assert_eq!(fonts(&dir.path().join("missing")).ok(), Some(Vec::new()));
     }
 
     #[test]
@@ -61,7 +69,7 @@ mod tests {
         let dir = tempfile::tempdir().expect("a temporary directory");
         fs::write(dir.path().join("Mono.ttf"), "").expect("a file");
         fs::create_dir(dir.path().join("sub")).expect("a directory");
-        assert_eq!(fonts(dir.path()), Ok(vec!["Mono.ttf".to_owned()]));
+        assert_eq!(fonts(dir.path()).ok(), Some(vec!["Mono.ttf".to_owned()]));
     }
 
     #[test]
@@ -69,7 +77,7 @@ mod tests {
         let dir = tempfile::tempdir().expect("a temporary directory");
         fs::write(dir.path().join("Mono.ttf"), "").expect("a font");
         fs::write(dir.path().join("README.md"), "").expect("a file");
-        assert_eq!(fonts(dir.path()), Ok(vec!["Mono.ttf".to_owned()]));
+        assert_eq!(fonts(dir.path()).ok(), Some(vec!["Mono.ttf".to_owned()]));
     }
 
     /* Linux file systems store any bytes as a name; APFS refuses a name that
@@ -82,6 +90,6 @@ mod tests {
 
         let dir = tempfile::tempdir().expect("a temporary directory");
         fs::write(dir.path().join(OsStr::from_bytes(b"notes-\xff.txt")), "").expect("a file");
-        assert_eq!(fonts(dir.path()), Ok(Vec::new()));
+        assert_eq!(fonts(dir.path()).ok(), Some(Vec::new()));
     }
 }

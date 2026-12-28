@@ -4,6 +4,7 @@
 //! date, reaching outside the process through `Effects`.
 
 use crate::effects::{Effects, Platform};
+use crate::error::Error;
 use crate::instance::Instance;
 use crate::plan::{self, Observed};
 use crate::termux_font;
@@ -27,7 +28,7 @@ impl<E: Effects> Font<E> {
     ///
     /// When the instance can't be applied here, or what it observes can't be
     /// read.
-    fn observe(&self, instance: &Instance) -> Result<Observed, String> {
+    fn observe(&self, instance: &Instance) -> Result<Observed, Error> {
         let platform = self.effects.platform();
         plan::validate(instance, platform)?;
         let registry = match platform {
@@ -52,18 +53,18 @@ impl<E: Effects> Font<E> {
 
 impl<E: Effects> Resource for Font<E> {
     type Instance = Instance;
-    type Error = String;
+    type Error = Error;
 
-    fn get(&self, instance: &Instance) -> Result<Instance, String> {
+    fn get(&self, instance: &Instance) -> Result<Instance, Error> {
         Ok(plan::report(instance, &self.observe(instance)?, None))
     }
 
-    fn test(&self, instance: &Instance) -> Result<Instance, String> {
+    fn test(&self, instance: &Instance) -> Result<Instance, Error> {
         let observed = self.observe(instance)?;
         Ok(plan::report(instance, &observed, Some(observed.settled())))
     }
 
-    fn set(&self, instance: &Instance) -> Result<Instance, String> {
+    fn set(&self, instance: &Instance) -> Result<Instance, Error> {
         let observed = self.observe(instance)?;
         if let Some(changes) = &observed.registry {
             self.effects.register(changes)?;
@@ -118,7 +119,7 @@ mod tests {
             self.platform
         }
 
-        fn changes(&self, _dir: &Path) -> Result<Changes, String> {
+        fn changes(&self, _dir: &Path) -> Result<Changes, Error> {
             let changes = self.changes.borrow();
             Ok(Changes {
                 write: changes.write.clone(),
@@ -127,17 +128,17 @@ mod tests {
             })
         }
 
-        fn register(&self, _changes: &Changes) -> Result<(), String> {
+        fn register(&self, _changes: &Changes) -> Result<(), Error> {
             self.registers.set(self.registers.get() + 1);
             *self.changes.borrow_mut() = Changes::default();
             Ok(())
         }
 
-        fn font_file(&self) -> Result<PathBuf, String> {
+        fn font_file(&self) -> Result<PathBuf, Error> {
             Ok(self.home.path().join(".termux/font.ttf"))
         }
 
-        fn reload(&self) -> Result<(), String> {
+        fn reload(&self) -> Result<(), Error> {
             self.reloads.set(self.reloads.get() + 1);
             Ok(())
         }
@@ -158,7 +159,7 @@ mod tests {
         let fake = Fake::on(Platform::Windows);
         *fake.changes.borrow_mut() = registering();
         let actual = Font::new(&fake).set(&instance(Path::new("fonts"), None));
-        assert_eq!(actual.map(|state| state.registered), Ok(Some(true)));
+        assert_eq!(actual.ok().map(|state| state.registered), Some(Some(true)));
     }
 
     #[test]
@@ -166,14 +167,17 @@ mod tests {
         let fake = Fake::on(Platform::Other);
         *fake.changes.borrow_mut() = registering();
         let actual = Font::new(&fake).test(&instance(Path::new("fonts"), None));
-        assert_eq!(actual.map(|state| state.in_desired_state), Ok(Some(true)));
+        assert_eq!(
+            actual.ok().map(|state| state.in_desired_state),
+            Some(Some(true))
+        );
     }
 
     #[test]
     fn refuses_a_termux_font_off_termux() {
         let fake = Fake::on(Platform::Other);
         let actual = Font::new(&fake).get(&instance(Path::new("fonts"), Some("Mono.ttf")));
-        assert!(actual.is_err());
+        assert!(matches!(actual, Err(Error::TermuxFontOffTermux)));
     }
 
     /// A font directory in `fake`'s home holding `Mono.ttf`.

@@ -2,6 +2,8 @@
 //! `HKCU\Software\Microsoft\Windows NT\CurrentVersion\Fonts`, named for the
 //! font and its type, holding the file's full path.
 
+use crate::error::Error;
+
 /// A registry value: its name and the path it holds.
 #[derive(Debug, PartialEq, Eq, Clone)]
 pub struct Value {
@@ -75,7 +77,7 @@ impl Changes {
 /// # Errors
 ///
 /// When two fonts of `files` would register under the same name.
-pub fn changes(dir: &str, files: &[String], values: &[Value]) -> Result<Changes, String> {
+pub fn changes(dir: &str, files: &[String], values: &[Value]) -> Result<Changes, Error> {
     let wanted: Vec<Value> = files
         .iter()
         .filter_map(|file| {
@@ -91,7 +93,10 @@ pub fn changes(dir: &str, files: &[String], values: &[Value]) -> Result<Changes,
             .any(|other| other.name.eq_ignore_ascii_case(&want.name))
             .then_some(&want.name)
     }) {
-        return Err(format!("two fonts in {dir} would both register as {name}"));
+        return Err(Error::Clash {
+            dir: dir.to_owned(),
+            name: name.clone(),
+        });
     }
     let write = wanted
         .iter()
@@ -135,6 +140,7 @@ pub fn changes(dir: &str, files: &[String], values: &[Value]) -> Result<Changes,
 #[cfg(test)]
 mod tests {
     use super::{Changes, Value, changes, name};
+    use crate::error::Error;
 
     const PARENT: &str = r"C:\Users\me\AppData\Local\Microsoft\Windows\Fonts";
 
@@ -259,7 +265,10 @@ mod tests {
 
     #[test]
     fn refuses_two_fonts_that_register_under_one_name() {
-        assert!(changes(DIR, &files(&["Mono.ttf", "Mono.ttc"]), &[]).is_err());
+        assert!(matches!(
+            changes(DIR, &files(&["Mono.ttf", "Mono.ttc"]), &[]),
+            Err(Error::Clash { name, .. }) if name == "Mono (TrueType)"
+        ));
     }
 
     #[test]

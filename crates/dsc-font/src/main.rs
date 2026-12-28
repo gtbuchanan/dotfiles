@@ -10,6 +10,7 @@
 mod windows;
 
 use dotfiles_dsc_font::effects::{Effects, Platform};
+use dotfiles_dsc_font::error::Error;
 use dotfiles_dsc_font::registry::Changes;
 use dotfiles_dsc_font::resource::Font;
 use std::path::{Path, PathBuf};
@@ -31,43 +32,199 @@ impl Effects for Live {
     }
 
     #[cfg(windows)]
-    fn changes(&self, dir: &Path) -> Result<Changes, String> {
+    fn changes(&self, dir: &Path) -> Result<Changes, Error> {
         windows::changes(dir)
     }
 
     #[cfg(not(windows))]
-    fn changes(&self, _dir: &Path) -> Result<Changes, String> {
-        Err("only Windows registers fonts".to_owned())
+    fn changes(&self, _dir: &Path) -> Result<Changes, Error> {
+        Err(Error::OffWindows)
     }
 
     #[cfg(windows)]
-    fn register(&self, changes: &Changes) -> Result<(), String> {
+    fn register(&self, changes: &Changes) -> Result<(), Error> {
         windows::register(changes)
     }
 
     #[cfg(not(windows))]
-    fn register(&self, _changes: &Changes) -> Result<(), String> {
-        Err("only Windows registers fonts".to_owned())
+    fn register(&self, _changes: &Changes) -> Result<(), Error> {
+        Err(Error::OffWindows)
     }
 
-    fn font_file(&self) -> Result<PathBuf, String> {
+    fn font_file(&self) -> Result<PathBuf, Error> {
         std::env::var_os("HOME")
             .map(|home| PathBuf::from(home).join(".termux/font.ttf"))
-            .ok_or_else(|| "HOME is not set".to_owned())
+            .ok_or(Error::NoHome)
     }
 
-    fn reload(&self) -> Result<(), String> {
+    fn reload(&self) -> Result<(), Error> {
         let status = Command::new("termux-reload-settings")
             .status()
-            .map_err(|error| format!("couldn't run termux-reload-settings: {error}"))?;
+            .map_err(|source| Error::ReloadUnrunnable { source })?;
         if status.success() {
             Ok(())
         } else {
-            Err(format!("termux-reload-settings failed: {status}"))
+            Err(Error::ReloadFailed { status })
         }
     }
 }
 
+/// `error` worded for dsc, which quotes it to whoever ran the configuration.
+fn render_error(error: &Error) -> String {
+    match error {
+        Error::TermuxFontOffTermux => "termuxFont applies on Termux only".to_owned(),
+        Error::NotAFileName { font } => format!("termuxFont {font:?} isn't a file name"),
+        Error::Clash { dir, name } => format!("two fonts in {dir} would both register as {name}"),
+        Error::Unreadable { path, source } => format!("couldn't read {}: {source}", path.display()),
+        Error::Uninspectable { path, source } => {
+            format!("couldn't inspect {}: {source}", path.display())
+        }
+        Error::NotUnicode { path } => format!("{} isn't valid Unicode", path.display()),
+        Error::NoFont { dir, font } => format!("{} has no font {font}", dir.display()),
+        Error::Link(error) => dotfiles_dsc_symlink::render::render_error(error),
+        Error::Unrecorded { source } => format!("couldn't record the reload: {source}"),
+        Error::NoHome => "HOME is not set".to_owned(),
+        Error::OffWindows => "only Windows registers fonts".to_owned(),
+        Error::KeyUnopenable { key, source } => format!("couldn't open {key}: {source}"),
+        Error::Unregisterable { name, source } => format!("couldn't register {name}: {source}"),
+        Error::Ununregisterable { name, source } => {
+            format!("couldn't unregister {name}: {source}")
+        }
+        Error::ReloadUnrunnable { source } => {
+            format!("couldn't run termux-reload-settings: {source}")
+        }
+        Error::ReloadFailed { status } => format!("termux-reload-settings failed: {status}"),
+    }
+}
+
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run("dsc-font", &Font::new(Live), String::clone)
+    dotfiles_dsc_resource::run("dsc-font", &Font::new(Live), render_error)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::render_error;
+    use dotfiles_dsc_font::error::Error;
+    use std::io;
+    use std::path::PathBuf;
+
+    fn denied() -> io::Error {
+        io::Error::other("access denied")
+    }
+
+    #[test]
+    fn words_two_fonts_under_one_name() {
+        let error = Error::Clash {
+            dir: r"C:\fonts".to_owned(),
+            name: "Mono (TrueType)".to_owned(),
+        };
+        assert_eq!(
+            render_error(&error),
+            r"two fonts in C:\fonts would both register as Mono (TrueType)"
+        );
+    }
+
+    #[test]
+    fn words_an_unreadable_directory() {
+        let error = Error::Unreadable {
+            path: PathBuf::from("fonts"),
+            source: denied(),
+        };
+        assert_eq!(render_error(&error), "couldn't read fonts: access denied");
+    }
+
+    #[test]
+    fn words_an_uninspectable_entry() {
+        let error = Error::Uninspectable {
+            path: PathBuf::from("Mono.ttf"),
+            source: denied(),
+        };
+        assert_eq!(
+            render_error(&error),
+            "couldn't inspect Mono.ttf: access denied"
+        );
+    }
+
+    #[test]
+    fn words_a_path_that_isn_t_unicode() {
+        let error = Error::NotUnicode {
+            path: PathBuf::from("fonts"),
+        };
+        assert_eq!(render_error(&error), "fonts isn't valid Unicode");
+    }
+
+    #[test]
+    fn words_a_link_failure_as_the_symlink_resource_does() {
+        let error = Error::Link(dotfiles_dsc_symlink::error::Error::DirectoryInTheWay {
+            path: PathBuf::from("font.ttf"),
+        });
+        assert_eq!(render_error(&error), "won't replace the directory font.ttf");
+    }
+
+    #[test]
+    fn words_an_unrecorded_reload() {
+        let error = Error::Unrecorded { source: denied() };
+        assert_eq!(
+            render_error(&error),
+            "couldn't record the reload: access denied"
+        );
+    }
+
+    #[test]
+    fn words_a_missing_home() {
+        assert_eq!(render_error(&Error::NoHome), "HOME is not set");
+    }
+
+    #[test]
+    fn words_registering_off_windows() {
+        assert_eq!(
+            render_error(&Error::OffWindows),
+            "only Windows registers fonts"
+        );
+    }
+
+    #[test]
+    fn words_an_unopenable_key() {
+        let error = Error::KeyUnopenable {
+            key: r"Software\Fonts",
+            source: denied(),
+        };
+        assert_eq!(
+            render_error(&error),
+            r"couldn't open Software\Fonts: access denied"
+        );
+    }
+
+    #[test]
+    fn words_a_failed_registration() {
+        let error = Error::Unregisterable {
+            name: "Mono (TrueType)".to_owned(),
+            source: denied(),
+        };
+        assert_eq!(
+            render_error(&error),
+            "couldn't register Mono (TrueType): access denied"
+        );
+    }
+
+    #[test]
+    fn words_a_failed_unregistration() {
+        let error = Error::Ununregisterable {
+            name: "Mono (TrueType)".to_owned(),
+            source: denied(),
+        };
+        assert_eq!(
+            render_error(&error),
+            "couldn't unregister Mono (TrueType): access denied"
+        );
+    }
+
+    #[test]
+    fn words_a_reload_that_could_not_run() {
+        let error = Error::ReloadUnrunnable { source: denied() };
+        assert_eq!(
+            render_error(&error),
+            "couldn't run termux-reload-settings: access denied"
+        );
+    }
 }

@@ -1,6 +1,8 @@
 //! Termux's font: `~/.termux/font.ttf`, which links to a font, and the reload
 //! that makes Termux read it.
 
+use crate::error::Error;
+
 /// One thing a set does for Termux.
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
 pub enum Step {
@@ -33,9 +35,11 @@ impl State {
 /// # Errors
 ///
 /// When `font` is empty, a dot entry, or holds a path separator.
-pub fn check(font: &str) -> Result<(), String> {
+pub fn check(font: &str) -> Result<(), Error> {
     if font.is_empty() || font == "." || font == ".." || font.contains(['/', '\\']) {
-        return Err(format!("termuxFont {font:?} isn't a file name"));
+        return Err(Error::NotAFileName {
+            font: font.to_owned(),
+        });
     }
     Ok(())
 }
@@ -62,6 +66,7 @@ pub fn steps(state: State) -> Vec<Step> {
 #[cfg(test)]
 mod tests {
     use super::{State, Step, check, reloaded, steps};
+    use crate::error::Error;
 
     fn state(linked: bool, reloaded: bool) -> State {
         State { linked, reloaded }
@@ -94,21 +99,27 @@ mod tests {
 
     #[test]
     fn accepts_a_file_name() {
-        assert_eq!(check("Mono-Regular.ttf"), Ok(()));
+        assert!(matches!(check("Mono-Regular.ttf"), Ok(())));
     }
 
     #[test]
     fn rejects_a_font_in_another_directory() {
-        assert!(check("../Mono.ttf").is_err());
+        assert!(matches!(
+            check("../Mono.ttf"),
+            Err(Error::NotAFileName { .. })
+        ));
     }
 
     #[test]
     fn rejects_a_font_in_a_subdirectory() {
-        assert!(check(r"sub\Mono.ttf").is_err());
+        assert!(matches!(
+            check(r"sub\Mono.ttf"),
+            Err(Error::NotAFileName { .. })
+        ));
     }
 
     #[test]
     fn rejects_the_parent_directory() {
-        assert!(check("..").is_err());
+        assert!(matches!(check(".."), Err(Error::NotAFileName { .. })));
     }
 }

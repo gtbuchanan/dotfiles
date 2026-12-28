@@ -2,8 +2,8 @@
 //! instance's font, and the record kept in the font directory of the last
 //! reload that made Termux read it.
 
+use crate::error::Error;
 use crate::termux::{self, State, Step};
-use dotfiles_dsc_symlink::render::render_error;
 use dotfiles_dsc_symlink::{Found, link};
 use std::fs;
 use std::path::Path;
@@ -19,8 +19,8 @@ pub(crate) fn observe(
     dir: &Path,
     font: &str,
     revision: Option<&str>,
-) -> Result<State, String> {
-    let found = link::find(font_file).map_err(|error| render_error(&error))?;
+) -> Result<State, Error> {
+    let found = link::find(font_file).map_err(Error::Link)?;
     let reloaded = fs::read_to_string(dir.join(RELOADED)).ok();
     let target = dir.join(font);
     Ok(State {
@@ -31,19 +31,22 @@ pub(crate) fn observe(
 
 /// Links `font_file` to `font` in `dir`. The record of the last reload goes
 /// first, so a reload that then fails is retried.
-fn link(font_file: &Path, dir: &Path, font: &str) -> Result<(), String> {
+fn link(font_file: &Path, dir: &Path, font: &str) -> Result<(), Error> {
     let target = dir.join(font);
     if !target.is_file() {
-        return Err(format!("{} has no font {font}", dir.display()));
+        return Err(Error::NoFont {
+            dir: dir.to_owned(),
+            font: font.to_owned(),
+        });
     }
     let _ = fs::remove_file(dir.join(RELOADED));
-    link::create(font_file, &target).map_err(|error| render_error(&error))
+    link::create(font_file, &target).map_err(Error::Link)
 }
 
 /// Records that Termux reloaded `font` at `revision`.
-fn record(dir: &Path, font: &str, revision: Option<&str>) -> Result<(), String> {
+fn record(dir: &Path, font: &str, revision: Option<&str>) -> Result<(), Error> {
     fs::write(dir.join(RELOADED), termux::reloaded(revision, font))
-        .map_err(|error| format!("couldn't record the reload: {error}"))
+        .map_err(|source| Error::Unrecorded { source })
 }
 
 /// Takes the steps that bring `font_file` from `state` to using `font` in
@@ -54,8 +57,8 @@ pub(crate) fn set(
     font: &str,
     revision: Option<&str>,
     state: State,
-    reload: impl Fn() -> Result<(), String>,
-) -> Result<(), String> {
+    reload: impl Fn() -> Result<(), Error>,
+) -> Result<(), Error> {
     for step in termux::steps(state) {
         match step {
             Step::Link => link(font_file, dir, font)?,
@@ -71,6 +74,7 @@ pub(crate) fn set(
 #[cfg(all(test, unix))]
 mod tests {
     use super::{link, observe};
+    use crate::error::Error;
     use std::fs;
 
     #[test]
@@ -89,6 +93,9 @@ mod tests {
         let home = tempfile::tempdir().expect("a temporary directory");
         let dir = home.path().join("fonts");
         fs::create_dir(&dir).expect("the font directory");
-        assert!(link(&home.path().join("font.ttf"), &dir, "Mono.ttf").is_err());
+        assert!(matches!(
+            link(&home.path().join("font.ttf"), &dir, "Mono.ttf"),
+            Err(Error::NoFont { font, .. }) if font == "Mono.ttf"
+        ));
     }
 }
