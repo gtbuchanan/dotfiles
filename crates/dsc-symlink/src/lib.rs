@@ -34,7 +34,6 @@ mod instance;
 pub mod link;
 pub mod list;
 mod plan;
-pub mod render;
 pub mod resource;
 
 #[cfg(test)]

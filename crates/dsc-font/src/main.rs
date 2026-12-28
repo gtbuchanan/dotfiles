@@ -85,7 +85,7 @@ fn render_error(error: &Error) -> String {
         }
         Error::NotUnicode { path } => format!("{} isn't valid Unicode", path.display()),
         Error::NoFont { dir, font } => format!("{} has no font {font}", dir.display()),
-        Error::FontFileLink(error) => dotfiles_dsc_symlink::render::render_error(error),
+        Error::FontFileLink(error) => dotfiles_dsc_resource::render_chain(error),
         Error::ReloadUnrecordable { source } => format!("couldn't record the reload: {source}"),
         Error::NoHome => "HOME is not set".to_owned(),
         Error::RegistrationOffWindows => "only Windows registers fonts".to_owned(),

@@ -5,7 +5,6 @@
 
 use dotfiles_dsc_symlink::effects::Effects;
 use dotfiles_dsc_symlink::error::Error;
-use dotfiles_dsc_symlink::render::render_error;
 use dotfiles_dsc_symlink::resource::Symlink;
 use dotfiles_dsc_symlink::{Found, link};
 use std::path::Path;
@@ -29,5 +28,9 @@ impl Effects for Live {
 }
 
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run("dsc-symlink", &Symlink::new(Live), render_error)
+    dotfiles_dsc_resource::run(
+        "dsc-symlink",
+        &Symlink::new(Live),
+        dotfiles_dsc_resource::render_chain,
+    )
 }

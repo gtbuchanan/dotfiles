@@ -7,7 +7,6 @@ use dotfiles_dsc_resource::Log;
 use dotfiles_dsc_symlink::error::Error;
 use dotfiles_dsc_symlink::list::Warning;
 use dotfiles_dsc_symlink::list::resource::SymlinkList;
-use dotfiles_dsc_symlink::render::render_error;
 use dotfiles_dsc_symlink::{Found, effects, link, list};
 use std::fs;
 use std::io::ErrorKind;
@@ -86,5 +85,9 @@ fn render_warning(warning: &Warning) -> String {
 }
 
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run(NAME, &SymlinkList::new(Live), render_error)
+    dotfiles_dsc_resource::run(
+        NAME,
+        &SymlinkList::new(Live),
+        dotfiles_dsc_resource::render_chain,
+    )
 }
