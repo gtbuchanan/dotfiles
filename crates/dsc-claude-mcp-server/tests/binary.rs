@@ -105,9 +105,10 @@ fn reports_claude_failing() {
     let output = run(&sandbox, "set");
 
     let stderr = String::from_utf8_lossy(&output.stderr);
-    assert!(
-        stderr.contains(
-            r#"claude mcp add-json --scope user docs {"type":"http","url":"https://x"} failed"#
+    assert_eq!(
+        stderr.lines().last(),
+        Some(
+            r#"dsc-claude-mcp-server: claude mcp add-json --scope user docs {"type":"http","url":"https://x"} failed: "#
         ),
         "{stderr}"
     );
@@ -125,5 +126,78 @@ fn reports_no_claude_on_path() {
     );
 
     let stderr = String::from_utf8_lossy(&output.stderr);
-    assert!(stderr.contains("couldn't find claude"), "{stderr}");
+    let last = stderr.lines().last().unwrap_or_default();
+    assert!(
+        last.starts_with("dsc-claude-mcp-server: couldn't find claude: "),
+        "{stderr}"
+    );
+}
+
+#[test]
+fn reports_a_config_that_is_not_json() {
+    let sandbox = holding("{");
+
+    let output = run(&sandbox, "get");
+
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    let last = stderr.lines().last().unwrap_or_default();
+    assert!(
+        last.starts_with("dsc-claude-mcp-server: couldn't read Claude's config: "),
+        "{stderr}"
+    );
+}
+
+/* A directory where the config file goes can't be read as one. */
+#[test]
+fn reports_a_config_it_cannot_read() {
+    let sandbox = Sandbox::new();
+    std::fs::create_dir_all(sandbox.root().join("config/.claude.json")).expect("a directory");
+
+    let output = run(&sandbox, "get");
+
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    let last = stderr.lines().last().unwrap_or_default();
+    let config = sandbox.root().join("config").join(".claude.json");
+    assert!(
+        last.starts_with(&format!(
+            "dsc-claude-mcp-server: couldn't read {}: ",
+            config.display()
+        )),
+        "{stderr}"
+    );
+}
+
+#[test]
+fn reports_a_kept_server_without_a_definition() {
+    let sandbox = Sandbox::new();
+
+    let output = sandbox.output(
+        Command::new(env!("CARGO_BIN_EXE_dsc-claude-mcp-server"))
+            .args(["test", "--input", r#"{"name":"docs"}"#])
+            .env("CLAUDE_CONFIG_DIR", sandbox.root().join("config")),
+    );
+
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(
+        stderr.lines().last(),
+        Some("dsc-claude-mcp-server: a server to keep registered needs its definition"),
+        "{stderr}"
+    );
+}
+
+/* The stub succeeds without touching the config, so the server is still
+ * missing once `set` has run it. */
+#[test]
+fn reports_claude_leaving_the_server_unregistered() {
+    let sandbox = Sandbox::new();
+    let _ = sandbox.answering_stub("bin/claude", "");
+
+    let output = run(&sandbox, "set");
+
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(
+        stderr.lines().last(),
+        Some("dsc-claude-mcp-server: Claude doesn't hold docs as declared after registering it"),
+        "{stderr}"
+    );
 }
