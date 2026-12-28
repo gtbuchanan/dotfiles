@@ -3,6 +3,7 @@
 //! Running pnpm reaches it through `effects::Effects`.
 
 pub mod effects;
+pub mod error;
 pub mod event;
 mod instance;
 mod plan;

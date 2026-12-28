@@ -2,6 +2,7 @@
 //! pnpm answered: what pnpm holds against what the instance asks for, which
 //! pnpm commands `set` runs, and whether they left the desired state.
 
+use crate::error::Error;
 use crate::instance::Instance;
 use crate::{Pinned, Wanted, add_args, configured, installed, outdated, present, remove_args};
 
@@ -25,11 +26,9 @@ impl Observed {
 /// # Errors
 ///
 /// When the instance can't be applied.
-pub(crate) fn wanted(instance: &Instance) -> Result<Wanted, String> {
+pub(crate) fn wanted(instance: &Instance) -> Result<Wanted, Error> {
     if !instance.exist && (instance.config.is_some() || instance.pnpmfile.is_some()) {
-        return Err(
-            "config and pnpmfile serve installs, which _exist false has none of".to_owned(),
-        );
+        return Err(Error::InstallSettingsOnAbsent);
     }
     crate::wanted(&instance.packages, instance.exist)
 }
@@ -57,7 +56,7 @@ pub(crate) fn observe(
     wanted: &Wanted,
     listing: &str,
     held: Option<&str>,
-) -> Result<Observed, String> {
+) -> Result<Observed, Error> {
     let installed = installed(listing)?;
     let (outdated, present) = match wanted {
         Wanted::Pinned(pinned) => (outdated(pinned, &installed), Vec::new()),
@@ -66,7 +65,7 @@ pub(crate) fn observe(
     let configured = match (&instance.config, held) {
         (None, _) => true,
         (Some(config), Some(held)) => configured(held, config)?,
-        (Some(_), None) => return Err("globalPackagesConfig wasn't read".to_owned()),
+        (Some(_), None) => return Err(Error::HeldConfigUnread),
     };
     Ok(Observed {
         outdated,
@@ -102,26 +101,23 @@ pub(crate) fn steps(instance: &Instance, before: &Observed) -> Vec<Vec<String>> 
 /// # Errors
 ///
 /// Naming what pnpm didn't change.
-pub(crate) fn verify(after: &Observed) -> Result<(), String> {
+pub(crate) fn verify(after: &Observed) -> Result<(), Error> {
     if !after.configured {
-        return Err("pnpm doesn't hold the globalPackagesConfig just set".to_owned());
+        return Err(Error::ConfigLeftUnset);
     }
     if !after.present.is_empty() {
-        return Err(format!(
-            "pnpm remove left {} installed",
-            after.present.join(" ")
-        ));
+        return Err(Error::RemoveLeftInstalled {
+            names: after.present.clone(),
+        });
     }
     if !after.outdated.is_empty() {
-        let names: Vec<&str> = after
-            .outdated
-            .iter()
-            .map(|package| package.name.as_str())
-            .collect();
-        return Err(format!(
-            "pnpm add left {} off its pinned version",
-            names.join(" ")
-        ));
+        return Err(Error::AddLeftOffPin {
+            names: after
+                .outdated
+                .iter()
+                .map(|package| package.name.clone())
+                .collect(),
+        });
     }
     Ok(())
 }
@@ -192,7 +188,10 @@ mod tests {
             "_exist": false,
             "config": {},
         }));
-        assert!(wanted(&instance).is_err());
+        assert!(matches!(
+            wanted(&instance),
+            Err(Error::InstallSettingsOnAbsent)
+        ));
     }
 
     #[test]
@@ -229,7 +228,10 @@ mod tests {
     fn fails_to_observe_a_config_pnpm_wasnt_asked_for() {
         let instance = instance(&json!({"config": {}}));
         let wanted = wanted(&instance).expect("a wanted list");
-        assert!(observe(&instance, &wanted, &listing(&[]), None).is_err());
+        assert!(matches!(
+            observe(&instance, &wanted, &listing(&[]), None),
+            Err(Error::HeldConfigUnread)
+        ));
     }
 
     #[test]
@@ -285,7 +287,7 @@ mod tests {
 
     #[test]
     fn accepts_what_pnpm_holds_once_settled() {
-        assert_eq!(verify(&settled()), Ok(()));
+        assert_eq!(verify(&settled()).ok(), Some(()));
     }
 
     #[test]
@@ -294,7 +296,7 @@ mod tests {
             outdated: vec![pinned("tool", "1.0.0")],
             ..settled()
         };
-        assert!(verify(&after).is_err());
+        assert!(matches!(verify(&after), Err(Error::AddLeftOffPin { names }) if names == ["tool"]));
     }
 
     #[test]
@@ -303,7 +305,10 @@ mod tests {
             present: vec!["tool".to_owned()],
             ..settled()
         };
-        assert!(verify(&after).is_err());
+        assert!(matches!(
+            verify(&after),
+            Err(Error::RemoveLeftInstalled { names }) if names == ["tool"]
+        ));
     }
 
     #[test]
@@ -312,7 +317,7 @@ mod tests {
             configured: false,
             ..settled()
         };
-        assert!(verify(&after).is_err());
+        assert!(matches!(verify(&after), Err(Error::ConfigLeftUnset)));
     }
 
     #[test]

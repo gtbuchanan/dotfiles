@@ -1,6 +1,7 @@
 //! pnpm's side of the resource: reading what its commands print, and the
 //! arguments that change its globals.
 
+use crate::error::Error;
 use crate::wanted::Pinned;
 use serde::Deserialize;
 use serde_json::Value;
@@ -14,7 +15,7 @@ use std::path::{Path, PathBuf};
 /// # Errors
 ///
 /// When the output isn't the JSON that command prints.
-pub fn installed(output: &str) -> Result<BTreeMap<String, BTreeSet<String>>, String> {
+pub fn installed(output: &str) -> Result<BTreeMap<String, BTreeSet<String>>, Error> {
     /// One global directory, as `pnpm ls` reports it. pnpm leaves out
     /// `dependencies` when the directory holds none.
     #[derive(Deserialize)]
@@ -28,8 +29,8 @@ pub fn installed(output: &str) -> Result<BTreeMap<String, BTreeSet<String>>, Str
         version: String,
     }
 
-    let listings: Vec<Listing> = serde_json::from_str(output)
-        .map_err(|error| format!("couldn't read pnpm ls output: {error}"))?;
+    let listings: Vec<Listing> =
+        serde_json::from_str(output).map_err(|source| Error::ListingUnreadable { source })?;
     Ok(listings
         .into_iter()
         .flat_map(|listing| listing.dependencies)
@@ -48,9 +49,9 @@ pub fn installed(output: &str) -> Result<BTreeMap<String, BTreeSet<String>>, Str
 /// # Errors
 ///
 /// When the output isn't JSON.
-pub fn configured(output: &str, wanted: &Value) -> Result<bool, String> {
-    let held: Value = serde_json::from_str(output)
-        .map_err(|error| format!("couldn't read pnpm config output: {error}"))?;
+pub fn configured(output: &str, wanted: &Value) -> Result<bool, Error> {
+    let held: Value =
+        serde_json::from_str(output).map_err(|source| Error::ConfigUnreadable { source })?;
     Ok(&held == wanted)
 }
 
@@ -89,6 +90,7 @@ pub fn remove_args(names: &[String]) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::{add_args, configured, installed, remove_args, search_path};
+    use crate::error::Error;
     use crate::wanted::Pinned;
     use serde_json::json;
     use std::collections::{BTreeMap, BTreeSet};
@@ -132,8 +134,8 @@ mod tests {
             {"path":"/g/v11","dependencies":{"a":{"version":"1.0.0"}}},
             {"path":"/g/v11","dependencies":{"a":{"version":"2.0.0"}}}]"#;
         assert_eq!(
-            installed(output),
-            Ok(versions(&[("a", &["1.0.0", "2.0.0"])]))
+            installed(output).ok(),
+            Some(versions(&[("a", &["1.0.0", "2.0.0"])]))
         );
     }
 
@@ -143,8 +145,8 @@ mod tests {
             "@openai/codex":{"from":"@openai/codex","version":"0.177.4","path":"/g/a"},
             "@playwright/cli":{"from":"@playwright/cli","version":"0.1.26","path":"/g/b"}}}]"#;
         assert_eq!(
-            installed(output),
-            Ok(versions(&[
+            installed(output).ok(),
+            Some(versions(&[
                 ("@openai/codex", &["0.177.4"]),
                 ("@playwright/cli", &["0.1.26"])
             ]))
@@ -154,22 +156,25 @@ mod tests {
     #[test]
     fn reads_no_globals_from_an_empty_install() {
         assert_eq!(
-            installed(r#"[{"path":"/g/v11","private":true,"dependencies":{}}]"#),
-            Ok(BTreeMap::new())
+            installed(r#"[{"path":"/g/v11","private":true,"dependencies":{}}]"#).ok(),
+            Some(BTreeMap::new())
         );
     }
 
     #[test]
     fn reads_no_globals_when_pnpm_omits_dependencies() {
         assert_eq!(
-            installed(r#"[{"path":"/g/v11","private":true}]"#),
-            Ok(BTreeMap::new())
+            installed(r#"[{"path":"/g/v11","private":true}]"#).ok(),
+            Some(BTreeMap::new())
         );
     }
 
     #[test]
     fn rejects_output_that_is_not_json() {
-        assert!(installed("ERR_PNPM_NO_GLOBAL_BIN_DIR").is_err());
+        assert!(matches!(
+            installed("ERR_PNPM_NO_GLOBAL_BIN_DIR"),
+            Err(Error::ListingUnreadable { .. })
+        ));
     }
 
     #[test]
@@ -180,27 +185,30 @@ mod tests {
             "permissions": {"core-js": {"build": false}},
             "skills": {"dirs": [".agents/skills"]}
         });
-        assert_eq!(configured(output, &wanted), Ok(true));
+        assert_eq!(configured(output, &wanted).ok(), Some(true));
     }
 
     #[test]
     fn finds_a_differing_config_unconfigured() {
         let wanted = json!({"permissions": {"core-js": {"build": false}}});
         assert_eq!(
-            configured(r#"{"permissions":{"core-js":{"build":true}}}"#, &wanted),
-            Ok(false)
+            configured(r#"{"permissions":{"core-js":{"build":true}}}"#, &wanted).ok(),
+            Some(false)
         );
     }
 
     #[test]
     fn finds_an_unset_config_unconfigured() {
         let wanted = json!({"permissions": {}});
-        assert_eq!(configured("null\n", &wanted), Ok(false));
+        assert_eq!(configured("null\n", &wanted).ok(), Some(false));
     }
 
     #[test]
     fn rejects_a_config_that_is_not_json() {
-        assert!(configured("undefined\n", &json!({})).is_err());
+        assert!(matches!(
+            configured("undefined\n", &json!({})),
+            Err(Error::ConfigUnreadable { .. })
+        ));
     }
 
     #[test]

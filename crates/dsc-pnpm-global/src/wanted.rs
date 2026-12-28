@@ -1,6 +1,7 @@
 //! What an instance asks of pnpm's globals, and how far what pnpm holds is
 //! from it.
 
+use crate::error::Error;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -44,7 +45,7 @@ pub enum Wanted {
 ///
 /// When a package of an existing instance has no version, or one of an
 /// absent instance has one.
-pub fn wanted(packages: &[Package], exist: bool) -> Result<Wanted, String> {
+pub fn wanted(packages: &[Package], exist: bool) -> Result<Wanted, Error> {
     if exist {
         packages
             .iter()
@@ -53,7 +54,9 @@ pub fn wanted(packages: &[Package], exist: bool) -> Result<Wanted, String> {
                     name: package.name.clone(),
                     version: version.clone(),
                 }),
-                None => Err(format!("{} has no version to pin", package.name)),
+                None => Err(Error::NoVersionToPin {
+                    name: package.name.clone(),
+                }),
             })
             .collect::<Result<_, _>>()
             .map(Wanted::Pinned)
@@ -62,10 +65,9 @@ pub fn wanted(packages: &[Package], exist: bool) -> Result<Wanted, String> {
             .iter()
             .map(|package| match package.version {
                 None => Ok(package.name.clone()),
-                Some(_) => Err(format!(
-                    "{} has a version, but _exist is false",
-                    package.name
-                )),
+                Some(_) => Err(Error::VersionOnAbsent {
+                    name: package.name.clone(),
+                }),
             })
             .collect::<Result<_, _>>()
             .map(Wanted::Absent)
@@ -101,6 +103,7 @@ pub fn present(absent: &[String], installed: &BTreeMap<String, BTreeSet<String>>
 #[cfg(test)]
 mod tests {
     use super::{Package, Pinned, Wanted, outdated, present, wanted};
+    use crate::error::Error;
     use std::collections::{BTreeMap, BTreeSet};
 
     fn package(name: &str, version: &str) -> Pinned {
@@ -146,8 +149,9 @@ mod tests {
             wanted(
                 &[named("a", Some("1.0.0")), named("b", Some("2.0.0"))],
                 true
-            ),
-            Ok(Wanted::Pinned(vec![
+            )
+            .ok(),
+            Some(Wanted::Pinned(vec![
                 package("a", "1.0.0"),
                 package("b", "2.0.0")
             ]))
@@ -156,20 +160,26 @@ mod tests {
 
     #[test]
     fn rejects_a_package_without_a_version_in_an_existing_instance() {
-        assert!(wanted(&[named("a", None)], true).is_err());
+        assert!(matches!(
+            wanted(&[named("a", None)], true),
+            Err(Error::NoVersionToPin { name }) if name == "a"
+        ));
     }
 
     #[test]
     fn names_each_package_of_an_absent_instance() {
         assert_eq!(
-            wanted(&[named("a", None), named("b", None)], false),
-            Ok(Wanted::Absent(names(&["a", "b"])))
+            wanted(&[named("a", None), named("b", None)], false).ok(),
+            Some(Wanted::Absent(names(&["a", "b"])))
         );
     }
 
     #[test]
     fn rejects_a_package_with_a_version_in_an_absent_instance() {
-        assert!(wanted(&[named("a", Some("1.0.0"))], false).is_err());
+        assert!(matches!(
+            wanted(&[named("a", Some("1.0.0"))], false),
+            Err(Error::VersionOnAbsent { name }) if name == "a"
+        ));
     }
 
     #[test]

@@ -3,6 +3,7 @@
 //! `Effects`.
 
 use crate::effects::Effects;
+use crate::error::Error;
 use crate::event::Event;
 use crate::instance::Instance;
 use crate::plan::{self, Observed};
@@ -22,7 +23,7 @@ impl<E: Effects> PnpmGlobal<E> {
     }
 
     /// Runs pnpm for `instance` with `args`. Its standard output.
-    fn run(&self, instance: &Instance, args: &[String]) -> Result<String, String> {
+    fn run(&self, instance: &Instance, args: &[String]) -> Result<String, Error> {
         self.effects.pnpm(instance.pnpm_home.as_deref(), args)
     }
 
@@ -32,7 +33,7 @@ impl<E: Effects> PnpmGlobal<E> {
     ///
     /// When the instance can't be applied, or pnpm fails or answers what
     /// can't be read.
-    fn observe(&self, instance: &Instance) -> Result<Observed, String> {
+    fn observe(&self, instance: &Instance) -> Result<Observed, Error> {
         let wanted = plan::wanted(instance)?;
         let listing = self.run(instance, &plan::list_args())?;
         let held = match instance.config {
@@ -45,18 +46,18 @@ impl<E: Effects> PnpmGlobal<E> {
 
 impl<E: Effects> Resource for PnpmGlobal<E> {
     type Instance = Instance;
-    type Error = String;
+    type Error = Error;
 
-    fn get(&self, instance: &Instance) -> Result<Instance, String> {
+    fn get(&self, instance: &Instance) -> Result<Instance, Error> {
         Ok(plan::report(instance, &self.observe(instance)?, None))
     }
 
-    fn test(&self, instance: &Instance) -> Result<Instance, String> {
+    fn test(&self, instance: &Instance) -> Result<Instance, Error> {
         let observed = self.observe(instance)?;
         Ok(plan::report(instance, &observed, Some(observed.settled())))
     }
 
-    fn set(&self, instance: &Instance) -> Result<Instance, String> {
+    fn set(&self, instance: &Instance) -> Result<Instance, Error> {
         let before = self.observe(instance)?;
         if before.settled() {
             return Ok(plan::report(instance, &before, None));
@@ -111,7 +112,7 @@ mod tests {
     }
 
     impl Effects for &Fake {
-        fn pnpm(&self, home: Option<&str>, args: &[String]) -> Result<String, String> {
+        fn pnpm(&self, home: Option<&str>, args: &[String]) -> Result<String, Error> {
             self.runs
                 .borrow_mut()
                 .push((home.map(str::to_owned), args.to_vec()));
@@ -123,7 +124,10 @@ mod tests {
                     } else {
                         listings.front().cloned()
                     };
-                    next.ok_or_else(|| "no listing".to_owned())
+                    next.ok_or_else(|| Error::PnpmFailed {
+                        args: args.to_vec(),
+                        printed: "no listing".to_owned(),
+                    })
                 }
                 "config" => Ok("{}".to_owned()),
                 _ => Ok(String::new()),
@@ -186,7 +190,7 @@ mod tests {
     fn fails_when_the_install_leaves_a_package_outdated() {
         let fake = Fake::listing(&[listing(&[("tool", "0.9.0")])]);
         let actual = PnpmGlobal::new(&fake).set(&instance(&json!({})));
-        assert!(actual.is_err());
+        assert!(matches!(actual, Err(Error::AddLeftOffPin { names }) if names == ["tool"]));
     }
 
     #[test]
