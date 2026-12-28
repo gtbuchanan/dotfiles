@@ -4,12 +4,14 @@
 //! `effects::Effects`.
 
 pub mod effects;
+pub mod error;
 #[cfg(test)]
 mod fixtures;
 mod instance;
 mod plan;
 pub mod resource;
 
+use crate::error::{Error, Unreadable};
 use elf::ElfStream;
 use elf::abi::PT_INTERP;
 use elf::endian::AnyEndian;
@@ -30,9 +32,9 @@ pub enum Interpreter {
 /// # Errors
 ///
 /// When `binary` isn't an ELF binary, or can't be read.
-pub fn interpreter(binary: impl Read + Seek) -> Result<Interpreter, String> {
+pub fn interpreter(binary: impl Read + Seek) -> Result<Interpreter, Unreadable> {
     let mut elf = ElfStream::<AnyEndian, _>::open_stream(binary)
-        .map_err(|error| format!("couldn't read the ELF binary: {error}"))?;
+        .map_err(|error| Unreadable::Elf(error.to_string()))?;
     let Some(segment) = elf
         .segments()
         .iter()
@@ -43,11 +45,11 @@ pub fn interpreter(binary: impl Read + Seek) -> Result<Interpreter, String> {
     };
     let path = elf
         .segment_data(&segment)
-        .map_err(|error| format!("couldn't read the interpreter: {error}"))?;
+        .map_err(|error| Unreadable::Interpreter(error.to_string()))?;
     let path = path.split(|byte| *byte == 0).next().unwrap_or_default();
     String::from_utf8(path.to_vec())
         .map(Interpreter::Dynamic)
-        .map_err(|error| format!("the interpreter isn't UTF-8: {error}"))
+        .map_err(|error| Unreadable::NotUtf8(error.to_string()))
 }
 
 /// The loader glibc-runner installs under the Termux `prefix`, for the
@@ -56,10 +58,14 @@ pub fn interpreter(binary: impl Read + Seek) -> Result<Interpreter, String> {
 /// # Errors
 ///
 /// When glibc-runner ships no loader for `arch`.
-pub fn loader(prefix: &Path, arch: &str) -> Result<PathBuf, String> {
+pub fn loader(prefix: &Path, arch: &str) -> Result<PathBuf, Error> {
     let name = match arch {
         "aarch64" => "ld-linux-aarch64.so.1",
-        other => return Err(format!("glibc-runner has no loader for {other}")),
+        other => {
+            return Err(Error::NoLoader {
+                arch: other.to_owned(),
+            });
+        }
     };
     Ok(prefix.join("glibc").join("lib").join(name))
 }
@@ -67,6 +73,7 @@ pub fn loader(prefix: &Path, arch: &str) -> Result<PathBuf, String> {
 #[cfg(test)]
 mod tests {
     use super::{Interpreter, interpreter, loader};
+    use crate::error::{Error, Unreadable};
     use crate::fixtures::{PT_INTERP, PT_LOAD, elf};
     use std::io::Cursor;
     use std::path::Path;
@@ -93,7 +100,10 @@ mod tests {
 
     #[test]
     fn rejects_a_file_that_is_no_elf_binary() {
-        assert!(interpreter(&mut Cursor::new(b"#!/bin/sh\n".to_vec())).is_err());
+        assert!(matches!(
+            interpreter(&mut Cursor::new(b"#!/bin/sh\n".to_vec())),
+            Err(Unreadable::Elf(_))
+        ));
     }
 
     #[test]
@@ -106,6 +116,11 @@ mod tests {
 
     #[test]
     fn rejects_a_machine_glibc_runner_has_no_loader_for() {
-        assert!(loader(Path::new("/usr"), "riscv64").is_err());
+        assert_eq!(
+            loader(Path::new("/usr"), "riscv64"),
+            Err(Error::NoLoader {
+                arch: "riscv64".to_owned()
+            })
+        );
     }
 }

@@ -4,6 +4,7 @@
 //! `Effects`.
 
 use crate::effects::Effects;
+use crate::error::Error;
 use crate::instance::Instance;
 use crate::{interpreter, loader, plan};
 use dotfiles_dsc_resource::Resource;
@@ -28,8 +29,9 @@ impl<E: Effects> GlibcPatch<E> {
     ///
     /// When the prefix is unknown, or glibc-runner ships no loader for the
     /// machine.
-    fn loader(&self) -> Result<PathBuf, String> {
-        loader(&self.effects.prefix()?, self.effects.arch())
+    fn loader(&self) -> Result<PathBuf, Error> {
+        let prefix = self.effects.prefix().map_err(Error::Effect)?;
+        loader(&prefix, self.effects.arch())
     }
 
     /// The binary as it stands now: the interpreter it names, and whether
@@ -38,7 +40,7 @@ impl<E: Effects> GlibcPatch<E> {
     /// # Errors
     ///
     /// When it can't be read, or is statically linked.
-    fn observe(instance: &Instance, loader: &Path) -> Result<(String, bool), String> {
+    fn observe(instance: &Instance, loader: &Path) -> Result<(String, bool), Error> {
         let interpreter = current(&instance.path)?;
         let patched = plan::patched(&interpreter, loader);
         Ok((interpreter, patched))
@@ -50,31 +52,36 @@ impl<E: Effects> GlibcPatch<E> {
 /// # Errors
 ///
 /// When it can't be read, or is statically linked.
-fn current(path: &Path) -> Result<String, String> {
-    let mut file =
-        File::open(path).map_err(|error| format!("couldn't open {}: {error}", path.display()))?;
-    let named = interpreter(&mut file).map_err(|error| format!("{}: {error}", path.display()))?;
+fn current(path: &Path) -> Result<String, Error> {
+    let mut file = File::open(path).map_err(|error| Error::Open {
+        path: path.to_owned(),
+        error: error.to_string(),
+    })?;
+    let named = interpreter(&mut file).map_err(|why| Error::Unreadable {
+        path: path.to_owned(),
+        why,
+    })?;
     plan::dynamic(path, named)
 }
 
 impl<E: Effects> Resource for GlibcPatch<E> {
     type Instance = Instance;
-    type Error = String;
+    type Error = Error;
 
-    fn get(&self, instance: &Instance) -> Result<Instance, String> {
+    fn get(&self, instance: &Instance) -> Result<Instance, Error> {
         let (interpreter, _) = Self::observe(instance, &self.loader()?)?;
         Ok(instance.actual(interpreter, None))
     }
 
-    fn test(&self, instance: &Instance) -> Result<Instance, String> {
+    fn test(&self, instance: &Instance) -> Result<Instance, Error> {
         let (interpreter, patched) = Self::observe(instance, &self.loader()?)?;
         Ok(instance.actual(interpreter, Some(patched)))
     }
 
-    fn set(&self, instance: &Instance) -> Result<Instance, String> {
+    fn set(&self, instance: &Instance) -> Result<Instance, Error> {
         let loader = self.loader()?;
         if !Self::observe(instance, &loader)?.1 {
-            self.effects.grun(&instance.path)?;
+            self.effects.grun(&instance.path).map_err(Error::Effect)?;
         }
         let (interpreter, _) = Self::observe(instance, &loader)?;
         plan::verify(&instance.path, &interpreter, &loader)?;
@@ -160,7 +167,7 @@ mod tests {
         let dir = tempfile::tempdir().expect("a temp directory");
         let fake = Fake::patching_to("/lib/ld.so");
         let actual = GlibcPatch::new(&fake).set(&binary(&dir, "/lib/ld.so"));
-        assert!(actual.is_err());
+        assert!(matches!(actual, Err(Error::Unpatched { .. })));
     }
 
     #[test]
@@ -178,6 +185,13 @@ mod tests {
             arch: "x86_64",
             ..Fake::patching_to(LOADER)
         };
-        assert!(GlibcPatch::new(&fake).get(&binary(&dir, LOADER)).is_err());
+        assert_eq!(
+            GlibcPatch::new(&fake)
+                .get(&binary(&dir, LOADER))
+                .map(|_| ()),
+            Err(Error::NoLoader {
+                arch: "x86_64".to_owned()
+            })
+        );
     }
 }

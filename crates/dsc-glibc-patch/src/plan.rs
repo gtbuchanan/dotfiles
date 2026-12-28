@@ -3,6 +3,7 @@
 //! whether `grun -c` patched it.
 
 use crate::Interpreter;
+use crate::error::Error;
 use std::path::Path;
 
 /// The interpreter `named`, what the binary at `path` names, when it's
@@ -12,13 +13,12 @@ use std::path::Path;
 ///
 /// When it's statically linked: it has none to patch, so an instance naming
 /// one is a mistake.
-pub(crate) fn dynamic(path: &Path, named: Interpreter) -> Result<String, String> {
+pub(crate) fn dynamic(path: &Path, named: Interpreter) -> Result<String, Error> {
     match named {
         Interpreter::Dynamic(interpreter) => Ok(interpreter),
-        Interpreter::Static => Err(format!(
-            "{} is statically linked, with no interpreter to patch",
-            path.display()
-        )),
+        Interpreter::Static => Err(Error::Static {
+            path: path.to_owned(),
+        }),
     }
 }
 
@@ -33,14 +33,13 @@ pub(crate) fn patched(interpreter: &str, loader: &Path) -> bool {
 /// # Errors
 ///
 /// When it names another.
-pub(crate) fn verify(path: &Path, interpreter: &str, loader: &Path) -> Result<(), String> {
+pub(crate) fn verify(path: &Path, interpreter: &str, loader: &Path) -> Result<(), Error> {
     if patched(interpreter, loader) {
         Ok(())
     } else {
-        Err(format!(
-            "grun -c left {} naming another interpreter",
-            path.display()
-        ))
+        Err(Error::Unpatched {
+            path: path.to_owned(),
+        })
     }
 }
 
@@ -61,7 +60,12 @@ mod tests {
 
     #[test]
     fn rejects_a_static_binary() {
-        assert!(dynamic(Path::new("tool"), Interpreter::Static).is_err());
+        assert_eq!(
+            dynamic(Path::new("tool"), Interpreter::Static),
+            Err(Error::Static {
+                path: "tool".into()
+            })
+        );
     }
 
     #[test]
@@ -81,7 +85,11 @@ mod tests {
 
     #[test]
     fn rejects_a_binary_grun_left_naming_another_interpreter() {
-        let rejected = verify(Path::new("tool"), "/lib/ld.so", Path::new(LOADER));
-        assert!(rejected.is_err());
+        assert_eq!(
+            verify(Path::new("tool"), "/lib/ld.so", Path::new(LOADER)),
+            Err(Error::Unpatched {
+                path: "tool".into()
+            })
+        );
     }
 }
