@@ -12,23 +12,23 @@ pub enum Error {
     /// The instance's `termuxFont` is anything but a file name.
     NotAFileName { font: String },
     /// Two fonts in `dir` would register under `name`.
-    Clash { dir: String, name: String },
+    NameClash { dir: String, name: String },
     /// The font directory `path` couldn't be read.
-    Unreadable { path: PathBuf, source: io::Error },
+    DirectoryUnreadable { path: PathBuf, source: io::Error },
     /// The entry `path` in the font directory couldn't be inspected.
-    Uninspectable { path: PathBuf, source: io::Error },
+    EntryUninspectable { path: PathBuf, source: io::Error },
     /// `path` isn't valid Unicode, which a registration needs.
     NotUnicode { path: PathBuf },
     /// The font directory `dir` holds no `font`.
     NoFont { dir: PathBuf, font: String },
     /// Termux's font file couldn't be read or linked.
-    Link(dotfiles_dsc_symlink::error::Error),
+    FontFileLink(dotfiles_dsc_symlink::error::Error),
     /// The record of Termux's reload couldn't be written.
-    Unrecorded { source: io::Error },
+    ReloadUnrecordable { source: io::Error },
     /// `HOME` isn't set, so Termux's font file has no path.
     NoHome,
     /// Fonts are registered off Windows.
-    OffWindows,
+    RegistrationOffWindows,
     /// The registry key `key` couldn't be opened.
     KeyUnopenable {
         key: &'static str,

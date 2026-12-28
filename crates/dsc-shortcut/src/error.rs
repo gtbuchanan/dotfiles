@@ -10,24 +10,24 @@ pub enum Error {
     /// Off Windows, where no shell link can be reached at `path`.
     OffWindows { path: PathBuf, access: Access },
     /// The directory `path`, which the link goes in, couldn't be created.
-    DirectoryUncreatable { path: PathBuf, source: io::Error },
+    ParentUncreatable { path: PathBuf, source: io::Error },
     /// The link at `path` couldn't be removed.
     Undeletable { path: PathBuf, source: io::Error },
     /// COM couldn't be initialized on this thread.
     #[cfg(windows)]
-    NoCom { source: windows::core::Error },
+    ComUnavailable { source: windows::core::Error },
     /// The shell couldn't create a link.
     #[cfg(windows)]
-    NoShellLink { source: windows::core::Error },
+    ShellLinkUncreatable { source: windows::core::Error },
     /// The shell couldn't load the file at `path` as a link.
     #[cfg(windows)]
-    Unloadable {
+    LinkUnloadable {
         path: PathBuf,
         source: windows::core::Error,
     },
     /// The shell couldn't read the target of the link at `path`.
     #[cfg(windows)]
-    Unreadable {
+    TargetUnreadable {
         path: PathBuf,
         source: windows::core::Error,
     },
@@ -36,7 +36,7 @@ pub enum Error {
     TargetRefused { source: windows::core::Error },
     /// The shell couldn't save the link at `path`.
     #[cfg(windows)]
-    Unsaved {
+    LinkUnsavable {
         path: PathBuf,
         source: windows::core::Error,
     },

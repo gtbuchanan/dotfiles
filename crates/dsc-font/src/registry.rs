@@ -93,7 +93,7 @@ pub fn changes(dir: &str, files: &[String], values: &[Value]) -> Result<Changes,
             .any(|other| other.name.eq_ignore_ascii_case(&want.name))
             .then_some(&want.name)
     }) {
-        return Err(Error::Clash {
+        return Err(Error::NameClash {
             dir: dir.to_owned(),
             name: name.clone(),
         });
@@ -267,7 +267,7 @@ mod tests {
     fn refuses_two_fonts_that_register_under_one_name() {
         assert!(matches!(
             changes(DIR, &files(&["Mono.ttf", "Mono.ttc"]), &[]),
-            Err(Error::Clash { name, .. }) if name == "Mono (TrueType)"
+            Err(Error::NameClash { name, .. }) if name == "Mono (TrueType)"
         ));
     }
 

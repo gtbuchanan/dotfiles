@@ -29,7 +29,7 @@ fn render(event: &Event) -> String {
 /// `error` as the line dsc shows.
 fn render_error(error: &Error) -> String {
     match error {
-        Error::Unreadable { directory, source } => {
+        Error::DirectoryUnreadable { directory, source } => {
             format!("couldn't read {}: {source}", directory.display())
         }
         Error::Undeletable { path, source } => {
@@ -70,7 +70,7 @@ mod tests {
     #[test]
     fn words_an_unreadable_directory() {
         assert_eq!(
-            render_error(&Error::Unreadable {
+            render_error(&Error::DirectoryUnreadable {
                 directory: PathBuf::from("desktop"),
                 source: io::Error::other("disk gone")
             }),

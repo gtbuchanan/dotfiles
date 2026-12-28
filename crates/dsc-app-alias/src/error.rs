@@ -19,5 +19,5 @@ pub enum Error {
     Undeletable { path: PathBuf, source: io::Error },
     /// The instance wants an alias that isn't there, which only the app that
     /// owns it can install.
-    Uncreatable,
+    AliasUncreatable,
 }

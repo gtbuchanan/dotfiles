@@ -93,7 +93,7 @@ pub fn in_desired_state(exist: bool, found: Found) -> bool {
 pub fn step(exist: bool, found: Found) -> Result<Step, Error> {
     match (exist, found) {
         (false, Found::Alias) => Ok(Step::Remove),
-        (true, Found::Missing | Found::Other) => Err(Error::Uncreatable),
+        (true, Found::Missing | Found::Other) => Err(Error::AliasUncreatable),
         (false, Found::Missing | Found::Other) | (true, Found::Alias) => Ok(Step::Leave),
     }
 }
@@ -200,12 +200,15 @@ mod tests {
     fn refuses_to_create_an_alias() {
         assert!(matches!(
             step(true, Found::Missing),
-            Err(Error::Uncreatable)
+            Err(Error::AliasUncreatable)
         ));
     }
 
     #[test]
     fn refuses_to_create_an_alias_over_something_else() {
-        assert!(matches!(step(true, Found::Other), Err(Error::Uncreatable)));
+        assert!(matches!(
+            step(true, Found::Other),
+            Err(Error::AliasUncreatable)
+        ));
     }
 }

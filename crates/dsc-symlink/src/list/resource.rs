@@ -167,7 +167,7 @@ mod tests {
 
         fn create(&self, path: &Path, target: &Path) -> Result<(), Error> {
             if self.failing {
-                return Err(Error::Unstaged {
+                return Err(Error::StagedLinkUnwritable {
                     path: path.to_owned(),
                     source: io::ErrorKind::PermissionDenied.into(),
                 });
@@ -312,7 +312,7 @@ mod tests {
         };
         assert!(matches!(
             SymlinkList::new(&fake).set(&instance(None)),
-            Err(Error::Unstaged { path, .. }) if path == Path::new(LINKS).join("deploy")
+            Err(Error::StagedLinkUnwritable { path, .. }) if path == Path::new(LINKS).join("deploy")
         ));
     }
 }

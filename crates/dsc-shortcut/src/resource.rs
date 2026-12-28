@@ -94,7 +94,7 @@ mod tests {
         fn write(&self, path: &Path, target: &str) -> Result<(), Error> {
             self.writes.set(self.writes.get() + 1);
             if self.failing {
-                return Err(Error::DirectoryUncreatable {
+                return Err(Error::ParentUncreatable {
                     path: path.to_owned(),
                     source: io::ErrorKind::PermissionDenied.into(),
                 });
@@ -188,7 +188,7 @@ mod tests {
         };
         assert!(matches!(
             Shortcut::new(&fake).set(&instance(true)),
-            Err(Error::DirectoryUncreatable { .. })
+            Err(Error::ParentUncreatable { .. })
         ));
     }
 

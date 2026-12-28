@@ -24,7 +24,7 @@ fn is_font(name: &OsStr) -> bool {
 /// When `dir` or an entry in it can't be read, or a font's name isn't valid
 /// Unicode.
 pub fn fonts(dir: &Path) -> Result<Vec<String>, Error> {
-    let unreadable = |source| Error::Unreadable {
+    let unreadable = |source| Error::DirectoryUnreadable {
         path: dir.to_owned(),
         source,
     };
@@ -38,7 +38,7 @@ pub fn fonts(dir: &Path) -> Result<Vec<String>, Error> {
         let name = entry.file_name();
         let is_file = entry
             .file_type()
-            .map_err(|source| Error::Uninspectable {
+            .map_err(|source| Error::EntryUninspectable {
                 path: name.clone().into(),
                 source,
             })?

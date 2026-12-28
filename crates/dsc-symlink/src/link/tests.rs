@@ -169,7 +169,7 @@ fn names_the_link_when_refusing_a_missing_target() {
     let link = dir.path().join("link");
     let error = create(&link, &dir.path().join("missing")).expect_err("refused");
     assert!(
-        matches!(&error, Error::KindUnknown { path, .. } if *path == link),
+        matches!(&error, Error::LinkKindUnknown { path, .. } if *path == link),
         "{error:?}"
     );
 }

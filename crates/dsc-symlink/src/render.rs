@@ -13,13 +13,14 @@ pub fn render_error(error: &Error) -> String {
             format!("couldn't inspect {}: {source}", path.display())
         }
         Error::Unreadable { path, source } => format!("couldn't read {}: {source}", path.display()),
-        Error::DirectoryUncreatable { path, source } | Error::Unstaged { path, source } => {
+        Error::ParentUncreatable { path, source }
+        | Error::StagedLinkUnwritable { path, source } => {
             format!("couldn't create {}: {source}", path.display())
         }
         Error::DirectoryInTheWay { path } => {
             format!("won't replace the directory {}", path.display())
         }
-        Error::KindUnknown {
+        Error::LinkKindUnknown {
             path,
             target,
             source,
@@ -28,7 +29,7 @@ pub fn render_error(error: &Error) -> String {
             path.display(),
             target.display()
         ),
-        Error::Irreplaceable { path, source } => {
+        Error::StagedLinkUnrenamable { path, source } => {
             format!("couldn't replace {}: {source}", path.display())
         }
         Error::Undeletable { path, source } => {
@@ -62,7 +63,7 @@ mod tests {
 
     #[test]
     fn words_an_uncreatable_directory() {
-        let error = Error::DirectoryUncreatable {
+        let error = Error::ParentUncreatable {
             path: PathBuf::from("links"),
             source: denied(),
         };
@@ -71,7 +72,7 @@ mod tests {
 
     #[test]
     fn words_a_link_of_unknown_kind() {
-        let error = Error::KindUnknown {
+        let error = Error::LinkKindUnknown {
             path: PathBuf::from("agent"),
             target: PathBuf::from("missing"),
             source: denied(),
@@ -84,7 +85,7 @@ mod tests {
 
     #[test]
     fn words_an_unstaged_link() {
-        let error = Error::Unstaged {
+        let error = Error::StagedLinkUnwritable {
             path: PathBuf::from("agent.dsc-symlink"),
             source: denied(),
         };
@@ -96,7 +97,7 @@ mod tests {
 
     #[test]
     fn words_an_irreplaceable_path() {
-        let error = Error::Irreplaceable {
+        let error = Error::StagedLinkUnrenamable {
             path: PathBuf::from("agent"),
             source: denied(),
         };

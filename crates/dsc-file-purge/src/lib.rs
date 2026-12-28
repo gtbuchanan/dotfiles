@@ -23,7 +23,7 @@ use std::path::Path;
 ///
 /// When the directory exists but can't be read.
 pub fn matching(directory: &Path, extension: &str) -> Result<Vec<String>, Error> {
-    let unreadable = |source| Error::Unreadable {
+    let unreadable = |source| Error::DirectoryUnreadable {
         directory: directory.to_owned(),
         source,
     };

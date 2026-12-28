@@ -195,7 +195,7 @@ mod tests {
         let fake = Fake::finding(Found::Missing);
         assert!(matches!(
             AppExecutionAlias::new(&fake).set(&instance(true)),
-            Err(Error::Uncreatable)
+            Err(Error::AliasUncreatable)
         ));
     }
 

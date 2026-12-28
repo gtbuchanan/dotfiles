@@ -22,7 +22,7 @@ impl Effects for Live {
 
     fn write(&self, path: &Path, target: &str) -> Result<(), Error> {
         if let Some(parent) = path.parent() {
-            fs::create_dir_all(parent).map_err(|source| Error::DirectoryUncreatable {
+            fs::create_dir_all(parent).map_err(|source| Error::ParentUncreatable {
                 path: parent.to_owned(),
                 source,
             })?;
@@ -51,24 +51,30 @@ fn render_error(error: &Error) -> String {
                 path.display()
             )
         }
-        Error::DirectoryUncreatable { path, source } => {
+        Error::ParentUncreatable { path, source } => {
             format!("couldn't create {}: {source}", path.display())
         }
         Error::Undeletable { path, source } => {
             format!("couldn't remove {}: {source}", path.display())
         }
         #[cfg(windows)]
-        Error::NoCom { source } => format!("couldn't initialize COM: {source}"),
+        Error::ComUnavailable { source } => format!("couldn't initialize COM: {source}"),
         #[cfg(windows)]
-        Error::NoShellLink { source } => format!("couldn't create a shell link: {source}"),
+        Error::ShellLinkUncreatable { source } => format!("couldn't create a shell link: {source}"),
         #[cfg(windows)]
-        Error::Unloadable { path, source } => format!("couldn't load {}: {source}", path.display()),
+        Error::LinkUnloadable { path, source } => {
+            format!("couldn't load {}: {source}", path.display())
+        }
         #[cfg(windows)]
-        Error::Unreadable { path, source } => format!("couldn't read {}: {source}", path.display()),
+        Error::TargetUnreadable { path, source } => {
+            format!("couldn't read {}: {source}", path.display())
+        }
         #[cfg(windows)]
         Error::TargetRefused { source } => format!("couldn't set the link's target: {source}"),
         #[cfg(windows)]
-        Error::Unsaved { path, source } => format!("couldn't save {}: {source}", path.display()),
+        Error::LinkUnsavable { path, source } => {
+            format!("couldn't save {}: {source}", path.display())
+        }
     }
 }
 
@@ -97,7 +103,7 @@ mod tests {
 
     #[test]
     fn words_an_uncreatable_directory() {
-        let error = Error::DirectoryUncreatable {
+        let error = Error::ParentUncreatable {
             path: PathBuf::from("Links"),
             source: io::Error::other("access denied"),
         };

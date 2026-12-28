@@ -8,7 +8,7 @@ use std::path::PathBuf;
 #[derive(Debug)]
 pub enum Error {
     /// The directory exists but couldn't be read.
-    Unreadable {
+    DirectoryUnreadable {
         directory: PathBuf,
         source: io::Error,
     },

@@ -20,7 +20,7 @@ pub(crate) fn observe(
     font: &str,
     revision: Option<&str>,
 ) -> Result<State, Error> {
-    let found = link::find(font_file).map_err(Error::Link)?;
+    let found = link::find(font_file).map_err(Error::FontFileLink)?;
     let reloaded = fs::read_to_string(dir.join(RELOADED)).ok();
     let target = dir.join(font);
     Ok(State {
@@ -40,13 +40,13 @@ fn link(font_file: &Path, dir: &Path, font: &str) -> Result<(), Error> {
         });
     }
     let _ = fs::remove_file(dir.join(RELOADED));
-    link::create(font_file, &target).map_err(Error::Link)
+    link::create(font_file, &target).map_err(Error::FontFileLink)
 }
 
 /// Records that Termux reloaded `font` at `revision`.
 fn record(dir: &Path, font: &str, revision: Option<&str>) -> Result<(), Error> {
     fs::write(dir.join(RELOADED), termux::reloaded(revision, font))
-        .map_err(|source| Error::Unrecorded { source })
+        .map_err(|source| Error::ReloadUnrecordable { source })
 }
 
 /// Takes the steps that bring `font_file` from `state` to using `font` in

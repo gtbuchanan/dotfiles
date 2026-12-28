@@ -30,7 +30,7 @@ impl<'a> Link<'a> {
         let resolved = path
             .parent()
             .map_or_else(|| target.to_path_buf(), |directory| directory.join(target));
-        let metadata = fs::metadata(&resolved).map_err(move |source| Error::KindUnknown {
+        let metadata = fs::metadata(&resolved).map_err(move |source| Error::LinkKindUnknown {
             path: path.to_owned(),
             target: resolved,
             source,

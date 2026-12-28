@@ -37,7 +37,7 @@ pub fn find(path: &Path) -> Result<Found, Error> {
 /// link can't be written.
 pub fn create(path: &Path, target: &Path) -> Result<(), Error> {
     if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent).map_err(|source| Error::DirectoryUncreatable {
+        fs::create_dir_all(parent).map_err(|source| Error::ParentUncreatable {
             path: parent.to_owned(),
             source,
         })?;
@@ -59,13 +59,14 @@ pub fn create(path: &Path, target: &Path) -> Result<(), Error> {
     if let Ok(Found::Symlink(_)) = find(staged) {
         let _ = os::unlink(staged);
     }
-    link.create(staged).map_err(|source| Error::Unstaged {
-        path: staged.to_owned(),
-        source,
-    })?;
+    link.create(staged)
+        .map_err(|source| Error::StagedLinkUnwritable {
+            path: staged.to_owned(),
+            source,
+        })?;
     fs::rename(staged, path).map_err(|source| {
         let _ = os::unlink(staged);
-        Error::Irreplaceable {
+        Error::StagedLinkUnrenamable {
             path: path.to_owned(),
             source,
         }

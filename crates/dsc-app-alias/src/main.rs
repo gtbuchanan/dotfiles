@@ -47,7 +47,7 @@ fn render_error(error: &Error) -> String {
         Error::Undeletable { path, source } => {
             format!("couldn't remove {}: {source}", path.display())
         }
-        Error::Uncreatable => {
+        Error::AliasUncreatable => {
             "can't create an app execution alias: the app that owns it installs it".to_owned()
         }
     }

@@ -17,10 +17,10 @@ fn shell_link() -> Result<IShellLinkW, Error> {
     // rest of the thread, which owns every link this module creates.
     unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) }
         .ok()
-        .map_err(|source| Error::NoCom { source })?;
+        .map_err(|source| Error::ComUnavailable { source })?;
     // SAFETY: ShellLink is the shell's own class, created in process.
     unsafe { CoCreateInstance(&ShellLink, None, CLSCTX_INPROC_SERVER) }
-        .map_err(|source| Error::NoShellLink { source })
+        .map_err(|source| Error::ShellLinkUncreatable { source })
 }
 
 /// The target `path` links to, or none when there's no file at `path`.
@@ -37,7 +37,7 @@ pub fn target(path: &Path) -> Result<Option<String>, Error> {
         // SAFETY: the path is a valid NUL-terminated wide string.
         unsafe { file.Load(&HSTRING::from(path), STGM_READ) }
     });
-    loaded.map_err(|source| Error::Unloadable {
+    loaded.map_err(|source| Error::LinkUnloadable {
         path: path.to_owned(),
         source,
     })?;
@@ -52,7 +52,7 @@ pub fn target(path: &Path) -> Result<Option<String>, Error> {
             u32::try_from(SLGP_RAWPATH.0).unwrap_or_default(),
         )
     }
-    .map_err(|source| Error::Unreadable {
+    .map_err(|source| Error::TargetUnreadable {
         path: path.to_owned(),
         source,
     })?;
@@ -74,7 +74,7 @@ pub fn write(path: &Path, target: &str) -> Result<(), Error> {
         // SAFETY: the path is a valid NUL-terminated wide string.
         unsafe { file.Save(&HSTRING::from(path), true) }
     });
-    saved.map_err(|source| Error::Unsaved {
+    saved.map_err(|source| Error::LinkUnsavable {
         path: path.to_owned(),
         source,
     })

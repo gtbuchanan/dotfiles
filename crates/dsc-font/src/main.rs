@@ -38,7 +38,7 @@ impl Effects for Live {
 
     #[cfg(not(windows))]
     fn changes(&self, _dir: &Path) -> Result<Changes, Error> {
-        Err(Error::OffWindows)
+        Err(Error::RegistrationOffWindows)
     }
 
     #[cfg(windows)]
@@ -48,7 +48,7 @@ impl Effects for Live {
 
     #[cfg(not(windows))]
     fn register(&self, _changes: &Changes) -> Result<(), Error> {
-        Err(Error::OffWindows)
+        Err(Error::RegistrationOffWindows)
     }
 
     fn font_file(&self) -> Result<PathBuf, Error> {
@@ -74,17 +74,21 @@ fn render_error(error: &Error) -> String {
     match error {
         Error::TermuxFontOffTermux => "termuxFont applies on Termux only".to_owned(),
         Error::NotAFileName { font } => format!("termuxFont {font:?} isn't a file name"),
-        Error::Clash { dir, name } => format!("two fonts in {dir} would both register as {name}"),
-        Error::Unreadable { path, source } => format!("couldn't read {}: {source}", path.display()),
-        Error::Uninspectable { path, source } => {
+        Error::NameClash { dir, name } => {
+            format!("two fonts in {dir} would both register as {name}")
+        }
+        Error::DirectoryUnreadable { path, source } => {
+            format!("couldn't read {}: {source}", path.display())
+        }
+        Error::EntryUninspectable { path, source } => {
             format!("couldn't inspect {}: {source}", path.display())
         }
         Error::NotUnicode { path } => format!("{} isn't valid Unicode", path.display()),
         Error::NoFont { dir, font } => format!("{} has no font {font}", dir.display()),
-        Error::Link(error) => dotfiles_dsc_symlink::render::render_error(error),
-        Error::Unrecorded { source } => format!("couldn't record the reload: {source}"),
+        Error::FontFileLink(error) => dotfiles_dsc_symlink::render::render_error(error),
+        Error::ReloadUnrecordable { source } => format!("couldn't record the reload: {source}"),
         Error::NoHome => "HOME is not set".to_owned(),
-        Error::OffWindows => "only Windows registers fonts".to_owned(),
+        Error::RegistrationOffWindows => "only Windows registers fonts".to_owned(),
         Error::KeyUnopenable { key, source } => format!("couldn't open {key}: {source}"),
         Error::ValueUnwritable { name, source } => format!("couldn't register {name}: {source}"),
         Error::ValueUndeletable { name, source } => {
@@ -114,7 +118,7 @@ mod tests {
 
     #[test]
     fn words_two_fonts_under_one_name() {
-        let error = Error::Clash {
+        let error = Error::NameClash {
             dir: r"C:\fonts".to_owned(),
             name: "Mono (TrueType)".to_owned(),
         };
@@ -126,7 +130,7 @@ mod tests {
 
     #[test]
     fn words_an_unreadable_directory() {
-        let error = Error::Unreadable {
+        let error = Error::DirectoryUnreadable {
             path: PathBuf::from("fonts"),
             source: denied(),
         };
@@ -135,7 +139,7 @@ mod tests {
 
     #[test]
     fn words_an_uninspectable_entry() {
-        let error = Error::Uninspectable {
+        let error = Error::EntryUninspectable {
             path: PathBuf::from("Mono.ttf"),
             source: denied(),
         };
@@ -155,7 +159,7 @@ mod tests {
 
     #[test]
     fn words_a_link_failure_as_the_symlink_resource_does() {
-        let error = Error::Link(dotfiles_dsc_symlink::error::Error::DirectoryInTheWay {
+        let error = Error::FontFileLink(dotfiles_dsc_symlink::error::Error::DirectoryInTheWay {
             path: PathBuf::from("font.ttf"),
         });
         assert_eq!(render_error(&error), "won't replace the directory font.ttf");
@@ -163,7 +167,7 @@ mod tests {
 
     #[test]
     fn words_an_unrecorded_reload() {
-        let error = Error::Unrecorded { source: denied() };
+        let error = Error::ReloadUnrecordable { source: denied() };
         assert_eq!(
             render_error(&error),
             "couldn't record the reload: access denied"
@@ -178,7 +182,7 @@ mod tests {
     #[test]
     fn words_registering_off_windows() {
         assert_eq!(
-            render_error(&Error::OffWindows),
+            render_error(&Error::RegistrationOffWindows),
             "only Windows registers fonts"
         );
     }
