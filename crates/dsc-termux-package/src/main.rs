@@ -31,17 +31,6 @@ fn render(event: &Event) -> String {
     }
 }
 
-/// `error` as the line dsc shows.
-fn render_error(error: &Error) -> String {
-    match error {
-        Error::ToolUnrunnable { tool, source } => format!("couldn't run {tool}: {source}"),
-        Error::PkgFailed { args, printed } => format!("pkg {} failed: {printed}", args.join(" ")),
-        Error::StillMissing { packages } => {
-            format!("pkg install left {} missing", packages.join(" "))
-        }
-    }
-}
-
 /// The resource's effects as the binary has them: dpkg and pkg as PATH finds
 /// them, and progress on stderr where dsc reads it.
 struct Live;
@@ -76,32 +65,9 @@ impl Effects for Live {
 }
 
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run(NAME, &Package::new(Live), render_error)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::render_error;
-    use dotfiles_dsc_termux_package::error::Error;
-
-    #[test]
-    fn words_a_tool_that_could_not_run() {
-        assert_eq!(
-            render_error(&Error::ToolUnrunnable {
-                tool: "dpkg-query",
-                source: std::io::Error::other("not found")
-            }),
-            "couldn't run dpkg-query: not found"
-        );
-    }
-
-    #[test]
-    fn words_the_packages_an_install_left_missing() {
-        assert_eq!(
-            render_error(&Error::StillMissing {
-                packages: vec!["proot".to_owned(), "libicu-glibc".to_owned()]
-            }),
-            "pkg install left proot libicu-glibc missing"
-        );
-    }
+    dotfiles_dsc_resource::run(
+        NAME,
+        &Package::new(Live),
+        dotfiles_dsc_resource::render_chain,
+    )
 }
