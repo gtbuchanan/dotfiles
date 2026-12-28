@@ -14,16 +14,16 @@ const NO_REGISTRY: &str = "only Windows keeps environment variables in a registr
 #[non_exhaustive]
 pub enum Error {
     /// The registry key holding the variables wouldn't open.
-    #[error("couldn't open {path}: {source}")]
+    #[error("couldn't open {path}")]
     KeyUnopenable {
         path: &'static str,
         source: io::Error,
     },
     /// The variable `name` couldn't be read from the key.
-    #[error("couldn't read {name}: {source}")]
+    #[error("couldn't read {name}")]
     VariableUnreadable { name: String, source: io::Error },
     /// The variable `name` couldn't be written to the key.
-    #[error("couldn't write {name}: {source}")]
+    #[error("couldn't write {name}")]
     VariableUnwritable { name: String, source: io::Error },
     /// The variable `name` was to be read where there is no registry.
     #[error("can't read {name}: {NO_REGISTRY}")]
@@ -185,10 +185,7 @@ mod tests {
             path: "Environment",
             source: io::Error::other("access denied"),
         };
-        assert_eq!(
-            error.to_string(),
-            "couldn't open Environment: access denied"
-        );
+        assert_eq!(error.to_string(), "couldn't open Environment");
     }
 
     #[test]
@@ -197,7 +194,7 @@ mod tests {
             name: "Path".to_owned(),
             source: io::Error::other("access denied"),
         };
-        assert_eq!(error.to_string(), "couldn't read Path: access denied");
+        assert_eq!(error.to_string(), "couldn't read Path");
     }
 
     #[test]
@@ -206,7 +203,7 @@ mod tests {
             name: "Path".to_owned(),
             source: io::Error::other("access denied"),
         };
-        assert_eq!(error.to_string(), "couldn't write Path: access denied");
+        assert_eq!(error.to_string(), "couldn't write Path");
     }
 
     #[test]

@@ -26,5 +26,26 @@ impl Effects for Live {
 }
 
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run("dsc-path-entry", &PathEntry::new(Live), ToString::to_string)
+    dotfiles_dsc_resource::run(
+        "dsc-path-entry",
+        &PathEntry::new(Live),
+        dotfiles_dsc_resource::render_chain,
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use dotfiles_dsc_resource::render_chain;
+    use dotfiles_win_env::Error;
+    use std::io;
+
+    /* Windows alone can fail a read this way, so no binary test reaches it. */
+    #[test]
+    fn renders_an_unreadable_variable_behind_what_windows_said() {
+        let error = Error::VariableUnreadable {
+            name: "Path".to_owned(),
+            source: io::Error::other("access denied"),
+        };
+        assert_eq!(render_chain(&error), "couldn't read Path: access denied");
+    }
 }
