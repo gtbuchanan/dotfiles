@@ -49,7 +49,7 @@ fn render_error(error: &Error) -> String {
         Error::GrunUnrunnable { source } => format!("couldn't run grun: {source}"),
         Error::GrunFailed { printed } => format!("grun -c failed: {printed}"),
         Error::NoLoader { arch } => format!("glibc-runner has no loader for {arch}"),
-        Error::Unopenable { path, error } => format!("couldn't open {}: {error}", path.display()),
+        Error::Unopenable { path, source } => format!("couldn't open {}: {source}", path.display()),
         Error::Unreadable { path, why } => {
             let why = match why {
                 Unreadable::Elf(error) => format!("couldn't read the ELF binary: {error}"),
@@ -85,6 +85,17 @@ mod tests {
                 printed: "no space left".to_owned()
             }),
             "grun -c failed: no space left"
+        );
+    }
+
+    #[test]
+    fn words_a_binary_it_could_not_open_with_its_path() {
+        assert_eq!(
+            render_error(&Error::Unopenable {
+                path: PathBuf::from("/usr/bin/tool"),
+                source: std::io::Error::other("denied")
+            }),
+            "couldn't open /usr/bin/tool: denied"
         );
     }
 

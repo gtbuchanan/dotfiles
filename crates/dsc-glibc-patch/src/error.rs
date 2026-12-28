@@ -15,8 +15,8 @@ pub enum Error {
     GrunFailed { printed: String },
     /// glibc-runner ships no loader for the machine `arch` names.
     NoLoader { arch: String },
-    /// The binary at `path` couldn't be opened; `error` says why.
-    Unopenable { path: PathBuf, error: String },
+    /// The binary at `path` couldn't be opened.
+    Unopenable { path: PathBuf, source: io::Error },
     /// The binary at `path` couldn't be read as ELF.
     Unreadable { path: PathBuf, why: Unreadable },
     /// The binary at `path` is statically linked, with no interpreter to
