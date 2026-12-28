@@ -6,6 +6,7 @@
 use dotfiles_dsc_resource::Log;
 use dotfiles_dsc_termux_package::QUERY_FORMAT;
 use dotfiles_dsc_termux_package::effects::Effects;
+use dotfiles_dsc_termux_package::error::Error;
 use dotfiles_dsc_termux_package::event::Event;
 use dotfiles_dsc_termux_package::resource::Package;
 use std::process::{Command, ExitCode, Output};
@@ -27,6 +28,16 @@ const LOG: Log = Log::new(NAME);
 fn render(event: &Event) -> String {
     match event {
         Event::Installing { packages } => format!("installing {}", packages.join(" ")),
+    }
+}
+
+/// `error` as the line dsc shows.
+fn render_error(error: &Error) -> String {
+    match error {
+        Error::Effect(message) => message.clone(),
+        Error::StillMissing { packages } => {
+            format!("pkg install left {} missing", packages.join(" "))
+        }
     }
 }
 
@@ -65,5 +76,21 @@ impl Effects for Live {
 }
 
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run(NAME, &Package::new(Live), String::clone)
+    dotfiles_dsc_resource::run(NAME, &Package::new(Live), render_error)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::render_error;
+    use dotfiles_dsc_termux_package::error::Error;
+
+    #[test]
+    fn words_the_packages_an_install_left_missing() {
+        assert_eq!(
+            render_error(&Error::StillMissing {
+                packages: vec!["proot".to_owned(), "libicu-glibc".to_owned()]
+            }),
+            "pkg install left proot libicu-glibc missing"
+        );
+    }
 }

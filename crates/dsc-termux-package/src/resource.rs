@@ -3,6 +3,7 @@
 //! `Effects`.
 
 use crate::effects::Effects;
+use crate::error::Error;
 use crate::event::Event;
 use crate::instance::Instance;
 use crate::plan;
@@ -26,31 +27,35 @@ impl<E: Effects> Package<E> {
     /// # Errors
     ///
     /// When `dpkg-query` can't be run.
-    fn missing(&self, instance: &Instance) -> Result<Vec<String>, String> {
-        let installed = installed(&self.effects.query(&instance.packages)?);
+    fn missing(&self, instance: &Instance) -> Result<Vec<String>, Error> {
+        let printed = self
+            .effects
+            .query(&instance.packages)
+            .map_err(Error::Effect)?;
+        let installed = installed(&printed);
         Ok(missing(&instance.packages, &installed))
     }
 }
 
 impl<E: Effects> Resource for Package<E> {
     type Instance = Instance;
-    type Error = String;
+    type Error = Error;
 
-    fn get(&self, instance: &Instance) -> Result<Instance, String> {
+    fn get(&self, instance: &Instance) -> Result<Instance, Error> {
         Ok(instance.actual(self.missing(instance)?, None))
     }
 
-    fn test(&self, instance: &Instance) -> Result<Instance, String> {
+    fn test(&self, instance: &Instance) -> Result<Instance, Error> {
         let missing = self.missing(instance)?;
         let settled = missing.is_empty();
         Ok(instance.actual(missing, Some(settled)))
     }
 
-    fn set(&self, instance: &Instance) -> Result<Instance, String> {
+    fn set(&self, instance: &Instance) -> Result<Instance, Error> {
         let missing = self.missing(instance)?;
         if let Some(args) = plan::install_args(&missing) {
             self.effects.report(Event::Installing { packages: missing });
-            self.effects.pkg(&args)?;
+            self.effects.pkg(&args).map_err(Error::Effect)?;
         }
         let left = self.missing(instance)?;
         plan::verify(&left)?;
@@ -147,7 +152,12 @@ mod tests {
     #[test]
     fn fails_when_the_install_leaves_a_package_missing() {
         let fake = Fake::answering(&[""]);
-        assert!(Package::new(&fake).set(&instance()).is_err());
+        assert_eq!(
+            Package::new(&fake).set(&instance()).map(|_| ()),
+            Err(Error::StillMissing {
+                packages: vec!["proot".to_owned()]
+            })
+        );
     }
 
     #[test]

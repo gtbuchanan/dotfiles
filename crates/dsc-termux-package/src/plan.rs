@@ -1,6 +1,8 @@
 //! What `set` decides about an instance, as pure functions of the packages
 //! missing: what to ask pkg for, and whether it installed them all.
 
+use crate::error::Error;
+
 /// The pkg arguments that install `missing`, or none when nothing is.
 pub(crate) fn install_args(missing: &[String]) -> Option<Vec<String>> {
     (!missing.is_empty()).then(|| {
@@ -18,11 +20,13 @@ pub(crate) fn install_args(missing: &[String]) -> Option<Vec<String>> {
 /// # Errors
 ///
 /// Naming each package left missing.
-pub(crate) fn verify(left: &[String]) -> Result<(), String> {
+pub(crate) fn verify(left: &[String]) -> Result<(), Error> {
     if left.is_empty() {
         Ok(())
     } else {
-        Err(format!("pkg install left {} missing", left.join(" ")))
+        Err(Error::StillMissing {
+            packages: left.to_vec(),
+        })
     }
 }
 
@@ -56,7 +60,9 @@ mod tests {
     fn rejects_an_install_leaving_packages_missing() {
         assert_eq!(
             verify(&names(&["proot", "libicu-glibc"])),
-            Err("pkg install left proot libicu-glibc missing".to_owned())
+            Err(Error::StillMissing {
+                packages: names(&["proot", "libicu-glibc"])
+            })
         );
     }
 }
