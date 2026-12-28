@@ -4,6 +4,25 @@
 //! it is.
 
 use serde::{Deserialize, Serialize};
+use std::io;
+
+/// Why a variable couldn't be read or written.
+#[derive(Debug)]
+pub enum Error {
+    /// The registry key holding the variables wouldn't open.
+    KeyUnopenable {
+        path: &'static str,
+        source: io::Error,
+    },
+    /// The variable `name` couldn't be read from the key.
+    VariableUnreadable { name: String, source: io::Error },
+    /// The variable `name` couldn't be written to the key.
+    VariableUnwritable { name: String, source: io::Error },
+    /// The variable `name` was to be read where there is no registry.
+    NoRegistryToRead { name: String },
+    /// The variable `name` was to be written where there is no registry.
+    NoRegistryToWrite { name: String },
+}
 
 /// The entries of a `;`-separated variable, without empty ones.
 #[must_use]
@@ -26,7 +45,7 @@ pub enum Scope {
 
 #[cfg(windows)]
 mod registry {
-    use super::{Scope, split};
+    use super::{Error, Scope, split};
     use std::io::ErrorKind;
     use winreg::RegKey;
     use winreg::enums::{
@@ -34,7 +53,7 @@ mod registry {
     };
     use winreg::types::ToRegValue;
 
-    fn open(scope: Scope, access: u32) -> Result<RegKey, String> {
+    fn open(scope: Scope, access: u32) -> Result<RegKey, Error> {
         let (root, path) = match scope {
             Scope::CurrentUser => (HKEY_CURRENT_USER, "Environment"),
             Scope::AllUsers => (
@@ -44,7 +63,7 @@ mod registry {
         };
         RegKey::predef(root)
             .open_subkey_with_flags(path, access)
-            .map_err(|error| format!("couldn't open {path}: {error}"))
+            .map_err(|source| Error::KeyUnopenable { path, source })
     }
 
     /// The variable's entries as stored, `%NAME%` unexpanded: winreg reads a
@@ -53,11 +72,14 @@ mod registry {
     /// # Errors
     ///
     /// When the key can't be opened or the value can't be read.
-    pub fn read(scope: Scope, name: &str) -> Result<Vec<String>, String> {
+    pub fn read(scope: Scope, name: &str) -> Result<Vec<String>, Error> {
         match open(scope, KEY_READ)?.get_value::<String, _>(name) {
             Ok(value) => Ok(split(&value)),
             Err(error) if error.kind() == ErrorKind::NotFound => Ok(Vec::new()),
-            Err(error) => Err(format!("couldn't read {name}: {error}")),
+            Err(source) => Err(Error::VariableUnreadable {
+                name: name.to_owned(),
+                source,
+            }),
         }
     }
 
@@ -67,7 +89,7 @@ mod registry {
     /// # Errors
     ///
     /// When the key can't be opened for writing or the value can't be set.
-    pub fn write(scope: Scope, name: &str, entries: &[String]) -> Result<(), String> {
+    pub fn write(scope: Scope, name: &str, entries: &[String]) -> Result<(), Error> {
         let key = open(scope, KEY_READ | KEY_WRITE)?;
         let plain = key
             .get_raw_value(name)
@@ -78,7 +100,10 @@ mod registry {
             value.vtype = REG_EXPAND_SZ;
         }
         key.set_raw_value(name, &value)
-            .map_err(|error| format!("couldn't write {name}: {error}"))
+            .map_err(|source| Error::VariableUnwritable {
+                name: name.to_owned(),
+                source,
+            })
     }
 
     /// `entry` expanded by Windows itself, so it matches the registry's own
@@ -115,10 +140,10 @@ pub use registry::{expand, read, write};
 ///
 /// Always: only Windows keeps environment variables in a registry.
 #[cfg(not(windows))]
-pub fn read(_scope: Scope, name: &str) -> Result<Vec<String>, String> {
-    Err(format!(
-        "can't read {name}: only Windows keeps environment variables in a registry"
-    ))
+pub fn read(_scope: Scope, name: &str) -> Result<Vec<String>, Error> {
+    Err(Error::NoRegistryToRead {
+        name: name.to_owned(),
+    })
 }
 
 /// Stores `entries` as the variable, as on Windows.
@@ -127,10 +152,10 @@ pub fn read(_scope: Scope, name: &str) -> Result<Vec<String>, String> {
 ///
 /// Always: only Windows keeps environment variables in a registry.
 #[cfg(not(windows))]
-pub fn write(_scope: Scope, name: &str, _entries: &[String]) -> Result<(), String> {
-    Err(format!(
-        "can't write {name}: only Windows keeps environment variables in a registry"
-    ))
+pub fn write(_scope: Scope, name: &str, _entries: &[String]) -> Result<(), Error> {
+    Err(Error::NoRegistryToWrite {
+        name: name.to_owned(),
+    })
 }
 
 /// `entry` unchanged: only Windows expands `%NAME%`.
@@ -168,16 +193,22 @@ mod tests {
 
     #[cfg(not(windows))]
     mod off_windows {
-        use crate::{Scope, expand, read, write};
+        use crate::{Error, Scope, expand, read, write};
 
         #[test]
         fn refuses_to_read_a_variable() {
-            assert!(read(Scope::CurrentUser, "Path").is_err());
+            assert!(matches!(
+                read(Scope::CurrentUser, "Path"),
+                Err(Error::NoRegistryToRead { name }) if name == "Path"
+            ));
         }
 
         #[test]
         fn refuses_to_write_a_variable() {
-            assert!(write(Scope::CurrentUser, "Path", &[]).is_err());
+            assert!(matches!(
+                write(Scope::CurrentUser, "Path", &[]),
+                Err(Error::NoRegistryToWrite { name }) if name == "Path"
+            ));
         }
 
         #[test]
@@ -240,7 +271,7 @@ mod tests {
         #[test]
         fn reads_a_missing_variable_as_no_entries() {
             let variable = Variable::new();
-            assert_eq!(read(Scope::CurrentUser, &variable.0), Ok(Vec::new()));
+            assert_eq!(read(Scope::CurrentUser, &variable.0).ok(), Some(Vec::new()));
         }
 
         #[test]
@@ -250,7 +281,7 @@ mod tests {
 
             write(Scope::CurrentUser, &variable.0, &written).unwrap();
 
-            assert_eq!(read(Scope::CurrentUser, &variable.0), Ok(written));
+            assert_eq!(read(Scope::CurrentUser, &variable.0).ok(), Some(written));
         }
 
         #[test]

@@ -7,6 +7,7 @@ use crate::in_desired_state;
 use crate::instance::Instance;
 use crate::plan;
 use dotfiles_dsc_resource::Resource;
+use dotfiles_win_env::Error;
 
 /// The resource: one entry of a PATH-like variable, as `Instance` describes,
 /// reaching the variable through `effects`.
@@ -21,7 +22,7 @@ impl<E: Effects> PathEntry<E> {
     }
 
     /// The entries of `instance`'s variable now.
-    fn read(&self, instance: &Instance) -> Result<Vec<String>, String> {
+    fn read(&self, instance: &Instance) -> Result<Vec<String>, Error> {
         self.effects.read(instance.scope, &instance.variable)
     }
 
@@ -32,14 +33,14 @@ impl<E: Effects> PathEntry<E> {
 
 impl<E: Effects> Resource for PathEntry<E> {
     type Instance = Instance;
-    type Error = String;
+    type Error = Error;
 
-    fn get(&self, instance: &Instance) -> Result<Instance, String> {
+    fn get(&self, instance: &Instance) -> Result<Instance, Error> {
         let entries = self.read(instance)?;
         Ok(plan::report(instance, &entries, self.expand(), None))
     }
 
-    fn test(&self, instance: &Instance) -> Result<Instance, String> {
+    fn test(&self, instance: &Instance) -> Result<Instance, Error> {
         let entries = self.read(instance)?;
         let settled = in_desired_state(&entries, &instance.desired(), self.expand());
         Ok(plan::report(
@@ -50,7 +51,7 @@ impl<E: Effects> Resource for PathEntry<E> {
         ))
     }
 
-    fn set(&self, instance: &Instance) -> Result<Instance, String> {
+    fn set(&self, instance: &Instance) -> Result<Instance, Error> {
         if let Some(entries) = plan::rewrite(instance, &self.read(instance)?, self.expand()) {
             self.effects
                 .write(instance.scope, &instance.variable, &entries)?;
@@ -84,11 +85,11 @@ mod tests {
     }
 
     impl Effects for &Fake {
-        fn read(&self, _scope: Scope, _name: &str) -> Result<Vec<String>, String> {
+        fn read(&self, _scope: Scope, _name: &str) -> Result<Vec<String>, Error> {
             Ok(self.entries.borrow().clone())
         }
 
-        fn write(&self, _scope: Scope, _name: &str, entries: &[String]) -> Result<(), String> {
+        fn write(&self, _scope: Scope, _name: &str, entries: &[String]) -> Result<(), Error> {
             self.writes.set(self.writes.get() + 1);
             *self.entries.borrow_mut() = entries.to_vec();
             Ok(())
@@ -117,13 +118,16 @@ mod tests {
     fn reports_the_entry_present_once_set() {
         let fake = Fake::holding(&[r"C:\a"]);
         let actual = PathEntry::new(&fake).set(&instance(&json!({})));
-        assert_eq!(actual.map(|state| state.exist), Ok(true));
+        assert_eq!(actual.ok().map(|state| state.exist), Some(true));
     }
 
     #[test]
     fn tests_an_entry_through_the_variables_it_names() {
         let fake = Fake::holding(&[r"C:\me\wrappers"]);
         let actual = PathEntry::new(&fake).test(&instance(&json!({"entry": r"%HOME%\wrappers"})));
-        assert_eq!(actual.map(|state| state.in_desired_state), Ok(Some(true)));
+        assert_eq!(
+            actual.ok().map(|state| state.in_desired_state),
+            Some(Some(true))
+        );
     }
 }
