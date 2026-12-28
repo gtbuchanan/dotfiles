@@ -505,6 +505,7 @@ dependencies = [
  "serde",
  "serde_json",
  "tempfile",
+ "thiserror",
  "which",
  "windows-sys 0.101.0",
 ]
