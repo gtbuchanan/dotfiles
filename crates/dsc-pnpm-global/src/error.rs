@@ -14,7 +14,7 @@ pub enum Error {
     SearchPathUnjoinable { source: JoinPathsError },
     /// The working directory, which the search for pnpm starts from,
     /// couldn't be read.
-    #[error(transparent)]
+    #[error("couldn't read the working directory")]
     WorkingDirectoryUnreadable { source: io::Error },
     /// No pnpm was found on the search path.
     #[error("couldn't find pnpm")]
@@ -99,21 +99,22 @@ mod tests {
     }
 
     #[test]
-    fn words_an_unreadable_working_directory_as_what_the_os_said() {
+    fn words_an_unreadable_working_directory() {
         let error = Error::WorkingDirectoryUnreadable {
             source: std::io::Error::other("deleted"),
         };
-        assert_eq!(error.to_string(), "deleted");
+        assert_eq!(error.to_string(), "couldn't read the working directory");
     }
 
-    /* Transparent, the variant hands on its cause's own source, so the
-     * cause's text is rendered once. */
     #[test]
-    fn leaves_an_unreadable_working_directory_without_a_further_source() {
+    fn keeps_why_the_working_directory_is_unreadable_as_its_source() {
         let error = Error::WorkingDirectoryUnreadable {
             source: std::io::Error::other("deleted"),
         };
-        assert!(std::error::Error::source(&error).is_none());
+        assert_eq!(
+            std::error::Error::source(&error).map(ToString::to_string),
+            Some("deleted".to_owned())
+        );
     }
 
     #[test]
