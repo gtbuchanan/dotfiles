@@ -124,8 +124,8 @@ mod tests {
     #[test]
     fn reads_an_installation_from_vswhere() {
         assert_eq!(
-            installations(COMMUNITY),
-            Ok(vec![Installation {
+            installations(COMMUNITY).ok(),
+            Some(vec![Installation {
                 path: "C:\\Program Files\\Microsoft Visual Studio\\18\\Community".to_owned(),
                 product_id: "Microsoft.VisualStudio.Product.Community".to_owned(),
                 channel_id: "VisualStudio.18.Release".to_owned(),
@@ -143,13 +143,19 @@ mod tests {
     #[test]
     fn reads_an_incomplete_installation() {
         let output = r#"[{"installationPath": "C:\\VS", "channelId": "c", "productId": "p", "isComplete": false}]"#;
-        assert_eq!(installations(output).map(|all| all[0].complete), Ok(false));
+        assert_eq!(
+            installations(output).map(|all| all[0].complete).ok(),
+            Some(false)
+        );
     }
 
     #[test]
     fn reads_an_installation_without_is_complete_as_complete() {
         let output = r#"[{"installationPath": "C:\\VS", "channelId": "c", "productId": "p"}]"#;
-        assert_eq!(installations(output).map(|all| all[0].complete), Ok(true));
+        assert_eq!(
+            installations(output).map(|all| all[0].complete).ok(),
+            Some(true)
+        );
     }
 
     #[test]
@@ -158,23 +164,21 @@ mod tests {
             complete: false,
             ..install("p", "c")
         }];
-        assert_eq!(
+        assert!(matches!(
             installation(&all, "p", "c"),
-            Err(Error::Incomplete {
-                path: "C:\\VS\\p".to_owned()
-            })
-        );
+            Err(Error::Incomplete { path }) if path == "C:\\VS\\p"
+        ));
     }
 
     #[test]
     fn reads_no_installations_from_an_empty_array() {
-        assert_eq!(installations("[]"), Ok(Vec::new()));
+        assert_eq!(installations("[]").ok(), Some(Vec::new()));
     }
 
     #[test]
     fn reads_an_installation_without_packages() {
         let output = r#"[{"installationPath": "C:\\VS", "channelId": "c", "productId": "p"}]"#;
-        assert_eq!(installations(output).map(|all| all.len()), Ok(1));
+        assert_eq!(installations(output).map(|all| all.len()).ok(), Some(1));
     }
 
     #[test]
@@ -195,12 +199,13 @@ mod tests {
             ),
         ];
         assert_eq!(
-            installation(
+            (installation(
                 &all,
                 "Microsoft.VisualStudio.Product.Community",
                 "VisualStudio.18.Release"
-            ),
-            Ok(Some(&all[1]))
+            ))
+            .ok(),
+            Some(Some(&all[1]))
         );
     }
 
@@ -211,24 +216,22 @@ mod tests {
             "VisualStudio.18.Preview",
         )];
         assert_eq!(
-            installation(
+            (installation(
                 &all,
                 "Microsoft.VisualStudio.Product.Community",
                 "VisualStudio.18.Release"
-            ),
-            Ok(None)
+            ))
+            .ok(),
+            Some(None)
         );
     }
 
     #[test]
     fn refuses_two_installations_of_the_product_and_channel() {
         let all = [install("p", "c"), install("p", "c")];
-        assert_eq!(
+        assert!(matches!(
             installation(&all, "p", "c"),
-            Err(Error::Ambiguous {
-                product: "p".to_owned(),
-                channel: "c".to_owned()
-            })
-        );
+            Err(Error::Ambiguous { product, channel }) if product == "p" && channel == "c"
+        ));
     }
 }

@@ -113,54 +113,48 @@ mod tests {
 
     #[test]
     fn reads_exit_code_zero_as_done() {
-        assert_eq!(modified(Some(0), "", ""), Ok(Modified::Done));
+        assert_eq!(modified(Some(0), "", "").ok(), Some(Modified::Done));
     }
 
     #[test]
     fn reads_exit_code_3010_as_needing_a_restart() {
-        assert_eq!(modified(Some(3010), "", ""), Ok(Modified::RebootRequired));
+        assert_eq!(
+            modified(Some(3010), "", "").ok(),
+            Some(Modified::RebootRequired)
+        );
     }
 
     #[test]
     fn reads_another_exit_code_as_a_failure() {
-        assert_eq!(
+        assert!(matches!(
             modified(Some(1), "", ""),
-            Err(Error::InstallerFailed {
-                code: 1,
-                printed: String::new()
-            })
-        );
+            Err(Error::InstallerFailed { code, printed }) if code == 1 && printed.is_empty()
+        ));
     }
 
     #[test]
     fn reads_an_installer_ended_by_a_signal_as_a_failure() {
-        assert_eq!(
+        assert!(matches!(
             modified(None, "", ""),
-            Err(Error::InstallerKilled {
-                printed: String::new()
-            })
-        );
+            Err(Error::InstallerKilled { printed }) if printed.is_empty()
+        ));
     }
 
     #[test]
     fn carries_what_the_installer_printed_to_stderr() {
-        assert_eq!(
+        assert!(matches!(
             modified(Some(8006), "progress\n", "  Visual Studio is running\n"),
-            Err(Error::InstallerFailed {
-                code: 8006,
-                printed: "Visual Studio is running".to_owned()
-            })
-        );
+            Err(Error::InstallerFailed { code, printed })
+                if code == 8006 && printed == "Visual Studio is running"
+        ));
     }
 
     #[test]
     fn carries_stdout_where_stderr_is_empty() {
-        assert_eq!(
+        assert!(matches!(
             modified(Some(8006), "the installer needs an update\n", ""),
-            Err(Error::InstallerFailed {
-                code: 8006,
-                printed: "the installer needs an update".to_owned()
-            })
-        );
+            Err(Error::InstallerFailed { code, printed })
+                if code == 8006 && printed == "the installer needs an update"
+        ));
     }
 }

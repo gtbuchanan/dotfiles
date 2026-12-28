@@ -29,7 +29,7 @@ impl<E: Effects> VSComponents<E> {
     ///
     /// When vswhere fails, or as `plan::observe`.
     fn observe(&self, instance: &Instance) -> Result<Observed, Error> {
-        let printed = self.effects.vswhere().map_err(Error::Effect)?;
+        let printed = self.effects.vswhere()?;
         plan::observe(instance, &printed)
     }
 }
@@ -65,10 +65,7 @@ impl<E: Effects> Resource for VSComponents<E> {
                 components: components.clone(),
             },
         });
-        let (code, stdout, stderr) = self
-            .effects
-            .setup(&modify_args(&path, &before.unsettled))
-            .map_err(Error::Effect)?;
+        let (code, stdout, stderr) = self.effects.setup(&modify_args(&path, &before.unsettled))?;
         if let Some(event) = plan::notice(&modified(code, &stdout, &stderr)?) {
             self.effects.report(event);
         }
@@ -122,16 +119,20 @@ mod tests {
     }
 
     impl Effects for &Fake {
-        fn vswhere(&self) -> Result<String, String> {
+        fn vswhere(&self) -> Result<String, Error> {
             self.listings
                 .borrow_mut()
                 .pop_front()
                 .expect("a queued listing")
+                .map_err(|printed| Error::VswhereFailed { printed })
         }
 
-        fn setup(&self, args: &[String]) -> Result<Ran, String> {
+        fn setup(&self, args: &[String]) -> Result<Ran, Error> {
             self.setups.borrow_mut().push(args.to_vec());
-            self.ran.clone()
+            self.ran.clone().map_err(|error| Error::ToolUnrunnable {
+                tool: "setup",
+                source: std::io::Error::other(error),
+            })
         }
 
         fn report(&self, event: Event) {
@@ -148,20 +149,18 @@ mod tests {
         let fake = Fake::listing(&[Ok(listing(&[]))]);
         let got = VSComponents::new(&fake).get(&wanting(&[VC], true));
         assert_eq!(
-            got.map(|got| reported(&got)["missing"].clone()),
-            Ok(json!([VC]))
+            got.map(|got| reported(&got)["missing"].clone()).ok(),
+            Some(json!([VC]))
         );
     }
 
     #[test]
     fn fails_a_get_when_vswhere_fails() {
-        let fake = Fake::listing(&[Err("vswhere failed: boom".to_owned())]);
-        assert_eq!(
-            VSComponents::new(&fake)
-                .get(&wanting(&[VC], true))
-                .map(|got| reported(&got)),
-            Err(Error::Effect("vswhere failed: boom".to_owned()))
-        );
+        let fake = Fake::listing(&[Err("boom".to_owned())]);
+        assert!(matches!(
+            VSComponents::new(&fake).get(&wanting(&[VC], true)),
+            Err(Error::VswhereFailed { printed }) if printed == "boom"
+        ));
     }
 
     #[test]
@@ -169,8 +168,10 @@ mod tests {
         let fake = Fake::listing(&[Ok(listing(&[VC]))]);
         let tested = VSComponents::new(&fake).test(&wanting(&[VC], true));
         assert_eq!(
-            tested.map(|tested| reported(&tested)["_inDesiredState"].clone()),
-            Ok(json!(true))
+            tested
+                .map(|tested| reported(&tested)["_inDesiredState"].clone())
+                .ok(),
+            Some(json!(true))
         );
     }
 
@@ -179,8 +180,10 @@ mod tests {
         let fake = Fake::listing(&[Ok(listing(&[]))]);
         let tested = VSComponents::new(&fake).test(&wanting(&[VC], true));
         assert_eq!(
-            tested.map(|tested| reported(&tested)["_inDesiredState"].clone()),
-            Ok(json!(false))
+            tested
+                .map(|tested| reported(&tested)["_inDesiredState"].clone())
+                .ok(),
+            Some(json!(false))
         );
     }
 
@@ -227,45 +230,36 @@ mod tests {
         let fake = Fake::listing(&[Ok(listing(&[])), Ok(listing(&[VC]))]);
         let set = VSComponents::new(&fake).set(&wanting(&[VC], true));
         assert_eq!(
-            set.map(|set| reported(&set).get("missing").cloned()),
-            Ok(Some(json!([])))
+            set.map(|set| reported(&set).get("missing").cloned()).ok(),
+            Some(Some(json!([])))
         );
     }
 
     #[test]
     fn fails_a_set_the_installer_leaves_unsettled() {
         let fake = Fake::listing(&[Ok(listing(&[])), Ok(listing(&[]))]);
-        assert_eq!(
-            VSComponents::new(&fake)
-                .set(&wanting(&[VC], true))
-                .map(|set| reported(&set)),
-            Err(Error::Unsettled(Unsettled::Missing(vec![VC.to_owned()])))
-        );
+        assert!(matches!(
+            VSComponents::new(&fake).set(&wanting(&[VC], true)),
+            Err(Error::Unsettled(value)) if value == Unsettled::Missing(vec![VC.to_owned()])
+        ));
     }
 
     #[test]
     fn fails_a_set_when_the_installer_fails() {
         let fake = Fake::running(&[Ok(listing(&[]))], Ok(exited(1)));
-        assert_eq!(
-            VSComponents::new(&fake)
-                .set(&wanting(&[VC], true))
-                .map(|set| reported(&set)),
-            Err(Error::InstallerFailed {
-                code: 1,
-                printed: String::new()
-            })
-        );
+        assert!(matches!(
+            VSComponents::new(&fake).set(&wanting(&[VC], true)),
+            Err(Error::InstallerFailed { code, printed }) if code == 1 && printed.is_empty()
+        ));
     }
 
     #[test]
     fn fails_a_set_when_the_installer_cannot_run() {
-        let fake = Fake::running(&[Ok(listing(&[]))], Err("couldn't run setup".to_owned()));
-        assert_eq!(
-            VSComponents::new(&fake)
-                .set(&wanting(&[VC], true))
-                .map(|set| reported(&set)),
-            Err(Error::Effect("couldn't run setup".to_owned()))
-        );
+        let fake = Fake::running(&[Ok(listing(&[]))], Err("not found".to_owned()));
+        assert!(matches!(
+            VSComponents::new(&fake).set(&wanting(&[VC], true)),
+            Err(Error::ToolUnrunnable { tool: "setup", .. })
+        ));
     }
 
     #[test]

@@ -2,12 +2,21 @@
 //! binary words it for dsc.
 
 use crate::Unsettled;
+use std::io;
 
 /// Why an operation failed.
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug)]
 pub enum Error {
-    /// An effect failed, carrying what the binary made of it.
-    Effect(String),
+    /// `ProgramFiles(x86)`, which holds the installer's directory, isn't
+    /// set.
+    ProgramFilesX86Unset,
+    /// The installer's `tool`, vswhere or setup, couldn't be run.
+    ToolUnrunnable {
+        tool: &'static str,
+        source: io::Error,
+    },
+    /// vswhere failed, after printing `printed` to its stderr.
+    VswhereFailed { printed: String },
     /// vswhere printed something other than its JSON; `error` says how.
     VswhereOutputUnreadable { error: String },
     /// More than one installation of `product` from `channel`, so nothing

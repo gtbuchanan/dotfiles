@@ -80,8 +80,8 @@ mod tests {
     fn observes_a_wanted_component_the_installation_lacks_as_missing() {
         let found = observe(&wanting(&[VC, EDITOR], true), &listing(&[EDITOR]));
         assert_eq!(
-            found,
-            Ok(Observed {
+            found.ok(),
+            Some(Observed {
                 path: Some(PATH.to_owned()),
                 unsettled: Unsettled::Missing(ids(&[VC])),
             })
@@ -98,8 +98,8 @@ mod tests {
     fn observes_absent_components_without_an_installation_as_settled() {
         let found = observe(&wanting(&[VC], false), &nothing());
         assert_eq!(
-            found,
-            Ok(Observed {
+            found.ok(),
+            Some(Observed {
                 path: None,
                 unsettled: Unsettled::Present(Vec::new()),
             })
@@ -108,13 +108,11 @@ mod tests {
 
     #[test]
     fn names_the_product_and_channel_when_wanted_components_have_no_installation() {
-        assert_eq!(
+        assert!(matches!(
             observe(&wanting(&[VC], true), &nothing()),
-            Err(Error::NotInstalled {
-                product: PRODUCT.to_owned(),
-                channel: CHANNEL.to_owned()
-            })
-        );
+            Err(Error::NotInstalled { product, channel })
+                if product == PRODUCT && channel == CHANNEL
+        ));
     }
 
     #[test]
@@ -137,14 +135,14 @@ mod tests {
 
     #[test]
     fn verifies_a_settled_installation() {
-        assert_eq!(verify(Unsettled::Missing(Vec::new())), Ok(()));
+        assert!(verify(Unsettled::Missing(Vec::new())).is_ok());
     }
 
     #[test]
     fn names_a_component_the_installer_left_uninstalled() {
-        assert_eq!(
+        assert!(matches!(
             verify(Unsettled::Missing(ids(&[VC]))),
-            Err(Error::Unsettled(Unsettled::Missing(ids(&[VC]))))
-        );
+            Err(Error::Unsettled(value)) if value == Unsettled::Missing(ids(&[VC]))
+        ));
     }
 }

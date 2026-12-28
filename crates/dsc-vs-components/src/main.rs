@@ -15,9 +15,8 @@ use std::process::{Command, ExitCode, Output};
 
 /// The installer's directory, which holds both `vswhere.exe` and
 /// `setup.exe` wherever Visual Studio is installed.
-fn installer_dir() -> Result<PathBuf, String> {
-    let program_files =
-        std::env::var_os("ProgramFiles(x86)").ok_or("ProgramFiles(x86) isn't set")?;
+fn installer_dir() -> Result<PathBuf, Error> {
+    let program_files = std::env::var_os("ProgramFiles(x86)").ok_or(Error::ProgramFilesX86Unset)?;
     Ok(PathBuf::from(program_files)
         .join("Microsoft Visual Studio")
         .join("Installer"))
@@ -27,12 +26,15 @@ fn installer_dir() -> Result<PathBuf, String> {
 /// output off this process's stdout, which dsc reads as the result. The
 /// name takes the platform's executable suffix, so the tests' stubs serve
 /// off Windows too.
-fn run(program: &str, args: &[String]) -> Result<Output, String> {
+fn run(program: &'static str, args: &[String]) -> Result<Output, Error> {
     let executable = format!("{program}{}", std::env::consts::EXE_SUFFIX);
     Command::new(installer_dir()?.join(executable))
         .args(args)
         .output()
-        .map_err(|error| format!("couldn't run {program}: {error}"))
+        .map_err(|source| Error::ToolUnrunnable {
+            tool: program,
+            source,
+        })
 }
 
 /// The name dsc knows the resource by, which its messages carry.
@@ -52,7 +54,9 @@ fn render(event: &Event) -> String {
 /// `error` as the line dsc shows.
 fn render_error(error: &Error) -> String {
     match error {
-        Error::Effect(message) => message.clone(),
+        Error::ProgramFilesX86Unset => "ProgramFiles(x86) isn't set".to_owned(),
+        Error::ToolUnrunnable { tool, source } => format!("couldn't run {tool}: {source}"),
+        Error::VswhereFailed { printed } => format!("vswhere failed: {printed}"),
         Error::VswhereOutputUnreadable { error } => {
             format!("couldn't read vswhere's output: {error}")
         }
@@ -101,7 +105,7 @@ fn installer_failure(ended: &str, printed: &str) -> String {
 struct Live;
 
 impl Effects for Live {
-    fn vswhere(&self) -> Result<String, String> {
+    fn vswhere(&self) -> Result<String, Error> {
         let args = [
             "-all",
             "-prerelease",
@@ -118,14 +122,13 @@ impl Effects for Live {
         if output.status.success() {
             Ok(String::from_utf8_lossy(&output.stdout).into_owned())
         } else {
-            Err(format!(
-                "vswhere failed: {}",
-                String::from_utf8_lossy(&output.stderr).trim()
-            ))
+            Err(Error::VswhereFailed {
+                printed: String::from_utf8_lossy(&output.stderr).trim().to_owned(),
+            })
         }
     }
 
-    fn setup(&self, args: &[String]) -> Result<Ran, String> {
+    fn setup(&self, args: &[String]) -> Result<Ran, Error> {
         let output = run("setup", args)?;
         Ok((
             output.status.code(),
@@ -151,6 +154,17 @@ fn main() -> ExitCode {
 mod tests {
     use super::render_error;
     use dotfiles_dsc_vs_components::error::Error;
+
+    #[test]
+    fn words_an_installer_tool_that_could_not_run() {
+        assert_eq!(
+            render_error(&Error::ToolUnrunnable {
+                tool: "setup",
+                source: std::io::Error::other("not found")
+            }),
+            "couldn't run setup: not found"
+        );
+    }
 
     #[test]
     fn words_an_installer_failure_with_what_it_printed() {
