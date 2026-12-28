@@ -3,6 +3,7 @@
 //! system; tests replace it.
 
 use crate::Found;
+use crate::error::Error;
 use std::path::{Path, PathBuf};
 
 /// What the resource needs from outside the process.
@@ -15,7 +16,7 @@ pub trait Effects {
     /// # Errors
     ///
     /// When `path` can't be read for a reason other than its absence.
-    fn find(&self, path: &Path) -> Result<Found, String>;
+    fn find(&self, path: &Path) -> Result<Found, Error>;
 
     /// Removes the file at `path`; a reparse point goes, not what it points
     /// at.
@@ -23,5 +24,5 @@ pub trait Effects {
     /// # Errors
     ///
     /// When it can't be removed.
-    fn remove(&self, path: &Path) -> Result<(), String>;
+    fn remove(&self, path: &Path) -> Result<(), Error>;
 }

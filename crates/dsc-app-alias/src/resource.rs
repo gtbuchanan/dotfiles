@@ -3,6 +3,7 @@
 //! all through `Effects`.
 
 use crate::effects::Effects;
+use crate::error::Error;
 use crate::instance::Instance;
 use crate::{Found, Step, alias_path, in_desired_state, step};
 use dotfiles_dsc_resource::Resource;
@@ -25,30 +26,27 @@ impl<E: Effects> AppExecutionAlias<E> {
     /// # Errors
     ///
     /// When `LOCALAPPDATA` isn't set, or the name isn't one file name.
-    fn path(&self, instance: &Instance) -> Result<PathBuf, String> {
-        let local_app_data = self
-            .effects
-            .local_app_data()
-            .ok_or("LOCALAPPDATA isn't set")?;
+    fn path(&self, instance: &Instance) -> Result<PathBuf, Error> {
+        let local_app_data = self.effects.local_app_data().ok_or(Error::NoLocalAppData)?;
         alias_path(&local_app_data, &instance.name)
     }
 }
 
 impl<E: Effects> Resource for AppExecutionAlias<E> {
     type Instance = Instance;
-    type Error = String;
+    type Error = Error;
 
-    fn get(&self, instance: &Instance) -> Result<Instance, String> {
+    fn get(&self, instance: &Instance) -> Result<Instance, Error> {
         let found = self.effects.find(&self.path(instance)?)?;
         Ok(instance.report(found, None))
     }
 
-    fn test(&self, instance: &Instance) -> Result<Instance, String> {
+    fn test(&self, instance: &Instance) -> Result<Instance, Error> {
         let found = self.effects.find(&self.path(instance)?)?;
         Ok(instance.report(found, Some(in_desired_state(instance.exist, found))))
     }
 
-    fn set(&self, instance: &Instance) -> Result<Instance, String> {
+    fn set(&self, instance: &Instance) -> Result<Instance, Error> {
         let path = self.path(instance)?;
         let found = self.effects.find(&path)?;
         let after = match step(instance.exist, found)? {
@@ -67,10 +65,12 @@ mod tests {
     use super::AppExecutionAlias;
     use crate::Found;
     use crate::effects::Effects;
+    use crate::error::Error;
     use crate::fixtures::{instance, reported};
     use dotfiles_dsc_resource::Resource;
     use serde_json::json;
     use std::cell::RefCell;
+    use std::io;
     use std::path::{Path, PathBuf};
 
     /// One path's contents held in memory, which `remove` empties.
@@ -98,14 +98,17 @@ mod tests {
             self.local_app_data.clone()
         }
 
-        fn find(&self, _: &Path) -> Result<Found, String> {
+        fn find(&self, _: &Path) -> Result<Found, Error> {
             Ok(*self.found.borrow())
         }
 
-        fn remove(&self, path: &Path) -> Result<(), String> {
+        fn remove(&self, path: &Path) -> Result<(), Error> {
             self.removed.borrow_mut().push(path.to_path_buf());
             if self.failing {
-                return Err("couldn't remove the alias".to_owned());
+                return Err(Error::Undeletable {
+                    path: path.to_path_buf(),
+                    source: io::ErrorKind::PermissionDenied.into(),
+                });
             }
             *self.found.borrow_mut() = Found::Missing;
             Ok(())
@@ -127,12 +130,10 @@ mod tests {
             local_app_data: None,
             ..Fake::finding(Found::Alias)
         };
-        assert_eq!(
-            AppExecutionAlias::new(&fake)
-                .get(&instance(false))
-                .map(|_| ()),
-            Err("LOCALAPPDATA isn't set".to_owned())
-        );
+        assert!(matches!(
+            AppExecutionAlias::new(&fake).get(&instance(false)),
+            Err(Error::NoLocalAppData)
+        ));
     }
 
     #[test]
@@ -192,7 +193,10 @@ mod tests {
     #[test]
     fn refuses_to_set_a_missing_alias_wanted() {
         let fake = Fake::finding(Found::Missing);
-        assert!(AppExecutionAlias::new(&fake).set(&instance(true)).is_err());
+        assert!(matches!(
+            AppExecutionAlias::new(&fake).set(&instance(true)),
+            Err(Error::Uncreatable)
+        ));
     }
 
     #[test]
@@ -201,11 +205,10 @@ mod tests {
             failing: true,
             ..Fake::finding(Found::Alias)
         };
-        assert_eq!(
-            AppExecutionAlias::new(&fake)
-                .set(&instance(false))
-                .map(|_| ()),
-            Err("couldn't remove the alias".to_owned())
-        );
+        assert!(matches!(
+            AppExecutionAlias::new(&fake).set(&instance(false)),
+            Err(Error::Undeletable { path, .. })
+                if path == Path::new("local").join("Microsoft").join("WindowsApps").join("wt.exe")
+        ));
     }
 }

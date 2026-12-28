@@ -1,6 +1,7 @@
 //! What's at a path, read without following a reparse point there.
 
 use super::Found;
+use crate::error::Error;
 use std::os::windows::ffi::OsStrExt;
 use std::path::Path;
 use windows_sys::Win32::Foundation::{
@@ -20,7 +21,7 @@ const APP_EXEC_LINK: u32 = 0x8000_001B;
 /// # Errors
 ///
 /// When `path` can't be read for a reason other than its absence.
-pub fn find(path: &Path) -> Result<Found, String> {
+pub fn find(path: &Path) -> Result<Found, Error> {
     let wide: Vec<u16> = path.as_os_str().encode_wide().chain([0]).collect();
     /* SAFETY: all zeroes is a valid WIN32_FIND_DATAW, which FindFirstFileW
      * fills in. */
@@ -33,11 +34,10 @@ pub fn find(path: &Path) -> Result<Found, String> {
         return if error == ERROR_FILE_NOT_FOUND || error == ERROR_PATH_NOT_FOUND {
             Ok(Found::Missing)
         } else {
-            Err(format!(
-                "couldn't read {}: {}",
-                path.display(),
-                std::io::Error::from_raw_os_error(i32::try_from(error).unwrap_or(i32::MAX))
-            ))
+            Err(Error::Unreadable {
+                path: path.to_owned(),
+                source: std::io::Error::from_raw_os_error(i32::try_from(error).unwrap_or(i32::MAX)),
+            })
         };
     }
     /* SAFETY: the handle came from FindFirstFileW above. */
@@ -56,7 +56,7 @@ mod tests {
     #[test]
     fn finds_nothing_at_a_missing_path() {
         let dir = tempfile::tempdir().unwrap();
-        assert_eq!(find(&dir.path().join("wt.exe")), Ok(Found::Missing));
+        assert_eq!(find(&dir.path().join("wt.exe")).ok(), Some(Found::Missing));
     }
 
     #[test]
@@ -64,6 +64,6 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("wt.exe");
         std::fs::write(&path, b"").unwrap();
-        assert_eq!(find(&path), Ok(Found::Other));
+        assert_eq!(find(&path).ok(), Some(Found::Other));
     }
 }

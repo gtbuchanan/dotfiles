@@ -3,11 +3,13 @@
 //! installs under `WindowsApps` so its command runs from any `PATH`. Reading
 //! and deleting the path reaches it through `effects::Effects`.
 
+use error::Error;
 use std::path::{Path, PathBuf};
 
 #[cfg(windows)]
 pub mod alias;
 pub mod effects;
+pub mod error;
 #[cfg(test)]
 mod fixtures;
 mod instance;
@@ -17,16 +19,16 @@ pub mod resource;
 #[cfg(not(windows))]
 pub mod alias {
     use super::Found;
+    use crate::error::Error;
     use std::path::Path;
 
     /// # Errors
     ///
     /// Always, off Windows.
-    pub fn find(path: &Path) -> Result<Found, String> {
-        Err(format!(
-            "can't read {}: dsc-app-alias manages Windows app execution aliases only",
-            path.display()
-        ))
+    pub fn find(path: &Path) -> Result<Found, Error> {
+        Err(Error::OffWindows {
+            path: path.to_owned(),
+        })
     }
 }
 
@@ -37,7 +39,7 @@ pub mod alias {
 ///
 /// When `name` is anything but one file name, such as a path, which would
 /// reach outside that folder.
-pub fn alias_path(local_app_data: &Path, name: &str) -> Result<PathBuf, String> {
+pub fn alias_path(local_app_data: &Path, name: &str) -> Result<PathBuf, Error> {
     /* Checked by character rather than by Path's components, which treat `\`
      * as a separator on Windows alone. Wildcards are refused too, since
      * FindFirstFileW reads them as a pattern and would match another file. */
@@ -51,7 +53,9 @@ pub fn alias_path(local_app_data: &Path, name: &str) -> Result<PathBuf, String> 
             .join("WindowsApps")
             .join(name))
     } else {
-        Err(format!("{name} isn't an alias's file name"))
+        Err(Error::NotAFileName {
+            name: name.to_owned(),
+        })
     }
 }
 
@@ -86,12 +90,10 @@ pub fn in_desired_state(exist: bool, found: Found) -> bool {
 ///
 /// When the instance wants an alias that isn't there: only the app that owns
 /// one can install it.
-pub fn step(exist: bool, found: Found) -> Result<Step, String> {
+pub fn step(exist: bool, found: Found) -> Result<Step, Error> {
     match (exist, found) {
         (false, Found::Alias) => Ok(Step::Remove),
-        (true, Found::Missing | Found::Other) => {
-            Err("can't create an app execution alias: the app that owns it installs it".to_owned())
-        }
+        (true, Found::Missing | Found::Other) => Err(Error::Uncreatable),
         (false, Found::Missing | Found::Other) | (true, Found::Alias) => Ok(Step::Leave),
     }
 }
@@ -99,6 +101,7 @@ pub fn step(exist: bool, found: Found) -> Result<Step, String> {
 #[cfg(test)]
 mod tests {
     use super::{Found, Step, alias_path, in_desired_state, step};
+    use crate::error::Error;
     use std::path::Path;
 
     /* Expects Windows separators, which only Windows joins with. */
@@ -106,25 +109,29 @@ mod tests {
     #[test]
     fn keeps_an_alias_under_windows_apps() {
         assert_eq!(
-            alias_path(Path::new(r"C:\Users\me\AppData\Local"), "wt.exe"),
-            Ok(Path::new(r"C:\Users\me\AppData\Local\Microsoft\WindowsApps\wt.exe").to_path_buf())
+            alias_path(Path::new(r"C:\Users\me\AppData\Local"), "wt.exe").ok(),
+            Some(
+                Path::new(r"C:\Users\me\AppData\Local\Microsoft\WindowsApps\wt.exe").to_path_buf()
+            )
         );
     }
 
     #[test]
     fn refuses_a_name_that_reaches_another_folder() {
-        assert_eq!(
+        assert!(matches!(
             alias_path(Path::new(r"C:\Users\me\AppData\Local"), r"..\wt.exe"),
-            Err(r"..\wt.exe isn't an alias's file name".to_owned())
-        );
+            Err(Error::NotAFileName { name }) if name == r"..\wt.exe"
+        ));
     }
 
     #[test]
     fn refuses_a_name_that_findfirstfile_reads_as_a_pattern() {
         for name in ["wt.ex?", "*", "w<t.exe", "w>t.exe", "w\"t.exe", "w|t.exe"] {
-            assert_eq!(
-                alias_path(Path::new(r"C:\Users\me\AppData\Local"), name),
-                Err(format!("{name} isn't an alias's file name")),
+            assert!(
+                matches!(
+                    alias_path(Path::new(r"C:\Users\me\AppData\Local"), name),
+                    Err(Error::NotAFileName { name: refused }) if refused == name
+                ),
                 "{name}"
             );
         }
@@ -132,21 +139,21 @@ mod tests {
 
     #[test]
     fn refuses_a_name_with_a_control_character() {
-        assert_eq!(
+        assert!(matches!(
             alias_path(Path::new(r"C:\Users\me\AppData\Local"), "wt\t.exe"),
-            Err("wt\t.exe isn't an alias's file name".to_owned())
-        );
+            Err(Error::NotAFileName { name }) if name == "wt\t.exe"
+        ));
     }
 
     #[test]
     fn refuses_an_absolute_path() {
-        assert_eq!(
+        assert!(matches!(
             alias_path(
                 Path::new(r"C:\Users\me\AppData\Local"),
                 r"C:\Windows\wt.exe"
             ),
-            Err(r"C:\Windows\wt.exe isn't an alias's file name".to_owned())
-        );
+            Err(Error::NotAFileName { name }) if name == r"C:\Windows\wt.exe"
+        ));
     }
 
     #[test]
@@ -176,32 +183,29 @@ mod tests {
 
     #[test]
     fn removes_an_unwanted_alias() {
-        assert_eq!(step(false, Found::Alias), Ok(Step::Remove));
+        assert_eq!(step(false, Found::Alias).ok(), Some(Step::Remove));
     }
 
     #[test]
     fn leaves_something_else_at_the_path() {
-        assert_eq!(step(false, Found::Other), Ok(Step::Leave));
+        assert_eq!(step(false, Found::Other).ok(), Some(Step::Leave));
     }
 
     #[test]
     fn leaves_a_wanted_alias() {
-        assert_eq!(step(true, Found::Alias), Ok(Step::Leave));
+        assert_eq!(step(true, Found::Alias).ok(), Some(Step::Leave));
     }
 
     #[test]
     fn refuses_to_create_an_alias() {
-        assert_eq!(
+        assert!(matches!(
             step(true, Found::Missing),
-            Err("can't create an app execution alias: the app that owns it installs it".to_owned())
-        );
+            Err(Error::Uncreatable)
+        ));
     }
 
     #[test]
     fn refuses_to_create_an_alias_over_something_else() {
-        assert_eq!(
-            step(true, Found::Other),
-            Err("can't create an app execution alias: the app that owns it installs it".to_owned())
-        );
+        assert!(matches!(step(true, Found::Other), Err(Error::Uncreatable)));
     }
 }
