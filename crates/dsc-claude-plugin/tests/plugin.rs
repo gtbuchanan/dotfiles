@@ -47,6 +47,15 @@ fn stdout(output: &Output) -> String {
     String::from_utf8_lossy(&output.stdout).into_owned()
 }
 
+/// The last line `output` printed to stderr.
+fn last_error(output: &Output) -> String {
+    String::from_utf8_lossy(&output.stderr)
+        .lines()
+        .last()
+        .unwrap_or_default()
+        .to_owned()
+}
+
 #[test]
 fn tests_a_plugin_from_the_store_without_starting_claude() {
     let sandbox = fixture();
@@ -109,5 +118,58 @@ fn fails_a_set_whose_change_the_listing_does_not_show() {
 
     let output = run(&sandbox, "set", &installed());
 
-    assert!(!output.status.success());
+    assert_eq!(
+        last_error(&output),
+        "dsc-claude-plugin: Claude doesn't hold vtsls@lsps as declared after installing it"
+    );
+}
+
+#[test]
+fn fails_an_uninstall_the_listing_still_shows() {
+    let sandbox = fixture();
+    store(&sandbox, "user");
+    sandbox.answer_when(CLAUDE, &LIST, LISTED);
+
+    let output = run(
+        &sandbox,
+        "set",
+        &format!(r#"{{"plugin": "{PLUGIN}", "_exist": false}}"#),
+    );
+
+    assert_eq!(
+        last_error(&output),
+        "dsc-claude-plugin: Claude doesn't hold vtsls@lsps as declared after uninstalling it"
+    );
+}
+
+#[test]
+fn reports_a_listing_it_cannot_read() {
+    let sandbox = fixture();
+    sandbox.answer_when(CLAUDE, &LIST, "[");
+
+    let output = run(&sandbox, "get", &installed());
+
+    let last = last_error(&output);
+    assert!(
+        last.starts_with("dsc-claude-plugin: couldn't read Claude's plugins: "),
+        "{last}"
+    );
+}
+
+#[test]
+fn reports_no_claude_on_path() {
+    let sandbox = Sandbox::new();
+
+    let output = sandbox.output(
+        Command::new(env!("CARGO_BIN_EXE_dsc-claude-plugin"))
+            .args(["get", "--input", &installed()])
+            .env("CLAUDE_CONFIG_DIR", sandbox.root().join("config"))
+            .env("PATH", sandbox.root().join("bin")),
+    );
+
+    let last = last_error(&output);
+    assert!(
+        last.starts_with("dsc-claude-plugin: couldn't find claude: "),
+        "{last}"
+    );
 }

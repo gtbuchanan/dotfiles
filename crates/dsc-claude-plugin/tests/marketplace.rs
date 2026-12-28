@@ -49,6 +49,15 @@ fn stdout(output: &Output) -> String {
     String::from_utf8_lossy(&output.stdout).into_owned()
 }
 
+/// The last line `output` printed to stderr.
+fn last_error(output: &Output) -> String {
+    String::from_utf8_lossy(&output.stderr)
+        .lines()
+        .last()
+        .unwrap_or_default()
+        .to_owned()
+}
+
 #[test]
 fn tests_a_marketplace_from_the_store_without_starting_claude() {
     let sandbox = fixture();
@@ -96,7 +105,11 @@ fn refuses_to_replace_a_marketplace_the_store_records_from_another_repo() {
 
     let output = run(&sandbox, "set", PRESENT);
 
-    assert!(!output.status.success());
+    assert_eq!(
+        last_error(&output),
+        "dsc-claude-marketplace: the lsps marketplace is added from Fork/lsps, not \
+         Owner/lsps; remove it to add it from Owner/lsps, and reinstall its plugins"
+    );
 }
 
 #[test]
@@ -121,5 +134,63 @@ fn fails_a_set_whose_change_the_listing_does_not_show() {
 
     let output = run(&sandbox, "set", PRESENT);
 
-    assert!(!output.status.success());
+    assert_eq!(
+        last_error(&output),
+        "dsc-claude-marketplace: Claude doesn't list the lsps marketplace after adding it; \
+         check that its manifest names it so"
+    );
+}
+
+#[test]
+fn fails_a_removal_the_listing_still_shows() {
+    let sandbox = fixture();
+    store(&sandbox, "Owner/lsps");
+    sandbox.answer_when(CLAUDE, &LIST, LISTED);
+
+    let output = run(&sandbox, "set", r#"{"name": "lsps", "_exist": false}"#);
+
+    assert_eq!(
+        last_error(&output),
+        "dsc-claude-marketplace: Claude still lists the lsps marketplace after removing it \
+         from user settings; another scope may declare it"
+    );
+}
+
+#[test]
+fn refuses_a_kept_marketplace_without_a_repo() {
+    let sandbox = fixture();
+
+    let output = run(&sandbox, "test", r#"{"name": "lsps"}"#);
+
+    assert_eq!(
+        last_error(&output),
+        "dsc-claude-marketplace: a marketplace to keep added needs its repo"
+    );
+}
+
+#[test]
+fn reports_a_listing_it_cannot_read() {
+    let sandbox = fixture();
+    sandbox.answer_when(CLAUDE, &LIST, "[");
+
+    let output = run(&sandbox, "get", PRESENT);
+
+    let last = last_error(&output);
+    assert!(
+        last.starts_with("dsc-claude-marketplace: couldn't read Claude's marketplaces: "),
+        "{last}"
+    );
+}
+
+#[test]
+fn reports_claude_failing() {
+    let sandbox = Sandbox::new();
+    let _ = sandbox.failing_stub(CLAUDE, 1);
+
+    let output = run(&sandbox, "get", PRESENT);
+
+    assert_eq!(
+        last_error(&output),
+        "dsc-claude-marketplace: claude plugin marketplace list --json failed: "
+    );
 }
