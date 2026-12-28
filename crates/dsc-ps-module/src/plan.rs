@@ -3,6 +3,7 @@
 //! can be installed together, what to download, and whether the install
 //! left anything out.
 
+use crate::error::Error;
 use crate::gallery::{self, Package};
 use crate::instance::Instance;
 use crate::record;
@@ -22,7 +23,9 @@ pub(crate) struct Download {
 /// Whether `record`, the install record of one of `instance`'s modules,
 /// says it came from the instance's repository.
 pub(crate) fn installed(instance: &Instance, record: Option<&str>) -> bool {
-    record.is_some_and(|text| record::repository(text).as_deref() == Ok(&instance.repository))
+    record.is_some_and(|text| {
+        record::repository(text).is_ok_and(|repository| repository == instance.repository)
+    })
 }
 
 /// Rejects installing `missing` together when a package, as the feed
@@ -31,7 +34,7 @@ pub(crate) fn installed(instance: &Instance, record: Option<&str>) -> bool {
 /// # Errors
 ///
 /// Naming the first module whose dependencies the run leaves out.
-pub(crate) fn check(missing: &[Module], packages: &[Package]) -> Result<(), String> {
+pub(crate) fn check(missing: &[Module], packages: &[Package]) -> Result<(), Error> {
     missing
         .iter()
         .zip(packages)
@@ -63,13 +66,13 @@ pub(crate) fn downloads(
 /// # Errors
 ///
 /// When `cache` has no name.
-pub(crate) fn repository(cache: &Path) -> Result<String, String> {
+pub(crate) fn repository(cache: &Path) -> Result<String, Error> {
     /* The cache's unique name keeps this run's repository apart from any
      * other run's, including one a killed run left registered. */
     cache
         .file_name()
         .map(|name| name.to_string_lossy().into_owned())
-        .ok_or_else(|| "the cache has no name".to_owned())
+        .ok_or(Error::CacheUnnamed)
 }
 
 /// Rejects `after`, the modules still missing once `set` installed, unless
@@ -78,18 +81,13 @@ pub(crate) fn repository(cache: &Path) -> Result<String, String> {
 /// # Errors
 ///
 /// Naming each module left out.
-pub(crate) fn verify(after: &[Module]) -> Result<(), String> {
+pub(crate) fn verify(after: &[Module]) -> Result<(), Error> {
     if after.is_empty() {
         return Ok(());
     }
-    let names: Vec<String> = after
-        .iter()
-        .map(|module| format!("{} {}", module.name, module.version))
-        .collect();
-    Err(format!(
-        "Install-PSResource left {} uninstalled",
-        names.join(", ")
-    ))
+    Err(Error::LeftUninstalled {
+        modules: after.to_vec(),
+    })
 }
 
 #[cfg(test)]
@@ -122,13 +120,16 @@ mod tests {
     fn accepts_packages_whose_dependencies_install_with_them() {
         let missing = [module("tool"), module("base")];
         let packages = [package(&["base"]), package(&[])];
-        assert_eq!(check(&missing, &packages), Ok(()));
+        assert_eq!(check(&missing, &packages).ok(), Some(()));
     }
 
     #[test]
     fn rejects_a_package_depending_on_a_module_the_run_leaves_out() {
         let missing = [module("tool")];
-        assert!(check(&missing, &[package(&["base"])]).is_err());
+        assert!(matches!(
+            check(&missing, &[package(&["base"])]),
+            Err(Error::DependenciesUncovered { .. })
+        ));
     }
 
     #[test]
@@ -158,21 +159,21 @@ mod tests {
     #[test]
     fn names_the_repository_after_the_cache() {
         assert_eq!(
-            repository(Path::new("/tmp/dsc-ps-module-42")),
-            Ok("dsc-ps-module-42".to_owned())
+            repository(Path::new("/tmp/dsc-ps-module-42")).ok(),
+            Some("dsc-ps-module-42".to_owned())
         );
     }
 
     #[test]
     fn accepts_an_install_leaving_nothing_missing() {
-        assert_eq!(verify(&[]), Ok(()));
+        assert_eq!(verify(&[]).ok(), Some(()));
     }
 
     #[test]
     fn rejects_an_install_leaving_a_module_missing() {
-        assert_eq!(
+        assert!(matches!(
             verify(&[module("tool")]),
-            Err("Install-PSResource left tool 1.0.0 uninstalled".to_owned())
-        );
+            Err(Error::LeftUninstalled { modules }) if modules == [module("tool")]
+        ));
     }
 }

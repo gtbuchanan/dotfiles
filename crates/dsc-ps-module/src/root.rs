@@ -1,12 +1,13 @@
 //! Where `Install-PSResource -Scope CurrentUser` puts modules, read from the
 //! host. The binary's alone: the library takes the root as an argument.
 
+use dotfiles_dsc_ps_module::error::Error;
 use std::path::PathBuf;
 
 /// The module root on Windows: under the Documents known folder, which a
 /// host can redirect, such as to `OneDrive`.
 #[cfg(windows)]
-pub fn find() -> Result<PathBuf, String> {
+pub fn find() -> Result<PathBuf, Error> {
     use std::ffi::OsString;
     use std::os::windows::ffi::OsStringExt;
     use windows_sys::Win32::System::Com::CoTaskMemFree;
@@ -28,15 +29,15 @@ pub fn find() -> Result<PathBuf, String> {
             )))
         });
         CoTaskMemFree(path.cast());
-        documents.ok_or_else(|| format!("couldn't find the Documents folder: {status:#x}"))?
+        documents.ok_or(Error::NoDocuments { status })?
     };
     Ok(documents.join("PowerShell").join("Modules"))
 }
 
 /// The module root elsewhere.
 #[cfg(not(windows))]
-pub fn find() -> Result<PathBuf, String> {
-    let home = std::env::var_os("HOME").ok_or("HOME isn't set")?;
+pub fn find() -> Result<PathBuf, Error> {
+    let home = std::env::var_os("HOME").ok_or(Error::NoHome)?;
     Ok(dotfiles_dsc_ps_module::wanted::unix_module_root(
         std::path::Path::new(&home),
     ))

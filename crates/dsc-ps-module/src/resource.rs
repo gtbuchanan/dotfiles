@@ -3,6 +3,7 @@
 //! module is missing, and rewrites the records the install leaves.
 
 use crate::effects::Effects;
+use crate::error::Error;
 use crate::gallery;
 use crate::instance::Instance;
 use crate::plan;
@@ -33,7 +34,7 @@ impl<E: Effects> PSModule<E> {
         &self,
         instance: &Instance,
         missing: &[Module],
-    ) -> Result<Vec<gallery::Package>, String> {
+    ) -> Result<Vec<gallery::Package>, Error> {
         missing
             .iter()
             .map(|module| {
@@ -51,13 +52,13 @@ impl<E: Effects> PSModule<E> {
     ///
     /// When a package can't be fetched, isn't complete without a module the
     /// run leaves out, or fails to install.
-    fn install(&self, instance: &Instance, root: &Path, missing: &[Module]) -> Result<(), String> {
+    fn install(&self, instance: &Instance, root: &Path, missing: &[Module]) -> Result<(), Error> {
         let packages = self.packages(instance, missing)?;
         plan::check(missing, &packages)?;
         let cache = tempfile::Builder::new()
             .prefix("dsc-ps-module-")
             .tempdir()
-            .map_err(|error| format!("couldn't make a cache: {error}"))?;
+            .map_err(|source| Error::CacheUncreatable { source })?;
         for (module, download) in missing
             .iter()
             .zip(plan::downloads(instance, missing, &packages))
@@ -68,7 +69,13 @@ impl<E: Effects> PSModule<E> {
                     &cache.path().join(&download.file),
                     &download.digest,
                 )
-                .map_err(|error| format!("{} {}: {error}", module.name, module.version))?;
+                .map_err(|error| match error {
+                    Error::InstallStep(source) => Error::PackageUndownloadable {
+                        module: module.clone(),
+                        source,
+                    },
+                    error => error,
+                })?;
         }
         self.effects
             .install(cache.path(), &plan::repository(cache.path())?, missing)?;
@@ -91,29 +98,33 @@ fn observe(instance: &Instance, root: &Path) -> Vec<Module> {
 /// # Errors
 ///
 /// When the record can't be read, rewritten or written.
-fn point(instance: &Instance, path: &Path) -> Result<(), String> {
-    let text = fs::read_to_string(path)
-        .map_err(|error| format!("couldn't read {}: {error}", path.display()))?;
+fn point(instance: &Instance, path: &Path) -> Result<(), Error> {
+    let text = fs::read_to_string(path).map_err(|source| Error::RecordUnreadable {
+        path: path.to_owned(),
+        source,
+    })?;
     let rewritten = record::rewrite(&text, &instance.repository, &instance.repository_uri)?;
-    fs::write(path, rewritten)
-        .map_err(|error| format!("couldn't write {}: {error}", path.display()))
+    fs::write(path, rewritten).map_err(|source| Error::RecordUnwritable {
+        path: path.to_owned(),
+        source,
+    })
 }
 
 impl<E: Effects> Resource for PSModule<E> {
     type Instance = Instance;
-    type Error = String;
+    type Error = Error;
 
-    fn get(&self, instance: &Instance) -> Result<Instance, String> {
+    fn get(&self, instance: &Instance) -> Result<Instance, Error> {
         Ok(instance.report(observe(instance, &self.effects.root()?), None))
     }
 
-    fn test(&self, instance: &Instance) -> Result<Instance, String> {
+    fn test(&self, instance: &Instance) -> Result<Instance, Error> {
         let missing = observe(instance, &self.effects.root()?);
         let settled = missing.is_empty();
         Ok(instance.report(missing, Some(settled)))
     }
 
-    fn set(&self, instance: &Instance) -> Result<Instance, String> {
+    fn set(&self, instance: &Instance) -> Result<Instance, Error> {
         let root = self.effects.root()?;
         let before = observe(instance, &root);
         if before.is_empty() {
@@ -175,16 +186,16 @@ mod tests {
     }
 
     impl Effects for &Fake {
-        fn root(&self) -> Result<PathBuf, String> {
+        fn root(&self) -> Result<PathBuf, Error> {
             Ok(self.root.path().to_path_buf())
         }
 
-        fn metadata(&self, _url: &str) -> Result<String, String> {
+        fn metadata(&self, _url: &str) -> Result<String, Error> {
             self.fetched.set(self.fetched.get() + 1);
             Ok(self.entry.clone())
         }
 
-        fn download(&self, _url: &str, _file: &Path, _digest: &Digest) -> Result<(), String> {
+        fn download(&self, _url: &str, _file: &Path, _digest: &Digest) -> Result<(), Error> {
             self.downloaded.set(self.downloaded.get() + 1);
             Ok(())
         }
@@ -194,7 +205,7 @@ mod tests {
             _cache: &Path,
             repository: &str,
             modules: &[Module],
-        ) -> Result<(), String> {
+        ) -> Result<(), Error> {
             self.installs.set(self.installs.get() + 1);
             self.installed.borrow_mut().extend(modules.iter().cloned());
             if self.records {
@@ -242,7 +253,10 @@ mod tests {
             records: false,
             ..Fake::publishing(entry(&[]))
         };
-        assert!(PSModule::new(&fake).set(&instance(&["tool"])).is_err());
+        assert!(matches!(
+            PSModule::new(&fake).set(&instance(&["tool"])),
+            Err(Error::RecordUnreadable { .. })
+        ));
     }
 
     #[test]

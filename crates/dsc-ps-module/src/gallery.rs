@@ -1,6 +1,7 @@
 //! A `NuGet` v2 feed's side: where a package and its metadata live, and what
 //! the metadata says about the package.
 
+use crate::error::Error;
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
 use dotfiles_dsc_install::digest::Digest;
@@ -35,9 +36,9 @@ pub struct Package {
 ///
 /// When the entry isn't XML, lacks a hash, or hashes with anything but
 /// SHA-512.
-pub fn package(entry: &str) -> Result<Package, String> {
+pub fn package(entry: &str) -> Result<Package, Error> {
     let document = roxmltree::Document::parse(entry)
-        .map_err(|error| format!("couldn't read the feed's entry: {error}"))?;
+        .map_err(|source| Error::FeedEntryUnparsable { source })?;
     let property = |name: &str| {
         document
             .descendants()
@@ -47,15 +48,15 @@ pub fn package(entry: &str) -> Result<Package, String> {
     };
     let algorithm = property("PackageHashAlgorithm");
     if algorithm != "SHA512" {
-        return Err(format!(
-            "the feed hashes with {algorithm:?}, where SHA512 is expected"
-        ));
+        return Err(Error::HashAlgorithmUnsupported {
+            algorithm: algorithm.to_owned(),
+        });
     }
     let hash = STANDARD
         .decode(property("PackageHash"))
-        .map_err(|error| format!("couldn't read the feed's hash: {error}"))?;
+        .map_err(|source| Error::HashUndecodable { source })?;
     if hash.is_empty() {
-        return Err("the feed publishes no hash".to_owned());
+        return Err(Error::NoHash);
     }
     /* NuGet v2 joins dependencies with `|`, each `name:range:framework`. */
     let dependencies = property("Dependencies")
@@ -73,6 +74,7 @@ pub fn package(entry: &str) -> Result<Package, String> {
 #[cfg(test)]
 mod tests {
     use super::{Package, metadata_url, package, package_url};
+    use crate::error::Error;
     use dotfiles_dsc_install::digest::Digest;
 
     const FEED: &str = "https://www.powershellgallery.com/api/v2";
@@ -114,8 +116,8 @@ mod tests {
     #[test]
     fn reads_the_digest_as_hex() {
         assert_eq!(
-            package(&entry("<d:Dependencies></d:Dependencies>", "SHA512")),
-            Ok(Package {
+            package(&entry("<d:Dependencies></d:Dependencies>", "SHA512")).ok(),
+            Some(Package {
                 digest: Digest::Sha512(POSH_GIT_SHA512.to_owned()),
                 dependencies: Vec::new(),
             })
@@ -127,36 +129,46 @@ mod tests {
         let dependencies =
             "<d:Dependencies>Az.Accounts:[3.0.0, ):|Az.Advisor:[2.0.1, 2.0.1]:</d:Dependencies>";
         assert_eq!(
-            package(&entry(dependencies, "SHA512")).map(|package| package.dependencies),
-            Ok(vec!["Az.Accounts".to_owned(), "Az.Advisor".to_owned()])
+            package(&entry(dependencies, "SHA512"))
+                .map(|package| package.dependencies)
+                .ok(),
+            Some(vec!["Az.Accounts".to_owned(), "Az.Advisor".to_owned()])
         );
     }
 
     #[test]
     fn reads_no_dependencies_where_the_element_is_absent() {
         assert_eq!(
-            package(&entry("", "SHA512")).map(|package| package.dependencies),
-            Ok(Vec::new())
+            package(&entry("", "SHA512"))
+                .map(|package| package.dependencies)
+                .ok(),
+            Some(Vec::new())
         );
     }
 
     #[test]
     fn refuses_a_hash_by_another_algorithm() {
-        assert!(package(&entry("", "SHA256")).is_err());
+        assert!(matches!(
+            package(&entry("", "SHA256")),
+            Err(Error::HashAlgorithmUnsupported { algorithm }) if algorithm == "SHA256"
+        ));
     }
 
     #[test]
     fn refuses_an_entry_without_a_hash() {
-        assert_eq!(
+        assert!(matches!(
             package(
                 r#"<entry xmlns:d="d"><d:Id>posh-git</d:Id><d:PackageHashAlgorithm>SHA512</d:PackageHashAlgorithm></entry>"#
             ),
-            Err("the feed publishes no hash".to_owned())
-        );
+            Err(Error::NoHash)
+        ));
     }
 
     #[test]
     fn refuses_an_entry_that_is_not_xml() {
-        assert!(package("Not Found").is_err());
+        assert!(matches!(
+            package("Not Found"),
+            Err(Error::FeedEntryUnparsable { .. })
+        ));
     }
 }

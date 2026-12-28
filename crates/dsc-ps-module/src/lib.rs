@@ -4,6 +4,7 @@
 //! `effects::Effects`.
 
 pub mod effects;
+pub mod error;
 #[cfg(test)]
 mod fixtures;
 pub mod gallery;

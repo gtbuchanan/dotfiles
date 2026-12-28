@@ -1,5 +1,6 @@
 //! What an instance asks for, and how far the installed modules are from it.
 
+use crate::error::Error;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
@@ -67,22 +68,22 @@ pub fn require_dependencies(
     module: &Module,
     dependencies: &[String],
     installing: &[Module],
-) -> Result<(), String> {
+) -> Result<(), Error> {
     let uncovered = uncovered(dependencies, installing);
     if uncovered.is_empty() {
         Ok(())
     } else {
-        Err(format!(
-            "{} depends on {}, which this run doesn't install",
-            module.name,
-            uncovered.join(", ")
-        ))
+        Err(Error::DependenciesUncovered {
+            module: module.name.clone(),
+            dependencies: uncovered,
+        })
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::{Module, missing, record_path, require_dependencies, uncovered, unix_module_root};
+    use crate::error::Error;
     use std::path::Path;
 
     fn module(name: &str, version: &str) -> Module {
@@ -146,17 +147,18 @@ mod tests {
             module("Az.Advisor", "2.0.0"),
         ];
         assert_eq!(
-            require_dependencies(&modules[1], &["Az.Accounts".to_owned()], &modules),
-            Ok(())
+            require_dependencies(&modules[1], &["Az.Accounts".to_owned()], &modules).ok(),
+            Some(())
         );
     }
 
     #[test]
     fn refuses_a_module_with_a_dependency_the_run_lacks() {
         let modules = [module("Az.Advisor", "2.0.0")];
-        assert_eq!(
+        assert!(matches!(
             require_dependencies(&modules[0], &["Az.Accounts".to_owned()], &modules),
-            Err("Az.Advisor depends on Az.Accounts, which this run doesn't install".to_owned())
-        );
+            Err(Error::DependenciesUncovered { module, dependencies })
+                if module == "Az.Advisor" && dependencies == ["Az.Accounts"]
+        ));
     }
 }

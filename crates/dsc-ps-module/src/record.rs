@@ -2,12 +2,14 @@
 //! `PSGetModuleInfo.xml`: a PowerShell `CliXml` object whose string properties
 //! are `<S N="Name">value</S>` elements.
 
+use crate::error::Error;
+
 /// The repository `record` says the module was installed from.
 ///
 /// # Errors
 ///
 /// When the record isn't XML or names no repository.
-pub fn repository(record: &str) -> Result<String, String> {
+pub fn repository(record: &str) -> Result<String, Error> {
     let document = parse(record)?;
     let node = property(&document, "Repository")?;
     Ok(node.text().unwrap_or_default().to_owned())
@@ -18,7 +20,7 @@ pub fn repository(record: &str) -> Result<String, String> {
 /// # Errors
 ///
 /// When the record isn't XML or lacks either property to rewrite.
-pub fn rewrite(record: &str, repository: &str, uri: &str) -> Result<String, String> {
+pub fn rewrite(record: &str, repository: &str, uri: &str) -> Result<String, Error> {
     let document = parse(record)?;
     let mut edits = [
         (
@@ -41,19 +43,21 @@ pub fn rewrite(record: &str, repository: &str, uri: &str) -> Result<String, Stri
     Ok(rewritten)
 }
 
-fn parse(record: &str) -> Result<roxmltree::Document<'_>, String> {
-    roxmltree::Document::parse(record).map_err(|error| format!("couldn't read the record: {error}"))
+fn parse(record: &str) -> Result<roxmltree::Document<'_>, Error> {
+    roxmltree::Document::parse(record).map_err(|source| Error::RecordUnparsable { source })
 }
 
 /// The `<S N="{name}">` element of `document`.
 fn property<'a>(
     document: &'a roxmltree::Document<'a>,
     name: &str,
-) -> Result<roxmltree::Node<'a, 'a>, String> {
+) -> Result<roxmltree::Node<'a, 'a>, Error> {
     document
         .descendants()
         .find(|node| node.tag_name().name() == "S" && node.attribute("N") == Some(name))
-        .ok_or_else(|| format!("the record has no {name}"))
+        .ok_or_else(|| Error::RecordPropertyMissing {
+            name: name.to_owned(),
+        })
 }
 
 fn escape(value: &str) -> String {
@@ -66,6 +70,7 @@ fn escape(value: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::{repository, rewrite};
+    use crate::error::Error;
 
     /* A record trimmed from one Install-PSResource wrote from a local repository. */
     const LOCAL: &str = r#"<Objs Version="1.1.0.1" xmlns="http://schemas.microsoft.com/powershell/2004/04">
@@ -81,14 +86,15 @@ mod tests {
 
     #[test]
     fn reads_the_repository() {
-        assert_eq!(repository(LOCAL), Ok("dsc-ps-module-42".to_owned()));
+        assert_eq!(repository(LOCAL).ok(), Some("dsc-ps-module-42".to_owned()));
     }
 
     #[test]
     fn refuses_a_record_naming_no_repository() {
-        assert!(
-            repository(r#"<Objs><Obj><MS><S N="Name">posh-git</S></MS></Obj></Objs>"#).is_err()
-        );
+        assert!(matches!(
+            repository(r#"<Objs><Obj><MS><S N="Name">posh-git</S></MS></Obj></Objs>"#),
+            Err(Error::RecordPropertyMissing { name }) if name == "Repository"
+        ));
     }
 
     #[test]
@@ -99,8 +105,8 @@ mod tests {
             "https://www.powershellgallery.com/api/v2",
         );
         assert_eq!(
-            rewritten.and_then(|record| repository(&record)),
-            Ok("PSGallery".to_owned())
+            rewritten.and_then(|record| repository(&record)).ok(),
+            Some("PSGallery".to_owned())
         );
     }
 
@@ -111,13 +117,16 @@ mod tests {
                 LOCAL,
                 "PSGallery",
                 "https://www.powershellgallery.com/api/v2"
-            ),
-            Ok(LOCAL
-                .replace(
-                    "file:///C:/cache",
-                    "https://www.powershellgallery.com/api/v2"
-                )
-                .replace("dsc-ps-module-42", "PSGallery"))
+            )
+            .ok(),
+            Some(
+                LOCAL
+                    .replace(
+                        "file:///C:/cache",
+                        "https://www.powershellgallery.com/api/v2"
+                    )
+                    .replace("dsc-ps-module-42", "PSGallery")
+            )
         );
     }
 
@@ -138,7 +147,10 @@ mod tests {
                 "PSGallery",
                 "https://feed"
             )
-            .is_err()
+            .is_err_and(|error| matches!(
+                error,
+                Error::RecordPropertyMissing { name } if name == "RepositorySourceLocation"
+            ))
         );
     }
 }
