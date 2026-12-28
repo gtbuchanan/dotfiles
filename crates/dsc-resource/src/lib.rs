@@ -175,10 +175,68 @@ pub const fn is_true(value: &bool) -> bool {
     *value
 }
 
+/// `error` and each error beneath it through `source`, joined by `: `, so
+/// none is printed twice: a message words only its own part and leaves its
+/// cause to its source.
+#[must_use]
+pub fn render_chain<E: std::error::Error>(error: &E) -> String {
+    std::iter::successors(Some(error as &dyn std::error::Error), |error| {
+        error.source()
+    })
+    .map(ToString::to_string)
+    .collect::<Vec<_>>()
+    .join(": ")
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{Level, Log};
+    use super::{Level, Log, render_chain};
     use serde_json::{Value, json};
+    use std::io;
+
+    #[derive(Debug, thiserror::Error)]
+    #[error("couldn't read {name}")]
+    struct Unreadable {
+        name: &'static str,
+        source: io::Error,
+    }
+
+    #[derive(Debug, thiserror::Error)]
+    #[error("couldn't install vim")]
+    struct Uninstallable {
+        source: Unreadable,
+    }
+
+    #[test]
+    fn renders_an_error_without_a_source_as_its_message() {
+        assert_eq!(
+            render_chain(&io::Error::other("access denied")),
+            "access denied"
+        );
+    }
+
+    #[test]
+    fn renders_an_error_behind_its_source() {
+        let error = Unreadable {
+            name: "Path",
+            source: io::Error::other("access denied"),
+        };
+        assert_eq!(render_chain(&error), "couldn't read Path: access denied");
+    }
+
+    #[test]
+    fn renders_every_source_in_the_chain() {
+        let error = Uninstallable {
+            source: Unreadable {
+                name: "Path",
+                source: io::Error::other("access denied"),
+            },
+        };
+        assert_eq!(
+            render_chain(&error),
+            "couldn't install vim: couldn't read Path: access denied"
+        );
+    }
 
     fn line(level: Level, message: &str) -> Value {
         serde_json::from_str(&Log::new("dsc-thing").line(level, message)).expect("JSON")
