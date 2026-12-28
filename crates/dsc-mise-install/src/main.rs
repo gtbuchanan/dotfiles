@@ -23,17 +23,6 @@ fn render(event: &Event) -> String {
     }
 }
 
-/// `error` worded for dsc, which quotes it to whoever ran the configuration.
-fn render_error(error: &Error) -> String {
-    match error {
-        Error::MiseUnrunnable { source } => format!("couldn't run mise: {source}"),
-        Error::ListFailed { printed } => format!("mise ls failed: {printed}"),
-        Error::ListingUnreadable { source } => format!("couldn't read mise ls's output: {source}"),
-        Error::InstallFailed { printed } => format!("mise install failed: {printed}"),
-        Error::LeftMissing { tools } => format!("mise install left {} missing", tools.join(", ")),
-    }
-}
-
 /// Runs mise from `home` with `args`, keeping its output off this process's
 /// stdout, which dsc reads as the result. From home, only the global config
 /// is in scope, as a project's would pull its whole toolchain.
@@ -90,40 +79,9 @@ fn main() -> ExitCode {
         eprintln!("{NAME}: can't find the home directory");
         return ExitCode::FAILURE;
     };
-    dotfiles_dsc_resource::run(NAME, &MiseInstall::new(Live { home }), render_error)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::render_error;
-    use dotfiles_dsc_mise_install::error::Error;
-
-    #[test]
-    fn words_mise_that_could_not_run() {
-        let error = Error::MiseUnrunnable {
-            source: std::io::Error::other("not found"),
-        };
-        assert_eq!(render_error(&error), "couldn't run mise: not found");
-    }
-
-    #[test]
-    fn words_a_listing_that_is_not_json() {
-        let source = serde_json::from_str::<serde_json::Value>("mise ERROR").expect_err("not JSON");
-        let error = Error::ListingUnreadable { source };
-        assert_eq!(
-            render_error(&error),
-            "couldn't read mise ls's output: expected value at line 1 column 1"
-        );
-    }
-
-    #[test]
-    fn words_every_pin_left_missing() {
-        let error = Error::LeftMissing {
-            tools: vec!["fzf@0.76.0".to_owned(), "jq@1.8.2".to_owned()],
-        };
-        assert_eq!(
-            render_error(&error),
-            "mise install left fzf@0.76.0, jq@1.8.2 missing"
-        );
-    }
+    dotfiles_dsc_resource::run(
+        NAME,
+        &MiseInstall::new(Live { home }),
+        dotfiles_dsc_resource::render_chain,
+    )
 }

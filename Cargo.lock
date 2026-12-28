@@ -462,6 +462,7 @@ dependencies = [
  "dotfiles-test-utils",
  "serde",
  "serde_json",
+ "thiserror",
 ]
 
 [[package]]
