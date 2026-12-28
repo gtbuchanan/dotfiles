@@ -178,6 +178,8 @@ pub const fn is_true(value: &bool) -> bool {
 /// `error` and each error beneath it through `source`, joined by `: `, so
 /// none is printed twice: a message words only its own part and leaves its
 /// cause to its source.
+///
+/// `std::error::Report` prints the same line, but it is unstable.
 #[must_use]
 pub fn render_chain<E: std::error::Error>(error: &E) -> String {
     std::iter::successors(Some(error as &dyn std::error::Error), |error| {
