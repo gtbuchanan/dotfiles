@@ -1,8 +1,8 @@
 //! One instance of the `Dotfiles/GitHubReleaseAsset` resource, and what it
 //! says on its own about the build it wants.
 
+use crate::error::Error;
 use crate::release;
-use dotfiles_dsc_install::render::render_error;
 use dotfiles_dsc_install::unpack::{self, Unpack};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
@@ -82,20 +82,22 @@ impl Instance {
     }
 
     /// How long GitHub's confirmation of a mutable release stands.
-    pub(crate) fn check_every(&self) -> Result<Option<Duration>, String> {
+    pub(crate) fn check_every(&self) -> Result<Option<Duration>, Error> {
         self.check_every
             .as_deref()
             .map(|every| {
-                humantime::parse_duration(every)
-                    .map_err(|error| format!("checkEvery {every:?} isn't a duration: {error}"))
+                humantime::parse_duration(every).map_err(|source| Error::CheckEveryNotDuration {
+                    every: every.to_owned(),
+                    source,
+                })
             })
             .transpose()
     }
 
     /// How this instance's asset becomes its files.
-    pub(crate) fn unpack(&self) -> Result<Unpack, String> {
+    pub(crate) fn unpack(&self) -> Result<Unpack, Error> {
         unpack::unpack(self.strip_components, self.executable.as_deref())
-            .map_err(|error| render_error(&error))
+            .map_err(Error::InstallStep)
     }
 }
 
@@ -124,6 +126,7 @@ pub(crate) mod fixtures {
 #[cfg(test)]
 mod tests {
     use super::fixtures::instance;
+    use crate::error::Error;
     use serde_json::json;
     use std::path::Path;
     use std::time::Duration;
@@ -131,13 +134,19 @@ mod tests {
     #[test]
     fn reads_check_every_as_a_duration() {
         let instance = instance(Path::new("tool"), &json!({"checkEvery": "1h"}));
-        assert_eq!(instance.check_every(), Ok(Some(Duration::from_hours(1))));
+        assert_eq!(
+            instance.check_every().ok(),
+            Some(Some(Duration::from_hours(1)))
+        );
     }
 
     #[test]
     fn refuses_a_check_every_that_isnt_a_duration() {
         let instance = instance(Path::new("tool"), &json!({"checkEvery": "daily"}));
-        assert!(instance.check_every().is_err());
+        assert!(matches!(
+            instance.check_every(),
+            Err(Error::CheckEveryNotDuration { every, .. }) if every == "daily"
+        ));
     }
 
     #[test]

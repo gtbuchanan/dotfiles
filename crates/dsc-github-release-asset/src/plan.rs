@@ -2,6 +2,7 @@
 //! the resource found: whether GitHub must be asked, and what to do once it
 //! has or hasn't been.
 
+use crate::error::Error;
 use crate::instance::Instance;
 use crate::record::{self, Record};
 use crate::release::{Asset, Latest};
@@ -73,7 +74,7 @@ pub(crate) fn in_desired_state(facts: &Facts<'_>, latest: Option<&Asset>) -> boo
 ///
 /// When the desired build isn't installed and GitHub couldn't be reached to
 /// install it.
-pub(crate) fn decide(facts: &Facts<'_>, latest: Option<Asset>) -> Result<Action, String> {
+pub(crate) fn decide(facts: &Facts<'_>, latest: Option<Asset>) -> Result<Action, Error> {
     if !facts.instance.exist {
         return Ok(if facts.present {
             Action::Remove
@@ -85,8 +86,7 @@ pub(crate) fn decide(facts: &Facts<'_>, latest: Option<Asset>) -> Result<Action,
         return Ok(Action::Keep);
     }
     if !matches(facts, latest.as_ref()) {
-        let asset =
-            latest.ok_or("GitHub can't be reached, and the desired build isn't installed")?;
+        let asset = latest.ok_or(Error::GitHubUnreachableUninstalled)?;
         let record = Record {
             digest: asset.digest.clone(),
             tag: facts.instance.tag.clone(),
@@ -282,8 +282,8 @@ mod tests {
         let instance = with(&json!({}));
         let facts = facts(&instance, None);
         assert_eq!(
-            decide(&facts, Some(serving("aa", true))),
-            Ok(Action::Install {
+            decide(&facts, Some(serving("aa", true))).ok(),
+            Some(Action::Install {
                 asset: serving("aa", true),
                 record: Record {
                     digest: "aa".to_owned(),
@@ -307,21 +307,30 @@ mod tests {
     fn keeps_an_install_of_the_build_github_serves() {
         let instance = with(&mutable());
         let facts = facts(&instance, installed("aa", false, None));
-        assert_eq!(decide(&facts, Some(serving("aa", false))), Ok(Action::Keep));
+        assert_eq!(
+            decide(&facts, Some(serving("aa", false))).ok(),
+            Some(Action::Keep)
+        );
     }
 
     #[test]
     fn keeps_an_install_github_confirmed_recently_whatever_it_serves() {
         let instance = with(&json!({"requireImmutable": false, "checkEvery": "1h"}));
         let facts = facts(&instance, installed("aa", false, Some(NOW - 60)));
-        assert_eq!(decide(&facts, Some(serving("bb", false))), Ok(Action::Keep));
+        assert_eq!(
+            decide(&facts, Some(serving("bb", false))).ok(),
+            Some(Action::Keep)
+        );
     }
 
     #[test]
     fn fails_with_nothing_installed_when_github_is_unreachable() {
         let instance = with(&json!({}));
         let facts = facts(&instance, None);
-        assert!(decide(&facts, None).is_err());
+        assert!(matches!(
+            decide(&facts, None),
+            Err(Error::GitHubUnreachableUninstalled)
+        ));
     }
 
     #[test]
@@ -329,8 +338,8 @@ mod tests {
         let instance = with(&json!({"requireImmutable": false, "checkEvery": "1h"}));
         let facts = facts(&instance, installed("aa", false, Some(NOW - 7200)));
         assert_eq!(
-            decide(&facts, Some(serving("aa", false))),
-            Ok(Action::Confirm(Record {
+            decide(&facts, Some(serving("aa", false))).ok(),
+            Some(Action::Confirm(Record {
                 digest: "aa".to_owned(),
                 tag: "1.0.0".to_owned(),
                 immutable: false,
@@ -343,7 +352,7 @@ mod tests {
     fn removes_an_unwanted_install() {
         let instance = with(&json!({"_exist": false}));
         let facts = facts(&instance, installed("aa", true, None));
-        assert_eq!(decide(&facts, None), Ok(Action::Remove));
+        assert_eq!(decide(&facts, None).ok(), Some(Action::Remove));
     }
 
     #[test]
@@ -353,13 +362,13 @@ mod tests {
             present: true,
             ..facts(&instance, None)
         };
-        assert_eq!(decide(&facts, None), Ok(Action::Remove));
+        assert_eq!(decide(&facts, None).ok(), Some(Action::Remove));
     }
 
     #[test]
     fn keeps_nothing_installed_when_nothing_is_wanted() {
         let instance = with(&json!({"_exist": false}));
         let facts = facts(&instance, None);
-        assert_eq!(decide(&facts, None), Ok(Action::Keep));
+        assert_eq!(decide(&facts, None).ok(), Some(Action::Keep));
     }
 }

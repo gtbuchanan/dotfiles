@@ -3,6 +3,7 @@
 //! carries out what the plan decides, all through `Effects`.
 
 use crate::effects::Effects;
+use crate::error::Error;
 use crate::event::Event;
 use crate::instance::Instance;
 use crate::plan::{self, Action, Facts, Need, Operation};
@@ -28,7 +29,7 @@ impl<E: Effects> GitHubReleaseAsset<E> {
     /// # Errors
     ///
     /// When the instance's `checkEvery` or unpacking properties are invalid.
-    fn facts<'a>(&self, instance: &'a Instance) -> Result<Facts<'a>, String> {
+    fn facts<'a>(&self, instance: &'a Instance) -> Result<Facts<'a>, Error> {
         instance.unpack()?;
         Ok(Facts {
             instance,
@@ -46,7 +47,7 @@ impl<E: Effects> GitHubReleaseAsset<E> {
     ///
     /// When GitHub serves a build other than the one pinned, among the
     /// reasons `release::asset` gives.
-    fn latest(&self, instance: &Instance, need: &Need) -> Result<Option<Asset>, String> {
+    fn latest(&self, instance: &Instance, need: &Need) -> Result<Option<Asset>, Error> {
         if *need == Need::Nothing {
             return Ok(None);
         }
@@ -66,7 +67,7 @@ impl<E: Effects> GitHubReleaseAsset<E> {
     /// # Errors
     ///
     /// When the install, the record or the removal fails.
-    fn act(&self, instance: &Instance, action: Action) -> Result<(), String> {
+    fn act(&self, instance: &Instance, action: Action) -> Result<(), Error> {
         match action {
             Action::Keep => Ok(()),
             Action::Install { asset, record } => {
@@ -84,7 +85,7 @@ impl<E: Effects> GitHubReleaseAsset<E> {
             }
             Action::Confirm(record) => record::write(&instance.path, &record),
             Action::Remove => fs::remove_dir_all(&instance.path)
-                .map_err(|error| format!("couldn't remove the install: {error}")),
+                .map_err(|source| Error::InstallUndeletable { source }),
         }
     }
 }
@@ -98,20 +99,20 @@ fn state(instance: &Instance, in_desired_state: Option<bool>) -> Instance {
 
 impl<E: Effects> Resource for GitHubReleaseAsset<E> {
     type Instance = Instance;
-    type Error = String;
+    type Error = Error;
 
-    fn get(&self, instance: &Instance) -> Result<Instance, String> {
+    fn get(&self, instance: &Instance) -> Result<Instance, Error> {
         Ok(state(instance, None))
     }
 
-    fn test(&self, instance: &Instance) -> Result<Instance, String> {
+    fn test(&self, instance: &Instance) -> Result<Instance, Error> {
         let facts = self.facts(instance)?;
         let latest = self.latest(instance, &plan::need(&facts, Operation::Test))?;
         let in_desired_state = plan::in_desired_state(&facts, latest.as_ref());
         Ok(state(instance, Some(in_desired_state)))
     }
 
-    fn set(&self, instance: &Instance) -> Result<Instance, String> {
+    fn set(&self, instance: &Instance) -> Result<Instance, Error> {
         let facts = self.facts(instance)?;
         let latest = self.latest(instance, &plan::need(&facts, Operation::Set))?;
         self.act(instance, plan::decide(&facts, latest)?)?;
@@ -136,7 +137,8 @@ mod tests {
     /// Effects that answer the releases API with `release` and record each
     /// install, writing its record where the real install would.
     struct Fake {
-        release: Result<String, String>,
+        /// The release JSON GitHub serves, or none when it can't be reached.
+        release: Option<String>,
         asked: Cell<usize>,
         installs: RefCell<Vec<String>>,
         events: RefCell<Vec<Event>>,
@@ -154,7 +156,7 @@ mod tests {
                 }],
             });
             Self {
-                release: Ok(release.to_string()),
+                release: Some(release.to_string()),
                 asked: Cell::new(0),
                 installs: RefCell::new(Vec::new()),
                 events: RefCell::new(Vec::new()),
@@ -163,9 +165,18 @@ mod tests {
     }
 
     impl Effects for &Fake {
-        fn release(&self, _repo: &str, _tag: &str) -> Result<String, String> {
+        fn release(&self, repo: &str, tag: &str) -> Result<String, Error> {
             self.asked.set(self.asked.get() + 1);
-            self.release.clone()
+            self.release
+                .clone()
+                .ok_or_else(|| Error::ReleaseUnfetchable {
+                    repo: repo.to_owned(),
+                    tag: tag.to_owned(),
+                    source: dotfiles_dsc_install::error::Error::FetchFailed {
+                        url: "https://api.github.com".to_owned(),
+                        printed: String::new(),
+                    },
+                })
         }
 
         fn install(
@@ -174,10 +185,11 @@ mod tests {
             asset: &Asset,
             _unpack: &Unpack,
             record: &str,
-        ) -> Result<(), String> {
+        ) -> Result<(), Error> {
             self.installs.borrow_mut().push(asset.url.clone());
-            fs::create_dir_all(path).map_err(|error| error.to_string())?;
-            fs::write(path.join(record::STAMP), record).map_err(|error| error.to_string())
+            fs::create_dir_all(path).expect("the install directory");
+            fs::write(path.join(record::STAMP), record).expect("the record");
+            Ok(())
         }
 
         fn now(&self) -> SystemTime {
@@ -237,7 +249,7 @@ mod tests {
         let dir = tempfile::tempdir().expect("a temp directory");
         let fake = Fake::serving("bb", false);
         let actual = GitHubReleaseAsset::new(&fake).set(&at(&dir, &json!({"digest": "aa"})));
-        assert!(actual.is_err());
+        assert!(matches!(actual, Err(Error::PinMismatch { .. })));
     }
 
     #[test]
@@ -245,14 +257,11 @@ mod tests {
         let dir = tempfile::tempdir().expect("a temp directory");
         let fake = Fake::serving("aa", true);
         let _ = GitHubReleaseAsset::new(&fake).set(&at(&dir, &json!({})));
-        assert_eq!(
-            *fake.events.borrow(),
-            [Event::Downloading {
-                repo: "owner/tool".to_owned(),
-                tag: "1.0.0".to_owned(),
-                asset: "tool.tar.gz".to_owned(),
-            }]
-        );
+        assert!(matches!(
+            fake.events.borrow().as_slice(),
+            [Event::Downloading { repo, tag, asset }]
+                if repo == "owner/tool" && tag == "1.0.0" && asset == "tool.tar.gz"
+        ));
     }
 
     #[test]
@@ -269,16 +278,16 @@ mod tests {
     fn reports_github_unreachable() {
         let dir = tempfile::tempdir().expect("a temp directory");
         let fake = Fake {
-            release: Err("couldn't reach GitHub".to_owned()),
+            release: None,
             ..Fake::serving("aa", true)
         };
         let _ = GitHubReleaseAsset::new(&fake).test(&at(&dir, &json!({})));
-        assert_eq!(
-            *fake.events.borrow(),
+        assert!(matches!(
+            fake.events.borrow().as_slice(),
             [Event::Unreachable {
-                error: "couldn't reach GitHub".to_owned()
-            }]
-        );
+                error: Error::ReleaseUnfetchable { repo, tag, .. }
+            }] if repo == "owner/tool" && tag == "1.0.0"
+        ));
     }
 
     #[test]

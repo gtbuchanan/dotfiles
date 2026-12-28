@@ -1,6 +1,7 @@
 //! What GitHub's releases API reports about an asset, and whether an install
 //! matches it.
 
+use crate::error::Error;
 use serde::Deserialize;
 
 #[derive(Deserialize)]
@@ -44,24 +45,28 @@ pub enum Immutability {
 /// When the JSON isn't a release, it has no asset by that name, GitHub
 /// reports no sha256 for it, or `immutability` requires an immutable release
 /// and this one isn't.
-pub fn asset(release: &str, name: &str, immutability: Immutability) -> Result<Asset, String> {
-    let release: Release = serde_json::from_str(release)
-        .map_err(|error| format!("couldn't read the release: {error}"))?;
+pub fn asset(release: &str, name: &str, immutability: Immutability) -> Result<Asset, Error> {
+    let release: Release =
+        serde_json::from_str(release).map_err(|source| Error::ReleaseUnreadable { source })?;
     if matches!(immutability, Immutability::Required) && !release.immutable {
-        return Err(format!(
-            "GitHub doesn't report the release as immutable, so its {name} could be replaced"
-        ));
+        return Err(Error::ReleaseNotImmutable {
+            name: name.to_owned(),
+        });
     }
     let found = release
         .assets
         .into_iter()
         .find(|asset| asset.name == name)
-        .ok_or_else(|| format!("the release has no asset named {name}"))?;
+        .ok_or_else(|| Error::NoAsset {
+            name: name.to_owned(),
+        })?;
     let digest = found
         .digest
         .as_deref()
         .and_then(|digest| digest.strip_prefix("sha256:"))
-        .ok_or_else(|| format!("GitHub reports no sha256 for {name}"))?
+        .ok_or_else(|| Error::NoSha256 {
+            name: name.to_owned(),
+        })?
         .to_ascii_lowercase();
     Ok(Asset {
         url: found.browser_download_url,
@@ -75,12 +80,12 @@ pub fn asset(release: &str, name: &str, immutability: Immutability) -> Result<As
 /// # Errors
 ///
 /// When GitHub serves a build other than the one pinned.
-pub fn verified(asset: Asset, pinned: Option<&str>) -> Result<Asset, String> {
+pub fn verified(asset: Asset, pinned: Option<&str>) -> Result<Asset, Error> {
     match pinned {
-        Some(pinned) if !asset.digest.eq_ignore_ascii_case(pinned) => Err(format!(
-            "GitHub serves a build with sha256 {}, not the pinned {pinned}",
-            asset.digest
-        )),
+        Some(pinned) if !asset.digest.eq_ignore_ascii_case(pinned) => Err(Error::PinMismatch {
+            served: asset.digest,
+            pinned: pinned.to_owned(),
+        }),
         _ => Ok(asset),
     }
 }
@@ -111,6 +116,7 @@ pub fn in_desired_state(exist: bool, installed: Option<&str>, latest: Latest<'_>
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::error::Error;
 
     const IMMUTABLE: &str = r#"{
         "tag_name": "0.33.1",
@@ -147,8 +153,9 @@ mod tests {
                 RELEASE,
                 "WezTerm-windows-nightly.zip",
                 Immutability::Optional
-            ),
-            Ok(Asset {
+            )
+            .ok(),
+            Some(Asset {
                 url: "https://example.test/WezTerm-windows-nightly.zip".to_owned(),
                 digest: "1b8e69e4".to_owned(),
                 immutable: false,
@@ -158,37 +165,46 @@ mod tests {
 
     #[test]
     fn rejects_a_release_without_the_asset() {
-        assert!(asset(RELEASE, "WezTerm-linux-nightly.zip", Immutability::Optional).is_err());
+        assert!(matches!(
+            asset(RELEASE, "WezTerm-linux-nightly.zip", Immutability::Optional),
+            Err(Error::NoAsset { .. })
+        ));
     }
 
     #[test]
     fn rejects_an_asset_without_a_sha256() {
-        assert!(asset(RELEASE, "WezTerm-macos-nightly.zip", Immutability::Optional).is_err());
+        assert!(matches!(
+            asset(RELEASE, "WezTerm-macos-nightly.zip", Immutability::Optional),
+            Err(Error::NoSha256 { name }) if name == "WezTerm-macos-nightly.zip"
+        ));
     }
 
     #[test]
     fn refuses_a_release_without_immutability_when_required() {
-        assert!(
+        assert!(matches!(
             asset(
                 RELEASE,
                 "WezTerm-windows-nightly.zip",
                 Immutability::Required
-            )
-            .is_err()
-        );
+            ),
+            Err(Error::ReleaseNotImmutable { .. })
+        ));
     }
 
     #[test]
     fn refuses_a_release_marked_mutable_when_immutability_is_required() {
         let mutable = IMMUTABLE.replace(r#""immutable": true"#, r#""immutable": false"#);
-        assert!(asset(&mutable, "pkl-linux-aarch64", Immutability::Required).is_err());
+        assert!(matches!(
+            asset(&mutable, "pkl-linux-aarch64", Immutability::Required),
+            Err(Error::ReleaseNotImmutable { name }) if name == "pkl-linux-aarch64"
+        ));
     }
 
     #[test]
     fn serves_an_immutable_release_when_immutability_is_required() {
         assert_eq!(
-            asset(IMMUTABLE, "pkl-linux-aarch64", Immutability::Required),
-            Ok(Asset {
+            asset(IMMUTABLE, "pkl-linux-aarch64", Immutability::Required).ok(),
+            Some(Asset {
                 url: "https://example.test/pkl-linux-aarch64".to_owned(),
                 digest: "aa".to_owned(),
                 immutable: true,
@@ -206,23 +222,26 @@ mod tests {
 
     #[test]
     fn accepts_the_build_pinned() {
-        assert_eq!(verified(served("aa"), Some("aa")), Ok(served("aa")));
+        assert_eq!(verified(served("aa"), Some("aa")).ok(), Some(served("aa")));
     }
 
     #[test]
     fn accepts_a_pin_in_upper_case() {
         // GitHub's digests come back lowercased; a pin may not be written so.
-        assert_eq!(verified(served("aa"), Some("AA")), Ok(served("aa")));
+        assert_eq!(verified(served("aa"), Some("AA")).ok(), Some(served("aa")));
     }
 
     #[test]
     fn refuses_a_build_other_than_the_one_pinned() {
-        assert!(verified(served("aa"), Some("bb")).is_err());
+        assert!(matches!(
+            verified(served("aa"), Some("bb")),
+            Err(Error::PinMismatch { served, pinned }) if served == "aa" && pinned == "bb"
+        ));
     }
 
     #[test]
     fn accepts_any_build_with_nothing_pinned() {
-        assert_eq!(verified(served("aa"), None), Ok(served("aa")));
+        assert_eq!(verified(served("aa"), None).ok(), Some(served("aa")));
     }
 
     #[test]

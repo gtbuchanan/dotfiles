@@ -1,6 +1,7 @@
 //! What an install directory records about its build, and when that record
 //! settles the install without asking GitHub.
 
+use crate::error::Error;
 use dotfiles_dsc_install::swap;
 use serde::{Deserialize, Serialize};
 use std::fs;
@@ -22,9 +23,9 @@ pub fn read(dir: &Path) -> Option<Record> {
 /// # Errors
 ///
 /// When the record can't be serialized or written.
-pub fn write(dir: &Path, record: &Record) -> Result<(), String> {
+pub fn write(dir: &Path, record: &Record) -> Result<(), Error> {
     fs::write(dir.join(STAMP), record.render()?)
-        .map_err(|error| format!("couldn't record the install: {error}"))
+        .map_err(|source| Error::RecordUnwritable { source })
 }
 
 /// What an install directory records about the build in it.
@@ -47,10 +48,10 @@ impl Record {
     /// # Errors
     ///
     /// When the record can't be serialized.
-    pub fn render(&self) -> Result<String, String> {
+    pub fn render(&self) -> Result<String, Error> {
         serde_json::to_string(self)
             .map(|json| format!("{json}\n"))
-            .map_err(|error| format!("couldn't record the install: {error}"))
+            .map_err(|source| Error::RecordUnserializable { source })
     }
 
     /// The record `text`, the install directory's record file, holds, or none
@@ -171,8 +172,8 @@ mod tests {
             checked: None,
         };
         assert_eq!(
-            record.render(),
-            Ok("{\"digest\":\"aa\",\"tag\":\"0.33.1\",\"immutable\":true}\n".to_owned())
+            record.render().ok(),
+            Some("{\"digest\":\"aa\",\"tag\":\"0.33.1\",\"immutable\":true}\n".to_owned())
         );
     }
 
@@ -241,8 +242,8 @@ mod tests {
             checked: Some(1_800_000_000),
         };
         assert_eq!(
-            record.render(),
-            Ok("{\"digest\":\"aa\",\"tag\":\"nightly\",\"immutable\":false,\"checked\":1800000000}\n".to_owned())
+            record.render().ok(),
+            Some("{\"digest\":\"aa\",\"tag\":\"nightly\",\"immutable\":false,\"checked\":1800000000}\n".to_owned())
         );
     }
 

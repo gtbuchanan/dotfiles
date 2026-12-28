@@ -2,6 +2,7 @@
 //! process. The binary implements it with curl, tar and the system clock;
 //! tests replace it.
 
+use crate::error::Error;
 use crate::event::Event;
 use crate::release::Asset;
 use dotfiles_dsc_install::unpack::Unpack;
@@ -15,7 +16,7 @@ pub trait Effects {
     /// # Errors
     ///
     /// When GitHub can't be reached or doesn't answer.
-    fn release(&self, repo: &str, tag: &str) -> Result<String, String>;
+    fn release(&self, repo: &str, tag: &str) -> Result<String, Error>;
 
     /// Downloads `asset`, checks it against its digest, unpacks it as
     /// `unpack` says, and swaps it into `path` beside `record`.
@@ -29,7 +30,7 @@ pub trait Effects {
         asset: &Asset,
         unpack: &Unpack,
         record: &str,
-    ) -> Result<(), String>;
+    ) -> Result<(), Error>;
 
     /// The time now.
     fn now(&self) -> SystemTime;

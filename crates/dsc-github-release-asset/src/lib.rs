@@ -4,6 +4,7 @@
 
 pub mod auth;
 pub mod effects;
+pub mod error;
 pub mod event;
 mod instance;
 mod plan;
