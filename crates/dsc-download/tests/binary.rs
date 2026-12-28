@@ -117,3 +117,73 @@ fn reports_the_download_to_dsc_as_progress() {
         serde_json::json!({ "info": format!("dsc-download: downloading {url}") })
     );
 }
+
+#[test]
+fn refuses_to_strip_a_bare_executable() {
+    let sandbox = Sandbox::new();
+
+    let output = run(
+        &sandbox,
+        "test",
+        &instance(
+            &sandbox.root().join("tool"),
+            &serde_json::json!({"stripComponents": 1, "executable": "tool"}),
+        ),
+    );
+
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(
+        stderr.lines().last(),
+        Some("dsc-download: stripComponents can't apply to a bare executable"),
+        "{stderr}"
+    );
+}
+
+/* Nothing listens on port 9, so curl fails at once. */
+#[test]
+fn reports_a_download_curl_fails() {
+    let sandbox = Sandbox::new();
+    let mut instance: serde_json::Value = serde_json::from_str(&instance(
+        &sandbox.root().join("tool"),
+        &serde_json::json!({}),
+    ))
+    .expect("an instance");
+    instance["url"] = serde_json::json!("https://127.0.0.1:9/tool.tar.gz");
+
+    let output = run(&sandbox, "set", &instance.to_string());
+
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        stderr
+            .lines()
+            .last()
+            .is_some_and(|line| line.starts_with("dsc-download: curl failed: curl: ")),
+        "{stderr}"
+    );
+}
+
+/* A Windows path makes no file URL by prefixing `file://`. */
+#[cfg(unix)]
+#[test]
+fn refuses_a_download_with_another_sha256() {
+    let sandbox = Sandbox::new();
+    let archive = sandbox.root().join("tool.tar.gz");
+    fs::write(&archive, "abc").expect("an archive");
+    let mut instance: serde_json::Value = serde_json::from_str(&instance(
+        &sandbox.root().join("tool"),
+        &serde_json::json!({}),
+    ))
+    .expect("an instance");
+    instance["url"] = serde_json::json!(format!("file://{}", archive.display()));
+
+    let output = run(&sandbox, "set", &instance.to_string());
+
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(
+        stderr.lines().last(),
+        Some(
+            "dsc-download: the download's sha256 is ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad, but aa was expected"
+        ),
+        "{stderr}"
+    );
+}
