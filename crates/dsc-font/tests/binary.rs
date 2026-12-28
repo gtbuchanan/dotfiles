@@ -70,6 +70,42 @@ mod termux {
 
         assert_eq!(sandbox.runs("bin/termux-reload-settings"), 1);
     }
+
+    #[test]
+    fn refuses_a_font_name_that_is_a_path() {
+        let sandbox = fonts();
+
+        let output = run(
+            &sandbox,
+            "get",
+            &instance(&sandbox, &serde_json::json!({"termuxFont": "../Mono.ttf"})),
+        );
+
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert_eq!(
+            stderr.lines().last(),
+            Some(r#"dsc-font: termuxFont "../Mono.ttf" isn't a file name"#),
+            "{stderr}"
+        );
+    }
+
+    #[test]
+    fn refuses_a_font_missing_from_the_directory() {
+        let sandbox = fonts();
+
+        let output = run(
+            &sandbox,
+            "set",
+            &instance(&sandbox, &serde_json::json!({"termuxFont": "Sans.ttf"})),
+        );
+
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        let line = format!(
+            "dsc-font: {} has no font Sans.ttf",
+            sandbox.root().join("fonts").display()
+        );
+        assert_eq!(stderr.lines().last(), Some(line.as_str()), "{stderr}");
+    }
 }
 
 #[cfg(not(any(windows, target_os = "android")))]
@@ -101,8 +137,9 @@ mod elsewhere {
         );
 
         let stderr = String::from_utf8_lossy(&output.stderr);
-        assert!(
-            stderr.contains("termuxFont applies on Termux only"),
+        assert_eq!(
+            stderr.lines().last(),
+            Some("dsc-font: termuxFont applies on Termux only"),
             "{stderr}"
         );
     }
