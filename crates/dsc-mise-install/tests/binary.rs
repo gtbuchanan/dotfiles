@@ -124,7 +124,11 @@ fn fails_a_set_whose_install_leaves_a_pin_missing() {
 
     assert!(!output.status.success());
     let stderr = String::from_utf8_lossy(&output.stderr);
-    assert!(stderr.contains("ripgrep@16.0.0"), "{stderr}");
+    assert_eq!(
+        stderr.lines().last(),
+        Some("dsc-mise-install: mise install left ripgrep@16.0.0 missing"),
+        "{stderr}"
+    );
 }
 
 #[test]
@@ -136,7 +140,11 @@ fn fails_a_set_whose_install_fails() {
 
     assert!(!output.status.success());
     let stderr = String::from_utf8_lossy(&output.stderr);
-    assert!(stderr.contains("mise install failed"), "{stderr}");
+    assert_eq!(
+        stderr.lines().last(),
+        Some("dsc-mise-install: mise install failed: "),
+        "{stderr}"
+    );
 }
 
 /* A listing that fails, such as on a config mise can't read, is an error
@@ -152,7 +160,12 @@ fn fails_a_test_whose_listing_fails() {
 
     let output = run(&sandbox, "test");
 
-    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(
+        stderr.lines().last(),
+        Some("dsc-mise-install: mise ls failed: "),
+        "{stderr}"
+    );
 }
 
 #[cfg(unix)]
