@@ -174,7 +174,11 @@ fn fails_when_vswhere_fails() {
     );
 
     let stderr = String::from_utf8_lossy(&output.stderr);
-    assert!(stderr.contains("vswhere failed"), "{stderr}");
+    assert_eq!(
+        stderr.lines().last(),
+        Some("dsc-vs-components: vswhere failed: "),
+        "{stderr}"
+    );
 }
 
 /* Without -all, vswhere leaves out an installation an interrupted run left
@@ -235,7 +239,11 @@ fn fails_without_program_files_x86() {
     let output = sandbox.output(&mut command);
 
     let stderr = String::from_utf8_lossy(&output.stderr);
-    assert!(stderr.contains("ProgramFiles(x86) isn't set"), "{stderr}");
+    assert_eq!(
+        stderr.lines().last(),
+        Some("dsc-vs-components: ProgramFiles(x86) isn't set"),
+        "{stderr}"
+    );
 }
 
 #[test]
@@ -256,5 +264,33 @@ fn reports_an_install_to_dsc_as_progress() {
         serde_json::json!({
             "info": "dsc-vs-components: installing Microsoft.VisualStudio.Component.ClassDesigner"
         })
+    );
+}
+
+#[test]
+fn fails_without_vswhere_to_run() {
+    let sandbox = Sandbox::new();
+
+    let output = run(&sandbox, "test", &instance(r#""A.B""#, true));
+
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    let last = stderr.lines().last().unwrap_or_default();
+    assert!(
+        last.starts_with("dsc-vs-components: couldn't run vswhere: "),
+        "{stderr}"
+    );
+}
+
+#[test]
+fn fails_on_vswhere_output_that_is_not_json() {
+    let sandbox = fixture("not json");
+
+    let output = run(&sandbox, "test", &instance(r#""A.B""#, true));
+
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    let last = stderr.lines().last().unwrap_or_default();
+    assert!(
+        last.starts_with("dsc-vs-components: couldn't read vswhere's output: "),
+        "{stderr}"
     );
 }
