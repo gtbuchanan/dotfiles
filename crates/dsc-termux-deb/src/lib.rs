@@ -3,10 +3,12 @@
 //! `dpkg-query` and `apt-get` reaches it through `effects::Effects`.
 
 pub mod effects;
+pub mod error;
 mod instance;
 mod plan;
 pub mod resource;
 
+use crate::error::Error;
 use std::ffi::OsString;
 use std::path::Path;
 
@@ -17,9 +19,11 @@ use std::path::Path;
 ///
 /// When `path` is relative, which apt-get would read against whatever
 /// directory dsc runs it from.
-pub fn install_commands(path: &Path) -> Result<Vec<Vec<OsString>>, String> {
+pub fn install_commands(path: &Path) -> Result<Vec<Vec<OsString>>, Error> {
     if !path.is_absolute() {
-        return Err(format!("{} isn't an absolute path", path.display()));
+        return Err(Error::RelativePath {
+            path: path.to_owned(),
+        });
     }
     /*
      * The lists may predate a dependency's current version, which the mirror
@@ -75,6 +79,7 @@ fn is_installed(status: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::{install_commands, installed_version};
+    use crate::error::Error;
     use std::ffi::OsString;
     use std::path::Path;
 
@@ -103,7 +108,9 @@ mod tests {
     fn refuses_a_relative_path() {
         assert_eq!(
             install_commands(Path::new("claude-code-termux.deb")),
-            Err("claude-code-termux.deb isn't an absolute path".to_owned())
+            Err(Error::RelativePath {
+                path: "claude-code-termux.deb".into()
+            })
         );
     }
 

@@ -5,6 +5,7 @@
 
 use dotfiles_dsc_termux_deb::QUERY_FORMAT;
 use dotfiles_dsc_termux_deb::effects::Effects;
+use dotfiles_dsc_termux_deb::error::Error;
 use dotfiles_dsc_termux_deb::resource::Deb;
 use std::ffi::OsString;
 use std::process::{Command, ExitCode, Output};
@@ -56,6 +57,67 @@ impl Effects for Live {
     }
 }
 
+/// `error` as the line dsc shows.
+fn render_error(error: &Error) -> String {
+    match error {
+        Error::Effect(message) => message.clone(),
+        Error::RelativePath { path } => format!("{} isn't an absolute path", path.display()),
+        Error::WrongVersion {
+            path,
+            package,
+            installed,
+            wanted,
+        } => format!(
+            "installing {} left {package} at {}, not {wanted}",
+            path.display(),
+            installed.as_deref().unwrap_or("nothing")
+        ),
+    }
+}
+
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run("dsc-termux-deb", &Deb::new(Live), String::clone)
+    dotfiles_dsc_resource::run("dsc-termux-deb", &Deb::new(Live), render_error)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::render_error;
+    use dotfiles_dsc_termux_deb::error::Error;
+    use std::path::PathBuf;
+
+    #[test]
+    fn words_a_relative_path() {
+        assert_eq!(
+            render_error(&Error::RelativePath {
+                path: PathBuf::from("claude-code-termux.deb")
+            }),
+            "claude-code-termux.deb isn't an absolute path"
+        );
+    }
+
+    #[test]
+    fn words_the_version_an_install_left() {
+        assert_eq!(
+            render_error(&Error::WrongVersion {
+                path: PathBuf::from("/tmp/tool.deb"),
+                package: "tool".to_owned(),
+                installed: Some("0.9.0".to_owned()),
+                wanted: "1.0.0".to_owned(),
+            }),
+            "installing /tmp/tool.deb left tool at 0.9.0, not 1.0.0"
+        );
+    }
+
+    #[test]
+    fn words_an_install_that_left_nothing() {
+        assert_eq!(
+            render_error(&Error::WrongVersion {
+                path: PathBuf::from("/tmp/tool.deb"),
+                package: "tool".to_owned(),
+                installed: None,
+                wanted: "1.0.0".to_owned(),
+            }),
+            "installing /tmp/tool.deb left tool at nothing, not 1.0.0"
+        );
+    }
 }

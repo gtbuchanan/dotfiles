@@ -2,6 +2,7 @@
 //! installed: which apt-get commands to run, and whether they left the
 //! pinned version.
 
+use crate::error::Error;
 use crate::install_commands;
 use crate::instance::Instance;
 use std::ffi::OsString;
@@ -20,7 +21,7 @@ pub(crate) fn in_desired_state(instance: &Instance, installed: Option<&str>) -> 
 pub(crate) fn steps(
     instance: &Instance,
     installed: Option<&str>,
-) -> Result<Vec<Vec<OsString>>, String> {
+) -> Result<Vec<Vec<OsString>>, Error> {
     if in_desired_state(instance, installed) {
         Ok(Vec::new())
     } else {
@@ -34,17 +35,16 @@ pub(crate) fn steps(
 /// # Errors
 ///
 /// Naming the version the install left.
-pub(crate) fn verify(instance: &Instance, after: Option<&str>) -> Result<(), String> {
+pub(crate) fn verify(instance: &Instance, after: Option<&str>) -> Result<(), Error> {
     if in_desired_state(instance, after) {
         Ok(())
     } else {
-        Err(format!(
-            "installing {} left {} at {}, not {}",
-            instance.path.display(),
-            instance.package,
-            after.unwrap_or("nothing"),
-            instance.version
-        ))
+        Err(Error::WrongVersion {
+            path: instance.path.clone(),
+            package: instance.package.clone(),
+            installed: after.map(str::to_owned),
+            wanted: instance.version.clone(),
+        })
     }
 }
 
@@ -89,7 +89,15 @@ mod tests {
 
     #[test]
     fn rejects_an_install_that_left_another_version() {
-        let error = verify(&instance(), Some("0.9.0")).expect_err("a rejection");
-        assert!(error.contains("left tool at 0.9.0, not 1.0.0"), "{error}");
+        let instance = instance();
+        assert_eq!(
+            verify(&instance, Some("0.9.0")),
+            Err(Error::WrongVersion {
+                path: instance.path.clone(),
+                package: "tool".to_owned(),
+                installed: Some("0.9.0".to_owned()),
+                wanted: "1.0.0".to_owned(),
+            })
+        );
     }
 }

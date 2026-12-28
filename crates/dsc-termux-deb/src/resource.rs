@@ -3,6 +3,7 @@
 //! `Effects`.
 
 use crate::effects::Effects;
+use crate::error::Error;
 use crate::installed_version;
 use crate::instance::Instance;
 use crate::plan;
@@ -25,29 +26,33 @@ impl<E: Effects> Deb<E> {
     /// # Errors
     ///
     /// When `dpkg-query` can't be run.
-    fn installed(&self, instance: &Instance) -> Result<Option<String>, String> {
-        Ok(installed_version(&self.effects.query(&instance.package)?))
+    fn installed(&self, instance: &Instance) -> Result<Option<String>, Error> {
+        let printed = self
+            .effects
+            .query(&instance.package)
+            .map_err(Error::Effect)?;
+        Ok(installed_version(&printed))
     }
 }
 
 impl<E: Effects> Resource for Deb<E> {
     type Instance = Instance;
-    type Error = String;
+    type Error = Error;
 
-    fn get(&self, instance: &Instance) -> Result<Instance, String> {
+    fn get(&self, instance: &Instance) -> Result<Instance, Error> {
         Ok(instance.actual(self.installed(instance)?, None))
     }
 
-    fn test(&self, instance: &Instance) -> Result<Instance, String> {
+    fn test(&self, instance: &Instance) -> Result<Instance, Error> {
         let installed = self.installed(instance)?;
         let in_desired_state = plan::in_desired_state(instance, installed.as_deref());
         Ok(instance.actual(installed, Some(in_desired_state)))
     }
 
-    fn set(&self, instance: &Instance) -> Result<Instance, String> {
+    fn set(&self, instance: &Instance) -> Result<Instance, Error> {
         let before = self.installed(instance)?;
         for args in plan::steps(instance, before.as_deref())? {
-            self.effects.apt_get(&args)?;
+            self.effects.apt_get(&args).map_err(Error::Effect)?;
         }
         let after = self.installed(instance)?;
         plan::verify(instance, after.as_deref())?;
@@ -113,7 +118,10 @@ mod tests {
     #[test]
     fn fails_when_the_install_leaves_another_version() {
         let fake = Fake::answering(&["0.9.0\tii "]);
-        assert!(Deb::new(&fake).set(&instance()).is_err());
+        assert!(matches!(
+            Deb::new(&fake).set(&instance()),
+            Err(Error::WrongVersion { .. })
+        ));
     }
 
     #[test]
