@@ -28,7 +28,10 @@ fn render(event: &Event) -> String {
 /// `error` as the line dsc shows.
 fn render_error(error: &Error) -> String {
     match error {
-        Error::Effect(message) => message.clone(),
+        Error::CodeUnrunnable { source } => format!("couldn't run code: {source}"),
+        Error::CodeFailed { args, printed } => {
+            format!("code {} failed: {printed}", args.join(" "))
+        }
         Error::NoCode => "couldn't find code on PATH".to_owned(),
         Error::Unsettled(unsettled) => {
             let state = match unsettled {
@@ -51,22 +54,25 @@ fn find_code() -> Option<PathBuf> {
 /// The error for a `code` run with `args` that failed, carrying what it
 /// printed. `code` reports some failures on stdout, so stdout stands in
 /// where stderr is empty.
-fn failure(args: &[String], stdout: &str, stderr: &str) -> String {
+fn failure(args: &[String], stdout: &str, stderr: &str) -> Error {
     let printed = if stderr.trim().is_empty() {
         stdout
     } else {
         stderr
     };
-    format!("code {} failed: {}", args.join(" "), printed.trim())
+    Error::CodeFailed {
+        args: args.to_vec(),
+        printed: printed.trim().to_owned(),
+    }
 }
 
 /// Runs `code` at `program` with `args`, keeping its output off this
 /// process's stdout, which dsc reads as the result.
-fn run(program: &Path, args: &[String]) -> Result<Output, String> {
+fn run(program: &Path, args: &[String]) -> Result<Output, Error> {
     let output = Command::new(program)
         .args(args)
         .output()
-        .map_err(|error| format!("couldn't run code: {error}"))?;
+        .map_err(|source| Error::CodeUnrunnable { source })?;
     if output.status.success() {
         Ok(output)
     } else {
@@ -86,7 +92,7 @@ impl Effects for Live {
         LOG.info(&render(&event));
     }
 
-    fn list(&self) -> Result<Option<String>, String> {
+    fn list(&self) -> Result<Option<String>, Error> {
         find_code()
             .map(|code| {
                 let output = run(&code, &["--list-extensions".to_owned()])?;
@@ -95,8 +101,8 @@ impl Effects for Live {
             .transpose()
     }
 
-    fn code(&self, args: &[String]) -> Result<(), String> {
-        let code = find_code().ok_or("couldn't find code on PATH")?;
+    fn code(&self, args: &[String]) -> Result<(), Error> {
+        let code = find_code().ok_or(Error::NoCode)?;
         run(&code, args).map(|_| ())
     }
 }
@@ -107,7 +113,8 @@ fn main() -> ExitCode {
 
 #[cfg(test)]
 mod tests {
-    use super::failure;
+    use super::{failure, render_error};
+    use dotfiles_dsc_vscode_extension::error::Error;
 
     fn strings(strings: &[&str]) -> Vec<String> {
         strings.iter().map(|&string| string.to_owned()).collect()
@@ -115,21 +122,41 @@ mod tests {
 
     #[test]
     fn carries_stderr_into_a_failure() {
-        assert_eq!(
+        assert!(matches!(
             failure(&strings(&["--list-extensions"]), "", "boom\n"),
-            "code --list-extensions failed: boom"
-        );
+            Error::CodeFailed { printed, .. } if printed == "boom"
+        ));
     }
 
     #[test]
     fn carries_stdout_into_a_failure_without_stderr() {
-        assert_eq!(
+        assert!(matches!(
             failure(
                 &strings(&["--install-extension", "bad.id"]),
                 "Extension 'bad.id' not found.\n",
                 ""
             ),
+            Error::CodeFailed { printed, .. } if printed == "Extension 'bad.id' not found."
+        ));
+    }
+
+    #[test]
+    fn words_a_failed_run_with_its_arguments() {
+        let error = Error::CodeFailed {
+            args: strings(&["--install-extension", "bad.id"]),
+            printed: "Extension 'bad.id' not found.".to_owned(),
+        };
+        assert_eq!(
+            render_error(&error),
             "code --install-extension bad.id failed: Extension 'bad.id' not found."
         );
+    }
+
+    #[test]
+    fn words_code_that_could_not_run() {
+        let error = Error::CodeUnrunnable {
+            source: std::io::Error::other("denied"),
+        };
+        assert_eq!(render_error(&error), "couldn't run code: denied");
     }
 }

@@ -2,6 +2,7 @@
 //! process. The binary implements it with `code` as PATH finds it; tests
 //! replace it.
 
+use crate::error::Error;
 use crate::event::Event;
 
 /// What the resource needs from outside the process.
@@ -15,12 +16,12 @@ pub trait Effects {
     /// # Errors
     ///
     /// When `code` can't be run, or fails.
-    fn list(&self) -> Result<Option<String>, String>;
+    fn list(&self) -> Result<Option<String>, Error>;
 
     /// Runs `code` with `args`.
     ///
     /// # Errors
     ///
     /// When `code` isn't on PATH, can't be run, or fails.
-    fn code(&self, args: &[String]) -> Result<(), String>;
+    fn code(&self, args: &[String]) -> Result<(), Error>;
 }

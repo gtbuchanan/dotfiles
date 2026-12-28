@@ -28,7 +28,7 @@ impl<E: Effects> VSCodeExtension<E> {
     /// When `code` fails, or `instance` asks for extensions and VS Code
     /// isn't on PATH.
     fn observe(&self, instance: &Instance) -> Result<Unsettled, Error> {
-        let listing = self.effects.list().map_err(Error::Effect)?;
+        let listing = self.effects.list()?;
         plan::observe(instance, listing.as_deref())
     }
 }
@@ -59,9 +59,7 @@ impl<E: Effects> Resource for VSCodeExtension<E> {
                 extensions: extensions.clone(),
             },
         });
-        self.effects
-            .code(&settle_args(&before))
-            .map_err(Error::Effect)?;
+        self.effects.code(&settle_args(&before))?;
         let after = self.observe(instance)?;
         let reported = instance.report(&after, None);
         plan::verify(after)?;
@@ -112,7 +110,7 @@ mod tests {
             self.events.borrow_mut().push(event);
         }
 
-        fn list(&self) -> Result<Option<String>, String> {
+        fn list(&self) -> Result<Option<String>, Error> {
             Ok(self
                 .listings
                 .borrow_mut()
@@ -121,10 +119,13 @@ mod tests {
                 .map(str::to_owned))
         }
 
-        fn code(&self, args: &[String]) -> Result<(), String> {
+        fn code(&self, args: &[String]) -> Result<(), Error> {
             self.runs.borrow_mut().push(args.to_vec());
             if self.failing {
-                Err("code failed".to_owned())
+                Err(Error::CodeFailed {
+                    args: args.to_vec(),
+                    printed: "code failed".to_owned(),
+                })
             } else {
                 Ok(())
             }
@@ -202,19 +203,19 @@ mod tests {
             failing: true,
             ..Fake::listing(&[Some("")])
         };
-        assert_eq!(
-            VSCodeExtension::new(&fake).set(&wanted()).map(|_| ()),
-            Err(Error::Effect("code failed".to_owned()))
-        );
+        assert!(matches!(
+            VSCodeExtension::new(&fake).set(&wanted()),
+            Err(Error::CodeFailed { printed, .. }) if printed == "code failed"
+        ));
     }
 
     #[test]
     fn fails_to_set_when_code_leaves_an_extension_missing() {
         let fake = Fake::listing(&[Some(""), Some("a.a\n")]);
-        assert_eq!(
-            VSCodeExtension::new(&fake).set(&wanted()).map(|_| ()),
-            Err(Error::Unsettled(Unsettled::Missing(vec!["b.b".to_owned()])))
-        );
+        assert!(matches!(
+            VSCodeExtension::new(&fake).set(&wanted()),
+            Err(Error::Unsettled(left)) if left == Unsettled::Missing(vec!["b.b".to_owned()])
+        ));
     }
 
     #[test]

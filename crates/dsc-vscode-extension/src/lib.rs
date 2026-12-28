@@ -119,8 +119,9 @@ mod tests {
                 &ids(&["redhat.vscode-yaml"]),
                 true,
                 Some(&set(&["vitest.explorer"]))
-            ),
-            Ok(Unsettled::Missing(ids(&["redhat.vscode-yaml"])))
+            )
+            .ok(),
+            Some(Unsettled::Missing(ids(&["redhat.vscode-yaml"])))
         );
     }
 
@@ -131,14 +132,18 @@ mod tests {
                 &ids(&["DavidAnson.vscode-markdownlint"]),
                 true,
                 Some(&set(&["davidanson.vscode-markdownlint"]))
-            ),
-            Ok(Unsettled::Missing(Vec::new()))
+            )
+            .ok(),
+            Some(Unsettled::Missing(Vec::new()))
         );
     }
 
     #[test]
     fn refuses_a_wanted_list_without_vs_code() {
-        assert_eq!(unsettled(&ids(&["a.a"]), true, None), Err(Error::NoCode));
+        assert!(matches!(
+            unsettled(&ids(&["a.a"]), true, None),
+            Err(Error::NoCode)
+        ));
     }
 
     #[test]
@@ -148,8 +153,9 @@ mod tests {
                 &ids(&["redhat.vscode-yaml"]),
                 false,
                 Some(&set(&["redhat.vscode-yaml"]))
-            ),
-            Ok(Unsettled::Present(ids(&["redhat.vscode-yaml"])))
+            )
+            .ok(),
+            Some(Unsettled::Present(ids(&["redhat.vscode-yaml"])))
         );
     }
 
@@ -160,8 +166,9 @@ mod tests {
                 &ids(&["DavidAnson.vscode-markdownlint"]),
                 false,
                 Some(&set(&["davidanson.vscode-markdownlint"]))
-            ),
-            Ok(Unsettled::Present(ids(&["DavidAnson.vscode-markdownlint"])))
+            )
+            .ok(),
+            Some(Unsettled::Present(ids(&["DavidAnson.vscode-markdownlint"])))
         );
     }
 
@@ -172,16 +179,17 @@ mod tests {
                 &ids(&["redhat.vscode-yaml"]),
                 false,
                 Some(&set(&["vitest.explorer"]))
-            ),
-            Ok(Unsettled::Present(Vec::new()))
+            )
+            .ok(),
+            Some(Unsettled::Present(Vec::new()))
         );
     }
 
     #[test]
     fn settles_an_absent_list_without_vs_code() {
         assert_eq!(
-            unsettled(&ids(&["a.a"]), false, None),
-            Ok(Unsettled::Present(Vec::new()))
+            unsettled(&ids(&["a.a"]), false, None).ok(),
+            Some(Unsettled::Present(Vec::new()))
         );
     }
 
