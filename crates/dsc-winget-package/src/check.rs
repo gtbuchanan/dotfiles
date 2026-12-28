@@ -125,33 +125,31 @@ mod tests {
 
     #[test]
     fn finds_a_package_winget_lists() {
-        assert_eq!(listed(Some(0), ""), Ok(true));
+        assert_eq!(listed(Some(0), "").ok(), Some(true));
     }
 
     #[test]
     fn finds_no_package_winget_has_none_installed_matching() {
-        assert_eq!(listed(Some(0x8A15_0014_u32.cast_signed()), ""), Ok(false));
+        assert_eq!(
+            listed(Some(0x8A15_0014_u32.cast_signed()), "").ok(),
+            Some(false)
+        );
     }
 
     #[test]
     fn fails_on_any_other_exit_code() {
-        assert_eq!(
+        assert!(matches!(
             listed(Some(1), "boom\n"),
-            Err(Error::ListFailed {
-                code: 1,
-                printed: "boom".to_owned()
-            })
-        );
+            Err(Error::ListFailed { code, printed }) if code == 1 && printed == "boom"
+        ));
     }
 
     #[test]
     fn fails_when_winget_was_killed() {
-        assert_eq!(
+        assert!(matches!(
             listed(None, "boom\n"),
-            Err(Error::ListKilled {
-                printed: "boom".to_owned()
-            })
-        );
+            Err(Error::ListKilled { printed }) if printed == "boom"
+        ));
     }
 
     #[test]
@@ -159,8 +157,9 @@ mod tests {
         assert_eq!(
             installed("Git.Git", Some(&set(&["git.git"])), |_| Ok::<_, Error>(
                 false
-            )),
-            Ok(true)
+            ))
+            .ok(),
+            Some(true)
         );
     }
 
@@ -183,16 +182,17 @@ mod tests {
                 "OpenJS.NodeJS.LTS",
                 Some(&set(&["openjs.nodejs.24"])),
                 |id| { Ok::<_, Error>(id == "OpenJS.NodeJS.LTS") }
-            ),
-            Ok(true)
+            )
+            .ok(),
+            Some(true)
         );
     }
 
     #[test]
     fn asks_winget_about_every_package_without_an_export() {
         assert_eq!(
-            installed("Git.Git", None, |id| Ok::<_, Error>(id == "Git.Git")),
-            Ok(true)
+            installed("Git.Git", None, |id| Ok::<_, Error>(id == "Git.Git")).ok(),
+            Some(true)
         );
     }
 }

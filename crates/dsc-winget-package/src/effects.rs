@@ -2,6 +2,7 @@
 //! process. The binary implements it with winget and temporary files; tests
 //! replace it.
 
+use crate::error::Error;
 use crate::event::Event;
 
 /// What the resource needs from outside the process.
@@ -19,26 +20,26 @@ pub trait Effects {
     /// # Errors
     ///
     /// When winget can't be run.
-    fn list(&self, id: &str, source: &str) -> Result<(Option<i32>, String), String>;
+    fn list(&self, id: &str, source: &str) -> Result<(Option<i32>, String), Error>;
 
     /// What `winget source export` prints.
     ///
     /// # Errors
     ///
     /// When winget can't be run.
-    fn sources(&self) -> Result<String, String>;
+    fn sources(&self) -> Result<String, Error>;
 
     /// Runs one `winget import` of `document`.
     ///
     /// # Errors
     ///
     /// When the document can't be written, or the import fails.
-    fn import(&self, document: &str) -> Result<(), String>;
+    fn import(&self, document: &str) -> Result<(), Error>;
 
     /// Runs winget with `args`.
     ///
     /// # Errors
     ///
     /// When winget can't be run, or fails.
-    fn run(&self, args: &[String]) -> Result<(), String>;
+    fn run(&self, args: &[String]) -> Result<(), Error>;
 }

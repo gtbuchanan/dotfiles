@@ -38,10 +38,7 @@ impl<E: Effects> WinGetPackage<E> {
             .and_then(|json| exported(&json).ok());
         unsettled(&instance.packages, instance.exist, |id| {
             installed(id, exported.as_ref(), |id| {
-                let (code, printed) = self
-                    .effects
-                    .list(id, &instance.source)
-                    .map_err(Error::Effect)?;
+                let (code, printed) = self.effects.list(id, &instance.source)?;
                 listed(code, &printed)
             })
         })
@@ -72,17 +69,15 @@ impl<E: Effects> Resource for WinGetPackage<E> {
          * source export` reports it. */
         let packages = ids(&before);
         if let Unsettled::Missing(missing) = &before {
-            let printed = self.effects.sources().map_err(Error::Effect)?;
+            let printed = self.effects.sources()?;
             let details = source_details(&printed, &instance.source)?;
             self.effects.report(Event::Installing { packages });
-            self.effects
-                .import(&import_document(&details, missing))
-                .map_err(Error::Effect)?;
+            self.effects.import(&import_document(&details, missing))?;
         } else {
             self.effects.report(Event::Uninstalling { packages });
         }
         for args in uninstalls(&before, &instance.source) {
-            self.effects.run(&args).map_err(Error::Effect)?;
+            self.effects.run(&args)?;
         }
         let after = self.observe(instance)?;
         let reported = instance.report(&after, None);
@@ -166,7 +161,7 @@ mod tests {
             })
         }
 
-        fn list(&self, id: &str, _: &str) -> Result<(Option<i32>, String), String> {
+        fn list(&self, id: &str, _: &str) -> Result<(Option<i32>, String), Error> {
             self.lists.set(self.lists.get() + 1);
             if self.list_failing {
                 return Ok((Some(1), "boom".to_owned()));
@@ -178,15 +173,18 @@ mod tests {
             ))
         }
 
-        fn sources(&self) -> Result<String, String> {
+        fn sources(&self) -> Result<String, Error> {
             Ok(SOURCES.to_owned())
         }
 
-        fn import(&self, document: &str) -> Result<(), String> {
+        fn import(&self, document: &str) -> Result<(), Error> {
             let document: Value = serde_json::from_str(document).expect("an import document");
             self.imports.borrow_mut().push(document.clone());
             if self.changes == Changes::Fail {
-                return Err("winget import failed".to_owned());
+                return Err(Error::WingetFailed {
+                    args: vec!["import".to_owned()],
+                    printed: "winget import failed".to_owned(),
+                });
             }
             if self.changes == Changes::Apply {
                 for package in document["Sources"][0]["Packages"]
@@ -200,10 +198,13 @@ mod tests {
             Ok(())
         }
 
-        fn run(&self, args: &[String]) -> Result<(), String> {
+        fn run(&self, args: &[String]) -> Result<(), Error> {
             self.runs.borrow_mut().push(args.to_vec());
             if self.changes == Changes::Fail {
-                return Err("winget uninstall failed".to_owned());
+                return Err(Error::WingetFailed {
+                    args: args.to_vec(),
+                    printed: "winget uninstall failed".to_owned(),
+                });
             }
             if self.changes == Changes::Apply
                 && let [verb, flag, id, ..] = args
@@ -311,10 +312,10 @@ mod tests {
             changes: Changes::Fail,
             ..Fake::default()
         };
-        assert_eq!(
-            WinGetPackage::new(&fake).set(&git()).map(|_| ()),
-            Err(Error::Effect("winget import failed".to_owned()))
-        );
+        assert!(matches!(
+            WinGetPackage::new(&fake).set(&git()),
+            Err(Error::WingetFailed { printed, .. }) if printed == "winget import failed"
+        ));
     }
 
     #[test]
@@ -324,10 +325,10 @@ mod tests {
             ..Fake::holding(&["Git.Git"])
         };
         let absent = instance(json!({"packages": ["Git.Git"], "_exist": false}));
-        assert_eq!(
-            WinGetPackage::new(&fake).set(&absent).map(|_| ()),
-            Err(Error::Effect("winget uninstall failed".to_owned()))
-        );
+        assert!(matches!(
+            WinGetPackage::new(&fake).set(&absent),
+            Err(Error::WingetFailed { printed, .. }) if printed == "winget uninstall failed"
+        ));
     }
 
     #[test]
@@ -336,12 +337,11 @@ mod tests {
             changes: Changes::Ignore,
             ..Fake::default()
         };
-        assert_eq!(
-            WinGetPackage::new(&fake).set(&git()).map(|_| ()),
-            Err(Error::Unsettled(Unsettled::Missing(vec![Package::Id(
-                "Git.Git".to_owned()
-            )])))
-        );
+        assert!(matches!(
+            WinGetPackage::new(&fake).set(&git()),
+            Err(Error::Unsettled(Unsettled::Missing(packages)))
+                if packages == [Package::Id("Git.Git".to_owned())]
+        ));
     }
 
     #[test]

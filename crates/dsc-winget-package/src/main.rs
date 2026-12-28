@@ -27,7 +27,13 @@ fn render(event: &Event) -> String {
 /// `error` as the line dsc shows.
 fn render_error(error: &Error) -> String {
     match error {
-        Error::Effect(message) => message.clone(),
+        Error::WingetUnrunnable { source } => format!("couldn't run winget: {source}"),
+        Error::WingetFailed { args, printed } => {
+            format!("winget {} failed: {printed}", args.join(" "))
+        }
+        Error::ImportUnwritable { path, source } => {
+            format!("couldn't write {}: {source}", path.display())
+        }
         Error::ListFailed { code, printed } => {
             format!("winget list failed with 0x{code:08X}: {printed}")
         }
@@ -46,11 +52,11 @@ fn render_error(error: &Error) -> String {
 /// Runs winget with `args`, keeping its output off this process's stdout,
 /// which dsc reads as the result. winget is run by bare name: it's an app
 /// execution alias, which the OS resolves where a file lookup may not.
-fn winget(args: &[&str]) -> Result<Output, String> {
+fn winget(args: &[&str]) -> Result<Output, Error> {
     Command::new("winget")
         .args(args)
         .output()
-        .map_err(|error| format!("couldn't run winget: {error}"))
+        .map_err(|source| Error::WingetUnrunnable { source })
 }
 
 /// The resource's effects as the binary has them: winget, and temporary
@@ -82,7 +88,7 @@ impl Effects for Live {
             .and(read.ok())
     }
 
-    fn list(&self, id: &str, source: &str) -> Result<(Option<i32>, String), String> {
+    fn list(&self, id: &str, source: &str) -> Result<(Option<i32>, String), Error> {
         let output = winget(&[
             "list",
             "--id",
@@ -99,38 +105,56 @@ impl Effects for Live {
         ))
     }
 
-    fn sources(&self) -> Result<String, String> {
+    fn sources(&self) -> Result<String, Error> {
         let sources = winget(&["source", "export"])?;
         Ok(String::from_utf8_lossy(&sources.stdout).into_owned())
     }
 
-    fn import(&self, document: &str) -> Result<(), String> {
+    fn import(&self, document: &str) -> Result<(), Error> {
         let file = std::env::temp_dir().join(format!(
             "dsc-winget-package-import-{}.json",
             std::process::id()
         ));
-        std::fs::write(&file, document)
-            .map_err(|error| format!("couldn't write {}: {error}", file.display()))?;
+        if let Err(source) = std::fs::write(&file, document) {
+            return Err(Error::ImportUnwritable { path: file, source });
+        }
         let imported = self.run(&import_args(&file.to_string_lossy()));
         let _ = std::fs::remove_file(&file);
         imported
     }
 
-    fn run(&self, args: &[String]) -> Result<(), String> {
-        let args: Vec<&str> = args.iter().map(String::as_str).collect();
-        let output = winget(&args)?;
+    fn run(&self, args: &[String]) -> Result<(), Error> {
+        let words: Vec<&str> = args.iter().map(String::as_str).collect();
+        let output = winget(&words)?;
         if output.status.success() {
             Ok(())
         } else {
-            Err(format!(
-                "winget {} failed: {}",
-                args.join(" "),
-                String::from_utf8_lossy(&output.stdout).trim()
-            ))
+            Err(Error::WingetFailed {
+                args: args.to_vec(),
+                printed: String::from_utf8_lossy(&output.stdout).trim().to_owned(),
+            })
         }
     }
 }
 
 fn main() -> ExitCode {
     dotfiles_dsc_resource::run(NAME, &WinGetPackage::new(Live), render_error)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::render_error;
+    use dotfiles_dsc_winget_package::error::Error;
+
+    #[test]
+    fn words_an_import_document_it_could_not_write() {
+        let error = Error::ImportUnwritable {
+            path: "/tmp/import.json".into(),
+            source: std::io::Error::other("disk full"),
+        };
+        assert_eq!(
+            render_error(&error),
+            "couldn't write /tmp/import.json: disk full"
+        );
+    }
 }

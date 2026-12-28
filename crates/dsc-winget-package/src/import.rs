@@ -116,8 +116,9 @@ mod tests {
     fn reads_the_details_of_the_source_named() {
         assert_eq!(
             source_details(SOURCES, "msstore")
-                .map(|details| serde_json::to_value(details).unwrap()),
-            Ok(serde_json::json!({
+                .map(|details| serde_json::to_value(details).unwrap())
+                .ok(),
+            Some(serde_json::json!({
                 "Name": "msstore",
                 "Argument": "https://storeedgefd.dsx.mp.microsoft.com/v9.0",
                 "Identifier": "StoreEdgeFD",
@@ -128,12 +129,10 @@ mod tests {
 
     #[test]
     fn fails_for_a_source_winget_does_not_have() {
-        assert_eq!(
+        assert!(matches!(
             source_details(SOURCES, "other").map(|_| ()),
-            Err(Error::NoSource {
-                name: "other".to_owned()
-            })
-        );
+            Err(Error::NoSource { name }) if name == "other"
+        ));
     }
 
     #[test]

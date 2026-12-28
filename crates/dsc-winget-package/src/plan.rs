@@ -25,17 +25,16 @@ mod tests {
 
     #[test]
     fn passes_a_settled_list() {
-        assert_eq!(verify(Unsettled::Present(Vec::new())), Ok(()));
+        assert!(verify(Unsettled::Present(Vec::new())).is_ok());
     }
 
     #[test]
     fn fails_a_list_winget_left_unsettled() {
         let left = Unsettled::Missing(vec![Package::Id("Git.Git".to_owned())]);
-        assert_eq!(
+        assert!(matches!(
             verify(left),
-            Err(Error::Unsettled(Unsettled::Missing(vec![Package::Id(
-                "Git.Git".to_owned()
-            )])))
-        );
+            Err(Error::Unsettled(Unsettled::Missing(packages)))
+                if packages == [Package::Id("Git.Git".to_owned())]
+        ));
     }
 }
