@@ -5,7 +5,6 @@
 //! dsc-vs-components.dsc.resource.json beside this crate's manifest.
 
 use dotfiles_dsc_resource::Log;
-use dotfiles_dsc_vs_components::Unsettled;
 use dotfiles_dsc_vs_components::effects::{Effects, Ran};
 use dotfiles_dsc_vs_components::error::Error;
 use dotfiles_dsc_vs_components::event::Event;
@@ -49,55 +48,6 @@ fn render(event: &Event) -> String {
         Event::Uninstalling { components } => format!("uninstalling {}", components.join(" ")),
         Event::RebootRequired => "the Visual Studio installer changed the components; the change takes effect after a restart".to_owned(),
     }
-}
-
-/// `error` as the line dsc shows.
-fn render_error(error: &Error) -> String {
-    match error {
-        Error::ProgramFilesX86Unset => "ProgramFiles(x86) isn't set".to_owned(),
-        Error::ToolUnrunnable { tool, source } => format!("couldn't run {tool}: {source}"),
-        Error::VswhereFailed { printed } => format!("vswhere failed: {printed}"),
-        Error::VswhereOutputUnreadable { source } => {
-            format!("couldn't read vswhere's output: {source}")
-        }
-        Error::Ambiguous { product, channel } => {
-            format!("more than one installation of {product} from {channel}")
-        }
-        Error::Incomplete { path } => format!(
-            "the installation at {path} is incomplete; repair it in the Visual Studio Installer"
-        ),
-        Error::NotInstalled { product, channel } => {
-            format!("{product} isn't installed from {channel}")
-        }
-        Error::InstallerFailed { code, printed } => {
-            installer_failure(&format!("failed with exit code {code}"), printed)
-        }
-        Error::InstallerKilled { printed } => installer_failure("was ended by a signal", printed),
-        Error::Unsettled(unsettled) => {
-            let state = match unsettled {
-                Unsettled::Missing(_) => "uninstalled",
-                Unsettled::Present(_) => "installed",
-            };
-            format!(
-                "the Visual Studio installer left {} {state}",
-                unsettled.items().join(" ")
-            )
-        }
-    }
-}
-
-/// The line for an installer run that `ended` as it did, carrying what it
-/// `printed`. Its own detail goes to log files rather than to the console
-/// under `--quiet`, so the line names where they are.
-fn installer_failure(ended: &str, printed: &str) -> String {
-    let printed = if printed.is_empty() {
-        String::new()
-    } else {
-        format!(": {printed}")
-    };
-    format!(
-        "the Visual Studio installer {ended}{printed} (its logs are the dd_*.log files in %TEMP%)"
-    )
 }
 
 /// The resource's effects as the binary has them: the installer's own
@@ -147,64 +97,9 @@ impl Effects for Live {
 }
 
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run(NAME, &VSComponents::new(Live), render_error)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::render_error;
-    use dotfiles_dsc_vs_components::error::Error;
-
-    #[test]
-    fn words_an_installer_tool_that_could_not_run() {
-        assert_eq!(
-            render_error(&Error::ToolUnrunnable {
-                tool: "setup",
-                source: std::io::Error::other("not found")
-            }),
-            "couldn't run setup: not found"
-        );
-    }
-
-    #[test]
-    fn words_an_installer_failure_with_what_it_printed() {
-        assert_eq!(
-            render_error(&Error::InstallerFailed {
-                code: 8006,
-                printed: "Visual Studio is running".to_owned()
-            }),
-            "the Visual Studio installer failed with exit code 8006: Visual Studio is running (its logs are the dd_*.log files in %TEMP%)"
-        );
-    }
-
-    #[test]
-    fn points_at_the_logs_when_the_installer_printed_nothing() {
-        assert_eq!(
-            render_error(&Error::InstallerFailed {
-                code: 1,
-                printed: String::new()
-            }),
-            "the Visual Studio installer failed with exit code 1 (its logs are the dd_*.log files in %TEMP%)"
-        );
-    }
-
-    #[test]
-    fn words_an_installer_a_signal_ended() {
-        assert_eq!(
-            render_error(&Error::InstallerKilled {
-                printed: String::new()
-            }),
-            "the Visual Studio installer was ended by a signal (its logs are the dd_*.log files in %TEMP%)"
-        );
-    }
-
-    #[test]
-    fn words_an_incomplete_installation() {
-        assert_eq!(
-            render_error(&Error::Incomplete {
-                path: "C:\\VS\\p".to_owned()
-            }),
-            "the installation at C:\\VS\\p is incomplete; repair it in the Visual Studio Installer"
-        );
-    }
+    dotfiles_dsc_resource::run(
+        NAME,
+        &VSComponents::new(Live),
+        dotfiles_dsc_resource::render_chain,
+    )
 }
