@@ -8,6 +8,7 @@ mod instance;
 pub mod resource;
 
 use crate::Found;
+use std::fmt;
 use std::path::{Path, PathBuf};
 
 /// What a directory of links needs, by the names of its entries, each list
@@ -38,10 +39,24 @@ impl Plan {
 
 /// What the resource tells dsc about without failing.
 #[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
 pub enum Warning {
     /// The name of `link` is held by something that isn't a link into
     /// `source`, so the resource left it alone.
     NameTaken { link: PathBuf, source: PathBuf },
+}
+
+impl fmt::Display for Warning {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Warning::NameTaken { link, source } => write!(
+                f,
+                "left {} alone: it isn't a link into {}",
+                link.display(),
+                source.display()
+            ),
+        }
+    }
 }
 
 /// What the directory of links needs, given the `children` of `source` that
@@ -86,7 +101,7 @@ pub fn plan(source: &Path, children: &[String], entries: &[(String, Found)]) -> 
 
 #[cfg(test)]
 mod tests {
-    use super::{Plan, plan};
+    use super::{Plan, Warning, plan};
     use crate::Found;
     use std::path::{Path, PathBuf};
 
@@ -221,5 +236,17 @@ mod tests {
             ..Plan::default()
         };
         assert!(!stale.settled());
+    }
+
+    #[test]
+    fn words_a_name_something_else_holds() {
+        let warning = Warning::NameTaken {
+            link: PathBuf::from("/agents/deploy"),
+            source: PathBuf::from(SOURCE),
+        };
+        assert_eq!(
+            warning.to_string(),
+            format!("left /agents/deploy alone: it isn't a link into {SOURCE}")
+        );
     }
 }

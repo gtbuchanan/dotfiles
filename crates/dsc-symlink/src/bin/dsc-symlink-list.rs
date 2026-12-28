@@ -69,18 +69,7 @@ impl list::effects::Effects for Live {
     }
 
     fn warn(&self, warning: &Warning) {
-        LOG.warn(&render_warning(warning));
-    }
-}
-
-/// What `warning` reads as on stderr.
-fn render_warning(warning: &Warning) -> String {
-    match warning {
-        Warning::NameTaken { link, source } => format!(
-            "left {} alone: it isn't a link into {}",
-            link.display(),
-            source.display()
-        ),
+        LOG.warn(&warning.to_string());
     }
 }
 
