@@ -2,6 +2,7 @@
 //! says on its own about the build it wants.
 
 use crate::release;
+use dotfiles_dsc_install::render::render_error;
 use dotfiles_dsc_install::unpack::{self, Unpack};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
@@ -94,6 +95,7 @@ impl Instance {
     /// How this instance's asset becomes its files.
     pub(crate) fn unpack(&self) -> Result<Unpack, String> {
         unpack::unpack(self.strip_components, self.executable.as_deref())
+            .map_err(|error| render_error(&error))
     }
 }
 

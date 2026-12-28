@@ -10,6 +10,7 @@ use dotfiles_dsc_download::record::STAMP;
 use dotfiles_dsc_download::resource::Download;
 use dotfiles_dsc_install::digest::Digest;
 use dotfiles_dsc_install::fetch;
+use dotfiles_dsc_install::render::render_error;
 use dotfiles_dsc_install::unpack::Unpack;
 use dotfiles_dsc_resource::Log;
 use std::path::Path;
@@ -34,7 +35,7 @@ struct Live;
 
 impl Effects for Live {
     fn sums(&self, url: &str) -> Result<String, String> {
-        fetch::text(url, &[])
+        fetch::text(url, &[]).map_err(|error| render_error(&error))
     }
 
     fn install(
@@ -53,6 +54,7 @@ impl Effects for Live {
             unpack,
             record,
         )
+        .map_err(|error| render_error(&error))
     }
 
     fn report(&self, event: Event) {

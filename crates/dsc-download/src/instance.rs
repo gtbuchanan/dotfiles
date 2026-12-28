@@ -2,6 +2,7 @@
 //! own about the download it wants.
 
 use crate::source::{self, Source};
+use dotfiles_dsc_install::render::render_error;
 use dotfiles_dsc_install::unpack::{self, Unpack};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
@@ -63,6 +64,7 @@ impl Instance {
     /// How the download becomes its files.
     pub(crate) fn unpack(&self) -> Result<Unpack, String> {
         unpack::unpack(self.strip_components, self.executable.as_deref())
+            .map_err(|error| render_error(&error))
     }
 
     /// Rejects an instance that can't be applied, before anything runs.

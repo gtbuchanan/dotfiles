@@ -2,6 +2,7 @@
 //! `dotfiles-dsc-install`'s.
 
 use dotfiles_dsc_install::fetch;
+use dotfiles_dsc_install::render::render_error;
 
 /// The releases API's JSON for `repo`'s release at `tag`, asked with
 /// `token` when given.
@@ -16,5 +17,10 @@ pub fn release(repo: &str, tag: &str, token: Option<&str>) -> Result<String, Str
         &["Accept: application/vnd.github+json"],
         authorization.as_deref(),
     )
-    .map_err(|error| format!("couldn't fetch {repo}'s {tag} release: {error}"))
+    .map_err(|error| {
+        format!(
+            "couldn't fetch {repo}'s {tag} release: {}",
+            render_error(&error)
+        )
+    })
 }

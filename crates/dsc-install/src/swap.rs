@@ -4,6 +4,7 @@
 //! replaces is first renamed aside with an `.old` suffix. Whatever of those
 //! can't be deleted yet is swept up by a later install.
 
+use crate::error::SwapError;
 use std::collections::BTreeSet;
 use std::ffi::OsString;
 use std::fs;
@@ -36,7 +37,7 @@ pub fn installed(target: &Path, stamp: &str) -> Option<String> {
 /// # Errors
 ///
 /// When a file can't be moved or the record can't be stored.
-pub fn install(staging: &Path, target: &Path, stamp: &str, record: &str) -> io::Result<()> {
+pub fn install(staging: &Path, target: &Path, stamp: &str, record: &str) -> Result<(), SwapError> {
     let staged = files(staging)?;
     let placed = placed(target, stamp);
     fs::create_dir_all(target)?;
@@ -66,7 +67,8 @@ pub fn install(staging: &Path, target: &Path, stamp: &str, record: &str) -> io::
     }
     fs::write(target.join(list(stamp)), render_list(&staged))?;
     fs::write(target.join(stamp), record)?;
-    sweep(target)
+    sweep(target)?;
+    Ok(())
 }
 
 /// The file beside `stamp` that lists the files the install placed.
@@ -116,15 +118,13 @@ fn sweep(target: &Path) -> io::Result<()> {
 }
 
 /// Renames `path` out of the way, then deletes it if nothing holds it open.
-fn set_aside(path: &Path) -> io::Result<()> {
+fn set_aside(path: &Path) -> Result<(), SwapError> {
     let aside = (0..ASIDE_LIMIT)
         .map(|n| aside_name(path, n))
         .find(|candidate| !candidate.exists() || fs::remove_file(candidate).is_ok())
-        .ok_or_else(|| {
-            io::Error::other(format!(
-                "{} has {ASIDE_LIMIT} copies set aside and still in use",
-                path.display()
-            ))
+        .ok_or_else(|| SwapError::AsidesExhausted {
+            path: path.to_owned(),
+            limit: ASIDE_LIMIT,
         })?;
     fs::rename(path, &aside)?;
     let _ = fs::remove_file(&aside);

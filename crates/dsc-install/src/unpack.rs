@@ -1,6 +1,7 @@
 //! How an asset becomes the files of an install: extracted, when it is an
 //! archive, or installed as it is, when it is a bare executable.
 
+use crate::error::Error;
 use std::fs;
 use std::io;
 use std::path::Path;
@@ -20,9 +21,9 @@ pub enum Unpack {
 /// # Errors
 ///
 /// When both are given, since a bare executable has no paths to strip.
-pub fn unpack(strip: Option<u32>, executable: Option<&str>) -> Result<Unpack, String> {
+pub fn unpack(strip: Option<u32>, executable: Option<&str>) -> Result<Unpack, Error> {
     match (strip, executable) {
-        (Some(_), Some(_)) => Err("stripComponents can't apply to a bare executable".to_owned()),
+        (Some(_), Some(_)) => Err(Error::StripOnExecutable),
         (strip, None) => Ok(Unpack::Archive {
             strip: strip.unwrap_or(0),
         }),
@@ -52,23 +53,27 @@ pub fn place(file: &Path, directory: &Path, name: &str) -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::{Unpack, place, unpack};
+    use crate::error::Error;
     use std::fs;
 
     #[test]
     fn extracts_an_archive_whole_by_default() {
-        assert_eq!(unpack(None, None), Ok(Unpack::Archive { strip: 0 }));
+        assert_eq!(unpack(None, None).ok(), Some(Unpack::Archive { strip: 0 }));
     }
 
     #[test]
     fn strips_an_archive_s_leading_components() {
-        assert_eq!(unpack(Some(2), None), Ok(Unpack::Archive { strip: 2 }));
+        assert_eq!(
+            unpack(Some(2), None).ok(),
+            Some(Unpack::Archive { strip: 2 })
+        );
     }
 
     #[test]
     fn installs_a_bare_executable_under_its_name() {
         assert_eq!(
-            unpack(None, Some("pkl")),
-            Ok(Unpack::Executable {
+            unpack(None, Some("pkl")).ok(),
+            Some(Unpack::Executable {
                 name: "pkl".to_owned()
             })
         );
@@ -76,7 +81,10 @@ mod tests {
 
     #[test]
     fn rejects_stripping_a_bare_executable() {
-        assert!(unpack(Some(1), Some("pkl")).is_err());
+        assert!(matches!(
+            unpack(Some(1), Some("pkl")),
+            Err(Error::StripOnExecutable)
+        ));
     }
 
     #[test]

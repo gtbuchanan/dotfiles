@@ -13,6 +13,7 @@ use dotfiles_dsc_github_release_asset::record::STAMP;
 use dotfiles_dsc_github_release_asset::release::Asset;
 use dotfiles_dsc_github_release_asset::resource::GitHubReleaseAsset;
 use dotfiles_dsc_install::digest::Digest;
+use dotfiles_dsc_install::render::render_error;
 use dotfiles_dsc_install::unpack::Unpack;
 use dotfiles_dsc_resource::Log;
 use std::path::Path;
@@ -60,6 +61,7 @@ impl Effects for Live {
             unpack,
             record,
         )
+        .map_err(|error| render_error(&error))
     }
 
     fn now(&self) -> SystemTime {

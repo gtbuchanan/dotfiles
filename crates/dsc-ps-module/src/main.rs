@@ -5,6 +5,7 @@
 
 use dotfiles_dsc_install::digest::Digest;
 use dotfiles_dsc_install::fetch;
+use dotfiles_dsc_install::render::render_error;
 use dotfiles_dsc_ps_module::effects::Effects;
 use dotfiles_dsc_ps_module::resource::PSModule;
 use dotfiles_dsc_ps_module::script;
@@ -24,11 +25,11 @@ impl Effects for Live {
     }
 
     fn metadata(&self, url: &str) -> Result<String, String> {
-        fetch::text(url, &[])
+        fetch::text(url, &[]).map_err(|error| render_error(&error))
     }
 
     fn download(&self, url: &str, file: &Path, digest: &Digest) -> Result<(), String> {
-        fetch::download(url, file, digest)
+        fetch::download(url, file, digest).map_err(|error| render_error(&error))
     }
 
     /* pwsh's output is captured, so it stays off this process's stdout,

@@ -3,6 +3,7 @@
 //! is bsdtar, which reads zip files as well as tarballs.
 
 use crate::digest::Digest;
+use crate::error::Error;
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -13,7 +14,7 @@ use std::process::{Command, Stdio};
 /// # Errors
 ///
 /// When curl can't fetch it or it isn't UTF-8.
-pub fn text(url: &str, headers: &[&str]) -> Result<String, String> {
+pub fn text(url: &str, headers: &[&str]) -> Result<String, Error> {
     text_with_secret(url, headers, None)
 }
 
@@ -27,7 +28,11 @@ pub fn text_with_secret(
     url: &str,
     headers: &[&str],
     secret: Option<&str>,
-) -> Result<String, String> {
+) -> Result<String, Error> {
+    let unrunnable = |source| Error::ToolUnrunnable {
+        tool: "curl",
+        source,
+    };
     let mut command = tool("curl");
     command.arg("-fsSL");
     for header in headers {
@@ -46,20 +51,21 @@ pub fn text_with_secret(
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .map_err(|error| format!("couldn't run curl: {error}"))?;
+        .map_err(unrunnable)?;
     if let (Some(secret), Some(mut stdin)) = (secret, child.stdin.take()) {
-        writeln!(stdin, "{secret}").map_err(|error| format!("couldn't run curl: {error}"))?;
+        writeln!(stdin, "{secret}").map_err(unrunnable)?;
     }
-    let output = child
-        .wait_with_output()
-        .map_err(|error| format!("couldn't run curl: {error}"))?;
+    let output = child.wait_with_output().map_err(unrunnable)?;
     if !output.status.success() {
-        return Err(format!(
-            "couldn't fetch {url}: {}",
-            String::from_utf8_lossy(&output.stderr).trim()
-        ));
+        return Err(Error::FetchFailed {
+            url: url.to_owned(),
+            printed: String::from_utf8_lossy(&output.stderr).trim().to_owned(),
+        });
     }
-    String::from_utf8(output.stdout).map_err(|error| format!("{url} isn't UTF-8: {error}"))
+    String::from_utf8(output.stdout).map_err(|source| Error::BodyNotUtf8 {
+        url: url.to_owned(),
+        source,
+    })
 }
 
 /// Downloads `url` to `file` and checks it against `digest`.
@@ -67,12 +73,12 @@ pub fn text_with_secret(
 /// # Errors
 ///
 /// When the download fails or doesn't hash to `digest`.
-pub fn download(url: &str, file: &Path, digest: &Digest) -> Result<(), String> {
+pub fn download(url: &str, file: &Path, digest: &Digest) -> Result<(), Error> {
     run(
         tool("curl").args(["-fsSL", "-o"]).arg(file).arg(url),
         "curl",
     )?;
-    let bytes = fs::read(file).map_err(|error| format!("couldn't read the download: {error}"))?;
+    let bytes = fs::read(file).map_err(|source| Error::DownloadUnreadable { source })?;
     digest.check(&bytes)
 }
 
@@ -82,7 +88,7 @@ pub fn download(url: &str, file: &Path, digest: &Digest) -> Result<(), String> {
 /// # Errors
 ///
 /// When tar fails.
-pub fn extract(archive: &Path, directory: &Path, strip: u32) -> Result<(), String> {
+pub fn extract(archive: &Path, directory: &Path, strip: u32) -> Result<(), Error> {
     run(
         tool("tar")
             .arg("-xf")
@@ -94,17 +100,17 @@ pub fn extract(archive: &Path, directory: &Path, strip: u32) -> Result<(), Strin
     )
 }
 
-fn run(command: &mut Command, name: &str) -> Result<(), String> {
+fn run(command: &mut Command, tool: &'static str) -> Result<(), Error> {
     let output = command
         .output()
-        .map_err(|error| format!("couldn't run {name}: {error}"))?;
+        .map_err(|source| Error::ToolUnrunnable { tool, source })?;
     if output.status.success() {
         Ok(())
     } else {
-        Err(format!(
-            "{name} failed: {}",
-            String::from_utf8_lossy(&output.stderr).trim()
-        ))
+        Err(Error::ToolFailed {
+            tool,
+            printed: String::from_utf8_lossy(&output.stderr).trim().to_owned(),
+        })
     }
 }
 
