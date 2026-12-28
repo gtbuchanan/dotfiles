@@ -3,11 +3,13 @@
 //! pure here; running `mise` reaches it through `effects::Effects`.
 
 pub mod effects;
+pub mod error;
 pub mod event;
 mod instance;
 mod plan;
 pub mod resource;
 
+use error::Error;
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
@@ -26,9 +28,9 @@ struct Version {
 /// # Errors
 ///
 /// When the output isn't the JSON `mise ls` prints.
-pub fn missing_tools(output: &str) -> Result<Vec<String>, String> {
-    let tools: BTreeMap<String, Vec<Version>> = serde_json::from_str(output)
-        .map_err(|error| format!("couldn't read mise ls's output: {error}"))?;
+pub fn missing_tools(output: &str) -> Result<Vec<String>, Error> {
+    let tools: BTreeMap<String, Vec<Version>> =
+        serde_json::from_str(output).map_err(|source| Error::ListingUnreadable { source })?;
     Ok(tools
         .into_iter()
         .flat_map(|(tool, versions)| {
@@ -43,6 +45,7 @@ pub fn missing_tools(output: &str) -> Result<Vec<String>, String> {
 #[cfg(test)]
 mod tests {
     use super::missing_tools;
+    use crate::error::Error;
 
     /// One tool's entry, in the shape `mise ls --json` prints it.
     fn entry(version: &str, installed: bool) -> String {
@@ -56,7 +59,7 @@ mod tests {
 
     #[test]
     fn lists_nothing_when_nothing_is_missing() {
-        assert_eq!(missing_tools("{}"), Ok(Vec::new()));
+        assert_eq!(missing_tools("{}").ok(), Some(Vec::new()));
     }
 
     #[test]
@@ -68,8 +71,8 @@ mod tests {
         );
 
         assert_eq!(
-            missing_tools(&output),
-            Ok(vec![
+            missing_tools(&output).ok(),
+            Some(vec![
                 "aqua:docker/buildx@0.39.1".to_owned(),
                 "ripgrep@16.0.0".to_owned()
             ])
@@ -85,8 +88,8 @@ mod tests {
         );
 
         assert_eq!(
-            missing_tools(&output),
-            Ok(vec!["node@22.1.0".to_owned(), "node@24.0.0".to_owned()])
+            missing_tools(&output).ok(),
+            Some(vec!["node@22.1.0".to_owned(), "node@24.0.0".to_owned()])
         );
     }
 
@@ -98,11 +101,17 @@ mod tests {
             entry("0.76.0", false)
         );
 
-        assert_eq!(missing_tools(&output), Ok(vec!["fzf@0.76.0".to_owned()]));
+        assert_eq!(
+            missing_tools(&output).ok(),
+            Some(vec!["fzf@0.76.0".to_owned()])
+        );
     }
 
     #[test]
     fn rejects_output_that_isnt_mise_json() {
-        assert!(missing_tools("mise ERROR no config").is_err());
+        assert!(matches!(
+            missing_tools("mise ERROR no config"),
+            Err(Error::ListingUnreadable { .. })
+        ));
     }
 }

@@ -2,6 +2,7 @@
 //! missing, and runs `mise install` when any are, all through `Effects`.
 
 use crate::effects::Effects;
+use crate::error::Error;
 use crate::event::Event;
 use crate::instance::Instance;
 use crate::{missing_tools, plan};
@@ -27,24 +28,24 @@ impl<E: Effects> MiseInstall<E> {
     /// # Errors
     ///
     /// When mise fails, or prints something other than its listing.
-    fn missing(&self) -> Result<Vec<String>, String> {
+    fn missing(&self) -> Result<Vec<String>, Error> {
         missing_tools(&self.effects.list()?)
     }
 }
 
 impl<E: Effects> Resource for MiseInstall<E> {
     type Instance = Instance;
-    type Error = String;
+    type Error = Error;
 
-    fn get(&self, _instance: &Instance) -> Result<Instance, String> {
+    fn get(&self, _instance: &Instance) -> Result<Instance, Error> {
         Ok(Instance::report(self.missing()?, false))
     }
 
-    fn test(&self, _instance: &Instance) -> Result<Instance, String> {
+    fn test(&self, _instance: &Instance) -> Result<Instance, Error> {
         Ok(Instance::report(self.missing()?, true))
     }
 
-    fn set(&self, _instance: &Instance) -> Result<Instance, String> {
+    fn set(&self, _instance: &Instance) -> Result<Instance, Error> {
         let missing = self.missing()?;
         if missing.is_empty() {
             return Ok(Instance::report(Vec::new(), false));
@@ -61,6 +62,7 @@ impl<E: Effects> Resource for MiseInstall<E> {
 mod tests {
     use super::MiseInstall;
     use crate::effects::Effects;
+    use crate::error::Error;
     use crate::event::Event;
     use crate::instance::Instance;
     use dotfiles_dsc_resource::Resource;
@@ -88,19 +90,23 @@ mod tests {
     }
 
     impl Effects for &Fake {
-        fn list(&self) -> Result<String, String> {
+        fn list(&self) -> Result<String, Error> {
             self.listings
                 .borrow_mut()
                 .pop_front()
                 .expect("a listing queued")
                 .map(str::to_owned)
-                .map_err(str::to_owned)
+                .map_err(|printed| Error::ListFailed {
+                    printed: printed.to_owned(),
+                })
         }
 
-        fn install(&self) -> Result<(), String> {
+        fn install(&self) -> Result<(), Error> {
             self.installs.set(self.installs.get() + 1);
             if self.failing {
-                Err("mise install failed".to_owned())
+                Err(Error::InstallFailed {
+                    printed: String::new(),
+                })
             } else {
                 Ok(())
             }
@@ -145,10 +151,10 @@ mod tests {
     #[test]
     fn fails_when_the_listing_fails() {
         let fake = Fake::listing(&[Err("mise ls failed")]);
-        assert_eq!(
-            MiseInstall::new(&fake).test(&any()).map(|_| ()),
-            Err("mise ls failed".to_owned())
-        );
+        assert!(matches!(
+            MiseInstall::new(&fake).test(&any()),
+            Err(Error::ListFailed { printed }) if printed == "mise ls failed"
+        ));
     }
 
     #[test]
@@ -197,18 +203,18 @@ mod tests {
             failing: true,
             ..Fake::listing(&[Ok(JQ)])
         };
-        assert_eq!(
-            MiseInstall::new(&fake).set(&any()).map(|_| ()),
-            Err("mise install failed".to_owned())
-        );
+        assert!(matches!(
+            MiseInstall::new(&fake).set(&any()),
+            Err(Error::InstallFailed { .. })
+        ));
     }
 
     #[test]
     fn fails_to_set_when_the_install_leaves_a_pin_missing() {
         let fake = Fake::listing(&[Ok(JQ), Ok(JQ)]);
-        assert_eq!(
-            MiseInstall::new(&fake).set(&any()).map(|_| ()),
-            Err("mise install left jq@1.8.2 missing".to_owned())
-        );
+        assert!(matches!(
+            MiseInstall::new(&fake).set(&any()),
+            Err(Error::LeftMissing { tools }) if tools == ["jq@1.8.2"]
+        ));
     }
 }
