@@ -26,10 +26,11 @@ fn reports_no_shortcuts_off_windows() {
     let output = run(&sandbox, "get", &instance);
 
     let stderr = String::from_utf8_lossy(&output.stderr);
-    assert!(
-        stderr.contains("dsc-shortcut manages Windows shortcuts only"),
-        "{stderr}"
+    let line = format!(
+        "dsc-shortcut: can't read {}: dsc-shortcut manages Windows shortcuts only",
+        sandbox.root().join("Ping.lnk").display()
     );
+    assert_eq!(stderr.lines().last(), Some(line.as_str()), "{stderr}");
 }
 
 #[cfg(windows)]
