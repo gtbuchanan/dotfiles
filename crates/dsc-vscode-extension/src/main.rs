@@ -4,7 +4,6 @@
 //! dsc-vscode-extension.dsc.resource.json beside this crate's manifest.
 
 use dotfiles_dsc_resource::Log;
-use dotfiles_dsc_vscode_extension::Unsettled;
 use dotfiles_dsc_vscode_extension::effects::Effects;
 use dotfiles_dsc_vscode_extension::error::Error;
 use dotfiles_dsc_vscode_extension::event::Event;
@@ -22,24 +21,6 @@ fn render(event: &Event) -> String {
     match event {
         Event::Installing { extensions } => format!("installing {}", extensions.join(" ")),
         Event::Uninstalling { extensions } => format!("uninstalling {}", extensions.join(" ")),
-    }
-}
-
-/// `error` as the line dsc shows.
-fn render_error(error: &Error) -> String {
-    match error {
-        Error::CodeUnrunnable { source } => format!("couldn't run code: {source}"),
-        Error::CodeFailed { args, printed } => {
-            format!("code {} failed: {printed}", args.join(" "))
-        }
-        Error::NoCode => "couldn't find code on PATH".to_owned(),
-        Error::Unsettled(unsettled) => {
-            let state = match unsettled {
-                Unsettled::Missing(_) => "uninstalled",
-                Unsettled::Present(_) => "installed",
-            };
-            format!("code left {} {state}", unsettled.items().join(" "))
-        }
     }
 }
 
@@ -108,12 +89,16 @@ impl Effects for Live {
 }
 
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run(NAME, &VSCodeExtension::new(Live), render_error)
+    dotfiles_dsc_resource::run(
+        NAME,
+        &VSCodeExtension::new(Live),
+        dotfiles_dsc_resource::render_chain,
+    )
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{failure, render_error};
+    use super::failure;
     use dotfiles_dsc_vscode_extension::error::Error;
 
     fn strings(strings: &[&str]) -> Vec<String> {
@@ -138,25 +123,5 @@ mod tests {
             ),
             Error::CodeFailed { printed, .. } if printed == "Extension 'bad.id' not found."
         ));
-    }
-
-    #[test]
-    fn words_a_failed_run_with_its_arguments() {
-        let error = Error::CodeFailed {
-            args: strings(&["--install-extension", "bad.id"]),
-            printed: "Extension 'bad.id' not found.".to_owned(),
-        };
-        assert_eq!(
-            render_error(&error),
-            "code --install-extension bad.id failed: Extension 'bad.id' not found."
-        );
-    }
-
-    #[test]
-    fn words_code_that_could_not_run() {
-        let error = Error::CodeUnrunnable {
-            source: std::io::Error::other("denied"),
-        };
-        assert_eq!(render_error(&error), "couldn't run code: denied");
     }
 }
