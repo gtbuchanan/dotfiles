@@ -4,6 +4,7 @@
 //! beside this crate's manifest.
 
 use dotfiles_dsc_shortcut::effects::Effects;
+use dotfiles_dsc_shortcut::error::{Access, Error};
 use dotfiles_dsc_shortcut::link;
 use dotfiles_dsc_shortcut::resource::Shortcut;
 use std::fs;
@@ -15,24 +16,103 @@ use std::process::ExitCode;
 struct Live;
 
 impl Effects for Live {
-    fn target(&self, path: &Path) -> Result<Option<String>, String> {
+    fn target(&self, path: &Path) -> Result<Option<String>, Error> {
         link::target(path)
     }
 
-    fn write(&self, path: &Path, target: &str) -> Result<(), String> {
+    fn write(&self, path: &Path, target: &str) -> Result<(), Error> {
         if let Some(parent) = path.parent() {
-            fs::create_dir_all(parent)
-                .map_err(|error| format!("couldn't create {}: {error}", parent.display()))?;
+            fs::create_dir_all(parent).map_err(|source| Error::DirectoryUncreatable {
+                path: parent.to_owned(),
+                source,
+            })?;
         }
         link::write(path, target)
     }
 
-    fn remove(&self, path: &Path) -> Result<(), String> {
-        fs::remove_file(path)
-            .map_err(|error| format!("couldn't remove {}: {error}", path.display()))
+    fn remove(&self, path: &Path) -> Result<(), Error> {
+        fs::remove_file(path).map_err(|source| Error::Undeletable {
+            path: path.to_owned(),
+            source,
+        })
+    }
+}
+
+/// `error` worded for dsc, which quotes it to whoever ran the configuration.
+fn render_error(error: &Error) -> String {
+    match error {
+        Error::OffWindows { path, access } => {
+            let verb = match access {
+                Access::Read => "read",
+                Access::Write => "write",
+            };
+            format!(
+                "can't {verb} {}: dsc-shortcut manages Windows shortcuts only",
+                path.display()
+            )
+        }
+        Error::DirectoryUncreatable { path, source } => {
+            format!("couldn't create {}: {source}", path.display())
+        }
+        Error::Undeletable { path, source } => {
+            format!("couldn't remove {}: {source}", path.display())
+        }
+        #[cfg(windows)]
+        Error::NoCom { source } => format!("couldn't initialize COM: {source}"),
+        #[cfg(windows)]
+        Error::NoShellLink { source } => format!("couldn't create a shell link: {source}"),
+        #[cfg(windows)]
+        Error::Unloadable { path, source } => format!("couldn't load {}: {source}", path.display()),
+        #[cfg(windows)]
+        Error::Unreadable { path, source } => format!("couldn't read {}: {source}", path.display()),
+        #[cfg(windows)]
+        Error::TargetRefused { source } => format!("couldn't set the link's target: {source}"),
+        #[cfg(windows)]
+        Error::Unsaved { path, source } => format!("couldn't save {}: {source}", path.display()),
     }
 }
 
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run("dsc-shortcut", &Shortcut::new(Live), String::clone)
+    dotfiles_dsc_resource::run("dsc-shortcut", &Shortcut::new(Live), render_error)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::render_error;
+    use dotfiles_dsc_shortcut::error::{Access, Error};
+    use std::io;
+    use std::path::PathBuf;
+
+    #[test]
+    fn words_a_write_off_windows() {
+        let error = Error::OffWindows {
+            path: PathBuf::from("Ping.lnk"),
+            access: Access::Write,
+        };
+        assert_eq!(
+            render_error(&error),
+            "can't write Ping.lnk: dsc-shortcut manages Windows shortcuts only"
+        );
+    }
+
+    #[test]
+    fn words_an_uncreatable_directory() {
+        let error = Error::DirectoryUncreatable {
+            path: PathBuf::from("Links"),
+            source: io::Error::other("access denied"),
+        };
+        assert_eq!(render_error(&error), "couldn't create Links: access denied");
+    }
+
+    #[test]
+    fn words_an_undeletable_link() {
+        let error = Error::Undeletable {
+            path: PathBuf::from("Ping.lnk"),
+            source: io::Error::other("access denied"),
+        };
+        assert_eq!(
+            render_error(&error),
+            "couldn't remove Ping.lnk: access denied"
+        );
+    }
 }

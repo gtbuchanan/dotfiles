@@ -3,6 +3,7 @@
 //! it through `effects::Effects`.
 
 pub mod effects;
+pub mod error;
 #[cfg(test)]
 mod fixtures;
 mod instance;
@@ -15,26 +16,27 @@ pub mod link;
 /// Shell links exist on Windows alone; elsewhere every call fails.
 #[cfg(not(windows))]
 pub mod link {
+    use crate::error::{Access, Error};
     use std::path::Path;
 
     /// # Errors
     ///
     /// Always, off Windows.
-    pub fn target(path: &Path) -> Result<Option<String>, String> {
-        Err(format!(
-            "can't read {}: dsc-shortcut manages Windows shortcuts only",
-            path.display()
-        ))
+    pub fn target(path: &Path) -> Result<Option<String>, Error> {
+        Err(Error::OffWindows {
+            path: path.to_owned(),
+            access: Access::Read,
+        })
     }
 
     /// # Errors
     ///
     /// Always, off Windows.
-    pub fn write(path: &Path, _target: &str) -> Result<(), String> {
-        Err(format!(
-            "can't write {}: dsc-shortcut manages Windows shortcuts only",
-            path.display()
-        ))
+    pub fn write(path: &Path, _target: &str) -> Result<(), Error> {
+        Err(Error::OffWindows {
+            path: path.to_owned(),
+            access: Access::Write,
+        })
     }
 }
 

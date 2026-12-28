@@ -2,6 +2,7 @@
 //! process. The binary implements it with the shell's links and the file
 //! system; tests replace it.
 
+use crate::error::Error;
 use std::path::Path;
 
 /// What the resource needs from outside the process.
@@ -12,7 +13,7 @@ pub trait Effects {
     /// # Errors
     ///
     /// When `path` exists and can't be read as a link.
-    fn target(&self, path: &Path) -> Result<Option<String>, String>;
+    fn target(&self, path: &Path) -> Result<Option<String>, Error>;
 
     /// Writes a link at `path` to `target`, creating its directory and
     /// replacing any file there.
@@ -20,12 +21,12 @@ pub trait Effects {
     /// # Errors
     ///
     /// When the directory or the link can't be written.
-    fn write(&self, path: &Path, target: &str) -> Result<(), String>;
+    fn write(&self, path: &Path, target: &str) -> Result<(), Error>;
 
     /// Removes the file at `path`.
     ///
     /// # Errors
     ///
     /// When it can't be removed.
-    fn remove(&self, path: &Path) -> Result<(), String>;
+    fn remove(&self, path: &Path) -> Result<(), Error>;
 }

@@ -3,6 +3,7 @@
 //! `Effects`.
 
 use crate::effects::Effects;
+use crate::error::Error;
 use crate::in_desired_state;
 use crate::instance::Instance;
 use crate::plan::{self, Step};
@@ -23,19 +24,19 @@ impl<E: Effects> Shortcut<E> {
 
 impl<E: Effects> Resource for Shortcut<E> {
     type Instance = Instance;
-    type Error = String;
+    type Error = Error;
 
-    fn get(&self, instance: &Instance) -> Result<Instance, String> {
+    fn get(&self, instance: &Instance) -> Result<Instance, Error> {
         Ok(instance.report(self.effects.target(&instance.path)?, None))
     }
 
-    fn test(&self, instance: &Instance) -> Result<Instance, String> {
+    fn test(&self, instance: &Instance) -> Result<Instance, Error> {
         let actual = self.effects.target(&instance.path)?;
         let settled = in_desired_state(instance.exist, actual.as_deref(), &instance.target);
         Ok(instance.report(actual, Some(settled)))
     }
 
-    fn set(&self, instance: &Instance) -> Result<Instance, String> {
+    fn set(&self, instance: &Instance) -> Result<Instance, Error> {
         let actual = self.effects.target(&instance.path)?;
         match plan::step(instance, actual.as_deref()) {
             Step::Keep => {}
@@ -50,10 +51,12 @@ impl<E: Effects> Resource for Shortcut<E> {
 mod tests {
     use super::Shortcut;
     use crate::effects::Effects;
+    use crate::error::{Access, Error};
     use crate::fixtures::{TARGET, instance, reported};
     use dotfiles_dsc_resource::Resource;
     use serde_json::json;
     use std::cell::{Cell, RefCell};
+    use std::io;
     use std::path::Path;
 
     /// One link held in memory, which `write` and `remove` change.
@@ -78,26 +81,35 @@ mod tests {
     }
 
     impl Effects for &Fake {
-        fn target(&self, _: &Path) -> Result<Option<String>, String> {
+        fn target(&self, path: &Path) -> Result<Option<String>, Error> {
             if self.unreadable {
-                return Err("couldn't load the link".to_owned());
+                return Err(Error::OffWindows {
+                    path: path.to_owned(),
+                    access: Access::Read,
+                });
             }
             Ok(self.link.borrow().clone())
         }
 
-        fn write(&self, _: &Path, target: &str) -> Result<(), String> {
+        fn write(&self, path: &Path, target: &str) -> Result<(), Error> {
             self.writes.set(self.writes.get() + 1);
             if self.failing {
-                return Err("couldn't save the link".to_owned());
+                return Err(Error::DirectoryUncreatable {
+                    path: path.to_owned(),
+                    source: io::ErrorKind::PermissionDenied.into(),
+                });
             }
             *self.link.borrow_mut() = Some(target.to_owned());
             Ok(())
         }
 
-        fn remove(&self, _: &Path) -> Result<(), String> {
+        fn remove(&self, path: &Path) -> Result<(), Error> {
             self.removes.set(self.removes.get() + 1);
             if self.failing {
-                return Err("couldn't remove the link".to_owned());
+                return Err(Error::Undeletable {
+                    path: path.to_owned(),
+                    source: io::ErrorKind::PermissionDenied.into(),
+                });
             }
             *self.link.borrow_mut() = None;
             Ok(())
@@ -117,10 +129,10 @@ mod tests {
             unreadable: true,
             ..Fake::default()
         };
-        assert_eq!(
-            Shortcut::new(&fake).get(&instance(true)).map(|_| ()),
-            Err("couldn't load the link".to_owned())
-        );
+        assert!(matches!(
+            Shortcut::new(&fake).get(&instance(true)),
+            Err(Error::OffWindows { .. })
+        ));
     }
 
     #[test]
@@ -174,10 +186,10 @@ mod tests {
             failing: true,
             ..Fake::default()
         };
-        assert_eq!(
-            Shortcut::new(&fake).set(&instance(true)).map(|_| ()),
-            Err("couldn't save the link".to_owned())
-        );
+        assert!(matches!(
+            Shortcut::new(&fake).set(&instance(true)),
+            Err(Error::DirectoryUncreatable { .. })
+        ));
     }
 
     #[test]
@@ -186,9 +198,9 @@ mod tests {
             failing: true,
             ..Fake::linking(TARGET)
         };
-        assert_eq!(
-            Shortcut::new(&fake).set(&instance(false)).map(|_| ()),
-            Err("couldn't remove the link".to_owned())
-        );
+        assert!(matches!(
+            Shortcut::new(&fake).set(&instance(false)),
+            Err(Error::Undeletable { .. })
+        ));
     }
 }

@@ -1,6 +1,7 @@
 //! Shell link (`.lnk`) files, read and written through the shell's own
 //! `IShellLinkW`, so a link carries what Explorer and Windows Search expect.
 
+use crate::error::Error;
 use std::path::Path;
 use windows::Win32::System::Com::{
     CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED, CoCreateInstance, CoInitializeEx, IPersistFile,
@@ -10,16 +11,16 @@ use windows::Win32::UI::Shell::{IShellLinkW, SLGP_RAWPATH, ShellLink};
 use windows::core::{HSTRING, Interface};
 
 /// A new, empty shell link, with COM initialized on this thread for it.
-fn shell_link() -> Result<IShellLinkW, String> {
+fn shell_link() -> Result<IShellLinkW, Error> {
     /* S_FALSE, COM already initialized on this thread, is success too. */
     // SAFETY: no reserved argument is passed; COM stays initialized for the
     // rest of the thread, which owns every link this module creates.
     unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) }
         .ok()
-        .map_err(|error| format!("couldn't initialize COM: {error}"))?;
+        .map_err(|source| Error::NoCom { source })?;
     // SAFETY: ShellLink is the shell's own class, created in process.
     unsafe { CoCreateInstance(&ShellLink, None, CLSCTX_INPROC_SERVER) }
-        .map_err(|error| format!("couldn't create a shell link: {error}"))
+        .map_err(|source| Error::NoShellLink { source })
 }
 
 /// The target `path` links to, or none when there's no file at `path`.
@@ -27,7 +28,7 @@ fn shell_link() -> Result<IShellLinkW, String> {
 /// # Errors
 ///
 /// When `path` exists and the shell can't load it as a link.
-pub fn target(path: &Path) -> Result<Option<String>, String> {
+pub fn target(path: &Path) -> Result<Option<String>, Error> {
     if !path.exists() {
         return Ok(None);
     }
@@ -36,7 +37,10 @@ pub fn target(path: &Path) -> Result<Option<String>, String> {
         // SAFETY: the path is a valid NUL-terminated wide string.
         unsafe { file.Load(&HSTRING::from(path), STGM_READ) }
     });
-    loaded.map_err(|error| format!("couldn't load {}: {error}", path.display()))?;
+    loaded.map_err(|source| Error::Unloadable {
+        path: path.to_owned(),
+        source,
+    })?;
     /* The longest path Windows supports, the terminating NUL included. */
     let mut buffer = vec![0u16; 32_768];
     // SAFETY: GetPath writes at most `buffer.len()` units, NUL-terminated,
@@ -48,7 +52,10 @@ pub fn target(path: &Path) -> Result<Option<String>, String> {
             u32::try_from(SLGP_RAWPATH.0).unwrap_or_default(),
         )
     }
-    .map_err(|error| format!("couldn't read {}: {error}", path.display()))?;
+    .map_err(|source| Error::Unreadable {
+        path: path.to_owned(),
+        source,
+    })?;
     let length = buffer.iter().position(|&unit| unit == 0).unwrap_or(0);
     Ok(Some(String::from_utf16_lossy(&buffer[..length])))
 }
@@ -58,16 +65,19 @@ pub fn target(path: &Path) -> Result<Option<String>, String> {
 /// # Errors
 ///
 /// When the shell can't create the link or save it.
-pub fn write(path: &Path, target: &str) -> Result<(), String> {
+pub fn write(path: &Path, target: &str) -> Result<(), Error> {
     let link = shell_link()?;
     // SAFETY: the target is a valid NUL-terminated wide string.
     unsafe { link.SetPath(&HSTRING::from(target)) }
-        .map_err(|error| format!("couldn't set the link's target: {error}"))?;
+        .map_err(|source| Error::TargetRefused { source })?;
     let saved = link.cast::<IPersistFile>().and_then(|file| {
         // SAFETY: the path is a valid NUL-terminated wide string.
         unsafe { file.Save(&HSTRING::from(path), true) }
     });
-    saved.map_err(|error| format!("couldn't save {}: {error}", path.display()))
+    saved.map_err(|source| Error::Unsaved {
+        path: path.to_owned(),
+        source,
+    })
 }
 
 #[cfg(test)]
