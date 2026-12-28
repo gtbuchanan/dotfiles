@@ -32,8 +32,9 @@ fn reports_no_termux_prefix() {
     let output = sandbox.output(&mut command);
 
     let stderr = String::from_utf8_lossy(&output.stderr);
-    assert!(
-        stderr.contains("neither TERMUX__PREFIX nor PREFIX is set"),
+    assert_eq!(
+        stderr.lines().last(),
+        Some("dsc-glibc-patch: neither TERMUX__PREFIX nor PREFIX is set"),
         "{stderr}"
     );
 }
@@ -113,5 +114,51 @@ fn patches_the_binary_through_grun() {
     assert_eq!(
         sandbox.recorded_args("bin/grun"),
         Some(vec!["-c".to_owned(), tool.display().to_string()])
+    );
+}
+
+#[cfg(target_arch = "aarch64")]
+#[test]
+fn reports_grun_failing() {
+    let sandbox = Sandbox::new();
+    std::fs::write(
+        sandbox.root().join("tool"),
+        naming("/lib/ld-linux-aarch64.so.1"),
+    )
+    .expect("the binary");
+    let _ = sandbox.failing_stub("bin/grun", 1);
+
+    let output = run(&sandbox, "set");
+
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(
+        stderr.lines().last(),
+        Some("dsc-glibc-patch: grun -c failed: "),
+        "{stderr}"
+    );
+}
+
+#[cfg(target_arch = "aarch64")]
+#[test]
+fn reports_no_grun_to_run() {
+    let sandbox = Sandbox::new();
+    std::fs::write(
+        sandbox.root().join("tool"),
+        naming("/lib/ld-linux-aarch64.so.1"),
+    )
+    .expect("the binary");
+    let mut command = Command::new(env!("CARGO_BIN_EXE_dsc-glibc-patch"));
+    command
+        .args(["set", "--input", &instance(&sandbox)])
+        .env("PATH", sandbox.root().join("bin"))
+        .env("TERMUX__PREFIX", sandbox.root());
+
+    let output = sandbox.output(&mut command);
+
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    let last = stderr.lines().last().unwrap_or_default();
+    assert!(
+        last.starts_with("dsc-glibc-patch: couldn't run grun: "),
+        "{stderr}"
     );
 }
