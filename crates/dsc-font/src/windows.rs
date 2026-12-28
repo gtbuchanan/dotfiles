@@ -40,7 +40,7 @@ fn values() -> Result<Vec<Value>, Error> {
 fn write(value: &Value) -> Result<(), Error> {
     open_for_write()?
         .set_value(&value.name, &value.data)
-        .map_err(|source| Error::Unregisterable {
+        .map_err(|source| Error::ValueUnwritable {
             name: value.name.clone(),
             source,
         })
@@ -49,7 +49,7 @@ fn write(value: &Value) -> Result<(), Error> {
 fn remove(name: &str) -> Result<(), Error> {
     open_for_write()?
         .delete_value(name)
-        .map_err(|source| Error::Ununregisterable {
+        .map_err(|source| Error::ValueUndeletable {
             name: name.to_owned(),
             source,
         })

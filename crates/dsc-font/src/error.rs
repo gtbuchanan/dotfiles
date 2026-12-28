@@ -34,10 +34,10 @@ pub enum Error {
         key: &'static str,
         source: io::Error,
     },
-    /// The font `name` couldn't be registered.
-    Unregisterable { name: String, source: io::Error },
-    /// The font `name` couldn't be unregistered.
-    Ununregisterable { name: String, source: io::Error },
+    /// The registry value registering the font `name` couldn't be written.
+    ValueUnwritable { name: String, source: io::Error },
+    /// The registry value registering the font `name` couldn't be deleted.
+    ValueUndeletable { name: String, source: io::Error },
     /// `termux-reload-settings` couldn't be run.
     ReloadUnrunnable { source: io::Error },
     /// `termux-reload-settings` ran and failed.

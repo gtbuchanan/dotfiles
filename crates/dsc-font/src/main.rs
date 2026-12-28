@@ -86,8 +86,8 @@ fn render_error(error: &Error) -> String {
         Error::NoHome => "HOME is not set".to_owned(),
         Error::OffWindows => "only Windows registers fonts".to_owned(),
         Error::KeyUnopenable { key, source } => format!("couldn't open {key}: {source}"),
-        Error::Unregisterable { name, source } => format!("couldn't register {name}: {source}"),
-        Error::Ununregisterable { name, source } => {
+        Error::ValueUnwritable { name, source } => format!("couldn't register {name}: {source}"),
+        Error::ValueUndeletable { name, source } => {
             format!("couldn't unregister {name}: {source}")
         }
         Error::ReloadUnrunnable { source } => {
@@ -197,7 +197,7 @@ mod tests {
 
     #[test]
     fn words_a_failed_registration() {
-        let error = Error::Unregisterable {
+        let error = Error::ValueUnwritable {
             name: "Mono (TrueType)".to_owned(),
             source: denied(),
         };
@@ -209,7 +209,7 @@ mod tests {
 
     #[test]
     fn words_a_failed_unregistration() {
-        let error = Error::Ununregisterable {
+        let error = Error::ValueUndeletable {
             name: "Mono (TrueType)".to_owned(),
             source: denied(),
         };
