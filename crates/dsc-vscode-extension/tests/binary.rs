@@ -47,7 +47,11 @@ fn reports_the_listing_failing() {
     let output = run(&sandbox, "get", WANTED);
 
     let stderr = String::from_utf8_lossy(&output.stderr);
-    assert!(stderr.contains("code --list-extensions failed"), "{stderr}");
+    assert_eq!(
+        stderr.lines().last(),
+        Some("dsc-vscode-extension: code --list-extensions failed: "),
+        "{stderr}"
+    );
 }
 
 #[test]
@@ -58,8 +62,9 @@ fn asks_code_to_install_a_missing_extension() {
     let output = run(&sandbox, "set", WANTED);
 
     let stderr = String::from_utf8_lossy(&output.stderr);
-    assert!(
-        stderr.contains("code --install-extension a.a failed"),
+    assert_eq!(
+        stderr.lines().last(),
+        Some("dsc-vscode-extension: code --install-extension a.a failed: "),
         "{stderr}"
     );
 }
@@ -103,7 +108,11 @@ mod without_code {
         let output = run(&sandbox, "get", WANTED);
 
         let stderr = String::from_utf8_lossy(&output.stderr);
-        assert!(stderr.contains("couldn't find code on PATH"), "{stderr}");
+        assert_eq!(
+            stderr.lines().last(),
+            Some("dsc-vscode-extension: couldn't find code on PATH"),
+            "{stderr}"
+        );
     }
 
     #[test]
