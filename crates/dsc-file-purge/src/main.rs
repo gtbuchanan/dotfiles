@@ -4,6 +4,7 @@
 //! dsc-file-purge.dsc.resource.json beside this crate's manifest.
 
 use dotfiles_dsc_file_purge::effects::Effects;
+use dotfiles_dsc_file_purge::error::Error;
 use dotfiles_dsc_file_purge::event::Event;
 use dotfiles_dsc_file_purge::matching;
 use dotfiles_dsc_file_purge::resource::FilePurge;
@@ -25,12 +26,24 @@ fn render(event: &Event) -> String {
     }
 }
 
+/// `error` as the line dsc shows.
+fn render_error(error: &Error) -> String {
+    match error {
+        Error::Unreadable { directory, source } => {
+            format!("couldn't read {}: {source}", directory.display())
+        }
+        Error::Undeletable { path, source } => {
+            format!("couldn't delete {}: {source}", path.display())
+        }
+    }
+}
+
 /// The resource's effects as the binary has them: the file system, and
 /// trace lines on stderr where dsc reads them.
 struct Live;
 
 impl Effects for Live {
-    fn matching(&self, directory: &Path, extension: &str) -> Result<Vec<String>, String> {
+    fn matching(&self, directory: &Path, extension: &str) -> Result<Vec<String>, Error> {
         matching(directory, extension)
     }
 
@@ -44,5 +57,35 @@ impl Effects for Live {
 }
 
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run(NAME, &FilePurge::new(Live), String::clone)
+    dotfiles_dsc_resource::run(NAME, &FilePurge::new(Live), render_error)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::render_error;
+    use dotfiles_dsc_file_purge::error::Error;
+    use std::io;
+    use std::path::PathBuf;
+
+    #[test]
+    fn words_an_unreadable_directory() {
+        assert_eq!(
+            render_error(&Error::Unreadable {
+                directory: PathBuf::from("desktop"),
+                source: io::Error::other("disk gone")
+            }),
+            "couldn't read desktop: disk gone"
+        );
+    }
+
+    #[test]
+    fn words_a_file_it_couldnt_delete() {
+        assert_eq!(
+            render_error(&Error::Undeletable {
+                path: PathBuf::from("a.lnk"),
+                source: io::Error::other("disk gone")
+            }),
+            "couldn't delete a.lnk: disk gone"
+        );
+    }
 }

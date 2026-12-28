@@ -2,6 +2,7 @@
 //! The binary implements it with the file system and dsc's trace lines;
 //! tests replace it.
 
+use crate::error::Error;
 use crate::event::Event;
 use std::io;
 use std::path::Path;
@@ -14,7 +15,7 @@ pub trait Effects {
     /// # Errors
     ///
     /// When the directory exists but can't be read.
-    fn matching(&self, directory: &Path, extension: &str) -> Result<Vec<String>, String>;
+    fn matching(&self, directory: &Path, extension: &str) -> Result<Vec<String>, Error>;
 
     /// Deletes the file at `path`.
     ///

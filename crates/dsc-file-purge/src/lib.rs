@@ -4,11 +4,13 @@
 //! reporting those it may not reaches it through `effects::Effects`.
 
 pub mod effects;
+pub mod error;
 pub mod event;
 mod instance;
 mod plan;
 pub mod resource;
 
+use crate::error::Error;
 use std::fs;
 use std::io::ErrorKind;
 use std::path::Path;
@@ -20,13 +22,16 @@ use std::path::Path;
 /// # Errors
 ///
 /// When the directory exists but can't be read.
-pub fn matching(directory: &Path, extension: &str) -> Result<Vec<String>, String> {
+pub fn matching(directory: &Path, extension: &str) -> Result<Vec<String>, Error> {
+    let unreadable = |source| Error::Unreadable {
+        directory: directory.to_owned(),
+        source,
+    };
     let entries = match fs::read_dir(directory) {
         Ok(entries) => entries,
         Err(error) if error.kind() == ErrorKind::NotFound => return Ok(Vec::new()),
-        Err(error) => return Err(format!("couldn't read {}: {error}", directory.display())),
+        Err(error) => return Err(unreadable(error)),
     };
-    let unreadable = |error| format!("couldn't read {}: {error}", directory.display());
     let mut names = entries
         .map(|entry| {
             let entry = entry.map_err(unreadable)?;
@@ -35,7 +40,7 @@ pub fn matching(directory: &Path, extension: &str) -> Result<Vec<String>, String
             Ok((is_file && has_extension(&name, extension)).then_some(name))
         })
         .filter_map(Result::transpose)
-        .collect::<Result<Vec<_>, String>>()?;
+        .collect::<Result<Vec<_>, Error>>()?;
     names.sort();
     Ok(names)
 }

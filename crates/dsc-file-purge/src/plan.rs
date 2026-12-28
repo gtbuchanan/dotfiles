@@ -4,7 +4,7 @@ use std::io::{self, ErrorKind};
 use std::path::{Path, PathBuf};
 
 /// What came of deleting one matching file.
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug)]
 pub(crate) enum Removal {
     Removed,
     /// The system refused permission to delete the file at the path, which
@@ -12,7 +12,7 @@ pub(crate) enum Removal {
     /// someone fixed the permissions.
     Refused(PathBuf),
     /// Anything else, which fails `set`; the files before it stay deleted.
-    Failed(String),
+    Failed(io::Error),
 }
 
 /// What `result`, the outcome of deleting `path`, means for `set`.
@@ -22,7 +22,7 @@ pub(crate) fn removal(path: &Path, result: io::Result<()>) -> Removal {
         Err(error) if error.kind() == ErrorKind::PermissionDenied => {
             Removal::Refused(path.to_owned())
         }
-        Err(error) => Removal::Failed(format!("couldn't delete {}: {error}", path.display())),
+        Err(error) => Removal::Failed(error),
     }
 }
 
@@ -38,22 +38,22 @@ mod tests {
 
     #[test]
     fn reads_a_deletion_that_succeeded_as_removed() {
-        assert_eq!(removal(&link(), Ok(())), Removal::Removed);
+        assert!(matches!(removal(&link(), Ok(())), Removal::Removed));
     }
 
     #[test]
     fn reads_a_permission_refusal_as_refused() {
-        assert_eq!(
+        assert!(matches!(
             removal(&link(), Err(io::Error::from(ErrorKind::PermissionDenied))),
-            Removal::Refused(link())
-        );
+            Removal::Refused(path) if path == link()
+        ));
     }
 
     #[test]
-    fn reads_any_other_error_as_a_failure_naming_the_file() {
-        assert_eq!(
+    fn reads_any_other_error_as_a_failure() {
+        assert!(matches!(
             removal(&link(), Err(io::Error::other("disk gone"))),
-            Removal::Failed(format!("couldn't delete {}: disk gone", link().display()))
-        );
+            Removal::Failed(error) if error.to_string() == "disk gone"
+        ));
     }
 }

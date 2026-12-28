@@ -3,6 +3,7 @@
 //! `Effects`.
 
 use crate::effects::Effects;
+use crate::error::Error;
 use crate::event::Event;
 use crate::instance::Instance;
 use crate::plan::{self, Removal};
@@ -25,7 +26,7 @@ impl<E: Effects> FilePurge<E> {
     /// # Errors
     ///
     /// When the directory exists but can't be read.
-    fn matching(&self, instance: &Instance) -> Result<Vec<String>, String> {
+    fn matching(&self, instance: &Instance) -> Result<Vec<String>, Error> {
         self.effects
             .matching(&instance.directory, &instance.extension)
     }
@@ -33,25 +34,25 @@ impl<E: Effects> FilePurge<E> {
 
 impl<E: Effects> Resource for FilePurge<E> {
     type Instance = Instance;
-    type Error = String;
+    type Error = Error;
 
-    fn get(&self, instance: &Instance) -> Result<Instance, String> {
+    fn get(&self, instance: &Instance) -> Result<Instance, Error> {
         Ok(instance.report(self.matching(instance)?, None))
     }
 
-    fn test(&self, instance: &Instance) -> Result<Instance, String> {
+    fn test(&self, instance: &Instance) -> Result<Instance, Error> {
         let files = self.matching(instance)?;
         let settled = files.is_empty();
         Ok(instance.report(files, Some(settled)))
     }
 
-    fn set(&self, instance: &Instance) -> Result<Instance, String> {
+    fn set(&self, instance: &Instance) -> Result<Instance, Error> {
         for name in self.matching(instance)? {
             let path = instance.directory.join(name);
             match plan::removal(&path, self.effects.remove(&path)) {
                 Removal::Removed => {}
                 Removal::Refused(path) => self.effects.report(Event::Refused { path }),
-                Removal::Failed(error) => return Err(error),
+                Removal::Failed(source) => return Err(Error::Undeletable { path, source }),
             }
         }
         Ok(instance.report(self.matching(instance)?, None))
@@ -62,6 +63,7 @@ impl<E: Effects> Resource for FilePurge<E> {
 mod tests {
     use super::FilePurge;
     use crate::effects::Effects;
+    use crate::error::Error;
     use crate::event::Event;
     use crate::instance::Instance;
     use dotfiles_dsc_resource::Resource;
@@ -94,7 +96,7 @@ mod tests {
     }
 
     impl Effects for &Fake {
-        fn matching(&self, _: &Path, _: &str) -> Result<Vec<String>, String> {
+        fn matching(&self, _: &Path, _: &str) -> Result<Vec<String>, Error> {
             Ok(self.files())
         }
 
@@ -157,7 +159,10 @@ mod tests {
             refusing: Some(("a.lnk", ErrorKind::Other)),
             ..Fake::holding(&["a.lnk"])
         };
-        assert!(FilePurge::new(&fake).set(&desktop()).is_err());
+        assert!(matches!(
+            FilePurge::new(&fake).set(&desktop()),
+            Err(Error::Undeletable { path, .. }) if path == Path::new("desktop").join("a.lnk")
+        ));
     }
 
     fn reported(instance: &Instance) -> serde_json::Value {
