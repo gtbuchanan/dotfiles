@@ -3,6 +3,7 @@
 //! instance, all through `Effects`.
 
 use crate::effects::Effects;
+use crate::error::Error;
 use crate::instance::Instance;
 use crate::{Server, commands, plan, settled, stored};
 use dotfiles_dsc_resource::Resource;
@@ -24,27 +25,27 @@ impl<E: Effects> ClaudeMcpServer<E> {
     /// # Errors
     ///
     /// When Claude's config can't be read, or isn't JSON.
-    fn observe(&self, name: &str) -> Result<Option<Server>, String> {
+    fn observe(&self, name: &str) -> Result<Option<Server>, Error> {
         stored(self.effects.config()?.as_deref(), name)
     }
 }
 
 impl<E: Effects> Resource for ClaudeMcpServer<E> {
     type Instance = Instance;
-    type Error = String;
+    type Error = Error;
 
-    fn get(&self, instance: &Instance) -> Result<Instance, String> {
+    fn get(&self, instance: &Instance) -> Result<Instance, Error> {
         Ok(instance.report(self.observe(&instance.name)?, None))
     }
 
-    fn test(&self, instance: &Instance) -> Result<Instance, String> {
+    fn test(&self, instance: &Instance) -> Result<Instance, Error> {
         let desired = instance.desired()?;
         let held = self.observe(&instance.name)?;
         let current = settled(&desired, held.as_ref());
         Ok(instance.report(held, Some(current)))
     }
 
-    fn set(&self, instance: &Instance) -> Result<Instance, String> {
+    fn set(&self, instance: &Instance) -> Result<Instance, Error> {
         let desired = instance.desired()?;
         let before = self.observe(&instance.name)?;
         for args in commands(&instance.name, &desired, before.as_ref()) {
@@ -60,6 +61,7 @@ impl<E: Effects> Resource for ClaudeMcpServer<E> {
 mod tests {
     use super::ClaudeMcpServer;
     use crate::effects::Effects;
+    use crate::error::Error;
     use crate::instance::Instance;
     use dotfiles_dsc_resource::Resource;
     use serde_json::{Value, json};
@@ -93,14 +95,17 @@ mod tests {
     }
 
     impl Effects for &Fake {
-        fn config(&self) -> Result<Option<String>, String> {
+        fn config(&self) -> Result<Option<String>, Error> {
             Ok(self.config.borrow().as_ref().map(Value::to_string))
         }
 
-        fn claude(&self, args: &[String]) -> Result<(), String> {
+        fn claude(&self, args: &[String]) -> Result<(), Error> {
             self.runs.borrow_mut().push(args.to_vec());
             if self.failing {
-                return Err("claude failed".to_owned());
+                return Err(Error::ClaudeFailed {
+                    args: args.to_vec(),
+                    printed: "claude failed".to_owned(),
+                });
             }
             if self.inert {
                 return Ok(());
@@ -163,14 +168,17 @@ mod tests {
     fn fails_on_a_config_that_is_not_json() {
         struct Broken;
         impl Effects for Broken {
-            fn config(&self) -> Result<Option<String>, String> {
+            fn config(&self) -> Result<Option<String>, Error> {
                 Ok(Some("{".to_owned()))
             }
-            fn claude(&self, _: &[String]) -> Result<(), String> {
+            fn claude(&self, _: &[String]) -> Result<(), Error> {
                 Ok(())
             }
         }
-        assert!(ClaudeMcpServer::new(Broken).get(&docs()).is_err());
+        assert!(matches!(
+            ClaudeMcpServer::new(Broken).get(&docs()),
+            Err(Error::ConfigUnparsable { .. })
+        ));
     }
 
     #[test]
@@ -191,7 +199,7 @@ mod tests {
     fn refuses_to_test_a_kept_server_without_a_definition() {
         let fake = Fake::default();
         let result = ClaudeMcpServer::new(&fake).test(&instance(json!({"name": "docs"})));
-        assert!(result.is_err());
+        assert!(matches!(result, Err(Error::NoDefinition)));
     }
 
     #[test]
@@ -238,10 +246,10 @@ mod tests {
             failing: true,
             ..Fake::default()
         };
-        assert_eq!(
-            ClaudeMcpServer::new(&fake).set(&docs()).map(reported),
-            Err("claude failed".to_owned())
-        );
+        assert!(matches!(
+            ClaudeMcpServer::new(&fake).set(&docs()),
+            Err(Error::ClaudeFailed { printed, .. }) if printed == "claude failed"
+        ));
     }
 
     #[test]
@@ -250,9 +258,9 @@ mod tests {
             inert: true,
             ..Fake::default()
         };
-        assert_eq!(
-            ClaudeMcpServer::new(&fake).set(&docs()).map(reported),
-            Err("Claude doesn't hold docs as declared after registering it".to_owned())
-        );
+        assert!(matches!(
+            ClaudeMcpServer::new(&fake).set(&docs()),
+            Err(Error::NotHeldAsDeclared { name }) if name == "docs"
+        ));
     }
 }

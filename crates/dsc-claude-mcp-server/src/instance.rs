@@ -1,6 +1,7 @@
 //! One instance of the `Dotfiles/ClaudeMcpServer` resource, as dsc passes it
 //! and as it's reported back.
 
+use crate::error::Error;
 use crate::{Desired, Server};
 use serde::{Deserialize, Serialize};
 
@@ -35,10 +36,10 @@ impl Instance {
     /// # Errors
     ///
     /// When it keeps a server registered without defining it.
-    pub(crate) fn desired(&self) -> Result<Desired, String> {
+    pub(crate) fn desired(&self) -> Result<Desired, Error> {
         match (&self.server, self.exist) {
             (Some(server), true) => Ok(Desired::Present(server.clone())),
-            (None, true) => Err("a server to keep registered needs its definition".to_owned()),
+            (None, true) => Err(Error::NoDefinition),
             (_, false) => Ok(Desired::Absent),
         }
     }
@@ -58,6 +59,7 @@ impl Instance {
 mod tests {
     use super::Instance;
     use crate::Desired;
+    use crate::error::Error;
     use crate::fixtures::server;
     use serde_json::json;
 
@@ -69,23 +71,25 @@ mod tests {
     fn desires_a_defined_server_present() {
         let definition = json!({"type": "http", "url": "https://x"});
         assert_eq!(
-            instance(json!({"name": "docs", "server": definition})).desired(),
-            Ok(Desired::Present(server(definition)))
+            instance(json!({"name": "docs", "server": definition}))
+                .desired()
+                .ok(),
+            Some(Desired::Present(server(definition)))
         );
     }
 
     #[test]
     fn refuses_a_server_kept_without_a_definition() {
-        assert_eq!(
+        assert!(matches!(
             instance(json!({"name": "docs"})).desired(),
-            Err("a server to keep registered needs its definition".to_owned())
-        );
+            Err(Error::NoDefinition)
+        ));
     }
 
     #[test]
     fn desires_an_unkept_server_absent_whatever_it_defines() {
         let declared = json!({"name": "docs", "server": {"url": "https://x"}, "_exist": false});
-        assert_eq!(instance(declared).desired(), Ok(Desired::Absent));
+        assert_eq!(instance(declared).desired().ok(), Some(Desired::Absent));
     }
 
     #[test]

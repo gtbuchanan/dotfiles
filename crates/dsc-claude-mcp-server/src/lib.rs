@@ -4,12 +4,14 @@
 //! reaches it through `effects::Effects`.
 
 pub mod effects;
+pub mod error;
 #[cfg(test)]
 mod fixtures;
 mod instance;
 mod plan;
 pub mod resource;
 
+use crate::error::Error;
 use serde_json::{Map, Value};
 use std::path::{Path, PathBuf};
 
@@ -38,12 +40,12 @@ pub fn config_file(config_dir: Option<&Path>, home: &Path) -> PathBuf {
 /// # Errors
 ///
 /// When the contents aren't JSON.
-pub fn stored(contents: Option<&str>, name: &str) -> Result<Option<Server>, String> {
+pub fn stored(contents: Option<&str>, name: &str) -> Result<Option<Server>, Error> {
     let Some(contents) = contents else {
         return Ok(None);
     };
-    let mut config: Value = serde_json::from_str(contents)
-        .map_err(|error| format!("couldn't read Claude's config: {error}"))?;
+    let mut config: Value =
+        serde_json::from_str(contents).map_err(|source| Error::ConfigUnparsable { source })?;
     Ok(
         match config
             .get_mut("mcpServers")
@@ -98,6 +100,7 @@ pub fn commands(name: &str, desired: &Desired, stored: Option<&Server>) -> Vec<V
 #[cfg(test)]
 mod tests {
     use super::{Desired, commands, config_file, settled, stored};
+    use crate::error::Error;
     use crate::fixtures::server;
     use serde_json::json;
     use std::path::{Path, PathBuf};
@@ -124,32 +127,38 @@ mod tests {
 
     #[test]
     fn finds_no_server_without_a_config_file() {
-        assert_eq!(stored(None, "docs"), Ok(None));
+        assert_eq!(stored(None, "docs").ok(), Some(None));
     }
 
     #[test]
     fn finds_no_server_in_a_config_without_mcp_servers() {
-        assert_eq!(stored(Some(r#"{"numStartups":3}"#), "docs"), Ok(None));
+        assert_eq!(
+            stored(Some(r#"{"numStartups":3}"#), "docs").ok(),
+            Some(None)
+        );
     }
 
     #[test]
     fn finds_no_server_under_another_name() {
         let config = r#"{"mcpServers":{"other":{"type":"http","url":"https://x"}}}"#;
-        assert_eq!(stored(Some(config), "docs"), Ok(None));
+        assert_eq!(stored(Some(config), "docs").ok(), Some(None));
     }
 
     #[test]
     fn finds_the_server_stored_under_its_name() {
         let config = r#"{"mcpServers":{"docs":{"type":"http","url":"https://x"}}}"#;
         assert_eq!(
-            stored(Some(config), "docs"),
-            Ok(Some(server(json!({"type": "http", "url": "https://x"}))))
+            stored(Some(config), "docs").ok(),
+            Some(Some(server(json!({"type": "http", "url": "https://x"}))))
         );
     }
 
     #[test]
     fn refuses_a_config_that_is_not_json() {
-        assert!(stored(Some("{"), "docs").is_err());
+        assert!(matches!(
+            stored(Some("{"), "docs"),
+            Err(Error::ConfigUnparsable { .. })
+        ));
     }
 
     #[test]
