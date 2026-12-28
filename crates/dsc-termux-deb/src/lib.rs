@@ -101,17 +101,18 @@ mod tests {
             "Dpkg::Options::=--force-confold",
         ]);
         install.push(deb.clone().into());
-        assert_eq!(install_commands(&deb), Ok(vec![args(&["update"]), install]));
+        assert_eq!(
+            install_commands(&deb).ok(),
+            Some(vec![args(&["update"]), install])
+        );
     }
 
     #[test]
     fn refuses_a_relative_path() {
-        assert_eq!(
+        assert!(matches!(
             install_commands(Path::new("claude-code-termux.deb")),
-            Err(Error::RelativePath {
-                path: "claude-code-termux.deb".into()
-            })
-        );
+            Err(Error::RelativePath { path }) if path == Path::new("claude-code-termux.deb")
+        ));
     }
 
     #[test]

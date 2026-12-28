@@ -27,10 +27,7 @@ impl<E: Effects> Deb<E> {
     ///
     /// When `dpkg-query` can't be run.
     fn installed(&self, instance: &Instance) -> Result<Option<String>, Error> {
-        let printed = self
-            .effects
-            .query(&instance.package)
-            .map_err(Error::Effect)?;
+        let printed = self.effects.query(&instance.package)?;
         Ok(installed_version(&printed))
     }
 }
@@ -52,7 +49,7 @@ impl<E: Effects> Resource for Deb<E> {
     fn set(&self, instance: &Instance) -> Result<Instance, Error> {
         let before = self.installed(instance)?;
         for args in plan::steps(instance, before.as_deref())? {
-            self.effects.apt_get(&args).map_err(Error::Effect)?;
+            self.effects.apt_get(&args)?;
         }
         let after = self.installed(instance)?;
         plan::verify(instance, after.as_deref())?;
@@ -85,17 +82,20 @@ mod tests {
     }
 
     impl Effects for &Fake {
-        fn query(&self, _package: &str) -> Result<String, String> {
+        fn query(&self, _package: &str) -> Result<String, Error> {
             let mut queries = self.queries.borrow_mut();
             let next = if queries.len() > 1 {
                 queries.pop_front()
             } else {
                 queries.front().cloned()
             };
-            next.ok_or_else(|| "no answer".to_owned())
+            next.ok_or_else(|| Error::ToolUnrunnable {
+                tool: "dpkg-query",
+                source: std::io::Error::other("no answer"),
+            })
         }
 
-        fn apt_get(&self, _args: &[OsString]) -> Result<(), String> {
+        fn apt_get(&self, _args: &[OsString]) -> Result<(), Error> {
             self.apt_runs.set(self.apt_runs.get() + 1);
             Ok(())
         }

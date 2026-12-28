@@ -12,10 +12,10 @@ use std::process::{Command, ExitCode, Output};
 
 /// Runs `command`, keeping its output off this process's stdout, which dsc
 /// reads as the result.
-fn run(command: &mut Command, what: &str) -> Result<Output, String> {
+fn run(command: &mut Command, tool: &'static str) -> Result<Output, Error> {
     command
         .output()
-        .map_err(|error| format!("couldn't run {what}: {error}"))
+        .map_err(|source| Error::ToolUnrunnable { tool, source })
 }
 
 /// The resource's effects as the binary has them: dpkg and apt as PATH finds
@@ -23,7 +23,7 @@ fn run(command: &mut Command, what: &str) -> Result<Output, String> {
 struct Live;
 
 impl Effects for Live {
-    fn query(&self, package: &str) -> Result<String, String> {
+    fn query(&self, package: &str) -> Result<String, Error> {
         let output = run(
             Command::new("dpkg-query")
                 .arg("-W")
@@ -35,7 +35,7 @@ impl Effects for Live {
     }
 
     /* dsc gives apt-get no terminal, so it's told not to ask. */
-    fn apt_get(&self, args: &[OsString]) -> Result<(), String> {
+    fn apt_get(&self, args: &[OsString]) -> Result<(), Error> {
         let output = run(
             Command::new("apt-get")
                 .args(args)
@@ -45,14 +45,10 @@ impl Effects for Live {
         if output.status.success() {
             Ok(())
         } else {
-            Err(format!(
-                "apt-get {} failed: {}",
-                args.iter()
-                    .map(|arg| arg.to_string_lossy())
-                    .collect::<Vec<_>>()
-                    .join(" "),
-                String::from_utf8_lossy(&output.stderr).trim()
-            ))
+            Err(Error::AptGetFailed {
+                args: args.to_vec(),
+                printed: String::from_utf8_lossy(&output.stderr).trim().to_owned(),
+            })
         }
     }
 }
@@ -60,7 +56,14 @@ impl Effects for Live {
 /// `error` as the line dsc shows.
 fn render_error(error: &Error) -> String {
     match error {
-        Error::Effect(message) => message.clone(),
+        Error::ToolUnrunnable { tool, source } => format!("couldn't run {tool}: {source}"),
+        Error::AptGetFailed { args, printed } => format!(
+            "apt-get {} failed: {printed}",
+            args.iter()
+                .map(|arg| arg.to_string_lossy())
+                .collect::<Vec<_>>()
+                .join(" ")
+        ),
         Error::RelativePath { path } => format!("{} isn't an absolute path", path.display()),
         Error::WrongVersion {
             path,
@@ -84,6 +87,17 @@ mod tests {
     use super::render_error;
     use dotfiles_dsc_termux_deb::error::Error;
     use std::path::PathBuf;
+
+    #[test]
+    fn words_a_failed_apt_get_with_its_arguments() {
+        assert_eq!(
+            render_error(&Error::AptGetFailed {
+                args: vec!["install".into(), "-y".into(), "/d/tool.deb".into()],
+                printed: "E: broken".to_owned()
+            }),
+            "apt-get install -y /d/tool.deb failed: E: broken"
+        );
+    }
 
     #[test]
     fn words_a_relative_path() {
