@@ -6,21 +6,30 @@
 use serde::{Deserialize, Serialize};
 use std::io;
 
+/// Why reading or writing a variable is refused off Windows.
+const NO_REGISTRY: &str = "only Windows keeps environment variables in a registry";
+
 /// Why a variable couldn't be read or written.
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
+#[non_exhaustive]
 pub enum Error {
     /// The registry key holding the variables wouldn't open.
+    #[error("couldn't open {path}: {source}")]
     KeyUnopenable {
         path: &'static str,
         source: io::Error,
     },
     /// The variable `name` couldn't be read from the key.
+    #[error("couldn't read {name}: {source}")]
     VariableUnreadable { name: String, source: io::Error },
     /// The variable `name` couldn't be written to the key.
+    #[error("couldn't write {name}: {source}")]
     VariableUnwritable { name: String, source: io::Error },
     /// The variable `name` was to be read where there is no registry.
+    #[error("can't read {name}: {NO_REGISTRY}")]
     NoRegistryToRead { name: String },
     /// The variable `name` was to be written where there is no registry.
+    #[error("can't write {name}: {NO_REGISTRY}")]
     NoRegistryToWrite { name: String },
 }
 
@@ -167,7 +176,72 @@ pub fn expand(entry: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::split;
+    use super::{Error, split};
+    use std::io;
+
+    #[test]
+    fn words_an_unopenable_key() {
+        let error = Error::KeyUnopenable {
+            path: "Environment",
+            source: io::Error::other("access denied"),
+        };
+        assert_eq!(
+            error.to_string(),
+            "couldn't open Environment: access denied"
+        );
+    }
+
+    #[test]
+    fn words_an_unreadable_variable() {
+        let error = Error::VariableUnreadable {
+            name: "Path".to_owned(),
+            source: io::Error::other("access denied"),
+        };
+        assert_eq!(error.to_string(), "couldn't read Path: access denied");
+    }
+
+    #[test]
+    fn words_an_unwritable_variable() {
+        let error = Error::VariableUnwritable {
+            name: "Path".to_owned(),
+            source: io::Error::other("access denied"),
+        };
+        assert_eq!(error.to_string(), "couldn't write Path: access denied");
+    }
+
+    #[test]
+    fn words_a_read_with_no_registry() {
+        let error = Error::NoRegistryToRead {
+            name: "Path".to_owned(),
+        };
+        assert_eq!(
+            error.to_string(),
+            "can't read Path: only Windows keeps environment variables in a registry"
+        );
+    }
+
+    #[test]
+    fn words_a_write_with_no_registry() {
+        let error = Error::NoRegistryToWrite {
+            name: "Path".to_owned(),
+        };
+        assert_eq!(
+            error.to_string(),
+            "can't write Path: only Windows keeps environment variables in a registry"
+        );
+    }
+
+    #[test]
+    fn keeps_the_io_error_as_its_source() {
+        let error = Error::VariableUnreadable {
+            name: "Path".to_owned(),
+            source: io::Error::other("access denied"),
+        };
+        assert_eq!(
+            std::error::Error::source(&error).map(ToString::to_string),
+            Some("access denied".to_owned())
+        );
+    }
 
     fn entries(entries: &[&str]) -> Vec<String> {
         entries.iter().map(|&entry| entry.to_owned()).collect()
