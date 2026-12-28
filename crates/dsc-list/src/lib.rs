@@ -78,18 +78,6 @@ impl<T> Unsettled<T> {
             Unsettled::Present(items) => !items.is_empty(),
         }
     }
-
-    /// Where a `set` by `tool` left items unsettled, the error that names
-    /// them by `key`.
-    #[must_use]
-    pub fn leftover(&self, tool: &str, key: impl Fn(&T) -> &str) -> Option<String> {
-        let state = match self {
-            Unsettled::Missing(_) => "uninstalled",
-            Unsettled::Present(_) => "installed",
-        };
-        let names: Vec<&str> = self.items().iter().map(key).collect();
-        (!self.is_settled()).then(|| format!("{tool} left {} {state}", names.join(" ")))
-    }
 }
 
 #[cfg(test)]
@@ -201,29 +189,5 @@ mod tests {
     #[test]
     fn reports_a_list_kept_uninstalled_as_gone_once_none_is_installed() {
         assert!(!Unsettled::<String>::Present(Vec::new()).exist());
-    }
-
-    #[test]
-    fn names_the_items_a_set_left_uninstalled() {
-        assert_eq!(
-            Unsettled::Missing(items(&["a", "b"])).leftover("winget", id),
-            Some("winget left a b uninstalled".to_owned())
-        );
-    }
-
-    #[test]
-    fn names_the_items_a_set_left_installed() {
-        assert_eq!(
-            Unsettled::Present(items(&["a"])).leftover("code", id),
-            Some("code left a installed".to_owned())
-        );
-    }
-
-    #[test]
-    fn reports_nothing_left_once_settled() {
-        assert_eq!(
-            Unsettled::<String>::Missing(Vec::new()).leftover("winget", id),
-            None
-        );
     }
 }
