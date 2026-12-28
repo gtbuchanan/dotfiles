@@ -75,8 +75,62 @@ fn reports_pnpm_failing() {
     let output = run(&sandbox, "get", &instance(&serde_json::json!({})));
 
     let stderr = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(
+        stderr.lines().last(),
+        Some("dsc-pnpm-global: pnpm ls -g --json --depth 0 failed: "),
+        "{stderr}"
+    );
+}
+
+#[test]
+fn reports_a_package_with_no_version() {
+    let sandbox = listing();
+
+    let output = run(
+        &sandbox,
+        "get",
+        &instance(&serde_json::json!({"packages": [{"name": "tool"}]})),
+    );
+
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(
+        stderr.lines().last(),
+        Some("dsc-pnpm-global: tool has no version to pin"),
+        "{stderr}"
+    );
+}
+
+#[test]
+fn reports_a_listing_it_cannot_read() {
+    let sandbox = Sandbox::new();
+    let _ = sandbox.answering_stub("bin/pnpm", "not json");
+
+    let output = run(&sandbox, "get", &instance(&serde_json::json!({})));
+
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    let last = stderr.lines().last().unwrap_or_default();
     assert!(
-        stderr.contains("pnpm ls -g --json --depth 0 failed"),
+        last.starts_with("dsc-pnpm-global: couldn't read pnpm ls output: "),
+        "{stderr}"
+    );
+}
+
+/* The stub lists 1.0.0 however often pnpm installs, so the set finds the
+ * package still off its pin afterwards. */
+#[test]
+fn reports_an_install_that_left_a_package_off_its_pin() {
+    let sandbox = listing();
+
+    let output = run(
+        &sandbox,
+        "set",
+        &instance(&serde_json::json!({"packages": [{"name": "tool", "version": "2.0.0"}]})),
+    );
+
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(
+        stderr.lines().last(),
+        Some("dsc-pnpm-global: pnpm add left tool off its pinned version"),
         "{stderr}"
     );
 }
