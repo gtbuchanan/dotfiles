@@ -39,7 +39,7 @@ setup_file() {
 }
 
 # Stubs curl and publishes an install.sh that records the CODERABBIT_ and CR_
-# variables and the PATH it ran with, and prints to stdout as the real one
+# variables, the PATH, and the kind of stdout it ran with, and prints to stdout as the real one
 # does.
 make_sandbox() {
   mkdir -p "$BIN" "$RELEASE"
@@ -65,7 +65,12 @@ STUB
   chmod +x "$BIN/curl"
 
   cat >"$RELEASE/install.sh" <<'FAKE'
-{ env | grep -E '^(CODERABBIT|CR)_' | sort; echo "PATH=$PATH"; } >"$INSTALLER_ENV"
+if [ -p /dev/fd/1 ]; then stdout=pipe; else stdout=other; fi
+{
+  env | grep -E '^(CODERABBIT|CR)_' | sort
+  echo "PATH=$PATH"
+  echo "STDOUT=$stdout"
+} >"$INSTALLER_ENV"
 echo 'Installation complete'
 FAKE
 }
@@ -125,11 +130,22 @@ installer_saw() {
   assert_output --regexp "(^|:)$SANDBOX/\.local/bin(:|$)"
 }
 
-# The installer offers a skills setup only while its stdout is a terminal.
 @test "sends the installer output to stderr" {
   make_sandbox
   run_installer
 
   run cat "$STDOUT"
   assert_output ''
+}
+
+# The installer offers a skills setup whenever its stdout is a terminal.
+# bats runs without one, so a plain redirect to stderr passes here yet points
+# stdout at the terminal during a real apply; only a pipe stays non-terminal
+# under both.
+@test "gives the installer a piped stdout" {
+  make_sandbox
+  run_installer
+
+  run installer_saw STDOUT
+  assert_output pipe
 }
