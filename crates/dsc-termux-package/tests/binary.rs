@@ -57,7 +57,11 @@ fn reports_pkg_failing() {
     let output = run(&sandbox, "set");
 
     let stderr = String::from_utf8_lossy(&output.stderr);
-    assert!(stderr.contains("pkg install -y proot failed"), "{stderr}");
+    assert_eq!(
+        stderr.lines().last(),
+        Some("dsc-termux-package: pkg install -y proot failed: "),
+        "{stderr}"
+    );
 }
 
 #[test]
@@ -73,5 +77,23 @@ fn reports_the_install_to_dsc_as_progress() {
     assert_eq!(
         first,
         serde_json::json!({ "info": "dsc-termux-package: installing proot" })
+    );
+}
+
+#[test]
+fn reports_no_dpkg_query_to_run() {
+    let sandbox = Sandbox::new();
+    let mut command = Command::new(env!("CARGO_BIN_EXE_dsc-termux-package"));
+    command
+        .args(["get", "--input", INSTANCE])
+        .env("PATH", sandbox.root().join("bin"));
+
+    let output = sandbox.output(&mut command);
+
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    let last = stderr.lines().last().unwrap_or_default();
+    assert!(
+        last.starts_with("dsc-termux-package: couldn't run dpkg-query: "),
+        "{stderr}"
     );
 }

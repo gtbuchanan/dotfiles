@@ -64,5 +64,27 @@ fn reports_apt_get_failing() {
     let output = run(&sandbox, "set");
 
     let stderr = String::from_utf8_lossy(&output.stderr);
-    assert!(stderr.contains("apt-get update failed"), "{stderr}");
+    assert_eq!(
+        stderr.lines().last(),
+        Some("dsc-termux-deb: apt-get update failed: "),
+        "{stderr}"
+    );
+}
+
+#[test]
+fn reports_no_dpkg_query_to_run() {
+    let sandbox = Sandbox::new();
+    let mut command = Command::new(env!("CARGO_BIN_EXE_dsc-termux-deb"));
+    command
+        .args(["get", "--input", &instance(&sandbox)])
+        .env("PATH", sandbox.root().join("bin"));
+
+    let output = sandbox.output(&mut command);
+
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    let last = stderr.lines().last().unwrap_or_default();
+    assert!(
+        last.starts_with("dsc-termux-deb: couldn't run dpkg-query: "),
+        "{stderr}"
+    );
 }
