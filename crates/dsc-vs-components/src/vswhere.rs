@@ -46,9 +46,7 @@ struct Package {
 /// When the output isn't that JSON.
 pub fn installations(output: &str) -> Result<Vec<Installation>, Error> {
     let reported: Vec<Reported> =
-        serde_json::from_str(output).map_err(|error| Error::VswhereOutputUnreadable {
-            error: error.to_string(),
-        })?;
+        serde_json::from_str(output).map_err(|source| Error::VswhereOutputUnreadable { source })?;
     Ok(reported
         .into_iter()
         .map(|reported| Installation {

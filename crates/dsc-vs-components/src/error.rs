@@ -17,8 +17,8 @@ pub enum Error {
     },
     /// vswhere failed, after printing `printed` to its stderr.
     VswhereFailed { printed: String },
-    /// vswhere printed something other than its JSON; `error` says how.
-    VswhereOutputUnreadable { error: String },
+    /// vswhere printed something other than its JSON.
+    VswhereOutputUnreadable { source: serde_json::Error },
     /// More than one installation of `product` from `channel`, so nothing
     /// says which to change.
     Ambiguous { product: String, channel: String },

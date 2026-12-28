@@ -57,8 +57,8 @@ fn render_error(error: &Error) -> String {
         Error::ProgramFilesX86Unset => "ProgramFiles(x86) isn't set".to_owned(),
         Error::ToolUnrunnable { tool, source } => format!("couldn't run {tool}: {source}"),
         Error::VswhereFailed { printed } => format!("vswhere failed: {printed}"),
-        Error::VswhereOutputUnreadable { error } => {
-            format!("couldn't read vswhere's output: {error}")
+        Error::VswhereOutputUnreadable { source } => {
+            format!("couldn't read vswhere's output: {source}")
         }
         Error::Ambiguous { product, channel } => {
             format!("more than one installation of {product} from {channel}")
