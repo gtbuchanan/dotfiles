@@ -13,10 +13,10 @@ use std::process::{Command, ExitCode, Output};
 
 /// Runs `command`, keeping its output off this process's stdout, which dsc
 /// reads as the result.
-fn run(command: &mut Command, what: &str) -> Result<Output, String> {
+fn run(command: &mut Command, tool: &'static str) -> Result<Output, Error> {
     command
         .output()
-        .map_err(|error| format!("couldn't run {what}: {error}"))
+        .map_err(|source| Error::ToolUnrunnable { tool, source })
 }
 
 /// The name dsc knows the resource by, which its messages carry.
@@ -34,7 +34,8 @@ fn render(event: &Event) -> String {
 /// `error` as the line dsc shows.
 fn render_error(error: &Error) -> String {
     match error {
-        Error::Effect(message) => message.clone(),
+        Error::ToolUnrunnable { tool, source } => format!("couldn't run {tool}: {source}"),
+        Error::PkgFailed { args, printed } => format!("pkg {} failed: {printed}", args.join(" ")),
         Error::StillMissing { packages } => {
             format!("pkg install left {} missing", packages.join(" "))
         }
@@ -46,7 +47,7 @@ fn render_error(error: &Error) -> String {
 struct Live;
 
 impl Effects for Live {
-    fn query(&self, packages: &[String]) -> Result<String, String> {
+    fn query(&self, packages: &[String]) -> Result<String, Error> {
         let output = run(
             Command::new("dpkg-query")
                 .arg("-W")
@@ -57,16 +58,15 @@ impl Effects for Live {
         Ok(String::from_utf8_lossy(&output.stdout).into_owned())
     }
 
-    fn pkg(&self, args: &[String]) -> Result<(), String> {
+    fn pkg(&self, args: &[String]) -> Result<(), Error> {
         let output = run(Command::new("pkg").args(args), "pkg")?;
         if output.status.success() {
             Ok(())
         } else {
-            Err(format!(
-                "pkg {} failed: {}",
-                args.join(" "),
-                String::from_utf8_lossy(&output.stderr).trim()
-            ))
+            Err(Error::PkgFailed {
+                args: args.to_vec(),
+                printed: String::from_utf8_lossy(&output.stderr).trim().to_owned(),
+            })
         }
     }
 
@@ -83,6 +83,17 @@ fn main() -> ExitCode {
 mod tests {
     use super::render_error;
     use dotfiles_dsc_termux_package::error::Error;
+
+    #[test]
+    fn words_a_tool_that_could_not_run() {
+        assert_eq!(
+            render_error(&Error::ToolUnrunnable {
+                tool: "dpkg-query",
+                source: std::io::Error::other("not found")
+            }),
+            "couldn't run dpkg-query: not found"
+        );
+    }
 
     #[test]
     fn words_the_packages_an_install_left_missing() {

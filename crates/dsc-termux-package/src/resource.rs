@@ -28,10 +28,7 @@ impl<E: Effects> Package<E> {
     ///
     /// When `dpkg-query` can't be run.
     fn missing(&self, instance: &Instance) -> Result<Vec<String>, Error> {
-        let printed = self
-            .effects
-            .query(&instance.packages)
-            .map_err(Error::Effect)?;
+        let printed = self.effects.query(&instance.packages)?;
         let installed = installed(&printed);
         Ok(missing(&instance.packages, &installed))
     }
@@ -55,7 +52,7 @@ impl<E: Effects> Resource for Package<E> {
         let missing = self.missing(instance)?;
         if let Some(args) = plan::install_args(&missing) {
             self.effects.report(Event::Installing { packages: missing });
-            self.effects.pkg(&args).map_err(Error::Effect)?;
+            self.effects.pkg(&args)?;
         }
         let left = self.missing(instance)?;
         plan::verify(&left)?;
@@ -88,17 +85,20 @@ mod tests {
     }
 
     impl Effects for &Fake {
-        fn query(&self, _packages: &[String]) -> Result<String, String> {
+        fn query(&self, _packages: &[String]) -> Result<String, Error> {
             let mut queries = self.queries.borrow_mut();
             let next = if queries.len() > 1 {
                 queries.pop_front()
             } else {
                 queries.front().cloned()
             };
-            next.ok_or_else(|| "no answer".to_owned())
+            next.ok_or_else(|| Error::ToolUnrunnable {
+                tool: "dpkg-query",
+                source: std::io::Error::other("no answer"),
+            })
         }
 
-        fn pkg(&self, _args: &[String]) -> Result<(), String> {
+        fn pkg(&self, _args: &[String]) -> Result<(), Error> {
             self.pkg_runs.set(self.pkg_runs.get() + 1);
             Ok(())
         }
@@ -152,12 +152,10 @@ mod tests {
     #[test]
     fn fails_when_the_install_leaves_a_package_missing() {
         let fake = Fake::answering(&[""]);
-        assert_eq!(
-            Package::new(&fake).set(&instance()).map(|_| ()),
-            Err(Error::StillMissing {
-                packages: vec!["proot".to_owned()]
-            })
-        );
+        assert!(matches!(
+            Package::new(&fake).set(&instance()),
+            Err(Error::StillMissing { packages }) if packages == ["proot"]
+        ));
     }
 
     #[test]

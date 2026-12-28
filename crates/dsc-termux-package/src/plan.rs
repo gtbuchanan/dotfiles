@@ -53,16 +53,14 @@ mod tests {
 
     #[test]
     fn accepts_an_install_leaving_nothing_missing() {
-        assert_eq!(verify(&[]), Ok(()));
+        assert!(verify(&[]).is_ok());
     }
 
     #[test]
     fn rejects_an_install_leaving_packages_missing() {
-        assert_eq!(
+        assert!(matches!(
             verify(&names(&["proot", "libicu-glibc"])),
-            Err(Error::StillMissing {
-                packages: names(&["proot", "libicu-glibc"])
-            })
-        );
+            Err(Error::StillMissing { packages }) if packages == ["proot", "libicu-glibc"]
+        ));
     }
 }
