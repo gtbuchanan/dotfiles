@@ -267,7 +267,8 @@ fn reports_curl_failing_before_it_reads_the_token() {
 }
 
 /// Runs `operation` on the instance for `tool` with `extra` properties,
-/// `bin` first on PATH.
+/// `bin` first on PATH and no token, so a CI runner's `GITHUB_TOKEN` stays
+/// out of what the stubs see.
 #[cfg(not(windows))]
 fn run_stubbed(sandbox: &Sandbox, operation: &str, extra: &serde_json::Value) -> String {
     let mut command = Command::new(env!("CARGO_BIN_EXE_dsc-github-release-asset"));
@@ -277,7 +278,9 @@ fn run_stubbed(sandbox: &Sandbox, operation: &str, extra: &serde_json::Value) ->
             "--input",
             &instance(&sandbox.root().join("tool"), extra),
         ])
-        .env("PATH", sandbox.path_with("bin"));
+        .env("PATH", sandbox.path_with("bin"))
+        .env_remove("GH_TOKEN")
+        .env_remove("GITHUB_TOKEN");
     String::from_utf8_lossy(&sandbox.output(&mut command).stderr).into_owned()
 }
 
