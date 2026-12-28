@@ -58,9 +58,9 @@ fn render_error(error: &Error) -> String {
         Error::InstallUndeletable { source } => format!("couldn't remove the install: {source}"),
         Error::ReleaseUnfetchable { repo, tag, source } => format!(
             "couldn't fetch {repo}'s {tag} release: {}",
-            dotfiles_dsc_install::render::render_error(source)
+            dotfiles_dsc_resource::render_chain(source)
         ),
-        Error::InstallStep(error) => dotfiles_dsc_install::render::render_error(error),
+        Error::InstallStep(error) => dotfiles_dsc_resource::render_chain(error),
     }
 }
 

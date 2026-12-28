@@ -447,6 +447,7 @@ dependencies = [
  "hex",
  "sha2",
  "tempfile",
+ "thiserror",
  "walkdir",
 ]
 

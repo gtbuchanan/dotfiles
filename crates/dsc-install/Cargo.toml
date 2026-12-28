@@ -9,6 +9,7 @@ rust-version.workspace = true
 [dependencies]
 hex.workspace = true
 sha2.workspace = true
+thiserror.workspace = true
 walkdir.workspace = true
 
 [dev-dependencies]

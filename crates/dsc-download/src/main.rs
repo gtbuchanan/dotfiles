@@ -73,7 +73,7 @@ fn render_error(error: &Error) -> String {
         }
         Error::RecordUnserializable { source } => format!("couldn't record the install: {source}"),
         Error::InstallUndeletable { source } => format!("couldn't remove the install: {source}"),
-        Error::InstallStep(error) => dotfiles_dsc_install::render::render_error(error),
+        Error::InstallStep(error) => dotfiles_dsc_resource::render_chain(error),
     }
 }
 

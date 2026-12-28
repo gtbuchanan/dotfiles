@@ -5,7 +5,6 @@
 pub mod digest;
 pub mod error;
 pub mod fetch;
-pub mod render;
 pub mod swap;
 pub mod unpack;
 

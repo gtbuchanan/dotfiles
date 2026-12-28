@@ -87,7 +87,7 @@ fn render_error(error: &Error) -> String {
         Error::PackageUndownloadable { module, source } => format!(
             "{}: {}",
             named(module),
-            dotfiles_dsc_install::render::render_error(source)
+            dotfiles_dsc_resource::render_chain(source)
         ),
         Error::PwshMissing { source } => format!("couldn't find pwsh: {source}"),
         Error::PwshUnrunnable { source } => format!("couldn't run pwsh: {source}"),
@@ -104,7 +104,7 @@ fn render_error(error: &Error) -> String {
         }
         Error::RecordUnparsable { source } => format!("couldn't read the record: {source}"),
         Error::RecordPropertyMissing { name } => format!("the record has no {name}"),
-        Error::InstallStep(error) => dotfiles_dsc_install::render::render_error(error),
+        Error::InstallStep(error) => dotfiles_dsc_resource::render_chain(error),
     }
 }
 
