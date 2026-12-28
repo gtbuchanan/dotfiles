@@ -3,6 +3,7 @@
 //! reload that made Termux read it.
 
 use crate::termux::{self, State, Step};
+use dotfiles_dsc_symlink::render::render_error;
 use dotfiles_dsc_symlink::{Found, link};
 use std::fs;
 use std::path::Path;
@@ -19,7 +20,7 @@ pub(crate) fn observe(
     font: &str,
     revision: Option<&str>,
 ) -> Result<State, String> {
-    let found = link::find(font_file)?;
+    let found = link::find(font_file).map_err(|error| render_error(&error))?;
     let reloaded = fs::read_to_string(dir.join(RELOADED)).ok();
     let target = dir.join(font);
     Ok(State {
@@ -36,7 +37,7 @@ fn link(font_file: &Path, dir: &Path, font: &str) -> Result<(), String> {
         return Err(format!("{} has no font {font}", dir.display()));
     }
     let _ = fs::remove_file(dir.join(RELOADED));
-    link::create(font_file, &target)
+    link::create(font_file, &target).map_err(|error| render_error(&error))
 }
 
 /// Records that Termux reloaded `font` at `revision`.

@@ -1,6 +1,7 @@
 //! Symbolic links on disk.
 
 use super::Found;
+use crate::error::Error;
 use std::fs;
 use std::io::ErrorKind;
 use std::path::Path;
@@ -10,13 +11,19 @@ use std::path::Path;
 /// # Errors
 ///
 /// When `path` can't be inspected.
-pub fn find(path: &Path) -> Result<Found, String> {
+pub fn find(path: &Path) -> Result<Found, Error> {
     match fs::symlink_metadata(path) {
         Err(error) if error.kind() == ErrorKind::NotFound => Ok(Found::Missing),
-        Err(error) => Err(format!("couldn't inspect {}: {error}", path.display())),
+        Err(source) => Err(Error::Uninspectable {
+            path: path.to_owned(),
+            source,
+        }),
         Ok(metadata) if metadata.file_type().is_symlink() => fs::read_link(path)
             .map(Found::Symlink)
-            .map_err(|error| format!("couldn't read {}: {error}", path.display())),
+            .map_err(|source| Error::Unreadable {
+                path: path.to_owned(),
+                source,
+            }),
         Ok(_) => Ok(Found::Other),
     }
 }
@@ -28,19 +35,22 @@ pub fn find(path: &Path) -> Result<Found, String> {
 ///
 /// When the directory can't be created, a directory is in the way, or the
 /// link can't be written.
-pub fn create(path: &Path, target: &Path) -> Result<(), String> {
+pub fn create(path: &Path, target: &Path) -> Result<(), Error> {
     if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent)
-            .map_err(|error| format!("couldn't create {}: {error}", parent.display()))?;
+        fs::create_dir_all(parent).map_err(|source| Error::DirectoryUncreatable {
+            path: parent.to_owned(),
+            source,
+        })?;
     }
     if fs::symlink_metadata(path).is_ok_and(|metadata| metadata.is_dir()) {
-        return Err(format!("won't replace the directory {}", path.display()));
+        return Err(Error::DirectoryInTheWay {
+            path: path.to_owned(),
+        });
     }
     #[cfg(unix)]
     let link = os::Link::to(target);
     #[cfg(windows)]
-    let link = os::Link::to(target, path)
-        .map_err(|error| format!("couldn't link {}: {error}", path.display()))?;
+    let link = os::Link::to(target, path)?;
     /* Written beside the path and renamed over it, so the path never goes
     missing in between. */
     let mut staged = path.as_os_str().to_owned();
@@ -49,11 +59,16 @@ pub fn create(path: &Path, target: &Path) -> Result<(), String> {
     if let Ok(Found::Symlink(_)) = find(staged) {
         let _ = os::unlink(staged);
     }
-    link.create(staged)
-        .map_err(|error| format!("couldn't create {}: {error}", staged.display()))?;
-    fs::rename(staged, path).map_err(|error| {
+    link.create(staged).map_err(|source| Error::Unstaged {
+        path: staged.to_owned(),
+        source,
+    })?;
+    fs::rename(staged, path).map_err(|source| {
         let _ = os::unlink(staged);
-        format!("couldn't replace {}: {error}", path.display())
+        Error::Irreplaceable {
+            path: path.to_owned(),
+            source,
+        }
     })
 }
 
@@ -62,11 +77,12 @@ pub fn create(path: &Path, target: &Path) -> Result<(), String> {
 /// # Errors
 ///
 /// When the link can't be removed.
-pub fn remove(path: &Path) -> Result<(), String> {
+pub fn remove(path: &Path) -> Result<(), Error> {
     match find(path)? {
-        Found::Symlink(_) => {
-            os::unlink(path).map_err(|error| format!("couldn't remove {}: {error}", path.display()))
-        }
+        Found::Symlink(_) => os::unlink(path).map_err(|source| Error::Undeletable {
+            path: path.to_owned(),
+            source,
+        }),
         Found::Missing | Found::Other => Ok(()),
     }
 }

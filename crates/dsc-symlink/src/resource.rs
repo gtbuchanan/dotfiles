@@ -3,6 +3,7 @@
 //! through `Effects`.
 
 use crate::effects::Effects;
+use crate::error::Error;
 use crate::in_desired_state;
 use crate::instance::Instance;
 use crate::plan::{self, Step};
@@ -23,19 +24,19 @@ impl<E: Effects> Symlink<E> {
 
 impl<E: Effects> Resource for Symlink<E> {
     type Instance = Instance;
-    type Error = String;
+    type Error = Error;
 
-    fn get(&self, instance: &Instance) -> Result<Instance, String> {
+    fn get(&self, instance: &Instance) -> Result<Instance, Error> {
         Ok(instance.report(self.effects.find(&instance.path)?, None))
     }
 
-    fn test(&self, instance: &Instance) -> Result<Instance, String> {
+    fn test(&self, instance: &Instance) -> Result<Instance, Error> {
         let found = self.effects.find(&instance.path)?;
         let settled = in_desired_state(instance.exist, &found, &instance.target);
         Ok(instance.report(found, Some(settled)))
     }
 
-    fn set(&self, instance: &Instance) -> Result<Instance, String> {
+    fn set(&self, instance: &Instance) -> Result<Instance, Error> {
         let found = self.effects.find(&instance.path)?;
         match plan::step(instance, &found) {
             Step::Keep => {}
@@ -51,10 +52,12 @@ mod tests {
     use super::Symlink;
     use crate::Found;
     use crate::effects::Effects;
+    use crate::error::Error;
     use crate::fixtures::{TARGET, instance, reported};
     use dotfiles_dsc_resource::Resource;
     use serde_json::json;
     use std::cell::{Cell, RefCell};
+    use std::io;
     use std::path::{Path, PathBuf};
 
     /// What sits at one path, held in memory, which `create` and `remove`
@@ -86,9 +89,12 @@ mod tests {
     }
 
     impl Effects for &Fake {
-        fn find(&self, _: &Path) -> Result<Found, String> {
+        fn find(&self, path: &Path) -> Result<Found, Error> {
             if self.unreadable {
-                return Err("couldn't inspect the path".to_owned());
+                return Err(Error::Uninspectable {
+                    path: path.to_owned(),
+                    source: io::ErrorKind::PermissionDenied.into(),
+                });
             }
             Ok(match &*self.found.borrow() {
                 Found::Missing => Found::Missing,
@@ -97,19 +103,25 @@ mod tests {
             })
         }
 
-        fn create(&self, _: &Path, target: &Path) -> Result<(), String> {
+        fn create(&self, path: &Path, target: &Path) -> Result<(), Error> {
             self.creates.set(self.creates.get() + 1);
             if self.failing {
-                return Err("couldn't create the link".to_owned());
+                return Err(Error::Unstaged {
+                    path: path.to_owned(),
+                    source: io::ErrorKind::PermissionDenied.into(),
+                });
             }
             *self.found.borrow_mut() = Found::Symlink(target.to_path_buf());
             Ok(())
         }
 
-        fn remove(&self, _: &Path) -> Result<(), String> {
+        fn remove(&self, path: &Path) -> Result<(), Error> {
             self.removes.set(self.removes.get() + 1);
             if self.failing {
-                return Err("couldn't remove the link".to_owned());
+                return Err(Error::Undeletable {
+                    path: path.to_owned(),
+                    source: io::ErrorKind::PermissionDenied.into(),
+                });
             }
             *self.found.borrow_mut() = Found::Missing;
             Ok(())
@@ -129,10 +141,10 @@ mod tests {
             unreadable: true,
             ..Fake::finding(Found::Missing)
         };
-        assert_eq!(
-            Symlink::new(&fake).get(&instance(true)).map(|_| ()),
-            Err("couldn't inspect the path".to_owned())
-        );
+        assert!(matches!(
+            Symlink::new(&fake).get(&instance(true)),
+            Err(Error::Uninspectable { .. })
+        ));
     }
 
     #[test]
@@ -186,10 +198,10 @@ mod tests {
             failing: true,
             ..Fake::finding(Found::Missing)
         };
-        assert_eq!(
-            Symlink::new(&fake).set(&instance(true)).map(|_| ()),
-            Err("couldn't create the link".to_owned())
-        );
+        assert!(matches!(
+            Symlink::new(&fake).set(&instance(true)),
+            Err(Error::Unstaged { .. })
+        ));
     }
 
     #[test]
@@ -198,9 +210,9 @@ mod tests {
             failing: true,
             ..Fake::linking(TARGET)
         };
-        assert_eq!(
-            Symlink::new(&fake).set(&instance(false)).map(|_| ()),
-            Err("couldn't remove the link".to_owned())
-        );
+        assert!(matches!(
+            Symlink::new(&fake).set(&instance(false)),
+            Err(Error::Undeletable { .. })
+        ));
     }
 }

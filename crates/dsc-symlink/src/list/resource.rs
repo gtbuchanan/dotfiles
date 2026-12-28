@@ -5,6 +5,7 @@
 use super::effects::Effects;
 use super::instance::Instance;
 use super::{Plan, blocked, plan};
+use crate::error::Error;
 use dotfiles_dsc_resource::Resource;
 
 /// The resource: a directory of links into a source, as `Instance`
@@ -25,7 +26,7 @@ impl<E: Effects> SymlinkList<E> {
     /// # Errors
     ///
     /// When the source exists but can't be read.
-    fn children(&self, instance: &Instance) -> Result<Vec<String>, String> {
+    fn children(&self, instance: &Instance) -> Result<Vec<String>, Error> {
         Ok(self
             .effects
             .entries(&instance.source)?
@@ -46,7 +47,7 @@ impl<E: Effects> SymlinkList<E> {
     /// # Errors
     ///
     /// When either directory, or an entry of the links, can't be read.
-    fn plan(&self, instance: &Instance) -> Result<Plan, String> {
+    fn plan(&self, instance: &Instance) -> Result<Plan, Error> {
         let entries = self
             .effects
             .entries(&instance.path)?
@@ -63,17 +64,17 @@ impl<E: Effects> SymlinkList<E> {
 
 impl<E: Effects> Resource for SymlinkList<E> {
     type Instance = Instance;
-    type Error = String;
+    type Error = Error;
 
-    fn get(&self, instance: &Instance) -> Result<Instance, String> {
+    fn get(&self, instance: &Instance) -> Result<Instance, Error> {
         Ok(instance.report(self.plan(instance)?, false))
     }
 
-    fn test(&self, instance: &Instance) -> Result<Instance, String> {
+    fn test(&self, instance: &Instance) -> Result<Instance, Error> {
         Ok(instance.report(self.plan(instance)?, true))
     }
 
-    fn set(&self, instance: &Instance) -> Result<Instance, String> {
+    fn set(&self, instance: &Instance) -> Result<Instance, Error> {
         let needed = self.plan(instance)?;
         for name in &needed.missing {
             self.effects
@@ -94,12 +95,14 @@ impl<E: Effects> Resource for SymlinkList<E> {
 mod tests {
     use super::SymlinkList;
     use crate::Found;
+    use crate::error::Error;
     use crate::list::effects::Effects;
     use crate::list::instance::Instance;
     use dotfiles_dsc_resource::Resource;
     use serde_json::{Value, json};
     use std::cell::RefCell;
     use std::collections::{BTreeMap, BTreeSet};
+    use std::io;
     use std::path::Path;
 
     const SOURCE: &str = "/skills";
@@ -157,14 +160,17 @@ mod tests {
     }
 
     impl crate::effects::Effects for &Fake {
-        fn find(&self, path: &Path) -> Result<Found, String> {
+        fn find(&self, path: &Path) -> Result<Found, Error> {
             let name = name_in(path, LINKS).expect("a link's path");
             Ok(self.found(&name).unwrap_or(Found::Missing))
         }
 
-        fn create(&self, path: &Path, target: &Path) -> Result<(), String> {
+        fn create(&self, path: &Path, target: &Path) -> Result<(), Error> {
             if self.failing {
-                return Err("couldn't create the link".to_owned());
+                return Err(Error::Unstaged {
+                    path: path.to_owned(),
+                    source: io::ErrorKind::PermissionDenied.into(),
+                });
             }
             let name = name_in(path, LINKS).expect("a link's path");
             self.links
@@ -173,7 +179,7 @@ mod tests {
             Ok(())
         }
 
-        fn remove(&self, path: &Path) -> Result<(), String> {
+        fn remove(&self, path: &Path) -> Result<(), Error> {
             let name = name_in(path, LINKS).expect("a link's path");
             self.links.borrow_mut().remove(&name);
             Ok(())
@@ -181,7 +187,7 @@ mod tests {
     }
 
     impl Effects for &Fake {
-        fn entries(&self, dir: &Path) -> Result<Vec<String>, String> {
+        fn entries(&self, dir: &Path) -> Result<Vec<String>, Error> {
             Ok(if dir == Path::new(SOURCE) {
                 self.dirs.iter().chain(&self.files).cloned().collect()
             } else {
@@ -304,9 +310,9 @@ mod tests {
             failing: true,
             ..Fake::with_children(&["deploy"])
         };
-        assert_eq!(
-            SymlinkList::new(&fake).set(&instance(None)).map(|_| ()),
-            Err("couldn't create the link".to_owned())
-        );
+        assert!(matches!(
+            SymlinkList::new(&fake).set(&instance(None)),
+            Err(Error::Unstaged { path, .. }) if path == Path::new(LINKS).join("deploy")
+        ));
     }
 }

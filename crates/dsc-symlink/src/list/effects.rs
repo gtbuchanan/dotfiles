@@ -2,6 +2,7 @@
 //! beyond the links `Dotfiles/Symlink` reaches. The binary implements it with
 //! the file system and dsc's warnings; tests replace it.
 
+use crate::error::Error;
 use std::path::Path;
 
 /// What the resource needs from outside the process: the links themselves,
@@ -12,7 +13,7 @@ pub trait Effects: crate::effects::Effects {
     /// # Errors
     ///
     /// When `dir` exists but can't be read.
-    fn entries(&self, dir: &Path) -> Result<Vec<String>, String>;
+    fn entries(&self, dir: &Path) -> Result<Vec<String>, Error>;
 
     /// Whether `path` is a directory, following a link there.
     fn is_dir(&self, path: &Path) -> bool;

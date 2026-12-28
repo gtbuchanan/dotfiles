@@ -4,7 +4,9 @@
 //! JSON; see dsc-symlink-list.dsc.resource.json beside this crate's manifest.
 
 use dotfiles_dsc_resource::Log;
+use dotfiles_dsc_symlink::error::Error;
 use dotfiles_dsc_symlink::list::resource::SymlinkList;
+use dotfiles_dsc_symlink::render::render_error;
 use dotfiles_dsc_symlink::{Found, effects, link, list};
 use std::fs;
 use std::io::ErrorKind;
@@ -21,31 +23,39 @@ const LOG: Log = Log::new(NAME);
 struct Live;
 
 impl effects::Effects for Live {
-    fn find(&self, path: &Path) -> Result<Found, String> {
+    fn find(&self, path: &Path) -> Result<Found, Error> {
         link::find(path)
     }
 
-    fn create(&self, path: &Path, target: &Path) -> Result<(), String> {
+    fn create(&self, path: &Path, target: &Path) -> Result<(), Error> {
         link::create(path, target)
     }
 
-    fn remove(&self, path: &Path) -> Result<(), String> {
+    fn remove(&self, path: &Path) -> Result<(), Error> {
         link::remove(path)
     }
 }
 
 impl list::effects::Effects for Live {
-    fn entries(&self, dir: &Path) -> Result<Vec<String>, String> {
+    fn entries(&self, dir: &Path) -> Result<Vec<String>, Error> {
         let entries = match fs::read_dir(dir) {
             Ok(entries) => entries,
             Err(error) if error.kind() == ErrorKind::NotFound => return Ok(Vec::new()),
-            Err(error) => return Err(format!("couldn't read {}: {error}", dir.display())),
+            Err(source) => {
+                return Err(Error::Unreadable {
+                    path: dir.to_owned(),
+                    source,
+                });
+            }
         };
         entries
             .map(|entry| {
                 entry
                     .map(|entry| entry.file_name().to_string_lossy().into_owned())
-                    .map_err(|error| format!("couldn't read {}: {error}", dir.display()))
+                    .map_err(|source| Error::Unreadable {
+                        path: dir.to_owned(),
+                        source,
+                    })
             })
             .collect()
     }
@@ -64,5 +74,5 @@ impl list::effects::Effects for Live {
 }
 
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run(NAME, &SymlinkList::new(Live), String::clone)
+    dotfiles_dsc_resource::run(NAME, &SymlinkList::new(Live), render_error)
 }

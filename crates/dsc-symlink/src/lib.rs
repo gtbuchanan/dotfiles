@@ -27,12 +27,14 @@ pub fn in_desired_state(exist: bool, found: &Found, target: &Path) -> bool {
 }
 
 pub mod effects;
+pub mod error;
 #[cfg(test)]
 mod fixtures;
 mod instance;
 pub mod link;
 pub mod list;
 mod plan;
+pub mod render;
 pub mod resource;
 
 #[cfg(test)]

@@ -4,6 +4,8 @@
 //! crate's manifest.
 
 use dotfiles_dsc_symlink::effects::Effects;
+use dotfiles_dsc_symlink::error::Error;
+use dotfiles_dsc_symlink::render::render_error;
 use dotfiles_dsc_symlink::resource::Symlink;
 use dotfiles_dsc_symlink::{Found, link};
 use std::path::Path;
@@ -13,19 +15,19 @@ use std::process::ExitCode;
 struct Live;
 
 impl Effects for Live {
-    fn find(&self, path: &Path) -> Result<Found, String> {
+    fn find(&self, path: &Path) -> Result<Found, Error> {
         link::find(path)
     }
 
-    fn create(&self, path: &Path, target: &Path) -> Result<(), String> {
+    fn create(&self, path: &Path, target: &Path) -> Result<(), Error> {
         link::create(path, target)
     }
 
-    fn remove(&self, path: &Path) -> Result<(), String> {
+    fn remove(&self, path: &Path) -> Result<(), Error> {
         link::remove(path)
     }
 }
 
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run("dsc-symlink", &Symlink::new(Live), String::clone)
+    dotfiles_dsc_resource::run("dsc-symlink", &Symlink::new(Live), render_error)
 }

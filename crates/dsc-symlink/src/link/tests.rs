@@ -1,5 +1,7 @@
 use super::{create, find, remove};
 use crate::Found;
+#[cfg(windows)]
+use crate::error::Error;
 use std::fs;
 use std::path::{Path, PathBuf};
 use tempfile::TempDir;
@@ -46,7 +48,7 @@ fn plant_directory_link(target: &Path, link: &Path) {
 #[test]
 fn finds_nothing_at_a_missing_path() {
     let dir = sandbox();
-    assert_eq!(find(&dir.path().join("link")), Ok(Found::Missing));
+    assert_eq!(find(&dir.path().join("link")).ok(), Some(Found::Missing));
 }
 
 #[test]
@@ -55,14 +57,14 @@ fn finds_a_link_s_stored_target() {
     let link = dir.path().join("link");
     let target = Path::new("..").join("missing").join("target");
     plant_file_link(&target, &link);
-    assert_eq!(find(&link), Ok(Found::Symlink(target)));
+    assert_eq!(find(&link).ok(), Some(Found::Symlink(target)));
 }
 
 #[test]
 fn finds_a_file_that_is_no_link() {
     let dir = sandbox();
     let file = file_in(dir.path(), "file");
-    assert_eq!(find(&file), Ok(Found::Other));
+    assert_eq!(find(&file).ok(), Some(Found::Other));
 }
 
 #[test]
@@ -167,8 +169,8 @@ fn names_the_link_when_refusing_a_missing_target() {
     let link = dir.path().join("link");
     let error = create(&link, &dir.path().join("missing")).expect_err("refused");
     assert!(
-        error.starts_with(&format!("couldn't link {}:", link.display())),
-        "{error}"
+        matches!(&error, Error::KindUnknown { path, .. } if *path == link),
+        "{error:?}"
     );
 }
 
@@ -187,7 +189,7 @@ fn removes_a_link() {
     let link = dir.path().join("link");
     plant_file_link(&file_in(dir.path(), "target"), &link);
     remove(&link).expect("removed");
-    assert_eq!(find(&link), Ok(Found::Missing));
+    assert_eq!(find(&link).ok(), Some(Found::Missing));
 }
 
 #[test]
@@ -196,7 +198,7 @@ fn removes_a_directory_link() {
     let link = dir.path().join("link");
     plant_directory_link(&directory_in(dir.path(), "target"), &link);
     remove(&link).expect("removed");
-    assert_eq!(find(&link), Ok(Found::Missing));
+    assert_eq!(find(&link).ok(), Some(Found::Missing));
 }
 
 #[test]

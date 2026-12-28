@@ -1,5 +1,6 @@
 //! Symbolic links through the Windows calls, which fix a link's kind.
 
+use crate::error::Error;
 use std::fs;
 use std::io;
 use std::os::windows::fs::{MetadataExt, symlink_dir, symlink_file};
@@ -25,18 +26,14 @@ impl<'a> Link<'a> {
     /// # Errors
     ///
     /// When the target can't be read, which leaves no kind to follow.
-    pub fn to(target: &'a Path, path: &Path) -> io::Result<Self> {
+    pub fn to(target: &'a Path, path: &Path) -> Result<Self, Error> {
         let resolved = path
             .parent()
             .map_or_else(|| target.to_path_buf(), |directory| directory.join(target));
-        let metadata = fs::metadata(&resolved).map_err(|error| {
-            io::Error::new(
-                error.kind(),
-                format!(
-                    "can't tell a file link from a directory link, as {} can't be read: {error}",
-                    resolved.display()
-                ),
-            )
+        let metadata = fs::metadata(&resolved).map_err(move |source| Error::KindUnknown {
+            path: path.to_owned(),
+            target: resolved,
+            source,
         })?;
         Ok(Link {
             target,
