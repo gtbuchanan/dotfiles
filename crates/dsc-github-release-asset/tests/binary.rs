@@ -248,6 +248,24 @@ fn sends_no_header_from_standard_input_without_a_token() {
     assert!(!args.iter().any(|arg| arg == "@-"), "{args:?}");
 }
 
+/* A token past the pipe's 64 KiB buffer holds the write until curl reads
+ * it, so a curl that fails without reading ends the write with a broken
+ * pipe every time, where a short one only races it. */
+#[cfg(not(windows))]
+#[test]
+fn reports_curl_failing_before_it_reads_the_token() {
+    let sandbox = Sandbox::new();
+    let _ = sandbox.failing_stub("bin/curl", 22);
+
+    let output = test_with(&sandbox, Some(&"t".repeat(100_000)));
+
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        stderr.contains("release: couldn't fetch https://api.github.com/"),
+        "{stderr}"
+    );
+}
+
 /// Runs `operation` on the instance for `tool` with `extra` properties,
 /// `bin` first on PATH.
 #[cfg(not(windows))]

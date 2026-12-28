@@ -5,7 +5,7 @@
 use crate::digest::Digest;
 use crate::error::Error;
 use std::fs;
-use std::io::Write;
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
@@ -52,8 +52,15 @@ pub fn text_with_secret(
         .stderr(Stdio::piped())
         .spawn()
         .map_err(unrunnable)?;
+    /* A curl that exits before reading the header breaks the pipe; its exit
+     * status and stderr say why, so the write's error gives way to them. */
     if let (Some(secret), Some(mut stdin)) = (secret, child.stdin.take()) {
-        writeln!(stdin, "{secret}").map_err(unrunnable)?;
+        match writeln!(stdin, "{secret}") {
+            Err(error) if error.kind() != io::ErrorKind::BrokenPipe => {
+                return Err(unrunnable(error));
+            }
+            _ => {}
+        }
     }
     let output = child.wait_with_output().map_err(unrunnable)?;
     if !output.status.success() {
