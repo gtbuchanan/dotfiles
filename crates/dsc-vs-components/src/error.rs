@@ -9,7 +9,7 @@ pub enum Error {
     /// An effect failed, carrying what the binary made of it.
     Effect(String),
     /// vswhere printed something other than its JSON; `error` says how.
-    Unreadable { error: String },
+    VswhereOutputUnreadable { error: String },
     /// More than one installation of `product` from `channel`, so nothing
     /// says which to change.
     Ambiguous { product: String, channel: String },

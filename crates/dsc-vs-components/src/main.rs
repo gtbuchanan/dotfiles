@@ -53,7 +53,9 @@ fn render(event: &Event) -> String {
 fn render_error(error: &Error) -> String {
     match error {
         Error::Effect(message) => message.clone(),
-        Error::Unreadable { error } => format!("couldn't read vswhere's output: {error}"),
+        Error::VswhereOutputUnreadable { error } => {
+            format!("couldn't read vswhere's output: {error}")
+        }
         Error::Ambiguous { product, channel } => {
             format!("more than one installation of {product} from {channel}")
         }
