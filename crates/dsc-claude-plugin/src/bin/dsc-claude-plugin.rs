@@ -4,7 +4,9 @@
 //! JSON; see dsc-claude-plugin.dsc.resource.json beside this crate's manifest.
 
 use dotfiles_dsc_claude_plugin::claude;
+use dotfiles_dsc_claude_plugin::error::Error;
 use dotfiles_dsc_claude_plugin::plugin::{commands, installed, recorded};
+use dotfiles_dsc_claude_plugin::render::render_error;
 use dotfiles_dsc_claude_plugin::store::{self, Recorded};
 use dotfiles_dsc_resource::Resource;
 use serde::{Deserialize, Serialize};
@@ -44,7 +46,7 @@ impl Instance {
 
 /// Whether Claude has `plugin` installed at user scope now: from its plugin
 /// store, or from `claude plugin list` where the store can't be read.
-fn observe(plugin: &str) -> Result<bool, String> {
+fn observe(plugin: &str) -> Result<bool, Error> {
     match recorded(store::contents("installed_plugins.json").as_deref(), plugin) {
         Recorded::Read(installed) => Ok(installed),
         Recorded::Unreadable => listed(plugin),
@@ -54,7 +56,7 @@ fn observe(plugin: &str) -> Result<bool, String> {
 /// Whether `claude plugin list` reports `plugin` installed at user scope.
 /// `set` asks this way after its own change, so its check rests on what
 /// Claude reports rather than on when it writes the store.
-fn listed(plugin: &str) -> Result<bool, String> {
+fn listed(plugin: &str) -> Result<bool, Error> {
     installed(&claude::run(&["plugin", "list", "--json"])?, plugin)
 }
 
@@ -63,18 +65,18 @@ struct ClaudePlugin;
 
 impl Resource for ClaudePlugin {
     type Instance = Instance;
-    type Error = String;
+    type Error = Error;
 
-    fn get(&self, instance: &Instance) -> Result<Instance, String> {
+    fn get(&self, instance: &Instance) -> Result<Instance, Error> {
         Ok(instance.report(observe(&instance.plugin)?, None))
     }
 
-    fn test(&self, instance: &Instance) -> Result<Instance, String> {
+    fn test(&self, instance: &Instance) -> Result<Instance, Error> {
         let held = observe(&instance.plugin)?;
         Ok(instance.report(held, Some(held == instance.exist)))
     }
 
-    fn set(&self, instance: &Instance) -> Result<Instance, String> {
+    fn set(&self, instance: &Instance) -> Result<Instance, Error> {
         /* dsc skips `test` for a resource that implements its own pretest,
          * so this runs on every apply: decide from the store, and ask
          * `claude` only to check a change it made. */
@@ -88,20 +90,17 @@ impl Resource for ClaudePlugin {
         }
         let after = listed(&instance.plugin)?;
         if after != instance.exist {
-            return Err(format!(
-                "Claude doesn't hold {} as declared after {}",
-                instance.plugin,
-                if instance.exist {
-                    "installing it"
-                } else {
-                    "uninstalling it"
-                }
-            ));
+            let plugin = instance.plugin.clone();
+            return Err(if instance.exist {
+                Error::PluginMissingAfterInstall { plugin }
+            } else {
+                Error::PluginLeftAfterUninstall { plugin }
+            });
         }
         Ok(instance.report(after, None))
     }
 }
 
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run("dsc-claude-plugin", &ClaudePlugin, String::clone)
+    dotfiles_dsc_resource::run("dsc-claude-plugin", &ClaudePlugin, render_error)
 }

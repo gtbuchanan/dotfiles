@@ -5,7 +5,9 @@
 //! dsc-claude-marketplace.dsc.resource.json beside this crate's manifest.
 
 use dotfiles_dsc_claude_plugin::claude;
+use dotfiles_dsc_claude_plugin::error::Error;
 use dotfiles_dsc_claude_plugin::marketplace::{Desired, Held, commands, held, recorded, settled};
+use dotfiles_dsc_claude_plugin::render::render_error;
 use dotfiles_dsc_claude_plugin::store::{self, Recorded};
 use dotfiles_dsc_resource::Resource;
 use serde::{Deserialize, Serialize};
@@ -37,10 +39,10 @@ struct Instance {
 }
 
 impl Instance {
-    fn desired(&self) -> Result<Desired, String> {
+    fn desired(&self) -> Result<Desired, Error> {
         match (&self.repo, self.exist) {
             (Some(repo), true) => Ok(Desired::Present { repo: repo.clone() }),
-            (None, true) => Err("a marketplace to keep added needs its repo".to_owned()),
+            (None, true) => Err(Error::NoRepo),
             (_, false) => Ok(Desired::Absent),
         }
     }
@@ -58,7 +60,7 @@ impl Instance {
 
 /// The marketplace Claude holds under `name` now: from its plugin store, or
 /// from `claude plugin marketplace list` where the store can't be read.
-fn observe(name: &str) -> Result<Option<Held>, String> {
+fn observe(name: &str) -> Result<Option<Held>, Error> {
     match recorded(store::contents("known_marketplaces.json").as_deref(), name) {
         Recorded::Read(held) => Ok(held),
         Recorded::Unreadable => listed(name),
@@ -68,7 +70,7 @@ fn observe(name: &str) -> Result<Option<Held>, String> {
 /// The marketplace `claude plugin marketplace list` reports under `name`.
 /// `set` asks this way after its own change, so its check rests on what
 /// Claude reports rather than on when it writes the store.
-fn listed(name: &str) -> Result<Option<Held>, String> {
+fn listed(name: &str) -> Result<Option<Held>, Error> {
     held(
         &claude::run(&["plugin", "marketplace", "list", "--json"])?,
         name,
@@ -80,20 +82,20 @@ struct ClaudeMarketplace;
 
 impl Resource for ClaudeMarketplace {
     type Instance = Instance;
-    type Error = String;
+    type Error = Error;
 
-    fn get(&self, instance: &Instance) -> Result<Instance, String> {
+    fn get(&self, instance: &Instance) -> Result<Instance, Error> {
         Ok(instance.report(observe(&instance.name)?, None))
     }
 
-    fn test(&self, instance: &Instance) -> Result<Instance, String> {
+    fn test(&self, instance: &Instance) -> Result<Instance, Error> {
         let desired = instance.desired()?;
         let held = observe(&instance.name)?;
         let current = settled(&desired, held.as_ref());
         Ok(instance.report(held, Some(current)))
     }
 
-    fn set(&self, instance: &Instance) -> Result<Instance, String> {
+    fn set(&self, instance: &Instance) -> Result<Instance, Error> {
         let desired = instance.desired()?;
         /* dsc skips `test` for a resource that implements its own pretest,
          * so this runs on every apply: decide from the store, and ask
@@ -108,17 +110,10 @@ impl Resource for ClaudeMarketplace {
         }
         let after = listed(&instance.name)?;
         if !settled(&desired, after.as_ref()) {
+            let name = instance.name.clone();
             return Err(match desired {
-                Desired::Present { .. } => format!(
-                    "Claude doesn't list the {} marketplace after adding it; check that \
-                     its manifest names it so",
-                    instance.name
-                ),
-                Desired::Absent => format!(
-                    "Claude still lists the {} marketplace after removing it from user \
-                     settings; another scope may declare it",
-                    instance.name
-                ),
+                Desired::Present { .. } => Error::MarketplaceMissingAfterAdd { name },
+                Desired::Absent => Error::MarketplaceLeftAfterRemove { name },
             });
         }
         Ok(instance.report(after, None))
@@ -126,5 +121,5 @@ impl Resource for ClaudeMarketplace {
 }
 
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run("dsc-claude-marketplace", &ClaudeMarketplace, String::clone)
+    dotfiles_dsc_resource::run("dsc-claude-marketplace", &ClaudeMarketplace, render_error)
 }

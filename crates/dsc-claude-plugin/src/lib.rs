@@ -4,6 +4,8 @@
 //! `claude` lists is pure here; running it is the `claude` module's job.
 
 pub mod claude;
+pub mod error;
 pub mod marketplace;
 pub mod plugin;
+pub mod render;
 pub mod store;

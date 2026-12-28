@@ -1,6 +1,7 @@
 //! A plugin, as Claude's plugin store records it or `claude plugin list
 //! --json` reports it.
 
+use crate::error::Error;
 use crate::store::Recorded;
 use serde::Deserialize;
 use std::collections::HashMap;
@@ -51,9 +52,9 @@ struct Listed {
 /// # Errors
 ///
 /// When the listing isn't a JSON array of plugins.
-pub fn installed(listing: &str, plugin: &str) -> Result<bool, String> {
-    let listed: Vec<Listed> = serde_json::from_str(listing)
-        .map_err(|error| format!("couldn't read Claude's plugins: {error}"))?;
+pub fn installed(listing: &str, plugin: &str) -> Result<bool, Error> {
+    let listed: Vec<Listed> =
+        serde_json::from_str(listing).map_err(|source| Error::PluginsUnparsable { source })?;
     Ok(listed
         .iter()
         .any(|entry| entry.id == plugin && entry.scope == "user"))
@@ -78,6 +79,7 @@ pub fn commands(plugin: &str, exist: bool, installed: bool) -> Vec<Vec<String>> 
 #[cfg(test)]
 mod tests {
     use super::{commands, installed, recorded};
+    use crate::error::Error;
     use crate::store::Recorded;
 
     const STORE: &str = r#"{
@@ -148,22 +150,25 @@ mod tests {
 
     #[test]
     fn finds_a_plugin_installed_at_user_scope() {
-        assert_eq!(installed(LISTING, "coderabbit@official"), Ok(true));
+        assert_eq!(installed(LISTING, "coderabbit@official").ok(), Some(true));
     }
 
     #[test]
     fn ignores_a_plugin_installed_at_another_scope() {
-        assert_eq!(installed(LISTING, "vtsls@lsps"), Ok(false));
+        assert_eq!(installed(LISTING, "vtsls@lsps").ok(), Some(false));
     }
 
     #[test]
     fn finds_no_plugin_not_listed() {
-        assert_eq!(installed(LISTING, "other@official"), Ok(false));
+        assert_eq!(installed(LISTING, "other@official").ok(), Some(false));
     }
 
     #[test]
     fn refuses_a_listing_that_is_not_json() {
-        assert!(installed("[", "coderabbit@official").is_err());
+        assert!(matches!(
+            installed("[", "coderabbit@official"),
+            Err(Error::PluginsUnparsable { .. })
+        ));
     }
 
     #[test]

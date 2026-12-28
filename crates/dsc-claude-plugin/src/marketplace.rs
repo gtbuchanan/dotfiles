@@ -1,6 +1,7 @@
 //! A plugin marketplace, as Claude's plugin store records it or `claude
 //! plugin marketplace list --json` reports it.
 
+use crate::error::Error;
 use crate::store::Recorded;
 use serde::Deserialize;
 use serde_json::Value;
@@ -75,9 +76,9 @@ pub struct Held {
 /// # Errors
 ///
 /// When the listing isn't a JSON array of marketplaces.
-pub fn held(listing: &str, name: &str) -> Result<Option<Held>, String> {
-    let listed: Vec<Listed> = serde_json::from_str(listing)
-        .map_err(|error| format!("couldn't read Claude's marketplaces: {error}"))?;
+pub fn held(listing: &str, name: &str) -> Result<Option<Held>, Error> {
+    let listed: Vec<Listed> =
+        serde_json::from_str(listing).map_err(|source| Error::MarketplacesUnparsable { source })?;
     Ok(listed
         .into_iter()
         .find(|entry| entry.name == name)
@@ -112,7 +113,7 @@ pub fn commands(
     name: &str,
     desired: &Desired,
     held: Option<&Held>,
-) -> Result<Vec<Vec<String>>, String> {
+) -> Result<Vec<Vec<String>>, Error> {
     if settled(desired, held) {
         return Ok(Vec::new());
     }
@@ -123,11 +124,13 @@ pub fn commands(
     };
     match (desired, held) {
         (Desired::Present { repo }, None) => Ok(vec![user("add", repo)]),
-        (Desired::Present { repo }, Some(Held { repo: from })) => Err(format!(
-            "the {name} marketplace is added from {}, not {repo}; remove it to add it \
-             from {repo}, and reinstall its plugins",
-            from.as_deref().unwrap_or("a source other than GitHub")
-        )),
+        (Desired::Present { repo }, Some(Held { repo: from })) => {
+            Err(Error::MarketplaceFromElsewhere {
+                name: name.to_owned(),
+                from: from.clone(),
+                repo: repo.clone(),
+            })
+        }
         (Desired::Absent, _) => Ok(vec![user("remove", name)]),
     }
 }
@@ -135,6 +138,7 @@ pub fn commands(
 #[cfg(test)]
 mod tests {
     use super::{Desired, Held, commands, held, recorded, settled};
+    use crate::error::Error;
     use crate::store::Recorded;
 
     const STORE: &str = r#"{
@@ -225,22 +229,25 @@ mod tests {
 
     #[test]
     fn finds_no_marketplace_under_another_name() {
-        assert_eq!(held(LISTING, "other"), Ok(None));
+        assert_eq!(held(LISTING, "other").ok(), Some(None));
     }
 
     #[test]
     fn finds_a_github_marketplace_with_its_repo() {
-        assert_eq!(held(LISTING, "lsps"), Ok(Some(from("Owner/lsps"))));
+        assert_eq!(held(LISTING, "lsps").ok(), Some(Some(from("Owner/lsps"))));
     }
 
     #[test]
     fn finds_a_marketplace_from_another_source_without_a_repo() {
-        assert_eq!(held(LISTING, "local"), Ok(Some(Held { repo: None })));
+        assert_eq!(held(LISTING, "local").ok(), Some(Some(Held { repo: None })));
     }
 
     #[test]
     fn refuses_a_listing_that_is_not_json() {
-        assert!(held("[", "lsps").is_err());
+        assert!(matches!(
+            held("[", "lsps"),
+            Err(Error::MarketplacesUnparsable { .. })
+        ));
     }
 
     #[test]
@@ -281,16 +288,16 @@ mod tests {
     #[test]
     fn runs_nothing_for_a_settled_marketplace() {
         assert_eq!(
-            commands("lsps", &present("Owner/lsps"), Some(&from("Owner/lsps"))),
-            Ok(Vec::<Vec<String>>::new())
+            commands("lsps", &present("Owner/lsps"), Some(&from("Owner/lsps"))).ok(),
+            Some(Vec::<Vec<String>>::new())
         );
     }
 
     #[test]
     fn adds_a_marketplace_not_added() {
         assert_eq!(
-            commands("lsps", &present("Owner/lsps"), None),
-            Ok(vec![strings(&[
+            commands("lsps", &present("Owner/lsps"), None).ok(),
+            Some(vec![strings(&[
                 "plugin",
                 "marketplace",
                 "add",
@@ -303,25 +310,34 @@ mod tests {
 
     #[test]
     fn refuses_to_replace_a_marketplace_from_another_repo() {
-        assert!(commands("lsps", &present("Owner/lsps"), Some(&from("Fork/lsps"))).is_err());
+        assert!(matches!(
+            commands("lsps", &present("Owner/lsps"), Some(&from("Fork/lsps"))),
+            Err(Error::MarketplaceFromElsewhere { .. })
+        ));
     }
 
     #[test]
     fn refuses_to_replace_a_marketplace_from_another_kind_of_source() {
-        assert!(commands("lsps", &present("Owner/lsps"), Some(&Held { repo: None })).is_err());
+        assert!(matches!(
+            commands("lsps", &present("Owner/lsps"), Some(&Held { repo: None })),
+            Err(Error::MarketplaceFromElsewhere { from: None, .. })
+        ));
     }
 
     #[test]
     fn names_the_repo_it_is_added_from_when_refusing_to_replace() {
         let refusal = commands("lsps", &present("Owner/lsps"), Some(&from("Fork/lsps")));
-        assert!(refusal.is_err_and(|error| error.contains("Fork/lsps")));
+        assert!(matches!(
+            refusal,
+            Err(Error::MarketplaceFromElsewhere { from: Some(from), .. }) if from == "Fork/lsps"
+        ));
     }
 
     #[test]
     fn removes_an_absent_marketplace_added_from_another_repo() {
         assert_eq!(
-            commands("lsps", &Desired::Absent, Some(&from("Fork/lsps"))),
-            Ok(vec![strings(&[
+            commands("lsps", &Desired::Absent, Some(&from("Fork/lsps"))).ok(),
+            Some(vec![strings(&[
                 "plugin",
                 "marketplace",
                 "remove",
@@ -335,8 +351,8 @@ mod tests {
     #[test]
     fn removes_an_absent_marketplace_that_is_added() {
         assert_eq!(
-            commands("lsps", &Desired::Absent, Some(&from("Owner/lsps"))),
-            Ok(vec![strings(&[
+            commands("lsps", &Desired::Absent, Some(&from("Owner/lsps"))).ok(),
+            Some(vec![strings(&[
                 "plugin",
                 "marketplace",
                 "remove",

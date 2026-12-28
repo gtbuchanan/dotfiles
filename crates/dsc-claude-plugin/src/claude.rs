@@ -1,5 +1,6 @@
 //! Running `claude`.
 
+use crate::error::Error;
 use std::process::Command;
 
 /// Runs `claude` with `args` and returns what it printed, keeping it off this
@@ -9,9 +10,8 @@ use std::process::Command;
 /// # Errors
 ///
 /// When `claude` can't be found or run, or exits unsuccessfully.
-pub fn run<S: AsRef<str>>(args: &[S]) -> Result<String, String> {
-    let program =
-        which::which("claude").map_err(|error| format!("couldn't find claude: {error}"))?;
+pub fn run<S: AsRef<str>>(args: &[S]) -> Result<String, Error> {
+    let program = which::which("claude").map_err(|source| Error::ClaudeMissing { source })?;
     let mut command = Command::new(program);
     command.args(args.iter().map(AsRef::as_ref));
     /* On Android, `claude` can signal its whole process group as it exits,
@@ -20,14 +20,13 @@ pub fn run<S: AsRef<str>>(args: &[S]) -> Result<String, String> {
     std::os::unix::process::CommandExt::process_group(&mut command, 0);
     let output = command
         .output()
-        .map_err(|error| format!("couldn't run claude: {error}"))?;
+        .map_err(|source| Error::ClaudeUnrunnable { source })?;
     if output.status.success() {
         Ok(String::from_utf8_lossy(&output.stdout).into_owned())
     } else {
-        Err(format!(
-            "claude {} failed: {}",
-            args.iter().map(AsRef::as_ref).collect::<Vec<_>>().join(" "),
-            String::from_utf8_lossy(&output.stderr).trim()
-        ))
+        Err(Error::ClaudeFailed {
+            args: args.iter().map(|arg| arg.as_ref().to_owned()).collect(),
+            printed: String::from_utf8_lossy(&output.stderr).trim().to_owned(),
+        })
     }
 }
