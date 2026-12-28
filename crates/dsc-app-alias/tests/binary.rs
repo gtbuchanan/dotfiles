@@ -29,10 +29,11 @@ fn reports_no_local_app_data() {
 
     let output = run(&sandbox, "get", r#"{"name":"wt.exe"}"#, false);
 
-    assert!(
-        stderr(&output).contains("LOCALAPPDATA isn't set"),
-        "{}",
-        stderr(&output)
+    let stderr = stderr(&output);
+    assert_eq!(
+        stderr.lines().last(),
+        Some("dsc-app-alias: LOCALAPPDATA isn't set"),
+        "{stderr}"
     );
 }
 
@@ -42,10 +43,11 @@ fn refuses_a_name_that_reaches_another_folder() {
 
     let output = run(&sandbox, "get", r#"{"name":"../wt.exe"}"#, true);
 
-    assert!(
-        stderr(&output).contains("../wt.exe isn't an alias's file name"),
-        "{}",
-        stderr(&output)
+    let stderr = stderr(&output);
+    assert_eq!(
+        stderr.lines().last(),
+        Some("dsc-app-alias: ../wt.exe isn't an alias's file name"),
+        "{stderr}"
     );
 }
 
@@ -56,10 +58,22 @@ fn reports_no_aliases_off_windows() {
 
     let output = run(&sandbox, "get", r#"{"name":"wt.exe"}"#, true);
 
-    assert!(
-        stderr(&output).contains("dsc-app-alias manages Windows app execution aliases only"),
-        "{}",
-        stderr(&output)
+    let stderr = stderr(&output);
+    let path = sandbox
+        .root()
+        .join("Microsoft")
+        .join("WindowsApps")
+        .join("wt.exe");
+    assert_eq!(
+        stderr.lines().last(),
+        Some(
+            format!(
+                "dsc-app-alias: can't read {}: dsc-app-alias manages Windows app execution aliases only",
+                path.display()
+            )
+            .as_str()
+        ),
+        "{stderr}"
     );
 }
 
@@ -98,10 +112,13 @@ mod windows {
 
         let output = run(&sandbox, "set", r#"{"name":"wt.exe"}"#, true);
 
-        assert!(
-            stderr(&output).contains("can't create an app execution alias"),
-            "{}",
-            stderr(&output)
+        let stderr = stderr(&output);
+        assert_eq!(
+            stderr.lines().last(),
+            Some(
+                "dsc-app-alias: can't create an app execution alias: the app that owns it installs it"
+            ),
+            "{stderr}"
         );
     }
 }
