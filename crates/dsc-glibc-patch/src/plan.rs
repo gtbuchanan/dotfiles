@@ -53,19 +53,17 @@ mod tests {
     fn takes_a_dynamic_binary_s_interpreter() {
         let named = Interpreter::Dynamic("/lib/ld.so".to_owned());
         assert_eq!(
-            dynamic(Path::new("tool"), named),
-            Ok("/lib/ld.so".to_owned())
+            dynamic(Path::new("tool"), named).ok(),
+            Some("/lib/ld.so".to_owned())
         );
     }
 
     #[test]
     fn rejects_a_static_binary() {
-        assert_eq!(
+        assert!(matches!(
             dynamic(Path::new("tool"), Interpreter::Static),
-            Err(Error::StaticallyLinked {
-                path: "tool".into()
-            })
-        );
+            Err(Error::StaticallyLinked { path }) if path == Path::new("tool")
+        ));
     }
 
     #[test]
@@ -80,16 +78,14 @@ mod tests {
 
     #[test]
     fn accepts_a_binary_grun_left_naming_the_loader() {
-        assert_eq!(verify(Path::new("tool"), LOADER, Path::new(LOADER)), Ok(()));
+        assert!(verify(Path::new("tool"), LOADER, Path::new(LOADER)).is_ok());
     }
 
     #[test]
     fn rejects_a_binary_grun_left_naming_another_interpreter() {
-        assert_eq!(
+        assert!(matches!(
             verify(Path::new("tool"), "/lib/ld.so", Path::new(LOADER)),
-            Err(Error::Unpatched {
-                path: "tool".into()
-            })
-        );
+            Err(Error::Unpatched { path }) if path == Path::new("tool")
+        ));
     }
 }

@@ -2,6 +2,7 @@
 //! process. The binary implements it with the environment, the machine it
 //! was built for and `grun`; tests replace it.
 
+use crate::error::Error;
 use std::path::{Path, PathBuf};
 
 /// What the resource needs from outside the process.
@@ -11,7 +12,7 @@ pub trait Effects {
     /// # Errors
     ///
     /// When the environment doesn't say.
-    fn prefix(&self) -> Result<PathBuf, String>;
+    fn prefix(&self) -> Result<PathBuf, Error>;
 
     /// The machine, as Rust's `std::env::consts::ARCH` names it.
     fn arch(&self) -> &str;
@@ -21,5 +22,5 @@ pub trait Effects {
     /// # Errors
     ///
     /// When grun can't be run, or fails.
-    fn grun(&self, path: &Path) -> Result<(), String>;
+    fn grun(&self, path: &Path) -> Result<(), Error>;
 }

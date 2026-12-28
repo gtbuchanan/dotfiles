@@ -15,30 +15,29 @@ use std::process::{Command, ExitCode};
 struct Live;
 
 impl Effects for Live {
-    fn prefix(&self) -> Result<PathBuf, String> {
+    fn prefix(&self) -> Result<PathBuf, Error> {
         std::env::var_os("TERMUX__PREFIX")
             .or_else(|| std::env::var_os("PREFIX"))
             .map(PathBuf::from)
-            .ok_or_else(|| "neither TERMUX__PREFIX nor PREFIX is set".to_owned())
+            .ok_or(Error::NoPrefix)
     }
 
     fn arch(&self) -> &str {
         std::env::consts::ARCH
     }
 
-    fn grun(&self, path: &Path) -> Result<(), String> {
+    fn grun(&self, path: &Path) -> Result<(), Error> {
         let output = Command::new("grun")
             .arg("-c")
             .arg(path)
             .output()
-            .map_err(|error| format!("couldn't run grun: {error}"))?;
+            .map_err(|source| Error::GrunUnrunnable { source })?;
         if output.status.success() {
             Ok(())
         } else {
-            Err(format!(
-                "grun -c failed: {}",
-                String::from_utf8_lossy(&output.stderr).trim()
-            ))
+            Err(Error::GrunFailed {
+                printed: String::from_utf8_lossy(&output.stderr).trim().to_owned(),
+            })
         }
     }
 }
@@ -46,7 +45,9 @@ impl Effects for Live {
 /// `error` as the line dsc shows.
 fn render_error(error: &Error) -> String {
     match error {
-        Error::Effect(message) => message.clone(),
+        Error::NoPrefix => "neither TERMUX__PREFIX nor PREFIX is set".to_owned(),
+        Error::GrunUnrunnable { source } => format!("couldn't run grun: {source}"),
+        Error::GrunFailed { printed } => format!("grun -c failed: {printed}"),
         Error::NoLoader { arch } => format!("glibc-runner has no loader for {arch}"),
         Error::Unopenable { path, error } => format!("couldn't open {}: {error}", path.display()),
         Error::Unreadable { path, why } => {
@@ -76,6 +77,16 @@ mod tests {
     use super::render_error;
     use dotfiles_dsc_glibc_patch::error::{Error, Unreadable};
     use std::path::PathBuf;
+
+    #[test]
+    fn words_grun_failing_with_what_it_printed() {
+        assert_eq!(
+            render_error(&Error::GrunFailed {
+                printed: "no space left".to_owned()
+            }),
+            "grun -c failed: no space left"
+        );
+    }
 
     #[test]
     fn words_an_unreadable_binary_behind_its_path() {

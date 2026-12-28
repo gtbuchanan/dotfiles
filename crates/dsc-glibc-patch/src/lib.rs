@@ -109,18 +109,16 @@ mod tests {
     #[test]
     fn finds_the_aarch64_loader_under_the_prefix() {
         assert_eq!(
-            loader(Path::new("/data/data/com.termux/files/usr"), "aarch64"),
-            Ok("/data/data/com.termux/files/usr/glibc/lib/ld-linux-aarch64.so.1".into())
+            loader(Path::new("/data/data/com.termux/files/usr"), "aarch64").ok(),
+            Some("/data/data/com.termux/files/usr/glibc/lib/ld-linux-aarch64.so.1".into())
         );
     }
 
     #[test]
     fn rejects_a_machine_glibc_runner_has_no_loader_for() {
-        assert_eq!(
+        assert!(matches!(
             loader(Path::new("/usr"), "riscv64"),
-            Err(Error::NoLoader {
-                arch: "riscv64".to_owned()
-            })
-        );
+            Err(Error::NoLoader { arch }) if arch == "riscv64"
+        ));
     }
 }

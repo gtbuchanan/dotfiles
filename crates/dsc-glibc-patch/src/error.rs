@@ -1,13 +1,18 @@
 //! Why a `Dotfiles.Termux/GlibcPatch` operation failed, as data: the
 //! binary words it for dsc.
 
+use std::io;
 use std::path::PathBuf;
 
 /// Why an operation failed.
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug)]
 pub enum Error {
-    /// An effect failed, carrying what the binary made of it.
-    Effect(String),
+    /// Neither `TERMUX__PREFIX` nor `PREFIX` names the Termux prefix.
+    NoPrefix,
+    /// grun couldn't be run.
+    GrunUnrunnable { source: io::Error },
+    /// `grun -c` failed, after printing `printed` to its stderr.
+    GrunFailed { printed: String },
     /// glibc-runner ships no loader for the machine `arch` names.
     NoLoader { arch: String },
     /// The binary at `path` couldn't be opened; `error` says why.

@@ -30,7 +30,7 @@ impl<E: Effects> GlibcPatch<E> {
     /// When the prefix is unknown, or glibc-runner ships no loader for the
     /// machine.
     fn loader(&self) -> Result<PathBuf, Error> {
-        let prefix = self.effects.prefix().map_err(Error::Effect)?;
+        let prefix = self.effects.prefix()?;
         loader(&prefix, self.effects.arch())
     }
 
@@ -81,7 +81,7 @@ impl<E: Effects> Resource for GlibcPatch<E> {
     fn set(&self, instance: &Instance) -> Result<Instance, Error> {
         let loader = self.loader()?;
         if !Self::observe(instance, &loader)?.1 {
-            self.effects.grun(&instance.path).map_err(Error::Effect)?;
+            self.effects.grun(&instance.path)?;
         }
         let (interpreter, _) = Self::observe(instance, &loader)?;
         plan::verify(&instance.path, &interpreter, &loader)?;
@@ -118,7 +118,7 @@ mod tests {
     }
 
     impl Effects for &Fake {
-        fn prefix(&self) -> Result<PathBuf, String> {
+        fn prefix(&self) -> Result<PathBuf, Error> {
             Ok(PathBuf::from("/usr"))
         }
 
@@ -126,9 +126,10 @@ mod tests {
             self.arch
         }
 
-        fn grun(&self, path: &Path) -> Result<(), String> {
+        fn grun(&self, path: &Path) -> Result<(), Error> {
             self.grun_runs.set(self.grun_runs.get() + 1);
-            fs::write(path, naming(&self.patches_to)).map_err(|error| error.to_string())
+            fs::write(path, naming(&self.patches_to))
+                .map_err(|source| Error::GrunUnrunnable { source })
         }
     }
 
@@ -185,13 +186,9 @@ mod tests {
             arch: "x86_64",
             ..Fake::patching_to(LOADER)
         };
-        assert_eq!(
-            GlibcPatch::new(&fake)
-                .get(&binary(&dir, LOADER))
-                .map(|_| ()),
-            Err(Error::NoLoader {
-                arch: "x86_64".to_owned()
-            })
-        );
+        assert!(matches!(
+            GlibcPatch::new(&fake).get(&binary(&dir, LOADER)),
+            Err(Error::NoLoader { arch }) if arch == "x86_64"
+        ));
     }
 }
