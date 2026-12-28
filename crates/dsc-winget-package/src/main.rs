@@ -8,7 +8,7 @@ use dotfiles_dsc_winget_package::effects::Effects;
 use dotfiles_dsc_winget_package::error::Error;
 use dotfiles_dsc_winget_package::event::Event;
 use dotfiles_dsc_winget_package::resource::WinGetPackage;
-use dotfiles_dsc_winget_package::{Unsettled, WINGET, ids, import_args};
+use dotfiles_dsc_winget_package::{WINGET, import_args};
 use std::process::{Command, ExitCode, Output};
 
 /// The name dsc knows the resource by, which its messages carry.
@@ -21,31 +21,6 @@ fn render(event: &Event) -> String {
     match event {
         Event::Installing { packages } => format!("installing {}", packages.join(" ")),
         Event::Uninstalling { packages } => format!("uninstalling {}", packages.join(" ")),
-    }
-}
-
-/// `error` as the line dsc shows.
-fn render_error(error: &Error) -> String {
-    match error {
-        Error::WingetUnrunnable { source } => format!("couldn't run winget: {source}"),
-        Error::WingetFailed { args, printed } => {
-            format!("winget {} failed: {printed}", args.join(" "))
-        }
-        Error::ImportUnwritable { path, source } => {
-            format!("couldn't write {}: {source}", path.display())
-        }
-        Error::ListFailed { code, printed } => {
-            format!("winget list failed with 0x{code:08X}: {printed}")
-        }
-        Error::ListKilled { printed } => format!("winget list was killed: {printed}"),
-        Error::NoSource { name } => format!("winget has no source named {name}"),
-        Error::Unsettled(unsettled) => {
-            let state = match unsettled {
-                Unsettled::Missing(_) => "uninstalled",
-                Unsettled::Present(_) => "installed",
-            };
-            format!("winget left {} {state}", ids(unsettled).join(" "))
-        }
     }
 }
 
@@ -138,23 +113,9 @@ impl Effects for Live {
 }
 
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run(NAME, &WinGetPackage::new(Live), render_error)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::render_error;
-    use dotfiles_dsc_winget_package::error::Error;
-
-    #[test]
-    fn words_an_import_document_it_could_not_write() {
-        let error = Error::ImportUnwritable {
-            path: "/tmp/import.json".into(),
-            source: std::io::Error::other("disk full"),
-        };
-        assert_eq!(
-            render_error(&error),
-            "couldn't write /tmp/import.json: disk full"
-        );
-    }
+    dotfiles_dsc_resource::run(
+        NAME,
+        &WinGetPackage::new(Live),
+        dotfiles_dsc_resource::render_chain,
+    )
 }
