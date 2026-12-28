@@ -76,3 +76,25 @@ fn leaves_a_file_that_is_no_link() {
 
     assert_eq!(found(&sandbox), Found::Other);
 }
+
+#[test]
+fn refuses_to_replace_a_directory() {
+    let sandbox = with_target();
+    let path = sandbox.root().join("links").join("agent");
+    fs::create_dir_all(&path).expect("a directory");
+
+    let output = run(&sandbox, "set", true);
+
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(
+        stderr.lines().last(),
+        Some(
+            format!(
+                "dsc-symlink: won't replace the directory {}",
+                path.display()
+            )
+            .as_str()
+        ),
+        "{stderr}"
+    );
+}

@@ -265,3 +265,24 @@ fn writes_absolute_targets() {
     };
     assert!(Path::new(&target).is_absolute());
 }
+
+#[test]
+fn reports_a_directory_of_links_it_cannot_read() {
+    let fixture = Fixture::new();
+    fs::write(&fixture.path, "").unwrap();
+
+    let output = fixture.set();
+
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    let prefix = format!(
+        "dsc-symlink-list: couldn't read {}: ",
+        fixture.path.display()
+    );
+    assert!(
+        stderr
+            .lines()
+            .last()
+            .is_some_and(|line| line.starts_with(&prefix)),
+        "{stderr}"
+    );
+}
