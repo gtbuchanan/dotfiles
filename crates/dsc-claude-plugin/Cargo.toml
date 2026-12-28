@@ -18,6 +18,7 @@ path = "src/bin/dsc-claude-plugin.rs"
 dotfiles-dsc-resource.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+thiserror.workspace = true
 which.workspace = true
 
 [dev-dependencies]

@@ -7,5 +7,4 @@ pub mod claude;
 pub mod error;
 pub mod marketplace;
 pub mod plugin;
-pub mod render;
 pub mod store;

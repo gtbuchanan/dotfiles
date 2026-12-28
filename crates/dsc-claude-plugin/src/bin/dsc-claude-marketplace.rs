@@ -7,7 +7,6 @@
 use dotfiles_dsc_claude_plugin::claude;
 use dotfiles_dsc_claude_plugin::error::Error;
 use dotfiles_dsc_claude_plugin::marketplace::{Desired, Held, commands, held, recorded, settled};
-use dotfiles_dsc_claude_plugin::render::render_error;
 use dotfiles_dsc_claude_plugin::store::{self, Recorded};
 use dotfiles_dsc_resource::Resource;
 use serde::{Deserialize, Serialize};
@@ -121,5 +120,9 @@ impl Resource for ClaudeMarketplace {
 }
 
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run("dsc-claude-marketplace", &ClaudeMarketplace, render_error)
+    dotfiles_dsc_resource::run(
+        "dsc-claude-marketplace",
+        &ClaudeMarketplace,
+        dotfiles_dsc_resource::render_chain,
+    )
 }

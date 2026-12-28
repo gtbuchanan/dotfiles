@@ -6,7 +6,6 @@
 use dotfiles_dsc_claude_plugin::claude;
 use dotfiles_dsc_claude_plugin::error::Error;
 use dotfiles_dsc_claude_plugin::plugin::{commands, installed, recorded};
-use dotfiles_dsc_claude_plugin::render::render_error;
 use dotfiles_dsc_claude_plugin::store::{self, Recorded};
 use dotfiles_dsc_resource::Resource;
 use serde::{Deserialize, Serialize};
@@ -102,5 +101,9 @@ impl Resource for ClaudePlugin {
 }
 
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run("dsc-claude-plugin", &ClaudePlugin, render_error)
+    dotfiles_dsc_resource::run(
+        "dsc-claude-plugin",
+        &ClaudePlugin,
+        dotfiles_dsc_resource::render_chain,
+    )
 }
