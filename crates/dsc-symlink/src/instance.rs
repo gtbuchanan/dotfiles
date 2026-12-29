@@ -2,7 +2,7 @@
 //! it's reported back.
 
 use crate::Found;
-use dotfiles_dsc_resource::{Exist, InDesiredState};
+use dotfiles_dsc_resource::Exist;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
@@ -22,19 +22,13 @@ pub struct Instance {
     /// leaves anything that isn't one.
     #[serde(rename = "_exist", default)]
     pub(crate) exist: Exist,
-    #[serde(
-        rename = "_inDesiredState",
-        default,
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub(crate) in_desired_state: Option<InDesiredState>,
 }
 
 impl Instance {
     /// What sits at this instance's path now, `found`, reported as an
     /// instance: the link's own target when it is one, the requested target
     /// otherwise.
-    pub(crate) fn report(&self, found: Found, in_desired_state: Option<bool>) -> Self {
+    pub(crate) fn report(&self, found: Found) -> Self {
         let (exist, target) = match found {
             Found::Symlink(target) => (true, target),
             Found::Missing => (false, self.target.clone()),
@@ -44,7 +38,6 @@ impl Instance {
             path: self.path.clone(),
             target,
             exist: Exist(exist),
-            in_desired_state: in_desired_state.map(InDesiredState),
         }
     }
 }
@@ -59,12 +52,11 @@ mod tests {
     #[test]
     fn reports_a_link_with_its_own_target() {
         assert_eq!(
-            reported(&instance(true).report(Found::Symlink(PathBuf::from("/old")), Some(false))),
+            reported(&instance(true).report(Found::Symlink(PathBuf::from("/old")))),
             json!({
                 "path": "/home/user/agent.sh",
                 "target": "/old",
                 "_exist": true,
-                "_inDesiredState": false,
             })
         );
     }
@@ -72,7 +64,7 @@ mod tests {
     #[test]
     fn reports_a_missing_link_as_not_existing() {
         assert_eq!(
-            reported(&instance(true).report(Found::Missing, None)),
+            reported(&instance(true).report(Found::Missing)),
             json!({"path": "/home/user/agent.sh", "target": TARGET, "_exist": false})
         );
     }
@@ -80,7 +72,7 @@ mod tests {
     #[test]
     fn reports_a_file_in_the_way_as_existing() {
         assert_eq!(
-            reported(&instance(false).report(Found::Other, None))["_exist"],
+            reported(&instance(false).report(Found::Other))["_exist"],
             json!(true)
         );
     }

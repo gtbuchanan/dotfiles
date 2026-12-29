@@ -9,7 +9,7 @@ use crate::instance::Instance;
 use crate::plan;
 use crate::record;
 use crate::wanted::{self, Module, record_path};
-use dotfiles_dsc_resource::Resource;
+use dotfiles_dsc_resource::{Resource, Tested};
 use std::fs;
 use std::path::Path;
 
@@ -120,25 +120,28 @@ impl<E: Effects> Resource for PSModule<E> {
     const IMPLEMENTS_PRETEST: bool = true;
 
     fn get(&self, instance: &Instance) -> Result<Instance, Error> {
-        Ok(instance.report(observe(instance, &self.effects.root()?), None))
+        Ok(instance.report(observe(instance, &self.effects.root()?)))
     }
 
-    fn test(&self, instance: &Instance) -> Result<Instance, Error> {
+    fn test(&self, instance: &Instance) -> Result<Tested<Instance>, Error> {
         let missing = observe(instance, &self.effects.root()?);
         let settled = missing.is_empty();
-        Ok(instance.report(missing, Some(settled)))
+        Ok(Tested {
+            state: instance.report(missing),
+            in_desired_state: settled,
+        })
     }
 
     fn set(&self, instance: &Instance) -> Result<Instance, Error> {
         let root = self.effects.root()?;
         let before = observe(instance, &root);
         if before.is_empty() {
-            return Ok(instance.report(before, None));
+            return Ok(instance.report(before));
         }
         self.install(instance, &root, &before)?;
         let after = observe(instance, &root);
         plan::verify(&after)?;
-        Ok(instance.report(after, None))
+        Ok(instance.report(after))
     }
 }
 
@@ -273,5 +276,27 @@ mod tests {
             actual.expect("a state").missing,
             Some(vec![module("other")])
         );
+    }
+
+    #[test]
+    fn tests_a_missing_module_as_out_of_state() {
+        let fake = Fake::publishing(entry(&[]));
+        fake.record(&module("tool"), "PSGallery");
+        let in_desired_state = PSModule::new(&fake)
+            .test(&instance(&["tool", "other"]))
+            .expect("test")
+            .in_desired_state;
+        assert!(!in_desired_state);
+    }
+
+    #[test]
+    fn tests_every_module_recorded_as_in_state() {
+        let fake = Fake::publishing(entry(&[]));
+        fake.record(&module("tool"), "PSGallery");
+        let in_desired_state = PSModule::new(&fake)
+            .test(&instance(&["tool"]))
+            .expect("test")
+            .in_desired_state;
+        assert!(in_desired_state);
     }
 }

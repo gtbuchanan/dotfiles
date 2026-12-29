@@ -9,7 +9,7 @@ use crate::instance::Instance;
 use crate::plan::{self, Action, Facts, Need, Operation};
 use crate::record;
 use crate::release::{self, Asset};
-use dotfiles_dsc_resource::Resource;
+use dotfiles_dsc_resource::{Resource, Tested};
 use std::fs;
 
 /// The resource: one release asset extracted into a directory, as `Instance`
@@ -90,11 +90,10 @@ impl<E: Effects> GitHubReleaseAsset<E> {
     }
 }
 
-/// `instance` as its directory records it now, and whether that is its
-/// desired state when known.
-fn state(instance: &Instance, in_desired_state: Option<bool>) -> Instance {
+/// `instance` as its directory records it now.
+fn state(instance: &Instance) -> Instance {
     let digest = record::read(&instance.path).map(|record| record.digest);
-    instance.actual(digest, in_desired_state)
+    instance.actual(digest)
 }
 
 impl<E: Effects> Resource for GitHubReleaseAsset<E> {
@@ -107,21 +106,24 @@ impl<E: Effects> Resource for GitHubReleaseAsset<E> {
     const IMPLEMENTS_PRETEST: bool = true;
 
     fn get(&self, instance: &Instance) -> Result<Instance, Error> {
-        Ok(state(instance, None))
+        Ok(state(instance))
     }
 
-    fn test(&self, instance: &Instance) -> Result<Instance, Error> {
+    fn test(&self, instance: &Instance) -> Result<Tested<Instance>, Error> {
         let facts = self.facts(instance)?;
         let latest = self.latest(instance, &plan::need(&facts, Operation::Test))?;
         let in_desired_state = plan::in_desired_state(&facts, latest.as_ref());
-        Ok(state(instance, Some(in_desired_state)))
+        Ok(Tested {
+            state: state(instance),
+            in_desired_state,
+        })
     }
 
     fn set(&self, instance: &Instance) -> Result<Instance, Error> {
         let facts = self.facts(instance)?;
         let latest = self.latest(instance, &plan::need(&facts, Operation::Set))?;
         self.act(instance, plan::decide(&facts, latest)?)?;
-        Ok(state(instance, None))
+        Ok(state(instance))
     }
 }
 

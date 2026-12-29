@@ -4,7 +4,7 @@
 use crate::error::Error;
 use crate::release;
 use dotfiles_dsc_install::unpack::{self, Unpack};
-use dotfiles_dsc_resource::{Exist, InDesiredState};
+use dotfiles_dsc_resource::Exist;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
@@ -60,22 +60,11 @@ pub struct Instance {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(regex(pattern = r"^(sha256:)?[0-9a-fA-F]{64}$"))]
     pub(crate) digest: Option<String>,
-    #[serde(
-        rename = "_inDesiredState",
-        default,
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub(crate) in_desired_state: Option<InDesiredState>,
 }
 
 impl Instance {
-    /// This instance as installed with `digest`, or absent without one, and
-    /// whether that is its desired state when known.
-    pub(crate) fn actual(
-        &self,
-        digest: Option<String>,
-        in_desired_state: Option<bool>,
-    ) -> Instance {
+    /// This instance as installed with `digest`, or absent without one.
+    pub(crate) fn actual(&self, digest: Option<String>) -> Instance {
         Instance {
             repo: self.repo.clone(),
             tag: self.tag.clone(),
@@ -87,7 +76,6 @@ impl Instance {
             check_every: self.check_every.clone(),
             exist: Exist(digest.is_some()),
             digest,
-            in_desired_state: in_desired_state.map(InDesiredState),
         }
     }
 

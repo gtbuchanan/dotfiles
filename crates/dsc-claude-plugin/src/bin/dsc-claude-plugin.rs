@@ -8,7 +8,7 @@ use dotfiles_dsc_claude_plugin::claude;
 use dotfiles_dsc_claude_plugin::error::Error;
 use dotfiles_dsc_claude_plugin::plugin::{commands, installed, recorded};
 use dotfiles_dsc_claude_plugin::store::{self, Recorded};
-use dotfiles_dsc_resource::{Exist, InDesiredState, Resource};
+use dotfiles_dsc_resource::{Exist, Resource, Tested};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use std::process::ExitCode;
@@ -24,21 +24,14 @@ struct Instance {
     /// Whether the plugin is kept installed. Reported false while it isn't.
     #[serde(rename = "_exist", default, skip_serializing_if = "Exist::is_true")]
     exist: Exist,
-    #[serde(
-        rename = "_inDesiredState",
-        default,
-        skip_serializing_if = "Option::is_none"
-    )]
-    in_desired_state: Option<InDesiredState>,
 }
 
 impl Instance {
     /// This instance as Claude holds it now.
-    fn report(&self, installed: bool, in_desired_state: Option<bool>) -> Self {
+    fn report(&self, installed: bool) -> Self {
         Self {
             plugin: self.plugin.clone(),
             exist: Exist(installed),
-            in_desired_state: in_desired_state.map(InDesiredState),
         }
     }
 }
@@ -72,12 +65,15 @@ impl Resource for ClaudePlugin {
     const IMPLEMENTS_PRETEST: bool = true;
 
     fn get(&self, instance: &Instance) -> Result<Instance, Error> {
-        Ok(instance.report(observe(&instance.plugin)?, None))
+        Ok(instance.report(observe(&instance.plugin)?))
     }
 
-    fn test(&self, instance: &Instance) -> Result<Instance, Error> {
+    fn test(&self, instance: &Instance) -> Result<Tested<Instance>, Error> {
         let held = observe(&instance.plugin)?;
-        Ok(instance.report(held, Some(held == instance.exist.0)))
+        Ok(Tested {
+            state: instance.report(held),
+            in_desired_state: held == instance.exist.0,
+        })
     }
 
     fn set(&self, instance: &Instance) -> Result<Instance, Error> {
@@ -87,7 +83,7 @@ impl Resource for ClaudePlugin {
         let before = observe(&instance.plugin)?;
         let commands = commands(&instance.plugin, instance.exist.0, before);
         if commands.is_empty() {
-            return Ok(instance.report(before, None));
+            return Ok(instance.report(before));
         }
         for args in commands {
             claude::run(&args)?;
@@ -101,7 +97,7 @@ impl Resource for ClaudePlugin {
                 Error::PluginLeftAfterUninstall { plugin }
             });
         }
-        Ok(instance.report(after, None))
+        Ok(instance.report(after))
     }
 }
 

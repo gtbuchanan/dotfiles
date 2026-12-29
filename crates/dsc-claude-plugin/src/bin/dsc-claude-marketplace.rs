@@ -8,7 +8,7 @@ use dotfiles_dsc_claude_plugin::claude;
 use dotfiles_dsc_claude_plugin::error::Error;
 use dotfiles_dsc_claude_plugin::marketplace::{Desired, Held, commands, held, recorded, settled};
 use dotfiles_dsc_claude_plugin::store::{self, Recorded};
-use dotfiles_dsc_resource::{Exist, InDesiredState, Resource};
+use dotfiles_dsc_resource::{Exist, Resource, Tested};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use std::process::ExitCode;
@@ -37,12 +37,6 @@ struct Instance {
     /// Whether the marketplace is kept added. Reported false while it isn't.
     #[serde(rename = "_exist", default, skip_serializing_if = "Exist::is_true")]
     exist: Exist,
-    #[serde(
-        rename = "_inDesiredState",
-        default,
-        skip_serializing_if = "Option::is_none"
-    )]
-    in_desired_state: Option<InDesiredState>,
 }
 
 impl Instance {
@@ -55,12 +49,11 @@ impl Instance {
     }
 
     /// This instance as Claude holds it now.
-    fn report(&self, held: Option<Held>, in_desired_state: Option<bool>) -> Self {
+    fn report(&self, held: Option<Held>) -> Self {
         Self {
             name: self.name.clone(),
             exist: Exist(held.is_some()),
             repo: held.and_then(|held| held.repo),
-            in_desired_state: in_desired_state.map(InDesiredState),
         }
     }
 }
@@ -97,14 +90,17 @@ impl Resource for ClaudeMarketplace {
     const IMPLEMENTS_PRETEST: bool = true;
 
     fn get(&self, instance: &Instance) -> Result<Instance, Error> {
-        Ok(instance.report(observe(&instance.name)?, None))
+        Ok(instance.report(observe(&instance.name)?))
     }
 
-    fn test(&self, instance: &Instance) -> Result<Instance, Error> {
+    fn test(&self, instance: &Instance) -> Result<Tested<Instance>, Error> {
         let desired = instance.desired()?;
         let held = observe(&instance.name)?;
         let current = settled(&desired, held.as_ref());
-        Ok(instance.report(held, Some(current)))
+        Ok(Tested {
+            state: instance.report(held),
+            in_desired_state: current,
+        })
     }
 
     fn set(&self, instance: &Instance) -> Result<Instance, Error> {
@@ -115,7 +111,7 @@ impl Resource for ClaudeMarketplace {
         let before = observe(&instance.name)?;
         let commands = commands(&instance.name, &desired, before.as_ref())?;
         if commands.is_empty() {
-            return Ok(instance.report(before, None));
+            return Ok(instance.report(before));
         }
         for args in commands {
             claude::run(&args)?;
@@ -128,7 +124,7 @@ impl Resource for ClaudeMarketplace {
                 Desired::Absent => Error::MarketplaceLeftAfterRemove { name },
             });
         }
-        Ok(instance.report(after, None))
+        Ok(instance.report(after))
     }
 }
 

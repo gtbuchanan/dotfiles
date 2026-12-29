@@ -6,7 +6,7 @@ use crate::effects::Effects;
 use crate::error::Error;
 use crate::instance::Instance;
 use crate::{Found, Step, alias_path, in_desired_state, step};
-use dotfiles_dsc_resource::Resource;
+use dotfiles_dsc_resource::{Resource, Tested};
 use std::path::PathBuf;
 
 /// The resource: one app execution alias, as `Instance` describes, reaching
@@ -43,12 +43,15 @@ impl<E: Effects> Resource for AppExecutionAlias<E> {
 
     fn get(&self, instance: &Instance) -> Result<Instance, Error> {
         let found = self.effects.find(&self.path(instance)?)?;
-        Ok(instance.report(found, None))
+        Ok(instance.report(found))
     }
 
-    fn test(&self, instance: &Instance) -> Result<Instance, Error> {
+    fn test(&self, instance: &Instance) -> Result<Tested<Instance>, Error> {
         let found = self.effects.find(&self.path(instance)?)?;
-        Ok(instance.report(found, Some(in_desired_state(instance.exist.0, found))))
+        Ok(Tested {
+            state: instance.report(found),
+            in_desired_state: in_desired_state(instance.exist.0, found),
+        })
     }
 
     fn set(&self, instance: &Instance) -> Result<Instance, Error> {
@@ -61,7 +64,7 @@ impl<E: Effects> Resource for AppExecutionAlias<E> {
                 Found::Missing
             }
         };
-        Ok(instance.report(after, None))
+        Ok(instance.report(after))
     }
 }
 
@@ -144,19 +147,21 @@ mod tests {
     #[test]
     fn tests_an_unwanted_alias_as_out_of_state() {
         let fake = Fake::finding(Found::Alias);
-        let result = AppExecutionAlias::new(&fake)
+        let in_desired_state = AppExecutionAlias::new(&fake)
             .test(&instance(false))
-            .expect("test");
-        assert_eq!(reported(&result)["_inDesiredState"], json!(false));
+            .expect("test")
+            .in_desired_state;
+        assert!(!in_desired_state);
     }
 
     #[test]
     fn tests_something_else_at_the_path_as_in_state() {
         let fake = Fake::finding(Found::Other);
-        let result = AppExecutionAlias::new(&fake)
+        let in_desired_state = AppExecutionAlias::new(&fake)
             .test(&instance(false))
-            .expect("test");
-        assert_eq!(reported(&result)["_inDesiredState"], json!(true));
+            .expect("test")
+            .in_desired_state;
+        assert!(in_desired_state);
     }
 
     #[test]

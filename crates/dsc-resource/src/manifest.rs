@@ -1,7 +1,7 @@
 //! The resource manifest dsc discovers a resource by, generated from the
 //! resource itself so its schema can't drift from the instance it describes.
 
-use crate::Resource;
+use crate::{InDesiredState, Resource};
 use schemars::generate::SchemaSettings;
 use schemars::transform::RecursiveTransform;
 use schemars::{JsonSchema, Schema};
@@ -42,14 +42,21 @@ pub fn manifest<R: Resource>(executable: &str, version: &str) -> Value {
 /// The schema of `T`, without the doc comment that describes the Rust type
 /// rather than the resource, with each description unwrapped, and with each
 /// optional property typed as its value: an instance leaves a property out
-/// rather than passing null.
+/// rather than passing null. It adds `_inDesiredState`, which `run` reports
+/// from `test` and DSC requires of a resource that implements it.
 fn instance_schema<T: JsonSchema>() -> Schema {
-    let mut schema = SchemaSettings::draft2020_12()
+    let mut generator = SchemaSettings::draft2020_12()
         .with_transform(RecursiveTransform(unwrap_description))
         .with_transform(RecursiveTransform(drop_null_type))
-        .into_generator()
-        .into_root_schema_for::<T>();
+        .into_generator();
+    /* Generated first so its bundled schema is among the definitions the
+     * root schema takes. */
+    let in_desired_state = generator.subschema_for::<InDesiredState>();
+    let mut schema = generator.into_root_schema_for::<T>();
     schema.remove("description");
+    if let Some(Value::Object(properties)) = schema.get_mut("properties") {
+        properties.insert("_inDesiredState".to_owned(), in_desired_state.to_value());
+    }
     schema
 }
 
@@ -96,7 +103,7 @@ fn drop_null_type(schema: &mut Schema) {
 #[cfg(test)]
 mod tests {
     use super::manifest;
-    use crate::{Exist, InDesiredState, Resource};
+    use crate::{Exist, Resource, Tested};
     use schemars::JsonSchema;
     use serde::{Deserialize, Serialize};
     use serde_json::{Value, json};
@@ -117,12 +124,16 @@ mod tests {
         /// Whether the thing should exist.
         #[serde(rename = "_exist", default)]
         exist: Exist,
-        #[serde(
-            rename = "_inDesiredState",
-            default,
-            skip_serializing_if = "Option::is_none"
-        )]
-        in_desired_state: Option<InDesiredState>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        shade: Option<Shade>,
+    }
+
+    /// A shade, which schemars refers to under `$defs`.
+    #[derive(Deserialize, Serialize, JsonSchema)]
+    #[serde(rename_all = "camelCase")]
+    enum Shade {
+        Light,
+        Dark,
     }
 
     struct Things;
@@ -140,7 +151,7 @@ mod tests {
             Err(())
         }
 
-        fn test(&self, _: &Instance) -> Result<Instance, ()> {
+        fn test(&self, _: &Instance) -> Result<Tested<Instance>, ()> {
             Err(())
         }
 
@@ -251,6 +262,11 @@ mod tests {
     #[test]
     fn types_an_optional_property_without_null() {
         assert_eq!(property("note")["type"], "string");
+    }
+
+    #[test]
+    fn refers_an_optional_property_to_its_definition_without_null() {
+        assert_eq!(property("shade"), json!({"$ref": "#/$defs/Shade"}));
     }
 
     #[test]

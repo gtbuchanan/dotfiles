@@ -6,7 +6,7 @@ use super::effects::Effects;
 use super::instance::Instance;
 use super::{Plan, Warning, plan};
 use crate::error::Error;
-use dotfiles_dsc_resource::Resource;
+use dotfiles_dsc_resource::{Resource, Tested};
 
 /// The resource: a directory of links into a source, as `Instance`
 /// describes, reaching both through `effects`.
@@ -72,11 +72,16 @@ impl<E: Effects> Resource for SymlinkList<E> {
     const IMPLEMENTS_PRETEST: bool = true;
 
     fn get(&self, instance: &Instance) -> Result<Instance, Error> {
-        Ok(instance.report(self.plan(instance)?, false))
+        Ok(instance.report(self.plan(instance)?))
     }
 
-    fn test(&self, instance: &Instance) -> Result<Instance, Error> {
-        Ok(instance.report(self.plan(instance)?, true))
+    fn test(&self, instance: &Instance) -> Result<Tested<Instance>, Error> {
+        let plan = self.plan(instance)?;
+        let settled = plan.settled();
+        Ok(Tested {
+            state: instance.report(plan),
+            in_desired_state: settled,
+        })
     }
 
     fn set(&self, instance: &Instance) -> Result<Instance, Error> {
@@ -94,7 +99,7 @@ impl<E: Effects> Resource for SymlinkList<E> {
                 source: instance.source.clone(),
             });
         }
-        Ok(instance.report(self.plan(instance)?, false))
+        Ok(instance.report(self.plan(instance)?))
     }
 }
 
@@ -265,17 +270,13 @@ mod tests {
     }
 
     #[test]
-    fn gets_without_reporting_the_desired_state() {
-        let fake = Fake::default();
-        let result = SymlinkList::new(&fake).get(&instance(None)).expect("get");
-        assert_eq!(reported(&result).get("_inDesiredState"), None);
-    }
-
-    #[test]
     fn tests_a_directory_with_a_child_missing_as_out_of_state() {
         let fake = Fake::with_children(&["deploy"]);
-        let result = SymlinkList::new(&fake).test(&instance(None)).expect("test");
-        assert_eq!(reported(&result)["_inDesiredState"], json!(false));
+        let in_desired_state = SymlinkList::new(&fake)
+            .test(&instance(None))
+            .expect("test")
+            .in_desired_state;
+        assert!(!in_desired_state);
     }
 
     #[test]

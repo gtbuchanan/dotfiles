@@ -7,7 +7,6 @@ use crate::error::Error;
 use crate::instance::Instance;
 use crate::registry::Changes;
 use crate::termux::{self, State};
-use dotfiles_dsc_resource::InDesiredState;
 
 /// What the instance has of its desired state now.
 #[derive(Debug)]
@@ -41,13 +40,8 @@ pub(crate) fn validate(instance: &Instance, platform: Platform) -> Result<(), Er
     termux::check(font)
 }
 
-/// `instance` as it stands, from what was `observed`, and whether that is
-/// its desired state when known.
-pub(crate) fn report(
-    instance: &Instance,
-    observed: &Observed,
-    in_desired_state: Option<bool>,
-) -> Instance {
+/// `instance` as it stands, from what was `observed`.
+pub(crate) fn report(instance: &Instance, observed: &Observed) -> Instance {
     Instance {
         path: instance.path.clone(),
         revision: instance.revision.clone(),
@@ -55,7 +49,6 @@ pub(crate) fn report(
         registered: observed.registry.as_ref().map(Changes::is_empty),
         termux_linked: observed.termux.map(|state| state.linked),
         termux_reloaded: observed.termux.map(|state| state.reloaded),
-        in_desired_state: in_desired_state.map(InDesiredState),
     }
 }
 
@@ -144,7 +137,7 @@ mod tests {
             registry: Some(registering()),
             termux: None,
         };
-        let report = report(&instance(Path::new("fonts"), None), &observed, None);
+        let report = report(&instance(Path::new("fonts"), None), &observed);
         assert_eq!(report.registered, Some(false));
     }
 
@@ -154,7 +147,7 @@ mod tests {
             registry: None,
             termux: None,
         };
-        let report = report(&instance(Path::new("fonts"), None), &observed, None);
+        let report = report(&instance(Path::new("fonts"), None), &observed);
         assert_eq!(report.registered, None);
     }
 
@@ -164,11 +157,7 @@ mod tests {
             registry: None,
             termux: Some(termux(true, false)),
         };
-        let report = report(
-            &instance(Path::new("fonts"), Some("Mono.ttf")),
-            &observed,
-            None,
-        );
+        let report = report(&instance(Path::new("fonts"), Some("Mono.ttf")), &observed);
         assert_eq!(
             (report.termux_linked, report.termux_reloaded),
             (Some(true), Some(false))

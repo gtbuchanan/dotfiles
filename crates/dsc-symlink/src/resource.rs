@@ -7,7 +7,7 @@ use crate::error::Error;
 use crate::in_desired_state;
 use crate::instance::Instance;
 use crate::plan::{self, Step};
-use dotfiles_dsc_resource::Resource;
+use dotfiles_dsc_resource::{Resource, Tested};
 
 /// The resource: one symbolic link, as `Instance` describes, reaching it
 /// through `effects`.
@@ -32,13 +32,16 @@ impl<E: Effects> Resource for Symlink<E> {
     const IMPLEMENTS_PRETEST: bool = true;
 
     fn get(&self, instance: &Instance) -> Result<Instance, Error> {
-        Ok(instance.report(self.effects.find(&instance.path)?, None))
+        Ok(instance.report(self.effects.find(&instance.path)?))
     }
 
-    fn test(&self, instance: &Instance) -> Result<Instance, Error> {
+    fn test(&self, instance: &Instance) -> Result<Tested<Instance>, Error> {
         let found = self.effects.find(&instance.path)?;
         let settled = in_desired_state(instance.exist.0, &found, &instance.target);
-        Ok(instance.report(found, Some(settled)))
+        Ok(Tested {
+            state: instance.report(found),
+            in_desired_state: settled,
+        })
     }
 
     fn set(&self, instance: &Instance) -> Result<Instance, Error> {
@@ -155,15 +158,21 @@ mod tests {
     #[test]
     fn tests_a_link_to_another_target_as_out_of_state() {
         let fake = Fake::linking("/old");
-        let result = Symlink::new(&fake).test(&instance(true)).expect("test");
-        assert_eq!(reported(&result)["_inDesiredState"], json!(false));
+        let in_desired_state = Symlink::new(&fake)
+            .test(&instance(true))
+            .expect("test")
+            .in_desired_state;
+        assert!(!in_desired_state);
     }
 
     #[test]
     fn tests_a_link_to_the_target_as_in_state() {
         let fake = Fake::linking(TARGET);
-        let result = Symlink::new(&fake).test(&instance(true)).expect("test");
-        assert_eq!(reported(&result)["_inDesiredState"], json!(true));
+        let in_desired_state = Symlink::new(&fake)
+            .test(&instance(true))
+            .expect("test")
+            .in_desired_state;
+        assert!(in_desired_state);
     }
 
     #[test]

@@ -2,7 +2,7 @@
 //! passes it and as it's reported back.
 
 use crate::Unsettled;
-use dotfiles_dsc_resource::{Exist, InDesiredState};
+use dotfiles_dsc_resource::Exist;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
@@ -36,18 +36,12 @@ pub struct Instance {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(extend("readOnly" = true))]
     pub(crate) present: Option<Vec<String>>,
-    #[serde(
-        rename = "_inDesiredState",
-        default,
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub(crate) in_desired_state: Option<InDesiredState>,
 }
 
 impl Instance {
     /// This instance as the installation holds it now, given how far it is
     /// from settled.
-    pub(crate) fn report(&self, unsettled: &Unsettled, in_desired_state: Option<bool>) -> Self {
+    pub(crate) fn report(&self, unsettled: &Unsettled) -> Self {
         let (missing, present) = match unsettled {
             Unsettled::Missing(ids) => (Some(ids.clone()), None),
             Unsettled::Present(ids) => (None, Some(ids.clone())),
@@ -59,7 +53,6 @@ impl Instance {
             exist: Exist(unsettled.exist()),
             missing,
             present,
-            in_desired_state: in_desired_state.map(InDesiredState),
         }
     }
 }
@@ -74,7 +67,7 @@ mod tests {
     fn reports_missing_components() {
         let instance = wanting(&[VC], true);
         assert_eq!(
-            reported(&instance.report(&Unsettled::Missing(vec![VC.to_owned()]), None)),
+            reported(&instance.report(&Unsettled::Missing(vec![VC.to_owned()]))),
             json!({
                 "productId": PRODUCT,
                 "channelId": CHANNEL,
@@ -88,7 +81,7 @@ mod tests {
     fn reports_present_absent_components() {
         let instance = wanting(&[VC], false);
         assert_eq!(
-            reported(&instance.report(&Unsettled::Present(vec![VC.to_owned()]), None)),
+            reported(&instance.report(&Unsettled::Present(vec![VC.to_owned()]))),
             json!({
                 "productId": PRODUCT,
                 "channelId": CHANNEL,
@@ -101,14 +94,7 @@ mod tests {
     #[test]
     fn reports_absent_components_none_of_which_is_installed_as_not_existing() {
         let instance = wanting(&[VC], false);
-        let report = reported(&instance.report(&Unsettled::Present(Vec::new()), None));
+        let report = reported(&instance.report(&Unsettled::Present(Vec::new())));
         assert_eq!(report["_exist"], json!(false));
-    }
-
-    #[test]
-    fn reports_whether_the_installation_is_in_its_desired_state() {
-        let instance = wanting(&[VC], true);
-        let report = reported(&instance.report(&Unsettled::Missing(Vec::new()), Some(true)));
-        assert_eq!(report["_inDesiredState"], json!(true));
     }
 }

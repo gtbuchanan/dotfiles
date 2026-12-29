@@ -10,7 +10,7 @@ use crate::{
     Unsettled, WINGET, exported, ids, import_document, installed, listed, plan, source_details,
     uninstalls, unsettled,
 };
-use dotfiles_dsc_resource::Resource;
+use dotfiles_dsc_resource::{Resource, Tested};
 
 /// The resource: a list of winget packages kept installed or absent, as
 /// `Instance` describes, reaching winget through `effects`.
@@ -55,12 +55,15 @@ impl<E: Effects> Resource for WinGetPackage<E> {
     const IMPLEMENTS_PRETEST: bool = true;
 
     fn get(&self, instance: &Instance) -> Result<Instance, Error> {
-        Ok(instance.report(&self.observe(instance)?, None))
+        Ok(instance.report(&self.observe(instance)?))
     }
 
-    fn test(&self, instance: &Instance) -> Result<Instance, Error> {
+    fn test(&self, instance: &Instance) -> Result<Tested<Instance>, Error> {
         let unsettled = self.observe(instance)?;
-        Ok(instance.report(&unsettled, Some(unsettled.is_settled())))
+        Ok(Tested {
+            state: instance.report(&unsettled),
+            in_desired_state: unsettled.is_settled(),
+        })
     }
 
     /* dsc skips `test` for a resource that implements its own pretest, so
@@ -68,7 +71,7 @@ impl<E: Effects> Resource for WinGetPackage<E> {
     fn set(&self, instance: &Instance) -> Result<Instance, Error> {
         let before = self.observe(instance)?;
         if before.is_settled() {
-            return Ok(instance.report(&before, None));
+            return Ok(instance.report(&before));
         }
         /* The import file's schema requires the source in full, as `winget
          * source export` reports it. */
@@ -85,7 +88,7 @@ impl<E: Effects> Resource for WinGetPackage<E> {
             self.effects.run(&args)?;
         }
         let after = self.observe(instance)?;
-        let reported = instance.report(&after, None);
+        let reported = instance.report(&after);
         plan::verify(after)?;
         Ok(reported)
     }
@@ -263,15 +266,21 @@ mod tests {
     #[test]
     fn tests_an_installed_list_as_in_state() {
         let fake = Fake::holding(&["Git.Git"]);
-        let result = WinGetPackage::new(&fake).test(&git()).expect("test");
-        assert_eq!(reported(&result)["_inDesiredState"], json!(true));
+        let in_desired_state = WinGetPackage::new(&fake)
+            .test(&git())
+            .expect("test")
+            .in_desired_state;
+        assert!(in_desired_state);
     }
 
     #[test]
     fn tests_a_missing_package_as_out_of_state() {
         let fake = Fake::default();
-        let result = WinGetPackage::new(&fake).test(&git()).expect("test");
-        assert_eq!(reported(&result)["_inDesiredState"], json!(false));
+        let in_desired_state = WinGetPackage::new(&fake)
+            .test(&git())
+            .expect("test")
+            .in_desired_state;
+        assert!(!in_desired_state);
     }
 
     #[test]

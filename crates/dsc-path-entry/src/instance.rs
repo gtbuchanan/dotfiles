@@ -2,7 +2,7 @@
 //! it and as it's reported back.
 
 use crate::Desired;
-use dotfiles_dsc_resource::{Exist, InDesiredState};
+use dotfiles_dsc_resource::Exist;
 use dotfiles_win_env::Scope;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -36,12 +36,6 @@ pub struct Instance {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(extend("readOnly" = true))]
     pub(crate) in_order: Option<bool>,
-    #[serde(
-        rename = "_inDesiredState",
-        default,
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub(crate) in_desired_state: Option<InDesiredState>,
 }
 
 impl Instance {

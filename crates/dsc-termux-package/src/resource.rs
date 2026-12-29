@@ -8,7 +8,7 @@ use crate::event::Event;
 use crate::instance::Instance;
 use crate::plan;
 use crate::{installed, missing};
-use dotfiles_dsc_resource::Resource;
+use dotfiles_dsc_resource::{Resource, Tested};
 
 /// The resource: a list of Termux packages installed, as `Instance`
 /// describes, reaching dpkg and pkg through `effects`.
@@ -45,13 +45,16 @@ impl<E: Effects> Resource for Package<E> {
     const IMPLEMENTS_PRETEST: bool = true;
 
     fn get(&self, instance: &Instance) -> Result<Instance, Error> {
-        Ok(instance.actual(self.missing(instance)?, None))
+        Ok(instance.actual(self.missing(instance)?))
     }
 
-    fn test(&self, instance: &Instance) -> Result<Instance, Error> {
+    fn test(&self, instance: &Instance) -> Result<Tested<Instance>, Error> {
         let missing = self.missing(instance)?;
         let settled = missing.is_empty();
-        Ok(instance.actual(missing, Some(settled)))
+        Ok(Tested {
+            state: instance.actual(missing),
+            in_desired_state: settled,
+        })
     }
 
     fn set(&self, instance: &Instance) -> Result<Instance, Error> {
@@ -62,14 +65,13 @@ impl<E: Effects> Resource for Package<E> {
         }
         let left = self.missing(instance)?;
         plan::verify(&left)?;
-        Ok(instance.actual(left, None))
+        Ok(instance.actual(left))
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use dotfiles_dsc_resource::InDesiredState;
     use std::cell::{Cell, RefCell};
     use std::collections::VecDeque;
 
@@ -119,7 +121,6 @@ mod tests {
         Instance {
             packages: vec!["proot".to_owned()],
             missing: None,
-            in_desired_state: None,
         }
     }
 
@@ -168,10 +169,10 @@ mod tests {
     #[test]
     fn tests_a_missing_package_as_out_of_state() {
         let fake = Fake::answering(&[""]);
-        let actual = Package::new(&fake).test(&instance());
-        assert_eq!(
-            actual.expect("a state").in_desired_state,
-            Some(InDesiredState(false))
-        );
+        let in_desired_state = Package::new(&fake)
+            .test(&instance())
+            .expect("test")
+            .in_desired_state;
+        assert!(!in_desired_state);
     }
 }

@@ -6,7 +6,7 @@ use crate::effects::Effects;
 use crate::in_desired_state;
 use crate::instance::Instance;
 use crate::plan;
-use dotfiles_dsc_resource::Resource;
+use dotfiles_dsc_resource::{Resource, Tested};
 use dotfiles_win_env::Error;
 
 /// The resource: one entry of a PATH-like variable, as `Instance` describes,
@@ -42,18 +42,16 @@ impl<E: Effects> Resource for PathEntry<E> {
 
     fn get(&self, instance: &Instance) -> Result<Instance, Error> {
         let entries = self.read(instance)?;
-        Ok(plan::report(instance, &entries, self.expand(), None))
+        Ok(plan::report(instance, &entries, self.expand()))
     }
 
-    fn test(&self, instance: &Instance) -> Result<Instance, Error> {
+    fn test(&self, instance: &Instance) -> Result<Tested<Instance>, Error> {
         let entries = self.read(instance)?;
         let settled = in_desired_state(&entries, &instance.desired(), self.expand());
-        Ok(plan::report(
-            instance,
-            &entries,
-            self.expand(),
-            Some(settled),
-        ))
+        Ok(Tested {
+            state: plan::report(instance, &entries, self.expand()),
+            in_desired_state: settled,
+        })
     }
 
     fn set(&self, instance: &Instance) -> Result<Instance, Error> {
@@ -62,7 +60,7 @@ impl<E: Effects> Resource for PathEntry<E> {
                 .write(instance.scope, &instance.variable, &entries)?;
         }
         let entries = self.read(instance)?;
-        Ok(plan::report(instance, &entries, self.expand(), None))
+        Ok(plan::report(instance, &entries, self.expand()))
     }
 }
 
@@ -70,7 +68,6 @@ impl<E: Effects> Resource for PathEntry<E> {
 mod tests {
     use super::*;
     use crate::instance::fixtures::instance;
-    use dotfiles_dsc_resource::InDesiredState;
     use dotfiles_win_env::Scope;
     use serde_json::json;
     use std::cell::{Cell, RefCell};
@@ -130,10 +127,10 @@ mod tests {
     #[test]
     fn tests_an_entry_through_the_variables_it_names() {
         let fake = Fake::holding(&[r"C:\me\wrappers"]);
-        let actual = PathEntry::new(&fake).test(&instance(&json!({"entry": r"%HOME%\wrappers"})));
-        assert_eq!(
-            actual.ok().map(|state| state.in_desired_state),
-            Some(Some(InDesiredState(true)))
-        );
+        let in_desired_state = PathEntry::new(&fake)
+            .test(&instance(&json!({"entry": r"%HOME%\wrappers"})))
+            .expect("test")
+            .in_desired_state;
+        assert!(in_desired_state);
     }
 }

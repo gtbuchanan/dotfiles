@@ -1,7 +1,6 @@
 //! One instance of the `Dotfiles/FilePurge` resource, as dsc passes it and as
 //! it's reported back.
 
-use dotfiles_dsc_resource::InDesiredState;
 use schemars::JsonSchema;
 use serde::{Deserialize, Deserializer, Serialize};
 use std::path::PathBuf;
@@ -22,22 +21,15 @@ pub struct Instance {
     #[serde(default, deserialize_with = "refuse_files")]
     #[schemars(extend("readOnly" = true))]
     pub(crate) files: Vec<String>,
-    #[serde(
-        rename = "_inDesiredState",
-        default,
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub(crate) in_desired_state: Option<InDesiredState>,
 }
 
 impl Instance {
     /// The directory, holding `files` that match, reported as an instance.
-    pub(crate) fn report(&self, files: Vec<String>, in_desired_state: Option<bool>) -> Self {
+    pub(crate) fn report(&self, files: Vec<String>) -> Self {
         Self {
             directory: self.directory.clone(),
             extension: self.extension.clone(),
             files,
-            in_desired_state: in_desired_state.map(InDesiredState),
         }
     }
 }
@@ -63,13 +55,11 @@ mod tests {
             serde_json::from_value(json!({"directory": "desktop", "extension": "lnk"}))
                 .expect("an instance");
         assert_eq!(
-            serde_json::to_value(declared.report(vec!["a.lnk".to_owned()], Some(false)))
-                .expect("JSON"),
+            serde_json::to_value(declared.report(vec!["a.lnk".to_owned()])).expect("JSON"),
             json!({
                 "directory": "desktop",
                 "extension": "lnk",
                 "files": ["a.lnk"],
-                "_inDesiredState": false,
             })
         );
     }

@@ -2,7 +2,7 @@
 //! and as it's reported back.
 
 use crate::{Package, Unsettled, WINGET, ids};
-use dotfiles_dsc_resource::{Exist, InDesiredState};
+use dotfiles_dsc_resource::Exist;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
@@ -33,12 +33,6 @@ pub struct Instance {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(extend("readOnly" = true))]
     pub(crate) present: Option<Vec<String>>,
-    #[serde(
-        rename = "_inDesiredState",
-        default,
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub(crate) in_desired_state: Option<InDesiredState>,
 }
 
 fn winget_source() -> String {
@@ -48,7 +42,7 @@ fn winget_source() -> String {
 impl Instance {
     /// This instance as winget holds it now, given how far it is from
     /// settled.
-    pub(crate) fn report(&self, unsettled: &Unsettled, in_desired_state: Option<bool>) -> Self {
+    pub(crate) fn report(&self, unsettled: &Unsettled) -> Self {
         let (missing, present) = match unsettled {
             Unsettled::Missing(_) => (Some(ids(unsettled)), None),
             Unsettled::Present(_) => (None, Some(ids(unsettled))),
@@ -59,7 +53,6 @@ impl Instance {
             exist: Exist(unsettled.exist()),
             missing,
             present,
-            in_desired_state: in_desired_state.map(InDesiredState),
         }
     }
 }
@@ -83,12 +76,11 @@ mod tests {
     fn reports_the_missing_packages() {
         let declared = instance(json!({"packages": ["Git.Git"]}));
         assert_eq!(
-            reported(&declared.report(&Unsettled::Missing(git()), Some(false))),
+            reported(&declared.report(&Unsettled::Missing(git()))),
             json!({
                 "packages": ["Git.Git"],
                 "source": "winget",
                 "missing": ["Git.Git"],
-                "_inDesiredState": false,
             })
         );
     }
@@ -97,7 +89,7 @@ mod tests {
     fn reports_the_absent_packages_still_installed() {
         let declared = instance(json!({"packages": ["Git.Git"], "_exist": false}));
         assert_eq!(
-            reported(&declared.report(&Unsettled::Present(git()), None)),
+            reported(&declared.report(&Unsettled::Present(git()))),
             json!({"packages": ["Git.Git"], "source": "winget", "present": ["Git.Git"]})
         );
     }
@@ -106,7 +98,7 @@ mod tests {
     fn reports_an_absent_list_none_of_which_is_installed_as_not_existing() {
         let declared = instance(json!({"packages": ["Git.Git"], "_exist": false}));
         assert_eq!(
-            reported(&declared.report(&Unsettled::Present(Vec::new()), None))["_exist"],
+            reported(&declared.report(&Unsettled::Present(Vec::new())))["_exist"],
             json!(false)
         );
     }

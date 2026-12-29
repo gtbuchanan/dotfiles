@@ -8,7 +8,7 @@ use crate::event::Event;
 use crate::instance::Instance;
 use crate::plan::{self, Action, Facts, Need};
 use crate::record;
-use dotfiles_dsc_resource::Resource;
+use dotfiles_dsc_resource::{Resource, Tested};
 use std::fs;
 
 /// The resource: one download installed into a directory, as `Instance`
@@ -74,11 +74,10 @@ fn facts(instance: &Instance) -> Result<Facts<'_>, Error> {
     })
 }
 
-/// `instance` as its directory records it now, and whether that is its
-/// desired state when known.
-fn state(instance: &Instance, in_desired_state: Option<bool>) -> Instance {
+/// `instance` as its directory records it now.
+fn state(instance: &Instance) -> Instance {
     let digest = record::read(&instance.path).map(|record| record.digest);
-    instance.actual(digest, in_desired_state)
+    instance.actual(digest)
 }
 
 impl<E: Effects> Resource for Download<E> {
@@ -91,19 +90,22 @@ impl<E: Effects> Resource for Download<E> {
     const IMPLEMENTS_PRETEST: bool = true;
 
     fn get(&self, instance: &Instance) -> Result<Instance, Error> {
-        Ok(state(instance, None))
+        Ok(state(instance))
     }
 
-    fn test(&self, instance: &Instance) -> Result<Instance, Error> {
+    fn test(&self, instance: &Instance) -> Result<Tested<Instance>, Error> {
         let facts = facts(instance)?;
-        Ok(state(instance, Some(plan::in_desired_state(&facts))))
+        Ok(Tested {
+            state: state(instance),
+            in_desired_state: plan::in_desired_state(&facts),
+        })
     }
 
     fn set(&self, instance: &Instance) -> Result<Instance, Error> {
         let facts = facts(instance)?;
         let sums = self.sums(plan::need(&facts)?)?;
         self.act(instance, plan::decide(&facts, sums.as_deref())?)?;
-        Ok(state(instance, None))
+        Ok(state(instance))
     }
 }
 

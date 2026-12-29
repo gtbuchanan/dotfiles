@@ -2,7 +2,7 @@
 //! and as it's reported back.
 
 use crate::Unsettled;
-use dotfiles_dsc_resource::{Exist, InDesiredState};
+use dotfiles_dsc_resource::Exist;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
@@ -27,18 +27,12 @@ pub struct Instance {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(extend("readOnly" = true))]
     pub(crate) present: Option<Vec<String>>,
-    #[serde(
-        rename = "_inDesiredState",
-        default,
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub(crate) in_desired_state: Option<InDesiredState>,
 }
 
 impl Instance {
     /// This instance as VS Code holds it now, given how far it is from
     /// settled.
-    pub(crate) fn report(&self, unsettled: &Unsettled, in_desired_state: Option<bool>) -> Self {
+    pub(crate) fn report(&self, unsettled: &Unsettled) -> Self {
         let (missing, present) = match unsettled {
             Unsettled::Missing(ids) => (Some(ids.clone()), None),
             Unsettled::Present(ids) => (None, Some(ids.clone())),
@@ -48,7 +42,6 @@ impl Instance {
             exist: Exist(unsettled.exist()),
             missing,
             present,
-            in_desired_state: in_desired_state.map(InDesiredState),
         }
     }
 }
@@ -67,8 +60,8 @@ mod tests {
     fn reports_the_missing_extensions() {
         let declared = instance(json!({"extensions": ["a.a", "b.b"]}));
         assert_eq!(
-            reported(&declared.report(&Unsettled::Missing(ids(&["b.b"])), Some(false))),
-            json!({"extensions": ["a.a", "b.b"], "missing": ["b.b"], "_inDesiredState": false})
+            reported(&declared.report(&Unsettled::Missing(ids(&["b.b"])))),
+            json!({"extensions": ["a.a", "b.b"], "missing": ["b.b"]})
         );
     }
 
@@ -76,7 +69,7 @@ mod tests {
     fn reports_the_absent_extensions_still_installed() {
         let declared = instance(json!({"extensions": ["a.a"], "_exist": false}));
         assert_eq!(
-            reported(&declared.report(&Unsettled::Present(ids(&["a.a"])), None)),
+            reported(&declared.report(&Unsettled::Present(ids(&["a.a"])))),
             json!({"extensions": ["a.a"], "present": ["a.a"]})
         );
     }
@@ -85,7 +78,7 @@ mod tests {
     fn reports_an_absent_list_none_of_which_is_installed_as_not_existing() {
         let declared = instance(json!({"extensions": ["a.a"], "_exist": false}));
         assert_eq!(
-            reported(&declared.report(&Unsettled::Present(Vec::new()), None)),
+            reported(&declared.report(&Unsettled::Present(Vec::new()))),
             json!({"extensions": ["a.a"], "present": [], "_exist": false})
         );
     }

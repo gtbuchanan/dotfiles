@@ -2,7 +2,6 @@
 //! The manifest's embedded schema is generated from it.
 
 use crate::wanted::Module;
-use dotfiles_dsc_resource::InDesiredState;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
@@ -40,25 +39,18 @@ pub struct Instance {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(extend("readOnly" = true))]
     pub missing: Option<Vec<Module>>,
-    #[serde(
-        rename = "_inDesiredState",
-        default,
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub in_desired_state: Option<InDesiredState>,
 }
 
 impl Instance {
-    /// This instance as installed now: `missing` is what an observation
-    /// found, and `in_desired_state` is reported by `test` alone.
+    /// This instance as installed now, with `missing` as an observation found
+    /// it.
     #[must_use]
-    pub fn report(&self, missing: Vec<Module>, in_desired_state: Option<bool>) -> Instance {
+    pub fn report(&self, missing: Vec<Module>) -> Instance {
         Instance {
             modules: self.modules.clone(),
             repository: self.repository.clone(),
             repository_uri: self.repository_uri.clone(),
             missing: Some(missing),
-            in_desired_state: in_desired_state.map(InDesiredState),
         }
     }
 }
@@ -108,29 +100,14 @@ mod tests {
     }
 
     #[test]
-    fn reports_the_test_verdict_as_in_desired_state() {
-        let instance = parse(json!({ "modules": posh_git() })).unwrap();
-        assert_eq!(
-            serde_json::to_value(instance.report(Vec::new(), Some(true))).unwrap(),
-            json!({
-                "modules": posh_git(),
-                "repository": "PSGallery",
-                "repositoryUri": "https://www.powershellgallery.com/api/v2",
-                "missing": [],
-                "_inDesiredState": true,
-            })
-        );
-    }
-
-    #[test]
-    fn omits_in_desired_state_from_a_report_without_a_verdict() {
+    fn reports_the_modules_an_observation_found_missing() {
         let instance = parse(json!({ "modules": posh_git() })).unwrap();
         let missing = vec![Module {
             name: "posh-git".to_owned(),
             version: "1.1.0".to_owned(),
         }];
         assert_eq!(
-            serde_json::to_value(instance.report(missing, None)).unwrap(),
+            serde_json::to_value(instance.report(missing)).unwrap(),
             json!({
                 "modules": posh_git(),
                 "repository": "PSGallery",

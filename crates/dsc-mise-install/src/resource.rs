@@ -6,7 +6,7 @@ use crate::error::Error;
 use crate::event::Event;
 use crate::instance::Instance;
 use crate::{missing_tools, plan};
-use dotfiles_dsc_resource::Resource;
+use dotfiles_dsc_resource::{Resource, Tested};
 
 /// The resource: every tool the global mise config pins, installed,
 /// reaching mise through `effects`.
@@ -43,23 +43,28 @@ impl<E: Effects> Resource for MiseInstall<E> {
     const IMPLEMENTS_PRETEST: bool = true;
 
     fn get(&self, _instance: &Instance) -> Result<Instance, Error> {
-        Ok(Instance::report(self.missing()?, false))
+        Ok(Instance::report(self.missing()?))
     }
 
-    fn test(&self, _instance: &Instance) -> Result<Instance, Error> {
-        Ok(Instance::report(self.missing()?, true))
+    fn test(&self, _instance: &Instance) -> Result<Tested<Instance>, Error> {
+        let missing = self.missing()?;
+        let settled = missing.is_empty();
+        Ok(Tested {
+            state: Instance::report(missing),
+            in_desired_state: settled,
+        })
     }
 
     fn set(&self, _instance: &Instance) -> Result<Instance, Error> {
         let missing = self.missing()?;
         if missing.is_empty() {
-            return Ok(Instance::report(Vec::new(), false));
+            return Ok(Instance::report(Vec::new()));
         }
         self.effects.report(Event::Installing { tools: missing });
         self.effects.install()?;
         let left = self.missing()?;
         plan::verify(&left)?;
-        Ok(Instance::report(left, false))
+        Ok(Instance::report(left))
     }
 }
 
@@ -146,11 +151,21 @@ mod tests {
     #[test]
     fn tests_a_missing_pin_out_of_state() {
         let fake = Fake::listing(&[Ok(JQ)]);
-        let result = MiseInstall::new(&fake).test(&any()).expect("test");
-        assert_eq!(
-            reported(&result)["_inDesiredState"],
-            serde_json::json!(false)
-        );
+        let in_desired_state = MiseInstall::new(&fake)
+            .test(&any())
+            .expect("test")
+            .in_desired_state;
+        assert!(!in_desired_state);
+    }
+
+    #[test]
+    fn tests_no_missing_pins_in_state() {
+        let fake = Fake::listing(&[Ok(NONE)]);
+        let in_desired_state = MiseInstall::new(&fake)
+            .test(&any())
+            .expect("test")
+            .in_desired_state;
+        assert!(in_desired_state);
     }
 
     #[test]

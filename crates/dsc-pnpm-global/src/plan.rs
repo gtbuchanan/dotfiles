@@ -5,7 +5,7 @@
 use crate::error::Error;
 use crate::instance::Instance;
 use crate::{Pinned, Wanted, add_args, configured, installed, outdated, present, remove_args};
-use dotfiles_dsc_resource::{Exist, InDesiredState};
+use dotfiles_dsc_resource::Exist;
 
 /// What pnpm holds now, against what an instance asks for.
 #[derive(Debug, PartialEq, Eq)]
@@ -123,13 +123,8 @@ pub(crate) fn verify(after: &Observed) -> Result<(), Error> {
     Ok(())
 }
 
-/// `instance` as pnpm holds it, per `observed`, and whether that is its
-/// desired state when known.
-pub(crate) fn report(
-    instance: &Instance,
-    observed: &Observed,
-    in_desired_state: Option<bool>,
-) -> Instance {
+/// `instance` as pnpm holds it, per `observed`.
+pub(crate) fn report(instance: &Instance, observed: &Observed) -> Instance {
     Instance {
         packages: instance.packages.clone(),
         config: instance.config.clone(),
@@ -145,7 +140,6 @@ pub(crate) fn report(
         }),
         present: (!instance.exist.0).then(|| observed.present.clone()),
         configured: instance.config.as_ref().map(|_| observed.configured),
-        in_desired_state: in_desired_state.map(InDesiredState),
     }
 }
 
@@ -327,7 +321,7 @@ mod tests {
             outdated: vec![pinned("tool", "1.0.0")],
             ..settled()
         };
-        let report = report(&instance(&json!({})), &observed, None);
+        let report = report(&instance(&json!({})), &observed);
         assert_eq!(report.outdated, Some(vec!["tool".to_owned()]));
     }
 
@@ -337,11 +331,11 @@ mod tests {
             present: vec!["tool".to_owned()],
             ..settled()
         };
-        assert!(report(&unwanted(), &observed, None).exist.0);
+        assert!(report(&unwanted(), &observed).exist.0);
     }
 
     #[test]
     fn reports_an_unwanted_instance_absent_once_nothing_is_installed() {
-        assert!(!report(&unwanted(), &settled(), None).exist.0);
+        assert!(!report(&unwanted(), &settled()).exist.0);
     }
 }

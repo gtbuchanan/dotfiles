@@ -1,5 +1,6 @@
 //! The properties DSC defines for every resource that takes them, typed so
-//! an instance declares one by its field's type alone. Each names DSC's own
+//! an instance declares one by its field's type alone, and the schema of
+//! `_inDesiredState`, which no instance declares. Each names DSC's own
 //! schema by the `$ref` DSC's manifest schema expects and bundles it under
 //! `$defs`, since dsc can't resolve its canonical schemas yet
 //! (PowerShell/DSC#1033).
@@ -58,11 +59,10 @@ impl JsonSchema for Exist {
     }
 }
 
-/// `_inDesiredState`: whether the instance is in its desired state, which
-/// `test` reports and no instance sets.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
-#[serde(transparent)]
-pub struct InDesiredState(pub bool);
+/// The schema of `_inDesiredState`, which `run` adds to what `test`
+/// reports and the manifest adds to every instance's schema, so no instance
+/// declares it.
+pub(crate) struct InDesiredState;
 
 impl JsonSchema for InDesiredState {
     fn schema_name() -> Cow<'static, str> {

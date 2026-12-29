@@ -6,7 +6,7 @@ use crate::effects::Effects;
 use crate::error::Error;
 use crate::instance::Instance;
 use crate::{Server, commands, plan, settled, stored};
-use dotfiles_dsc_resource::Resource;
+use dotfiles_dsc_resource::{Resource, Tested};
 
 /// The resource: one user-scope MCP server, as `Instance` describes,
 /// reaching Claude's config and `claude` through `effects`.
@@ -40,14 +40,17 @@ impl<E: Effects> Resource for ClaudeMcpServer<E> {
     const IMPLEMENTS_PRETEST: bool = true;
 
     fn get(&self, instance: &Instance) -> Result<Instance, Error> {
-        Ok(instance.report(self.observe(&instance.name)?, None))
+        Ok(instance.report(self.observe(&instance.name)?))
     }
 
-    fn test(&self, instance: &Instance) -> Result<Instance, Error> {
+    fn test(&self, instance: &Instance) -> Result<Tested<Instance>, Error> {
         let desired = instance.desired()?;
         let held = self.observe(&instance.name)?;
         let current = settled(&desired, held.as_ref());
-        Ok(instance.report(held, Some(current)))
+        Ok(Tested {
+            state: instance.report(held),
+            in_desired_state: current,
+        })
     }
 
     fn set(&self, instance: &Instance) -> Result<Instance, Error> {
@@ -58,7 +61,7 @@ impl<E: Effects> Resource for ClaudeMcpServer<E> {
         }
         let after = self.observe(&instance.name)?;
         plan::verify(&instance.name, &desired, after.as_ref())?;
-        Ok(instance.report(after, None))
+        Ok(instance.report(after))
     }
 }
 
@@ -189,15 +192,21 @@ mod tests {
     #[test]
     fn tests_a_server_held_otherwise_as_out_of_state() {
         let fake = Fake::holding(json!({"docs": {"type": "http", "url": "https://old"}}));
-        let result = ClaudeMcpServer::new(&fake).test(&docs()).expect("test");
-        assert_eq!(reported(result)["_inDesiredState"], json!(false));
+        let in_desired_state = ClaudeMcpServer::new(&fake)
+            .test(&docs())
+            .expect("test")
+            .in_desired_state;
+        assert!(!in_desired_state);
     }
 
     #[test]
     fn tests_a_server_held_as_declared_as_in_state() {
         let fake = Fake::holding(json!({"docs": {"type": "http", "url": "https://x", "args": []}}));
-        let result = ClaudeMcpServer::new(&fake).test(&docs()).expect("test");
-        assert_eq!(reported(result)["_inDesiredState"], json!(true));
+        let in_desired_state = ClaudeMcpServer::new(&fake)
+            .test(&docs())
+            .expect("test")
+            .in_desired_state;
+        assert!(in_desired_state);
     }
 
     #[test]

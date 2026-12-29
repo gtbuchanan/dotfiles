@@ -8,7 +8,7 @@ use crate::event::Event;
 use crate::instance::Instance;
 use crate::plan::{self, Observed};
 use crate::{Unsettled, modified, modify_args};
-use dotfiles_dsc_resource::Resource;
+use dotfiles_dsc_resource::{Resource, Tested};
 
 /// The resource: components kept installed or uninstalled in one Visual
 /// Studio installation, as `Instance` describes, reaching the installer
@@ -44,18 +44,21 @@ impl<E: Effects> Resource for VSComponents<E> {
     const IMPLEMENTS_PRETEST: bool = true;
 
     fn get(&self, instance: &Instance) -> Result<Instance, Error> {
-        Ok(instance.report(&self.observe(instance)?.unsettled, None))
+        Ok(instance.report(&self.observe(instance)?.unsettled))
     }
 
-    fn test(&self, instance: &Instance) -> Result<Instance, Error> {
+    fn test(&self, instance: &Instance) -> Result<Tested<Instance>, Error> {
         let unsettled = self.observe(instance)?.unsettled;
-        Ok(instance.report(&unsettled, Some(unsettled.is_settled())))
+        Ok(Tested {
+            state: instance.report(&unsettled),
+            in_desired_state: unsettled.is_settled(),
+        })
     }
 
     fn set(&self, instance: &Instance) -> Result<Instance, Error> {
         let before = self.observe(instance)?;
         if before.unsettled.is_settled() {
-            return Ok(instance.report(&before.unsettled, None));
+            return Ok(instance.report(&before.unsettled));
         }
         /* Unsettled components mean `observe` found the installation. */
         let path = before.path.ok_or_else(|| Error::NotInstalled {
@@ -75,7 +78,7 @@ impl<E: Effects> Resource for VSComponents<E> {
             self.effects.report(event);
         }
         let after = self.observe(instance)?.unsettled;
-        let reported = instance.report(&after, None);
+        let reported = instance.report(&after);
         plan::verify(after)?;
         Ok(reported)
     }
@@ -171,25 +174,21 @@ mod tests {
     #[test]
     fn tests_installed_components_as_in_their_desired_state() {
         let fake = Fake::listing(&[Ok(listing(&[VC]))]);
-        let tested = VSComponents::new(&fake).test(&wanting(&[VC], true));
-        assert_eq!(
-            tested
-                .map(|tested| reported(&tested)["_inDesiredState"].clone())
-                .ok(),
-            Some(json!(true))
-        );
+        let in_desired_state = VSComponents::new(&fake)
+            .test(&wanting(&[VC], true))
+            .expect("test")
+            .in_desired_state;
+        assert!(in_desired_state);
     }
 
     #[test]
     fn tests_a_missing_component_as_out_of_its_desired_state() {
         let fake = Fake::listing(&[Ok(listing(&[]))]);
-        let tested = VSComponents::new(&fake).test(&wanting(&[VC], true));
-        assert_eq!(
-            tested
-                .map(|tested| reported(&tested)["_inDesiredState"].clone())
-                .ok(),
-            Some(json!(false))
-        );
+        let in_desired_state = VSComponents::new(&fake)
+            .test(&wanting(&[VC], true))
+            .expect("test")
+            .in_desired_state;
+        assert!(!in_desired_state);
     }
 
     #[test]

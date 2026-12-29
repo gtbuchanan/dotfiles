@@ -11,7 +11,8 @@ use std::process::ExitCode;
 
 pub mod manifest;
 
-pub use properties::{Exist, InDesiredState};
+pub use properties::Exist;
+use properties::InDesiredState;
 
 mod properties;
 
@@ -40,6 +41,19 @@ enum Operation {
     },
     /// Prints the resource manifest dsc discovers the resource by
     Manifest,
+}
+
+/// What `test` reports: the instance's current state, and whether it is the
+/// desired one, which `run` prints as `_inDesiredState` after the state's
+/// properties.
+#[derive(Debug, Serialize)]
+pub struct Tested<I> {
+    /// The instance's current state, as `get` would report it.
+    #[serde(flatten)]
+    pub state: I,
+    /// Whether `state` is the desired one.
+    #[serde(rename = "_inDesiredState")]
+    pub in_desired_state: bool,
 }
 
 /// A DSC resource: what its manifest states about it, and its operations on
@@ -79,7 +93,7 @@ pub trait Resource {
     /// # Errors
     ///
     /// When the state can't be read.
-    fn test(&self, instance: &Self::Instance) -> Result<Self::Instance, Self::Error>;
+    fn test(&self, instance: &Self::Instance) -> Result<Tested<Self::Instance>, Self::Error>;
 
     /// Puts the system in the instance's desired state, and reports the
     /// state that results.
@@ -104,21 +118,24 @@ pub fn run<R: Resource>(
     let operation = Args::from_arg_matches(&matches)
         .unwrap_or_else(|error| error.exit())
         .operation;
+    let report = |printed: serde_json::Result<String>| {
+        printed.map_err(|error| format!("couldn't report the state: {error}"))
+    };
     let state = |reported: Result<R::Instance, R::Error>| {
         reported
             .map_err(|error| render_error(&error))
-            .and_then(|state| {
-                serde_json::to_string(&state)
-                    .map_err(|error| format!("couldn't report the state: {error}"))
-            })
+            .and_then(|state| report(serde_json::to_string(&state)))
     };
     let printed = match operation {
         Operation::Get { input } => {
             parse(&input).and_then(|instance| state(resource.get(&instance)))
         }
-        Operation::Test { input } => {
-            parse(&input).and_then(|instance| state(resource.test(&instance)))
-        }
+        Operation::Test { input } => parse(&input).and_then(|instance| {
+            resource
+                .test(&instance)
+                .map_err(|error| render_error(&error))
+                .and_then(|tested| report(serde_json::to_string(&tested)))
+        }),
         Operation::Set { input } => {
             parse(&input).and_then(|instance| state(resource.set(&instance)))
         }
@@ -186,8 +203,16 @@ impl Log {
     }
 }
 
+/// The instance in `input`, without the `_inDesiredState` a reported state
+/// passed back as input carries: the schema declares it, and no instance
+/// type does.
 fn parse<T: DeserializeOwned>(input: &str) -> Result<T, String> {
-    serde_json::from_str(input).map_err(|error| format!("invalid instance: {error}"))
+    let invalid = |error: serde_json::Error| format!("invalid instance: {error}");
+    let mut instance: serde_json::Value = serde_json::from_str(input).map_err(invalid)?;
+    if let Some(properties) = instance.as_object_mut() {
+        properties.remove("_inDesiredState");
+    }
+    serde_json::from_value(instance).map_err(invalid)
 }
 
 /// A serde `default` of true, for a property an instance turns off by
@@ -215,7 +240,7 @@ pub fn render_chain<E: std::error::Error>(error: &E) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{Level, Log, render_chain};
+    use super::{Level, Log, Tested, parse, render_chain};
     use serde_json::{Value, json};
     use std::io;
 
@@ -260,6 +285,43 @@ mod tests {
         assert_eq!(
             render_chain(&error),
             "couldn't install vim: couldn't read Path: access denied"
+        );
+    }
+
+    #[derive(serde::Serialize)]
+    struct Package {
+        name: &'static str,
+        arch: &'static str,
+    }
+
+    #[test]
+    fn reports_a_tested_state_with_in_desired_state_after_its_properties() {
+        let tested = Tested {
+            state: Package {
+                name: "vim",
+                arch: "arm64",
+            },
+            in_desired_state: false,
+        };
+        assert_eq!(
+            serde_json::to_string(&tested).ok().as_deref(),
+            Some(r#"{"name":"vim","arch":"arm64","_inDesiredState":false}"#)
+        );
+    }
+
+    #[derive(Debug, PartialEq, serde::Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct Named {
+        name: String,
+    }
+
+    #[test]
+    fn parses_an_instance_that_passes_back_in_desired_state() {
+        assert_eq!(
+            parse::<Named>(r#"{"name":"vim","_inDesiredState":false}"#),
+            Ok(Named {
+                name: "vim".to_owned()
+            })
         );
     }
 

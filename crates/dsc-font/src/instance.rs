@@ -1,7 +1,6 @@
 //! One instance of the `Dotfiles/Font` resource, as dsc passes it and as it's
 //! reported back.
 
-use dotfiles_dsc_resource::InDesiredState;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
@@ -40,12 +39,6 @@ pub struct Instance {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(extend("readOnly" = true))]
     pub(crate) termux_reloaded: Option<bool>,
-    #[serde(
-        rename = "_inDesiredState",
-        default,
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub(crate) in_desired_state: Option<InDesiredState>,
 }
 
 /// Instances the other modules' tests build.
@@ -64,7 +57,6 @@ pub(crate) mod fixtures {
             registered: None,
             termux_linked: None,
             termux_reloaded: None,
-            in_desired_state: None,
         }
     }
 }

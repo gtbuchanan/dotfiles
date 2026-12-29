@@ -7,7 +7,7 @@ use crate::effects::Effects;
 use crate::error::Error;
 use crate::instance::Instance;
 use crate::{interpreter, loader, plan};
-use dotfiles_dsc_resource::Resource;
+use dotfiles_dsc_resource::{Resource, Tested};
 use std::fs::File;
 use std::path::{Path, PathBuf};
 
@@ -75,12 +75,15 @@ impl<E: Effects> Resource for GlibcPatch<E> {
 
     fn get(&self, instance: &Instance) -> Result<Instance, Error> {
         let (interpreter, _) = Self::observe(instance, &self.loader()?)?;
-        Ok(instance.actual(interpreter, None))
+        Ok(instance.actual(interpreter))
     }
 
-    fn test(&self, instance: &Instance) -> Result<Instance, Error> {
+    fn test(&self, instance: &Instance) -> Result<Tested<Instance>, Error> {
         let (interpreter, patched) = Self::observe(instance, &self.loader()?)?;
-        Ok(instance.actual(interpreter, Some(patched)))
+        Ok(Tested {
+            state: instance.actual(interpreter),
+            in_desired_state: patched,
+        })
     }
 
     fn set(&self, instance: &Instance) -> Result<Instance, Error> {
@@ -90,7 +93,7 @@ impl<E: Effects> Resource for GlibcPatch<E> {
         }
         let (interpreter, _) = Self::observe(instance, &loader)?;
         plan::verify(&instance.path, &interpreter, &loader)?;
-        Ok(instance.actual(interpreter, None))
+        Ok(instance.actual(interpreter))
     }
 }
 
@@ -98,7 +101,6 @@ impl<E: Effects> Resource for GlibcPatch<E> {
 mod tests {
     use super::*;
     use crate::fixtures::naming;
-    use dotfiles_dsc_resource::InDesiredState;
     use std::cell::Cell;
     use std::fs;
     use tempfile::TempDir;
@@ -146,7 +148,6 @@ mod tests {
         Instance {
             path,
             interpreter: None,
-            in_desired_state: None,
         }
     }
 
@@ -181,11 +182,11 @@ mod tests {
     fn tests_a_binary_naming_another_interpreter_as_out_of_state() {
         let dir = tempfile::tempdir().expect("a temp directory");
         let fake = Fake::patching_to(LOADER);
-        let actual = GlibcPatch::new(&fake).test(&binary(&dir, "/lib/ld.so"));
-        assert_eq!(
-            actual.expect("a state").in_desired_state,
-            Some(InDesiredState(false))
-        );
+        let in_desired_state = GlibcPatch::new(&fake)
+            .test(&binary(&dir, "/lib/ld.so"))
+            .expect("test")
+            .in_desired_state;
+        assert!(!in_desired_state);
     }
 
     #[test]

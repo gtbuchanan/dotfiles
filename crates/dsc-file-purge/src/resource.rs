@@ -7,7 +7,7 @@ use crate::error::Error;
 use crate::event::Event;
 use crate::instance::Instance;
 use crate::plan::{self, Removal};
-use dotfiles_dsc_resource::Resource;
+use dotfiles_dsc_resource::{Resource, Tested};
 
 /// The resource: one directory and extension, as `Instance` describes,
 /// reaching the directory through `effects`.
@@ -42,13 +42,16 @@ impl<E: Effects> Resource for FilePurge<E> {
     const IMPLEMENTS_PRETEST: bool = false;
 
     fn get(&self, instance: &Instance) -> Result<Instance, Error> {
-        Ok(instance.report(self.matching(instance)?, None))
+        Ok(instance.report(self.matching(instance)?))
     }
 
-    fn test(&self, instance: &Instance) -> Result<Instance, Error> {
+    fn test(&self, instance: &Instance) -> Result<Tested<Instance>, Error> {
         let files = self.matching(instance)?;
         let settled = files.is_empty();
-        Ok(instance.report(files, Some(settled)))
+        Ok(Tested {
+            state: instance.report(files),
+            in_desired_state: settled,
+        })
     }
 
     fn set(&self, instance: &Instance) -> Result<Instance, Error> {
@@ -60,7 +63,7 @@ impl<E: Effects> Resource for FilePurge<E> {
                 Removal::Failed(source) => return Err(Error::Undeletable { path, source }),
             }
         }
-        Ok(instance.report(self.matching(instance)?, None))
+        Ok(instance.report(self.matching(instance)?))
     }
 }
 
@@ -187,21 +190,21 @@ mod tests {
     #[test]
     fn tests_a_directory_holding_a_match_as_out_of_state() {
         let fake = Fake::holding(&["a.lnk"]);
-        let result = FilePurge::new(&fake).test(&desktop()).expect("test");
-        assert_eq!(
-            reported(&result)["_inDesiredState"],
-            serde_json::json!(false)
-        );
+        let in_desired_state = FilePurge::new(&fake)
+            .test(&desktop())
+            .expect("test")
+            .in_desired_state;
+        assert!(!in_desired_state);
     }
 
     #[test]
     fn tests_a_directory_without_matches_as_in_state() {
         let fake = Fake::default();
-        let result = FilePurge::new(&fake).test(&desktop()).expect("test");
-        assert_eq!(
-            reported(&result)["_inDesiredState"],
-            serde_json::json!(true)
-        );
+        let in_desired_state = FilePurge::new(&fake)
+            .test(&desktop())
+            .expect("test")
+            .in_desired_state;
+        assert!(in_desired_state);
     }
 
     #[test]

@@ -8,7 +8,7 @@ use crate::event::Event;
 use crate::instance::Instance;
 use crate::plan::{self, Observed};
 use crate::wanted::Pinned;
-use dotfiles_dsc_resource::Resource;
+use dotfiles_dsc_resource::{Resource, Tested};
 
 /// The resource: a list of pnpm globals at pinned versions, as `Instance`
 /// describes, reaching pnpm through `effects`.
@@ -54,18 +54,21 @@ impl<E: Effects> Resource for PnpmGlobal<E> {
     const IMPLEMENTS_PRETEST: bool = true;
 
     fn get(&self, instance: &Instance) -> Result<Instance, Error> {
-        Ok(plan::report(instance, &self.observe(instance)?, None))
+        Ok(plan::report(instance, &self.observe(instance)?))
     }
 
-    fn test(&self, instance: &Instance) -> Result<Instance, Error> {
+    fn test(&self, instance: &Instance) -> Result<Tested<Instance>, Error> {
         let observed = self.observe(instance)?;
-        Ok(plan::report(instance, &observed, Some(observed.settled())))
+        Ok(Tested {
+            state: plan::report(instance, &observed),
+            in_desired_state: observed.settled(),
+        })
     }
 
     fn set(&self, instance: &Instance) -> Result<Instance, Error> {
         let before = self.observe(instance)?;
         if before.settled() {
-            return Ok(plan::report(instance, &before, None));
+            return Ok(plan::report(instance, &before));
         }
         if !before.outdated.is_empty() {
             self.effects.report(Event::Installing {
@@ -77,7 +80,7 @@ impl<E: Effects> Resource for PnpmGlobal<E> {
         }
         let after = self.observe(instance)?;
         plan::verify(&after)?;
-        Ok(plan::report(instance, &after, None))
+        Ok(plan::report(instance, &after))
     }
 }
 

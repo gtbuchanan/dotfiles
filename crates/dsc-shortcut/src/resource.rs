@@ -7,7 +7,7 @@ use crate::error::Error;
 use crate::in_desired_state;
 use crate::instance::Instance;
 use crate::plan::{self, Step};
-use dotfiles_dsc_resource::Resource;
+use dotfiles_dsc_resource::{Resource, Tested};
 
 /// The resource: one shell link, as `Instance` describes, reaching the link
 /// through `effects`.
@@ -33,13 +33,16 @@ impl<E: Effects> Resource for Shortcut<E> {
     const IMPLEMENTS_PRETEST: bool = true;
 
     fn get(&self, instance: &Instance) -> Result<Instance, Error> {
-        Ok(instance.report(self.effects.target(&instance.path)?, None))
+        Ok(instance.report(self.effects.target(&instance.path)?))
     }
 
-    fn test(&self, instance: &Instance) -> Result<Instance, Error> {
+    fn test(&self, instance: &Instance) -> Result<Tested<Instance>, Error> {
         let actual = self.effects.target(&instance.path)?;
         let settled = in_desired_state(instance.exist.0, actual.as_deref(), &instance.target);
-        Ok(instance.report(actual, Some(settled)))
+        Ok(Tested {
+            state: instance.report(actual),
+            in_desired_state: settled,
+        })
     }
 
     fn set(&self, instance: &Instance) -> Result<Instance, Error> {
@@ -49,7 +52,7 @@ impl<E: Effects> Resource for Shortcut<E> {
             Step::Write => self.effects.write(&instance.path, &instance.target)?,
             Step::Remove => self.effects.remove(&instance.path)?,
         }
-        Ok(instance.report(self.effects.target(&instance.path)?, None))
+        Ok(instance.report(self.effects.target(&instance.path)?))
     }
 }
 
@@ -144,15 +147,21 @@ mod tests {
     #[test]
     fn tests_a_link_to_another_target_as_out_of_state() {
         let fake = Fake::linking(r"C:\Old.exe");
-        let result = Shortcut::new(&fake).test(&instance(true)).expect("test");
-        assert_eq!(reported(&result)["_inDesiredState"], json!(false));
+        let in_desired_state = Shortcut::new(&fake)
+            .test(&instance(true))
+            .expect("test")
+            .in_desired_state;
+        assert!(!in_desired_state);
     }
 
     #[test]
     fn tests_a_link_to_the_target_as_in_state() {
         let fake = Fake::linking(TARGET);
-        let result = Shortcut::new(&fake).test(&instance(true)).expect("test");
-        assert_eq!(reported(&result)["_inDesiredState"], json!(true));
+        let in_desired_state = Shortcut::new(&fake)
+            .test(&instance(true))
+            .expect("test")
+            .in_desired_state;
+        assert!(in_desired_state);
     }
 
     #[test]

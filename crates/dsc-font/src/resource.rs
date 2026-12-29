@@ -8,7 +8,7 @@ use crate::error::Error;
 use crate::instance::Instance;
 use crate::plan::{self, Observed};
 use crate::termux_font;
-use dotfiles_dsc_resource::Resource;
+use dotfiles_dsc_resource::{Resource, Tested};
 
 /// The resource: the fonts in a directory made available to the OS, as
 /// `Instance` describes, reaching outside the process through `effects`.
@@ -61,12 +61,15 @@ impl<E: Effects> Resource for Font<E> {
     const IMPLEMENTS_PRETEST: bool = true;
 
     fn get(&self, instance: &Instance) -> Result<Instance, Error> {
-        Ok(plan::report(instance, &self.observe(instance)?, None))
+        Ok(plan::report(instance, &self.observe(instance)?))
     }
 
-    fn test(&self, instance: &Instance) -> Result<Instance, Error> {
+    fn test(&self, instance: &Instance) -> Result<Tested<Instance>, Error> {
         let observed = self.observe(instance)?;
-        Ok(plan::report(instance, &observed, Some(observed.settled())))
+        Ok(Tested {
+            state: plan::report(instance, &observed),
+            in_desired_state: observed.settled(),
+        })
     }
 
     fn set(&self, instance: &Instance) -> Result<Instance, Error> {
@@ -84,7 +87,7 @@ impl<E: Effects> Resource for Font<E> {
                 || self.effects.reload(),
             )?;
         }
-        Ok(plan::report(instance, &self.observe(instance)?, None))
+        Ok(plan::report(instance, &self.observe(instance)?))
     }
 }
 
@@ -93,7 +96,6 @@ mod tests {
     use super::*;
     use crate::instance::fixtures::instance;
     use crate::registry::{Changes, Value};
-    use dotfiles_dsc_resource::InDesiredState;
     use std::cell::{Cell, RefCell};
     use std::path::{Path, PathBuf};
     use tempfile::TempDir;
@@ -172,11 +174,11 @@ mod tests {
     fn asks_no_registry_off_windows() {
         let fake = Fake::on(Platform::Other);
         *fake.changes.borrow_mut() = registering();
-        let actual = Font::new(&fake).test(&instance(Path::new("fonts"), None));
-        assert_eq!(
-            actual.ok().map(|state| state.in_desired_state),
-            Some(Some(InDesiredState(true)))
-        );
+        let in_desired_state = Font::new(&fake)
+            .test(&instance(Path::new("fonts"), None))
+            .expect("test")
+            .in_desired_state;
+        assert!(in_desired_state);
     }
 
     #[test]

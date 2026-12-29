@@ -2,7 +2,7 @@
 //! passes it and as it's reported back.
 
 use crate::Found;
-use dotfiles_dsc_resource::{Exist, InDesiredState};
+use dotfiles_dsc_resource::Exist;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
@@ -17,21 +17,14 @@ pub struct Instance {
     pub(crate) name: String,
     #[serde(rename = "_exist", default, skip_serializing_if = "Exist::is_true")]
     pub(crate) exist: Exist,
-    #[serde(
-        rename = "_inDesiredState",
-        default,
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub(crate) in_desired_state: Option<InDesiredState>,
 }
 
 impl Instance {
     /// This instance reported as one that exists only where an alias does.
-    pub(crate) fn report(&self, found: Found, in_desired_state: Option<bool>) -> Self {
+    pub(crate) fn report(&self, found: Found) -> Self {
         Self {
             name: self.name.clone(),
             exist: Exist(found == Found::Alias),
-            in_desired_state: in_desired_state.map(InDesiredState),
         }
     }
 }
@@ -45,15 +38,15 @@ mod tests {
     #[test]
     fn reports_an_alias_as_existing() {
         assert_eq!(
-            reported(&instance(false).report(Found::Alias, Some(false))),
-            json!({"name": "wt.exe", "_inDesiredState": false})
+            reported(&instance(false).report(Found::Alias)),
+            json!({"name": "wt.exe"})
         );
     }
 
     #[test]
     fn reports_something_else_at_the_path_as_no_alias() {
         assert_eq!(
-            reported(&instance(true).report(Found::Other, None)),
+            reported(&instance(true).report(Found::Other)),
             json!({"name": "wt.exe", "_exist": false})
         );
     }

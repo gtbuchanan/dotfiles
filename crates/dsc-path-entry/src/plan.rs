@@ -3,15 +3,13 @@
 
 use crate::instance::Instance;
 use crate::{applied, in_desired_state, in_order, present};
-use dotfiles_dsc_resource::{Exist, InDesiredState};
+use dotfiles_dsc_resource::Exist;
 
-/// `instance` as `entries`, the variable's entries now, hold it, and whether
-/// that is its desired state when known.
+/// `instance` as `entries`, the variable's entries now, hold it.
 pub(crate) fn report(
     instance: &Instance,
     entries: &[String],
     expand: impl Fn(&str) -> String,
-    in_desired_state: Option<bool>,
 ) -> Instance {
     Instance {
         scope: instance.scope,
@@ -25,7 +23,6 @@ pub(crate) fn report(
             &instance.before,
             &expand,
         )),
-        in_desired_state: in_desired_state.map(InDesiredState),
     }
 }
 
@@ -60,19 +57,13 @@ mod tests {
             &instance(&json!({})),
             &entries(&[r"C:\wrappers"]),
             unexpanded,
-            None,
         );
         assert!(report.exist.0);
     }
 
     #[test]
     fn reports_a_missing_entry_absent() {
-        let report = report(
-            &instance(&json!({})),
-            &entries(&[r"C:\a"]),
-            unexpanded,
-            None,
-        );
+        let report = report(&instance(&json!({})), &entries(&[r"C:\a"]), unexpanded);
         assert!(!report.exist.0);
     }
 
@@ -81,7 +72,7 @@ mod tests {
         let instance = instance(&json!({"before": [r"C:\shims"]}));
         let entries = entries(&[r"C:\shims", r"C:\wrappers"]);
         assert_eq!(
-            report(&instance, &entries, unexpanded, None).in_order,
+            report(&instance, &entries, unexpanded).in_order,
             Some(false)
         );
     }

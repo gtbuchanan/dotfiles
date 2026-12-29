@@ -3,7 +3,7 @@
 
 use crate::error::Error;
 use crate::{Desired, Server};
-use dotfiles_dsc_resource::{Exist, InDesiredState};
+use dotfiles_dsc_resource::Exist;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
@@ -23,12 +23,6 @@ pub struct Instance {
     /// Whether the server is kept registered. Reported false while it isn't.
     #[serde(rename = "_exist", default, skip_serializing_if = "Exist::is_true")]
     pub(crate) exist: Exist,
-    #[serde(
-        rename = "_inDesiredState",
-        default,
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub(crate) in_desired_state: Option<InDesiredState>,
 }
 
 impl Instance {
@@ -46,12 +40,11 @@ impl Instance {
     }
 
     /// This instance as Claude holds it now.
-    pub(crate) fn report(&self, held: Option<Server>, in_desired_state: Option<bool>) -> Self {
+    pub(crate) fn report(&self, held: Option<Server>) -> Self {
         Self {
             name: self.name.clone(),
             exist: Exist(held.is_some()),
             server: held,
-            in_desired_state: in_desired_state.map(InDesiredState),
         }
     }
 }
@@ -98,11 +91,10 @@ mod tests {
         let declared = instance(json!({"name": "docs", "server": {"url": "https://new"}}));
         let held = server(json!({"url": "https://old", "args": []}));
         assert_eq!(
-            serde_json::to_value(declared.report(Some(held), Some(false))).expect("JSON"),
+            serde_json::to_value(declared.report(Some(held))).expect("JSON"),
             json!({
                 "name": "docs",
                 "server": {"url": "https://old", "args": []},
-                "_inDesiredState": false,
             })
         );
     }
@@ -111,7 +103,7 @@ mod tests {
     fn reports_an_unheld_server_as_not_existing() {
         let declared = instance(json!({"name": "docs", "server": {"url": "https://x"}}));
         assert_eq!(
-            serde_json::to_value(declared.report(None, None)).expect("JSON"),
+            serde_json::to_value(declared.report(None)).expect("JSON"),
             json!({"name": "docs", "_exist": false})
         );
     }
