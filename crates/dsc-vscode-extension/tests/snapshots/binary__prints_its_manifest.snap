@@ -1,3 +1,7 @@
+---
+source: crates/dsc-vscode-extension/tests/binary.rs
+expression: manifest
+---
 {
   "$schema": "https://aka.ms/dsc/schemas/v3/bundled/resource/manifest.json",
   "description": "A list of VS Code extensions, installed through one code --install-extension run when any is missing, or, where _exist is false, removed through one code --uninstall-extension run when any is installed.",
@@ -46,7 +50,8 @@
       "additionalProperties": false,
       "properties": {
         "_exist": {
-          "$ref": "https://raw.githubusercontent.com/PowerShell/DSC/main/schemas/v3/resource/properties/exist.json"
+          "$ref": "https://raw.githubusercontent.com/PowerShell/DSC/main/schemas/v3/resource/properties/exist.json",
+          "description": "Whether the extensions are kept installed or uninstalled. Reported false once none of an absent instance's extensions are installed."
         },
         "_inDesiredState": {
           "$ref": "https://raw.githubusercontent.com/PowerShell/DSC/main/schemas/v3/resource/properties/inDesiredState.json"
@@ -110,5 +115,5 @@
     "return": "state"
   },
   "type": "Dotfiles/VSCodeExtension",
-  "version": "0.1.0"
+  "version": "[version]"
 }

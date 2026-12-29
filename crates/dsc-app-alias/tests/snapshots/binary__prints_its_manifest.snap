@@ -1,6 +1,10 @@
+---
+source: crates/dsc-app-alias/tests/binary.rs
+expression: manifest
+---
 {
   "$schema": "https://aka.ms/dsc/schemas/v3/bundled/resource/manifest.json",
-  "description": "A list of components in one Visual Studio installation, added through one quiet installer run when any is missing, or, where _exist is false, removed through one when any is installed. It never installs Visual Studio itself.",
+  "description": "One app execution alias, the reparse point an app installs under WindowsApps, kept removed. Creating one is the app's own job.",
   "exitCodes": {
     "0": "Success",
     "1": "Error"
@@ -13,7 +17,7 @@
         "mandatory": true
       }
     ],
-    "executable": "dsc-vs-components"
+    "executable": "dsc-app-alias"
   },
   "schema": {
     "embedded": {
@@ -51,49 +55,16 @@
         "_inDesiredState": {
           "$ref": "https://raw.githubusercontent.com/PowerShell/DSC/main/schemas/v3/resource/properties/inDesiredState.json"
         },
-        "channelId": {
-          "description": "The channel the installation comes from, such as VisualStudio.18.Release.",
-          "minLength": 1,
-          "type": "string"
-        },
-        "components": {
-          "description": "The component IDs, such as Microsoft.VisualStudio.Component.VC.Tools.x86.x64, to keep installed, or where _exist is false, uninstalled.",
-          "items": {
-            "minLength": 1,
-            "type": "string"
-          },
-          "minItems": 1,
-          "type": "array",
-          "uniqueItems": true
-        },
-        "missing": {
-          "description": "The components of the list not installed now.",
-          "items": {
-            "type": "string"
-          },
-          "readOnly": true,
-          "type": "array"
-        },
-        "present": {
-          "description": "Where _exist is false, the components of the list installed now.",
-          "items": {
-            "type": "string"
-          },
-          "readOnly": true,
-          "type": "array"
-        },
-        "productId": {
-          "description": "The installation's product, such as Microsoft.VisualStudio.Product.Community.",
-          "minLength": 1,
+        "name": {
+          "description": "The alias's file name, such as wt.exe. Windows keeps every alias in `Microsoft\\WindowsApps` under `%LOCALAPPDATA%`.",
+          "pattern": "^[^\\\\/:*?<>\"|\\u0000-\\u001f]+$",
           "type": "string"
         }
       },
       "required": [
-        "channelId",
-        "components",
-        "productId"
+        "name"
       ],
-      "title": "VSComponents",
+      "title": "AppExecutionAlias",
       "type": "object"
     }
   },
@@ -105,7 +76,7 @@
         "mandatory": true
       }
     ],
-    "executable": "dsc-vs-components",
+    "executable": "dsc-app-alias",
     "handlesExist": true,
     "implementsPretest": true,
     "return": "state"
@@ -118,9 +89,9 @@
         "mandatory": true
       }
     ],
-    "executable": "dsc-vs-components",
+    "executable": "dsc-app-alias",
     "return": "state"
   },
-  "type": "Dotfiles.Windows/VSComponents",
-  "version": "0.1.0"
+  "type": "Dotfiles.Windows/AppExecutionAlias",
+  "version": "[version]"
 }

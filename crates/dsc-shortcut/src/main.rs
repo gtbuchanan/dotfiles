@@ -1,7 +1,7 @@
 //! `dsc-shortcut`: the `Dotfiles.Windows/Shortcut` DSC resource, which owns
 //! one shell link (`.lnk`) file. dsc runs it per instance as `get`, `test` or
-//! `set`, passing the instance as JSON; see dsc-shortcut.dsc.resource.json
-//! beside this crate's manifest.
+//! `set`, passing the instance as JSON. `dsc-shortcut manifest` prints the
+//! resource manifest dsc discovers it by.
 
 use dotfiles_dsc_shortcut::effects::Effects;
 use dotfiles_dsc_shortcut::error::Error;
@@ -39,8 +39,9 @@ impl Effects for Live {
 }
 
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run(
+    dotfiles_dsc_resource::run_with_manifest(
         "dsc-shortcut",
+        env!("CARGO_PKG_VERSION"),
         &Shortcut::new(Live),
         dotfiles_dsc_resource::render_chain,
     )

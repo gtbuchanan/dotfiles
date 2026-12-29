@@ -1,23 +1,30 @@
 //! One instance of the `Dotfiles.Windows/Shortcut` resource, as dsc passes it
 //! and as it's reported back.
 
+use dotfiles_dsc_resource::{Exist, InDesiredState};
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
 /// One instance of the resource, as dsc passes it and as it's reported back.
-#[derive(Debug, Deserialize, Serialize)]
+#[derive(Debug, Deserialize, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[schemars(title = "Shortcut")]
 pub struct Instance {
+    /// The link file, its .lnk extension included.
+    #[schemars(length(min = 1))]
     pub(crate) path: PathBuf,
+    /// The file the link opens.
+    #[schemars(length(min = 1))]
     pub(crate) target: String,
-    #[serde(rename = "_exist", default = "dotfiles_dsc_resource::default_true")]
-    pub(crate) exist: bool,
+    #[serde(rename = "_exist", default)]
+    pub(crate) exist: Exist,
     #[serde(
         rename = "_inDesiredState",
         default,
         skip_serializing_if = "Option::is_none"
     )]
-    pub(crate) in_desired_state: Option<bool>,
+    pub(crate) in_desired_state: Option<InDesiredState>,
 }
 
 impl Instance {
@@ -27,9 +34,9 @@ impl Instance {
     pub(crate) fn report(&self, actual: Option<String>, in_desired_state: Option<bool>) -> Self {
         Self {
             path: self.path.clone(),
-            exist: actual.is_some(),
+            exist: Exist(actual.is_some()),
             target: actual.unwrap_or_else(|| self.target.clone()),
-            in_desired_state,
+            in_desired_state: in_desired_state.map(InDesiredState),
         }
     }
 }

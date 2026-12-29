@@ -17,9 +17,9 @@ pub(crate) enum Step {
 /// The step that brings the link, whose target is `actual` or which is
 /// missing when that's none, to `instance`.
 pub(crate) fn step(instance: &Instance, actual: Option<&str>) -> Step {
-    if in_desired_state(instance.exist, actual, &instance.target) {
+    if in_desired_state(instance.exist.0, actual, &instance.target) {
         Step::Keep
-    } else if instance.exist {
+    } else if instance.exist.0 {
         Step::Write
     } else {
         Step::Remove

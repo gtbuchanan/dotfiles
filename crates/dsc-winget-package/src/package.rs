@@ -1,26 +1,30 @@
 //! A package of an instance's list: its ID, or its ID and the version to
 //! install it at when it's missing.
 
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 /// One package of an instance's list: its ID alone, or its ID and the
 /// version to install when it's missing.
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize, JsonSchema)]
 #[serde(untagged)]
 pub enum Package {
     /// Installed at whatever version winget picks.
-    Id(String),
+    Id(#[schemars(length(min = 1))] String),
     /// Installed at `version` when missing.
     Pinned(Pinned),
 }
 
 /// A package installed at a pinned version when it's missing.
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Pinned {
     /// The package ID.
+    #[schemars(length(min = 1))]
     pub id: String,
-    /// The version to install.
+    /// The version to install when the package is missing. An installed
+    /// package is left at its version.
+    #[schemars(length(min = 1))]
     pub version: String,
 }
 

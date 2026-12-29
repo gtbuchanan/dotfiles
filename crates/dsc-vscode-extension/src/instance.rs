@@ -2,34 +2,37 @@
 //! and as it's reported back.
 
 use crate::Unsettled;
+use dotfiles_dsc_resource::{Exist, InDesiredState};
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 /// One instance of the resource, as dsc passes it and as it's reported back.
-#[derive(Debug, Deserialize, Serialize)]
+#[derive(Debug, Deserialize, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[schemars(title = "VSCodeExtension")]
 pub struct Instance {
-    /// The extension IDs, each `publisher.name`.
+    /// The extension IDs, each publisher.name, to keep installed, or where
+    /// _exist is false, uninstalled.
+    #[schemars(length(min = 1), inner(length(min = 1)), extend("uniqueItems" = true))]
     pub(crate) extensions: Vec<String>,
     /// Whether the extensions are kept installed or uninstalled. Reported
     /// false once none of an absent instance's extensions are installed.
-    #[serde(
-        rename = "_exist",
-        default = "dotfiles_dsc_resource::default_true",
-        skip_serializing_if = "dotfiles_dsc_resource::is_true"
-    )]
-    pub(crate) exist: bool,
-    /// Reported, never asked for: the extensions not installed.
+    #[serde(rename = "_exist", default, skip_serializing_if = "Exist::is_true")]
+    pub(crate) exist: Exist,
+    /// The extensions of the list not installed now.
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(extend("readOnly" = true))]
     pub(crate) missing: Option<Vec<String>>,
-    /// Reported, never asked for: the absent extensions installed.
+    /// Where _exist is false, the extensions of the list installed now.
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(extend("readOnly" = true))]
     pub(crate) present: Option<Vec<String>>,
     #[serde(
         rename = "_inDesiredState",
         default,
         skip_serializing_if = "Option::is_none"
     )]
-    pub(crate) in_desired_state: Option<bool>,
+    pub(crate) in_desired_state: Option<InDesiredState>,
 }
 
 impl Instance {
@@ -42,10 +45,10 @@ impl Instance {
         };
         Self {
             extensions: self.extensions.clone(),
-            exist: unsettled.exist(),
+            exist: Exist(unsettled.exist()),
             missing,
             present,
-            in_desired_state,
+            in_desired_state: in_desired_state.map(InDesiredState),
         }
     }
 }

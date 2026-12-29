@@ -2,26 +2,27 @@
 //! passes it and as it's reported back.
 
 use crate::Found;
+use dotfiles_dsc_resource::{Exist, InDesiredState};
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 /// One instance of the resource, as dsc passes it and as it's reported back.
-#[derive(Debug, Deserialize, Serialize)]
+#[derive(Debug, Deserialize, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[schemars(title = "AppExecutionAlias")]
 pub struct Instance {
-    /// The alias's file name, such as `wt.exe`.
+    /// The alias's file name, such as wt.exe. Windows keeps every alias in
+    /// `Microsoft\WindowsApps` under `%LOCALAPPDATA%`.
+    #[schemars(regex(pattern = r#"^[^\\/:*?<>"|\u0000-\u001f]+$"#))]
     pub(crate) name: String,
-    #[serde(
-        rename = "_exist",
-        default = "dotfiles_dsc_resource::default_true",
-        skip_serializing_if = "dotfiles_dsc_resource::is_true"
-    )]
-    pub(crate) exist: bool,
+    #[serde(rename = "_exist", default, skip_serializing_if = "Exist::is_true")]
+    pub(crate) exist: Exist,
     #[serde(
         rename = "_inDesiredState",
         default,
         skip_serializing_if = "Option::is_none"
     )]
-    pub(crate) in_desired_state: Option<bool>,
+    pub(crate) in_desired_state: Option<InDesiredState>,
 }
 
 impl Instance {
@@ -29,8 +30,8 @@ impl Instance {
     pub(crate) fn report(&self, found: Found, in_desired_state: Option<bool>) -> Self {
         Self {
             name: self.name.clone(),
-            exist: found == Found::Alias,
-            in_desired_state,
+            exist: Exist(found == Found::Alias),
+            in_desired_state: in_desired_state.map(InDesiredState),
         }
     }
 }

@@ -1,7 +1,7 @@
 //! `dsc-file-purge`: the `Dotfiles/FilePurge` DSC resource, which keeps one
 //! directory free of files with one extension. dsc runs it per instance as
-//! `get`, `test` or `set`, passing the instance as JSON; see
-//! dsc-file-purge.dsc.resource.json beside this crate's manifest.
+//! `get`, `test` or `set`, passing the instance as JSON.
+//! `dsc-file-purge manifest` prints the resource manifest dsc discovers it by.
 
 use dotfiles_dsc_file_purge::effects::Effects;
 use dotfiles_dsc_file_purge::error::Error;
@@ -45,8 +45,9 @@ impl Effects for Live {
 }
 
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run(
+    dotfiles_dsc_resource::run_with_manifest(
         NAME,
+        env!("CARGO_PKG_VERSION"),
         &FilePurge::new(Live),
         dotfiles_dsc_resource::render_chain,
     )

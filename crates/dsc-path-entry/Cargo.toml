@@ -12,10 +12,12 @@ path = "src/main.rs"
 
 [dependencies]
 dotfiles-dsc-resource.workspace = true
+schemars.workspace = true
 dotfiles-win-env.workspace = true
 serde.workspace = true
 
 [dev-dependencies]
+insta.workspace = true
 serde_json.workspace = true
 
 [lints]

@@ -4,9 +4,9 @@ The `Dotfiles/VSCodeExtension` [DSC v3](https://learn.microsoft.com/powershell/d
 
 ## Manifest and binary
 
-`dsc-vscode-extension.dsc.resource.json` is the resource manifest, and the binary is the executable it names. `install:binaries` installs both side by side, and `dsc-apply` puts that directory on the PATH it hands `dsc`. The command-line contract comes from `dotfiles-dsc-resource`.
+`dsc-vscode-extension manifest` prints the resource manifest, which names the binary as its executable. `install:binaries` writes it beside the binary, and `dsc-apply` puts that directory on the PATH it hands `dsc`. The command-line contract comes from `dotfiles-dsc-resource`.
 
-The manifest's embedded schema and the `Instance` struct in `src/instance.rs` describe the same properties, so a change to one needs the other. The struct rejects unknown properties. `set` declares `handlesExist` and `implementsPretest`: it runs `code` to install only when an extension is missing, and to uninstall only when an extension of an instance with `_exist: false` is installed.
+The manifest's embedded schema is generated from the `Instance` struct in `src/instance.rs`, so the struct's doc comments are the properties' descriptions. `tests/snapshots/` holds what the binary prints. The struct rejects unknown properties. `set` declares `handlesExist` and `implementsPretest`: it runs `code` to install only when an extension is missing, and to uninstall only when an extension of an instance with `_exist: false` is installed.
 
 The schema names `_exist` and `_inDesiredState` by the `$ref`s DSC's manifest schema requires, and bundles the schemas they name under `$defs`, since dsc can't resolve its own canonical schemas yet ([PowerShell/DSC#1033](https://github.com/PowerShell/DSC/issues/1033)).
 

@@ -3,6 +3,7 @@
 
 use crate::instance::Instance;
 use crate::{applied, in_desired_state, in_order, present};
+use dotfiles_dsc_resource::{Exist, InDesiredState};
 
 /// `instance` as `entries`, the variable's entries now, hold it, and whether
 /// that is its desired state when known.
@@ -17,14 +18,14 @@ pub(crate) fn report(
         variable: instance.variable.clone(),
         entry: instance.entry.clone(),
         before: instance.before.clone(),
-        exist: present(entries, &instance.entry, &expand),
+        exist: Exist(present(entries, &instance.entry, &expand)),
         in_order: Some(in_order(
             entries,
             &instance.entry,
             &instance.before,
             &expand,
         )),
-        in_desired_state,
+        in_desired_state: in_desired_state.map(InDesiredState),
     }
 }
 
@@ -61,7 +62,7 @@ mod tests {
             unexpanded,
             None,
         );
-        assert!(report.exist);
+        assert!(report.exist.0);
     }
 
     #[test]
@@ -72,7 +73,7 @@ mod tests {
             unexpanded,
             None,
         );
-        assert!(!report.exist);
+        assert!(!report.exist.0);
     }
 
     #[test]

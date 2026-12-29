@@ -27,7 +27,7 @@ pub(crate) fn observe(instance: &Instance, printed: &str) -> Result<Observed, Er
         path: found.map(|found| found.path.clone()),
         unsettled: unsettled(
             &instance.components,
-            instance.exist,
+            instance.exist.0,
             found.map(|found| &found.packages),
         )
         .map_err(|NoInstallation| Error::NotInstalled {

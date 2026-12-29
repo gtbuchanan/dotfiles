@@ -6,7 +6,7 @@ use crate::effects::Effects;
 use crate::error::Error;
 use crate::instance::Instance;
 use crate::{Found, Step, alias_path, in_desired_state, step};
-use dotfiles_dsc_resource::Resource;
+use dotfiles_dsc_resource::{Manifest, Resource};
 use std::path::PathBuf;
 
 /// The resource: one app execution alias, as `Instance` describes, reaching
@@ -32,6 +32,13 @@ impl<E: Effects> AppExecutionAlias<E> {
     }
 }
 
+impl<E: Effects> Manifest for AppExecutionAlias<E> {
+    const TYPE: &'static str = "Dotfiles.Windows/AppExecutionAlias";
+    const DESCRIPTION: &'static str = "One app execution alias, the reparse point an app installs under WindowsApps, kept removed. Creating one is the app's own job.";
+    const HANDLES_EXIST: bool = true;
+    const IMPLEMENTS_PRETEST: bool = true;
+}
+
 impl<E: Effects> Resource for AppExecutionAlias<E> {
     type Instance = Instance;
     type Error = Error;
@@ -43,13 +50,13 @@ impl<E: Effects> Resource for AppExecutionAlias<E> {
 
     fn test(&self, instance: &Instance) -> Result<Instance, Error> {
         let found = self.effects.find(&self.path(instance)?)?;
-        Ok(instance.report(found, Some(in_desired_state(instance.exist, found))))
+        Ok(instance.report(found, Some(in_desired_state(instance.exist.0, found))))
     }
 
     fn set(&self, instance: &Instance) -> Result<Instance, Error> {
         let path = self.path(instance)?;
         let found = self.effects.find(&path)?;
-        let after = match step(instance.exist, found)? {
+        let after = match step(instance.exist.0, found)? {
             Step::Leave => found,
             Step::Remove => {
                 self.effects.remove(&path)?;

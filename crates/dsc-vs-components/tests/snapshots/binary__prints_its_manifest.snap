@@ -1,6 +1,10 @@
+---
+source: crates/dsc-vs-components/tests/binary.rs
+expression: manifest
+---
 {
   "$schema": "https://aka.ms/dsc/schemas/v3/bundled/resource/manifest.json",
-  "description": "A list of winget packages from one source, the missing ones installed through one winget import, at a pinned version where one is given, or, where _exist is false, each installed one removed through winget uninstall. Presence only: it never upgrades a package.",
+  "description": "A list of components in one Visual Studio installation, added through one quiet installer run when any is missing, or, where _exist is false, removed through one when any is installed. It never installs Visual Studio itself.",
   "exitCodes": {
     "0": "Success",
     "1": "Error"
@@ -13,7 +17,7 @@
         "mandatory": true
       }
     ],
-    "executable": "dsc-winget-package"
+    "executable": "dsc-vs-components"
   },
   "schema": {
     "embedded": {
@@ -46,71 +50,55 @@
       "additionalProperties": false,
       "properties": {
         "_exist": {
-          "$ref": "https://raw.githubusercontent.com/PowerShell/DSC/main/schemas/v3/resource/properties/exist.json"
+          "$ref": "https://raw.githubusercontent.com/PowerShell/DSC/main/schemas/v3/resource/properties/exist.json",
+          "description": "Whether the components are kept installed or uninstalled. Reported false once none of an absent instance's components are installed."
         },
         "_inDesiredState": {
           "$ref": "https://raw.githubusercontent.com/PowerShell/DSC/main/schemas/v3/resource/properties/inDesiredState.json"
         },
-        "missing": {
-          "description": "The packages of the list not installed now.",
-          "items": {
-            "type": "string"
-          },
-          "readOnly": true,
-          "type": "array"
+        "channelId": {
+          "description": "The channel the installation comes from, such as `VisualStudio.18.Release`.",
+          "minLength": 1,
+          "type": "string"
         },
-        "packages": {
-          "description": "The packages, by ID as winget names them in source, to keep installed, or where _exist is false, uninstalled. A package to install at a pinned version when missing takes an object with its id and version.",
+        "components": {
+          "description": "The component IDs, such as `Microsoft.VisualStudio.Component.VC.Tools.x86.x64`, to keep installed, or where _exist is false, uninstalled.",
           "items": {
-            "oneOf": [
-              {
-                "minLength": 1,
-                "type": "string"
-              },
-              {
-                "additionalProperties": false,
-                "properties": {
-                  "id": {
-                    "minLength": 1,
-                    "type": "string"
-                  },
-                  "version": {
-                    "description": "The version to install when the package is missing. An installed package is left at its version.",
-                    "minLength": 1,
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "id",
-                  "version"
-                ],
-                "type": "object"
-              }
-            ]
+            "minLength": 1,
+            "type": "string"
           },
           "minItems": 1,
           "type": "array",
           "uniqueItems": true
         },
-        "present": {
-          "description": "Where _exist is false, the packages of the list installed now.",
+        "missing": {
+          "description": "The components of the list not installed now.",
           "items": {
             "type": "string"
           },
           "readOnly": true,
           "type": "array"
         },
-        "source": {
-          "default": "winget",
-          "description": "The winget source the packages come from, such as winget or msstore.",
+        "present": {
+          "description": "Where _exist is false, the components of the list installed now.",
+          "items": {
+            "type": "string"
+          },
+          "readOnly": true,
+          "type": "array"
+        },
+        "productId": {
+          "description": "The installation's product, such as `Microsoft.VisualStudio.Product.Community`.",
           "minLength": 1,
           "type": "string"
         }
       },
       "required": [
-        "packages"
+        "productId",
+        "channelId",
+        "components"
       ],
-      "title": "WinGetPackage",
+      "title": "VSComponents",
       "type": "object"
     }
   },
@@ -122,7 +110,7 @@
         "mandatory": true
       }
     ],
-    "executable": "dsc-winget-package",
+    "executable": "dsc-vs-components",
     "handlesExist": true,
     "implementsPretest": true,
     "return": "state"
@@ -135,9 +123,9 @@
         "mandatory": true
       }
     ],
-    "executable": "dsc-winget-package",
+    "executable": "dsc-vs-components",
     "return": "state"
   },
-  "type": "Dotfiles/WinGetPackage",
-  "version": "0.1.0"
+  "type": "Dotfiles.Windows/VSComponents",
+  "version": "[version]"
 }

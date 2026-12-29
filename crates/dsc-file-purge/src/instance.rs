@@ -1,24 +1,33 @@
 //! One instance of the `Dotfiles/FilePurge` resource, as dsc passes it and as
 //! it's reported back.
 
-use serde::{Deserialize, Serialize};
+use dotfiles_dsc_resource::InDesiredState;
+use schemars::JsonSchema;
+use serde::{Deserialize, Deserializer, Serialize};
 use std::path::PathBuf;
 
 /// One instance of the resource, as dsc passes it and as it's reported back.
-#[derive(Debug, Deserialize, Serialize)]
+#[derive(Debug, Deserialize, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[schemars(title = "File purge")]
 pub struct Instance {
+    /// The directory to purge. Its subdirectories are left alone.
+    #[schemars(length(min = 1))]
     pub(crate) directory: PathBuf,
+    /// The extension of the files to delete, without its dot, matched
+    /// ignoring case.
+    #[schemars(length(min = 1), regex(pattern = r"^[^.]"))]
     pub(crate) extension: String,
-    /// The matching files found, reported and never read.
-    #[serde(default, skip_deserializing)]
+    /// The names of the matching files the directory holds.
+    #[serde(default, deserialize_with = "refuse_files")]
+    #[schemars(extend("readOnly" = true))]
     pub(crate) files: Vec<String>,
     #[serde(
         rename = "_inDesiredState",
         default,
         skip_serializing_if = "Option::is_none"
     )]
-    pub(crate) in_desired_state: Option<bool>,
+    pub(crate) in_desired_state: Option<InDesiredState>,
 }
 
 impl Instance {
@@ -28,9 +37,19 @@ impl Instance {
             directory: self.directory.clone(),
             extension: self.extension.clone(),
             files,
-            in_desired_state,
+            in_desired_state: in_desired_state.map(InDesiredState),
         }
     }
+}
+
+/*
+ * Refuses `files` as input. `skip_deserializing` would refuse it too, through
+ * deny_unknown_fields, but it also drops the field from the derived schema.
+ */
+fn refuse_files<'de, D: Deserializer<'de>>(_: D) -> Result<Vec<String>, D::Error> {
+    Err(serde::de::Error::custom(
+        "files is reported, never declared",
+    ))
 }
 
 #[cfg(test)]

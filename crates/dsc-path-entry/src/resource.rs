@@ -6,7 +6,7 @@ use crate::effects::Effects;
 use crate::in_desired_state;
 use crate::instance::Instance;
 use crate::plan;
-use dotfiles_dsc_resource::Resource;
+use dotfiles_dsc_resource::{Manifest, Resource};
 use dotfiles_win_env::Error;
 
 /// The resource: one entry of a PATH-like variable, as `Instance` describes,
@@ -29,6 +29,13 @@ impl<E: Effects> PathEntry<E> {
     fn expand(&self) -> impl Fn(&str) -> String {
         |entry| self.effects.expand(entry)
     }
+}
+
+impl<E: Effects> Manifest for PathEntry<E> {
+    const TYPE: &'static str = "Dotfiles.Windows/PathEntry";
+    const DESCRIPTION: &'static str = "One entry of a user or machine PATH-like variable: present, and ahead of another entry when one is named. It leaves every other entry where it is.";
+    const HANDLES_EXIST: bool = true;
+    const IMPLEMENTS_PRETEST: bool = true;
 }
 
 impl<E: Effects> Resource for PathEntry<E> {
@@ -65,6 +72,7 @@ impl<E: Effects> Resource for PathEntry<E> {
 mod tests {
     use super::*;
     use crate::instance::fixtures::instance;
+    use dotfiles_dsc_resource::InDesiredState;
     use dotfiles_win_env::Scope;
     use serde_json::json;
     use std::cell::{Cell, RefCell};
@@ -118,7 +126,7 @@ mod tests {
     fn reports_the_entry_present_once_set() {
         let fake = Fake::holding(&[r"C:\a"]);
         let actual = PathEntry::new(&fake).set(&instance(&json!({})));
-        assert_eq!(actual.ok().map(|state| state.exist), Some(true));
+        assert_eq!(actual.ok().map(|state| state.exist.0), Some(true));
     }
 
     #[test]
@@ -127,7 +135,7 @@ mod tests {
         let actual = PathEntry::new(&fake).test(&instance(&json!({"entry": r"%HOME%\wrappers"})));
         assert_eq!(
             actual.ok().map(|state| state.in_desired_state),
-            Some(Some(true))
+            Some(Some(InDesiredState(true)))
         );
     }
 }

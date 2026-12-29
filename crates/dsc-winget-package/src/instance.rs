@@ -2,37 +2,43 @@
 //! and as it's reported back.
 
 use crate::{Package, Unsettled, WINGET, ids};
+use dotfiles_dsc_resource::{Exist, InDesiredState};
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 /// One instance of the resource, as dsc passes it and as it's reported back.
-#[derive(Debug, Deserialize, Serialize)]
+#[derive(Debug, Deserialize, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[schemars(title = "WinGetPackage")]
 pub struct Instance {
-    /// The package IDs, as winget names them in `source`.
+    /// The packages, by ID as winget names them in source, to keep
+    /// installed, or where _exist is false, uninstalled. A package to install
+    /// at a pinned version when missing takes an object with its id and
+    /// version.
+    #[schemars(length(min = 1), extend("uniqueItems" = true))]
     pub(crate) packages: Vec<Package>,
-    /// The source the packages come from.
+    /// The winget source the packages come from, such as winget or msstore.
     #[serde(default = "winget_source")]
+    #[schemars(length(min = 1))]
     pub(crate) source: String,
     /// Whether the packages are kept installed or uninstalled. Reported false
     /// once none of an absent instance's packages are installed.
-    #[serde(
-        rename = "_exist",
-        default = "dotfiles_dsc_resource::default_true",
-        skip_serializing_if = "dotfiles_dsc_resource::is_true"
-    )]
-    pub(crate) exist: bool,
-    /// Reported, never asked for: the packages not installed.
+    #[serde(rename = "_exist", default, skip_serializing_if = "Exist::is_true")]
+    pub(crate) exist: Exist,
+    /// The packages of the list not installed now.
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(extend("readOnly" = true))]
     pub(crate) missing: Option<Vec<String>>,
-    /// Reported, never asked for: the absent packages installed.
+    /// Where _exist is false, the packages of the list installed now.
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(extend("readOnly" = true))]
     pub(crate) present: Option<Vec<String>>,
     #[serde(
         rename = "_inDesiredState",
         default,
         skip_serializing_if = "Option::is_none"
     )]
-    pub(crate) in_desired_state: Option<bool>,
+    pub(crate) in_desired_state: Option<InDesiredState>,
 }
 
 fn winget_source() -> String {
@@ -50,10 +56,10 @@ impl Instance {
         Self {
             packages: self.packages.clone(),
             source: self.source.clone(),
-            exist: unsettled.exist(),
+            exist: Exist(unsettled.exist()),
             missing,
             present,
-            in_desired_state,
+            in_desired_state: in_desired_state.map(InDesiredState),
         }
     }
 }

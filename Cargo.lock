@@ -384,6 +384,8 @@ version = "0.0.0"
 dependencies = [
  "dotfiles-dsc-resource",
  "gtbuchanan-test-utils",
+ "insta",
+ "schemars",
  "serde",
  "serde_json",
  "tempfile",
@@ -451,6 +453,8 @@ version = "0.0.0"
 dependencies = [
  "dotfiles-dsc-resource",
  "gtbuchanan-test-utils",
+ "insta",
+ "schemars",
  "serde",
  "serde_json",
  "tempfile",
@@ -539,6 +543,8 @@ version = "0.0.0"
 dependencies = [
  "dotfiles-dsc-resource",
  "dotfiles-win-env",
+ "insta",
+ "schemars",
  "serde",
  "serde_json",
 ]
@@ -594,6 +600,8 @@ version = "0.0.0"
 dependencies = [
  "dotfiles-dsc-resource",
  "gtbuchanan-test-utils",
+ "insta",
+ "schemars",
  "serde",
  "serde_json",
  "tempfile",
@@ -648,6 +656,8 @@ dependencies = [
  "dotfiles-dsc-list",
  "dotfiles-dsc-resource",
  "gtbuchanan-test-utils",
+ "insta",
+ "schemars",
  "serde",
  "serde_json",
  "thiserror",
@@ -661,6 +671,8 @@ dependencies = [
  "dotfiles-dsc-resource",
  "dotfiles-find-program",
  "gtbuchanan-test-utils",
+ "insta",
+ "schemars",
  "serde",
  "serde_json",
  "thiserror",
@@ -673,6 +685,8 @@ dependencies = [
  "dotfiles-dsc-list",
  "dotfiles-dsc-resource",
  "gtbuchanan-test-utils",
+ "insta",
+ "schemars",
  "serde",
  "serde_json",
  "thiserror",
@@ -821,6 +835,7 @@ dependencies = [
 name = "dotfiles-win-env"
 version = "0.0.0"
 dependencies = [
+ "schemars",
  "serde",
  "thiserror",
  "windows-sys 0.101.0",

@@ -3,6 +3,7 @@
 //! Off Windows, reading and writing fail and expanding leaves an entry as
 //! it is.
 
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use std::io;
 
@@ -44,7 +45,7 @@ pub fn split(value: &str) -> Vec<String> {
 }
 
 /// Whose variable an instance manages.
-#[derive(Clone, Copy, Default, Deserialize, Serialize)]
+#[derive(Clone, Copy, Default, Deserialize, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum Scope {
     #[default]

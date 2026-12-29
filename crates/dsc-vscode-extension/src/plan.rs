@@ -13,7 +13,7 @@ use crate::{Unsettled, installed, unsettled};
 /// When `instance` asks for extensions and VS Code isn't on PATH.
 pub(crate) fn observe(instance: &Instance, listing: Option<&str>) -> Result<Unsettled, Error> {
     let listed = listing.map(installed);
-    unsettled(&instance.extensions, instance.exist, listed.as_ref())
+    unsettled(&instance.extensions, instance.exist.0, listed.as_ref())
 }
 
 /// Whether `set` left VS Code as its instance asks, from how far it is after.

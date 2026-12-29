@@ -1,7 +1,8 @@
 //! `dsc-winget-package`: the `Dotfiles/WinGetPackage` DSC resource, which
 //! keeps a list of winget packages installed, or absent. dsc runs it per
-//! instance as `get`, `test` or `set`, passing the instance as JSON; see
-//! dsc-winget-package.dsc.resource.json beside this crate's manifest.
+//! instance as `get`, `test` or `set`, passing the instance as JSON.
+//! `dsc-winget-package manifest` prints the resource manifest dsc discovers it
+//! by.
 
 use dotfiles_dsc_resource::Log;
 use dotfiles_dsc_winget_package::effects::Effects;
@@ -113,8 +114,9 @@ impl Effects for Live {
 }
 
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run(
+    dotfiles_dsc_resource::run_with_manifest(
         NAME,
+        env!("CARGO_PKG_VERSION"),
         &WinGetPackage::new(Live),
         dotfiles_dsc_resource::render_chain,
     )

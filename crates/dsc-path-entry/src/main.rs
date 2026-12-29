@@ -1,7 +1,7 @@
 //! `dsc-path-entry`: the `Dotfiles.Windows/PathEntry` DSC resource, which owns
 //! one entry of a user or machine PATH-like variable. dsc runs it per instance
-//! as `get`, `test` or `set`, passing the instance as JSON; see
-//! dsc-path-entry.dsc.resource.json beside this crate's manifest.
+//! as `get`, `test` or `set`, passing the instance as JSON.
+//! `dsc-path-entry manifest` prints the resource manifest dsc discovers it by.
 
 use dotfiles_dsc_path_entry::effects::Effects;
 use dotfiles_dsc_path_entry::resource::PathEntry;
@@ -26,8 +26,9 @@ impl Effects for Live {
 }
 
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run(
+    dotfiles_dsc_resource::run_with_manifest(
         "dsc-path-entry",
+        env!("CARGO_PKG_VERSION"),
         &PathEntry::new(Live),
         dotfiles_dsc_resource::render_chain,
     )

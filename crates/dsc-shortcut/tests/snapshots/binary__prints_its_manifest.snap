@@ -1,6 +1,10 @@
+---
+source: crates/dsc-shortcut/tests/binary.rs
+expression: manifest
+---
 {
   "$schema": "https://aka.ms/dsc/schemas/v3/bundled/resource/manifest.json",
-  "description": "One app execution alias, the reparse point an app installs under WindowsApps, kept removed. Creating one is the app's own job.",
+  "description": "One shell link (.lnk) file, pointing at a target, such as a Start menu entry.",
   "exitCodes": {
     "0": "Success",
     "1": "Error"
@@ -8,9 +12,12 @@
   "get": {
     "args": [
       "get",
-      { "jsonInputArg": "--input", "mandatory": true }
+      {
+        "jsonInputArg": "--input",
+        "mandatory": true
+      }
     ],
-    "executable": "dsc-app-alias"
+    "executable": "dsc-shortcut"
   },
   "schema": {
     "embedded": {
@@ -43,30 +50,40 @@
       "additionalProperties": false,
       "properties": {
         "_exist": {
-          "$ref": "https://raw.githubusercontent.com/PowerShell/DSC/main/schemas/v3/resource/properties/exist.json"
+          "$ref": "https://raw.githubusercontent.com/PowerShell/DSC/main/schemas/v3/resource/properties/exist.json",
+          "default": true
         },
         "_inDesiredState": {
           "$ref": "https://raw.githubusercontent.com/PowerShell/DSC/main/schemas/v3/resource/properties/inDesiredState.json"
         },
-        "name": {
-          "description": "The alias's file name, such as wt.exe. Windows keeps every alias in Microsoft\\WindowsApps under the Local AppData folder.",
-          "pattern": "^[^\\\\/:*?<>\"|\\u0000-\\u001f]+$",
+        "path": {
+          "description": "The link file, its .lnk extension included.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "target": {
+          "description": "The file the link opens.",
+          "minLength": 1,
           "type": "string"
         }
       },
       "required": [
-        "name"
+        "path",
+        "target"
       ],
-      "title": "AppExecutionAlias",
+      "title": "Shortcut",
       "type": "object"
     }
   },
   "set": {
     "args": [
       "set",
-      { "jsonInputArg": "--input", "mandatory": true }
+      {
+        "jsonInputArg": "--input",
+        "mandatory": true
+      }
     ],
-    "executable": "dsc-app-alias",
+    "executable": "dsc-shortcut",
     "handlesExist": true,
     "implementsPretest": true,
     "return": "state"
@@ -74,11 +91,14 @@
   "test": {
     "args": [
       "test",
-      { "jsonInputArg": "--input", "mandatory": true }
+      {
+        "jsonInputArg": "--input",
+        "mandatory": true
+      }
     ],
-    "executable": "dsc-app-alias",
+    "executable": "dsc-shortcut",
     "return": "state"
   },
-  "type": "Dotfiles.Windows/AppExecutionAlias",
-  "version": "0.1.0"
+  "type": "Dotfiles.Windows/Shortcut",
+  "version": "[version]"
 }

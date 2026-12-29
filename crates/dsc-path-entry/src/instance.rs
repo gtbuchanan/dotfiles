@@ -2,7 +2,9 @@
 //! it and as it's reported back.
 
 use crate::Desired;
+use dotfiles_dsc_resource::{Exist, InDesiredState};
 use dotfiles_win_env::Scope;
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 fn path() -> String {
@@ -10,29 +12,36 @@ fn path() -> String {
 }
 
 /// One instance of the resource, as dsc passes it and as it's reported back.
-#[derive(Deserialize, Serialize)]
+#[derive(Deserialize, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[schemars(title = "PATH entry")]
 pub struct Instance {
+    /// Whose variable: the user's, or the machine's.
     #[serde(default)]
     pub(crate) scope: Scope,
+    /// The variable the entry belongs to.
     #[serde(default = "path")]
     pub(crate) variable: String,
+    /// The entry, written as given. %NAME% expands when entries are compared.
+    #[schemars(length(min = 1))]
     pub(crate) entry: String,
     /// The entries this one must precede, each when both are present.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[schemars(inner(length(min = 1)))]
     pub(crate) before: Vec<String>,
-    #[serde(rename = "_exist", default = "dotfiles_dsc_resource::default_true")]
-    pub(crate) exist: bool,
-    /// Reported, never asked for: whether the entry precedes its anchor, so a
-    /// set that only moves the entry still shows as a change.
+    #[serde(rename = "_exist", default)]
+    pub(crate) exist: Exist,
+    /// Whether the entry precedes its anchor, or has none to precede, so a set
+    /// that only moves the entry still shows as a change.
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(extend("readOnly" = true))]
     pub(crate) in_order: Option<bool>,
     #[serde(
         rename = "_inDesiredState",
         default,
         skip_serializing_if = "Option::is_none"
     )]
-    pub(crate) in_desired_state: Option<bool>,
+    pub(crate) in_desired_state: Option<InDesiredState>,
 }
 
 impl Instance {
@@ -41,7 +50,7 @@ impl Instance {
         Desired {
             entry: &self.entry,
             before: &self.before,
-            exist: self.exist,
+            exist: self.exist.0,
         }
     }
 }

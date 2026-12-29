@@ -1,0 +1,129 @@
+---
+source: crates/dsc-path-entry/tests/binary.rs
+expression: manifest
+---
+{
+  "$schema": "https://aka.ms/dsc/schemas/v3/bundled/resource/manifest.json",
+  "description": "One entry of a user or machine PATH-like variable: present, and ahead of another entry when one is named. It leaves every other entry where it is.",
+  "exitCodes": {
+    "0": "Success",
+    "1": "Error"
+  },
+  "get": {
+    "args": [
+      "get",
+      {
+        "jsonInputArg": "--input",
+        "mandatory": true
+      }
+    ],
+    "executable": "dsc-path-entry"
+  },
+  "schema": {
+    "embedded": {
+      "$defs": {
+        "Scope": {
+          "description": "Whose variable an instance manages.",
+          "enum": [
+            "currentUser",
+            "allUsers"
+          ],
+          "type": "string"
+        },
+        "https://raw.githubusercontent.com/PowerShell/DSC/main/schemas/v3/resource/properties/exist.json": {
+          "$id": "https://raw.githubusercontent.com/PowerShell/DSC/main/schemas/v3/resource/properties/exist.json",
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "default": true,
+          "description": "Indicates whether the DSC resource instance should exist.",
+          "enum": [
+            false,
+            true
+          ],
+          "title": "Instance should exist",
+          "type": "boolean"
+        },
+        "https://raw.githubusercontent.com/PowerShell/DSC/main/schemas/v3/resource/properties/inDesiredState.json": {
+          "$id": "https://raw.githubusercontent.com/PowerShell/DSC/main/schemas/v3/resource/properties/inDesiredState.json",
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "description": "Indicates whether the instance is in the desired state. This property is only returned by the `test` method.",
+          "readOnly": true,
+          "title": "Instance is in the Desired State",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "_exist": {
+          "$ref": "https://raw.githubusercontent.com/PowerShell/DSC/main/schemas/v3/resource/properties/exist.json",
+          "default": true
+        },
+        "_inDesiredState": {
+          "$ref": "https://raw.githubusercontent.com/PowerShell/DSC/main/schemas/v3/resource/properties/inDesiredState.json"
+        },
+        "before": {
+          "description": "The entries this one must precede, each when both are present.",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "entry": {
+          "description": "The entry, written as given. %NAME% expands when entries are compared.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "inOrder": {
+          "description": "Whether the entry precedes its anchor, or has none to precede, so a set that only moves the entry still shows as a change.",
+          "readOnly": true,
+          "type": "boolean"
+        },
+        "scope": {
+          "$ref": "#/$defs/Scope",
+          "default": "currentUser",
+          "description": "Whose variable: the user's, or the machine's."
+        },
+        "variable": {
+          "default": "Path",
+          "description": "The variable the entry belongs to.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "entry"
+      ],
+      "title": "PATH entry",
+      "type": "object"
+    }
+  },
+  "set": {
+    "args": [
+      "set",
+      {
+        "jsonInputArg": "--input",
+        "mandatory": true
+      }
+    ],
+    "executable": "dsc-path-entry",
+    "handlesExist": true,
+    "implementsPretest": true,
+    "return": "state"
+  },
+  "test": {
+    "args": [
+      "test",
+      {
+        "jsonInputArg": "--input",
+        "mandatory": true
+      }
+    ],
+    "executable": "dsc-path-entry",
+    "return": "state"
+  },
+  "type": "Dotfiles.Windows/PathEntry",
+  "version": "[version]"
+}

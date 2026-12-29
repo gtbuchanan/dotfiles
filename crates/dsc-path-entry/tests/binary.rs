@@ -43,3 +43,15 @@ fn reports_no_registry_off_windows() {
         "{stderr}"
     );
 }
+
+#[test]
+fn prints_its_manifest() {
+    let output = Command::new(env!("CARGO_BIN_EXE_dsc-path-entry"))
+        .arg("manifest")
+        .output()
+        .expect("the binary ran");
+    let manifest: serde_json::Value =
+        serde_json::from_slice(&output.stdout).expect("the manifest as JSON");
+    // The crate's version is redacted so a release doesn't rewrite the snapshot.
+    insta::assert_json_snapshot!(manifest, {".version" => "[version]"});
+}

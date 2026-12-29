@@ -1,8 +1,8 @@
 //! `dsc-vs-components`: the `Dotfiles.Windows/VSComponents` DSC resource,
 //! which keeps a list of components installed in one Visual Studio
-//! installation, or uninstalled. dsc runs it per instance as `get`, `test`
-//! or `set`, passing the instance as JSON; see
-//! dsc-vs-components.dsc.resource.json beside this crate's manifest.
+//! installation, or uninstalled. dsc runs it per instance as `get`, `test` or
+//! `set`, passing the instance as JSON. `dsc-vs-components manifest` prints
+//! the resource manifest dsc discovers it by.
 
 use dotfiles_dsc_resource::Log;
 use dotfiles_dsc_vs_components::effects::{Effects, Ran};
@@ -97,8 +97,9 @@ impl Effects for Live {
 }
 
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run(
+    dotfiles_dsc_resource::run_with_manifest(
         NAME,
+        env!("CARGO_PKG_VERSION"),
         &VSComponents::new(Live),
         dotfiles_dsc_resource::render_chain,
     )

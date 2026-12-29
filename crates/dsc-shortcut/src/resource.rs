@@ -7,7 +7,7 @@ use crate::error::Error;
 use crate::in_desired_state;
 use crate::instance::Instance;
 use crate::plan::{self, Step};
-use dotfiles_dsc_resource::Resource;
+use dotfiles_dsc_resource::{Manifest, Resource};
 
 /// The resource: one shell link, as `Instance` describes, reaching the link
 /// through `effects`.
@@ -22,6 +22,14 @@ impl<E: Effects> Shortcut<E> {
     }
 }
 
+impl<E: Effects> Manifest for Shortcut<E> {
+    const TYPE: &'static str = "Dotfiles.Windows/Shortcut";
+    const DESCRIPTION: &'static str =
+        "One shell link (.lnk) file, pointing at a target, such as a Start menu entry.";
+    const HANDLES_EXIST: bool = true;
+    const IMPLEMENTS_PRETEST: bool = true;
+}
+
 impl<E: Effects> Resource for Shortcut<E> {
     type Instance = Instance;
     type Error = Error;
@@ -32,7 +40,7 @@ impl<E: Effects> Resource for Shortcut<E> {
 
     fn test(&self, instance: &Instance) -> Result<Instance, Error> {
         let actual = self.effects.target(&instance.path)?;
-        let settled = in_desired_state(instance.exist, actual.as_deref(), &instance.target);
+        let settled = in_desired_state(instance.exist.0, actual.as_deref(), &instance.target);
         Ok(instance.report(actual, Some(settled)))
     }
 
