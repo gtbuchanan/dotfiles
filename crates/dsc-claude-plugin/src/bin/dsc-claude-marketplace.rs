@@ -8,7 +8,7 @@ use dotfiles_dsc_claude_plugin::claude;
 use dotfiles_dsc_claude_plugin::error::Error;
 use dotfiles_dsc_claude_plugin::marketplace::{Desired, Held, commands, held, recorded, settled};
 use dotfiles_dsc_claude_plugin::store::{self, Recorded};
-use dotfiles_dsc_resource::{Exist, InDesiredState, Manifest, Resource};
+use dotfiles_dsc_resource::{Exist, InDesiredState, Resource};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use std::process::ExitCode;
@@ -91,6 +91,11 @@ impl Resource for ClaudeMarketplace {
     type Instance = Instance;
     type Error = Error;
 
+    const TYPE: &'static str = "Dotfiles/ClaudeMarketplace";
+    const DESCRIPTION: &'static str = "One of Claude Code's plugin marketplaces, added at user scope from a GitHub repository through claude plugin marketplace add when Claude doesn't list it, or, where _exist is false, removed through claude plugin marketplace remove when it does. One added from another source is reported, not replaced.";
+    const HANDLES_EXIST: bool = true;
+    const IMPLEMENTS_PRETEST: bool = true;
+
     fn get(&self, instance: &Instance) -> Result<Instance, Error> {
         Ok(instance.report(observe(&instance.name)?, None))
     }
@@ -125,13 +130,6 @@ impl Resource for ClaudeMarketplace {
         }
         Ok(instance.report(after, None))
     }
-}
-
-impl Manifest for ClaudeMarketplace {
-    const TYPE: &'static str = "Dotfiles/ClaudeMarketplace";
-    const DESCRIPTION: &'static str = "One of Claude Code's plugin marketplaces, added at user scope from a GitHub repository through claude plugin marketplace add when Claude doesn't list it, or, where _exist is false, removed through claude plugin marketplace remove when it does. One added from another source is reported, not replaced.";
-    const HANDLES_EXIST: bool = true;
-    const IMPLEMENTS_PRETEST: bool = true;
 }
 
 fn main() -> ExitCode {

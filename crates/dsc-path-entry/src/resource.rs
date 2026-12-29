@@ -6,7 +6,7 @@ use crate::effects::Effects;
 use crate::in_desired_state;
 use crate::instance::Instance;
 use crate::plan;
-use dotfiles_dsc_resource::{Manifest, Resource};
+use dotfiles_dsc_resource::Resource;
 use dotfiles_win_env::Error;
 
 /// The resource: one entry of a PATH-like variable, as `Instance` describes,
@@ -31,16 +31,14 @@ impl<E: Effects> PathEntry<E> {
     }
 }
 
-impl<E: Effects> Manifest for PathEntry<E> {
+impl<E: Effects> Resource for PathEntry<E> {
+    type Instance = Instance;
+    type Error = Error;
+
     const TYPE: &'static str = "Dotfiles.Windows/PathEntry";
     const DESCRIPTION: &'static str = "One entry of a user or machine PATH-like variable: present, and ahead of another entry when one is named. It leaves every other entry where it is.";
     const HANDLES_EXIST: bool = true;
     const IMPLEMENTS_PRETEST: bool = true;
-}
-
-impl<E: Effects> Resource for PathEntry<E> {
-    type Instance = Instance;
-    type Error = Error;
 
     fn get(&self, instance: &Instance) -> Result<Instance, Error> {
         let entries = self.read(instance)?;

@@ -8,7 +8,7 @@ use crate::event::Event;
 use crate::instance::Instance;
 use crate::plan;
 use crate::{installed, missing};
-use dotfiles_dsc_resource::{Manifest, Resource};
+use dotfiles_dsc_resource::Resource;
 
 /// The resource: a list of Termux packages installed, as `Instance`
 /// describes, reaching dpkg and pkg through `effects`.
@@ -38,6 +38,12 @@ impl<E: Effects> Resource for Package<E> {
     type Instance = Instance;
     type Error = Error;
 
+    const TYPE: &'static str = "Dotfiles.Termux/Package";
+    const DESCRIPTION: &'static str =
+        "A list of Termux packages, installed through pkg when any is missing.";
+    const HANDLES_EXIST: bool = false;
+    const IMPLEMENTS_PRETEST: bool = true;
+
     fn get(&self, instance: &Instance) -> Result<Instance, Error> {
         Ok(instance.actual(self.missing(instance)?, None))
     }
@@ -58,14 +64,6 @@ impl<E: Effects> Resource for Package<E> {
         plan::verify(&left)?;
         Ok(instance.actual(left, None))
     }
-}
-
-impl<E: Effects> Manifest for Package<E> {
-    const TYPE: &'static str = "Dotfiles.Termux/Package";
-    const DESCRIPTION: &'static str =
-        "A list of Termux packages, installed through pkg when any is missing.";
-    const HANDLES_EXIST: bool = false;
-    const IMPLEMENTS_PRETEST: bool = true;
 }
 
 #[cfg(test)]

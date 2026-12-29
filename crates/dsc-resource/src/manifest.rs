@@ -7,31 +7,13 @@ use schemars::transform::RecursiveTransform;
 use schemars::{JsonSchema, Schema};
 use serde_json::{Value, json};
 
-/// What a resource's manifest states about it beyond what `run` and its
-/// instance's schema supply.
-pub trait Manifest: Resource<Instance: JsonSchema> {
-    /// The resource's fully qualified type name, such as `Dotfiles/Symlink`.
-    const TYPE: &'static str;
-
-    /// What the resource manages, as `dsc resource list` shows it.
-    const DESCRIPTION: &'static str;
-
-    /// Whether `set` removes an instance whose `_exist` is false, rather than
-    /// leaving dsc to call a `delete` the resource doesn't have.
-    const HANDLES_EXIST: bool;
-
-    /// Whether `set` tests the instance itself and changes nothing already in
-    /// its desired state, so dsc needn't run `test` first.
-    const IMPLEMENTS_PRETEST: bool;
-}
-
 /// The manifest of the resource `R`, whose binary is `executable` at
 /// `version`.
 ///
 /// `test` and `set` return the state alone because that is all `run`
 /// prints.
 #[must_use]
-pub fn manifest<R: Manifest>(executable: &str, version: &str) -> Value {
+pub fn manifest<R: Resource>(executable: &str, version: &str) -> Value {
     let operation = |name: &str| {
         json!({
             "args": [name, {"jsonInputArg": "--input", "mandatory": true}],
@@ -113,7 +95,7 @@ fn drop_null_type(schema: &mut Schema) {
 
 #[cfg(test)]
 mod tests {
-    use super::{Manifest, manifest};
+    use super::manifest;
     use crate::{Exist, InDesiredState, Resource};
     use schemars::JsonSchema;
     use serde::{Deserialize, Serialize};
@@ -149,6 +131,11 @@ mod tests {
         type Instance = Instance;
         type Error = ();
 
+        const TYPE: &'static str = "Test/Thing";
+        const DESCRIPTION: &'static str = "One thing, by name.";
+        const HANDLES_EXIST: bool = true;
+        const IMPLEMENTS_PRETEST: bool = false;
+
         fn get(&self, _: &Instance) -> Result<Instance, ()> {
             Err(())
         }
@@ -160,13 +147,6 @@ mod tests {
         fn set(&self, _: &Instance) -> Result<Instance, ()> {
             Err(())
         }
-    }
-
-    impl Manifest for Things {
-        const TYPE: &'static str = "Test/Thing";
-        const DESCRIPTION: &'static str = "One thing, by name.";
-        const HANDLES_EXIST: bool = true;
-        const IMPLEMENTS_PRETEST: bool = false;
     }
 
     fn things() -> Value {

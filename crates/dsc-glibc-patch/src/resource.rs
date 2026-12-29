@@ -7,7 +7,7 @@ use crate::effects::Effects;
 use crate::error::Error;
 use crate::instance::Instance;
 use crate::{interpreter, loader, plan};
-use dotfiles_dsc_resource::{Manifest, Resource};
+use dotfiles_dsc_resource::Resource;
 use std::fs::File;
 use std::path::{Path, PathBuf};
 
@@ -68,6 +68,11 @@ impl<E: Effects> Resource for GlibcPatch<E> {
     type Instance = Instance;
     type Error = Error;
 
+    const TYPE: &'static str = "Dotfiles.Termux/GlibcPatch";
+    const DESCRIPTION: &'static str = "One glibc binary, its ELF interpreter pointed at glibc-runner's loader, as grun -c patches it.";
+    const HANDLES_EXIST: bool = false;
+    const IMPLEMENTS_PRETEST: bool = true;
+
     fn get(&self, instance: &Instance) -> Result<Instance, Error> {
         let (interpreter, _) = Self::observe(instance, &self.loader()?)?;
         Ok(instance.actual(interpreter, None))
@@ -87,13 +92,6 @@ impl<E: Effects> Resource for GlibcPatch<E> {
         plan::verify(&instance.path, &interpreter, &loader)?;
         Ok(instance.actual(interpreter, None))
     }
-}
-
-impl<E: Effects> Manifest for GlibcPatch<E> {
-    const TYPE: &'static str = "Dotfiles.Termux/GlibcPatch";
-    const DESCRIPTION: &'static str = "One glibc binary, its ELF interpreter pointed at glibc-runner's loader, as grun -c patches it.";
-    const HANDLES_EXIST: bool = false;
-    const IMPLEMENTS_PRETEST: bool = true;
 }
 
 #[cfg(test)]

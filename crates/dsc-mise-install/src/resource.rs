@@ -6,7 +6,7 @@ use crate::error::Error;
 use crate::event::Event;
 use crate::instance::Instance;
 use crate::{missing_tools, plan};
-use dotfiles_dsc_resource::{Manifest, Resource};
+use dotfiles_dsc_resource::Resource;
 
 /// The resource: every tool the global mise config pins, installed,
 /// reaching mise through `effects`.
@@ -37,6 +37,11 @@ impl<E: Effects> Resource for MiseInstall<E> {
     type Instance = Instance;
     type Error = Error;
 
+    const TYPE: &'static str = "Dotfiles/MiseInstall";
+    const DESCRIPTION: &'static str = "Every tool the global mise config pins, installed through mise install when any is missing.";
+    const HANDLES_EXIST: bool = false;
+    const IMPLEMENTS_PRETEST: bool = true;
+
     fn get(&self, _instance: &Instance) -> Result<Instance, Error> {
         Ok(Instance::report(self.missing()?, false))
     }
@@ -56,13 +61,6 @@ impl<E: Effects> Resource for MiseInstall<E> {
         plan::verify(&left)?;
         Ok(Instance::report(left, false))
     }
-}
-
-impl<E: Effects> Manifest for MiseInstall<E> {
-    const TYPE: &'static str = "Dotfiles/MiseInstall";
-    const DESCRIPTION: &'static str = "Every tool the global mise config pins, installed through mise install when any is missing.";
-    const HANDLES_EXIST: bool = false;
-    const IMPLEMENTS_PRETEST: bool = true;
 }
 
 #[cfg(test)]

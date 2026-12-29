@@ -8,7 +8,7 @@ use dotfiles_dsc_claude_plugin::claude;
 use dotfiles_dsc_claude_plugin::error::Error;
 use dotfiles_dsc_claude_plugin::plugin::{commands, installed, recorded};
 use dotfiles_dsc_claude_plugin::store::{self, Recorded};
-use dotfiles_dsc_resource::{Exist, InDesiredState, Manifest, Resource};
+use dotfiles_dsc_resource::{Exist, InDesiredState, Resource};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use std::process::ExitCode;
@@ -66,6 +66,11 @@ impl Resource for ClaudePlugin {
     type Instance = Instance;
     type Error = Error;
 
+    const TYPE: &'static str = "Dotfiles/ClaudePlugin";
+    const DESCRIPTION: &'static str = "One of Claude Code's plugins, installed at user scope through claude plugin install when it isn't, or, where _exist is false, uninstalled through claude plugin uninstall when it is. Whether it's enabled is left to Claude's settings.";
+    const HANDLES_EXIST: bool = true;
+    const IMPLEMENTS_PRETEST: bool = true;
+
     fn get(&self, instance: &Instance) -> Result<Instance, Error> {
         Ok(instance.report(observe(&instance.plugin)?, None))
     }
@@ -98,13 +103,6 @@ impl Resource for ClaudePlugin {
         }
         Ok(instance.report(after, None))
     }
-}
-
-impl Manifest for ClaudePlugin {
-    const TYPE: &'static str = "Dotfiles/ClaudePlugin";
-    const DESCRIPTION: &'static str = "One of Claude Code's plugins, installed at user scope through claude plugin install when it isn't, or, where _exist is false, uninstalled through claude plugin uninstall when it is. Whether it's enabled is left to Claude's settings.";
-    const HANDLES_EXIST: bool = true;
-    const IMPLEMENTS_PRETEST: bool = true;
 }
 
 fn main() -> ExitCode {

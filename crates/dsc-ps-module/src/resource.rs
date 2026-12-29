@@ -9,7 +9,7 @@ use crate::instance::Instance;
 use crate::plan;
 use crate::record;
 use crate::wanted::{self, Module, record_path};
-use dotfiles_dsc_resource::{Manifest, Resource};
+use dotfiles_dsc_resource::Resource;
 use std::fs;
 use std::path::Path;
 
@@ -114,6 +114,11 @@ impl<E: Effects> Resource for PSModule<E> {
     type Instance = Instance;
     type Error = Error;
 
+    const TYPE: &'static str = "Dotfiles/PSModule";
+    const DESCRIPTION: &'static str = "A list of PowerShell modules, each kept installed at a pinned version from a NuGet v2 feed. Missing ones are downloaded, checked against the digest the feed publishes, and installed through Install-PSResource.";
+    const HANDLES_EXIST: bool = false;
+    const IMPLEMENTS_PRETEST: bool = true;
+
     fn get(&self, instance: &Instance) -> Result<Instance, Error> {
         Ok(instance.report(observe(instance, &self.effects.root()?), None))
     }
@@ -135,13 +140,6 @@ impl<E: Effects> Resource for PSModule<E> {
         plan::verify(&after)?;
         Ok(instance.report(after, None))
     }
-}
-
-impl<E: Effects> Manifest for PSModule<E> {
-    const TYPE: &'static str = "Dotfiles/PSModule";
-    const DESCRIPTION: &'static str = "A list of PowerShell modules, each kept installed at a pinned version from a NuGet v2 feed. Missing ones are downloaded, checked against the digest the feed publishes, and installed through Install-PSResource.";
-    const HANDLES_EXIST: bool = false;
-    const IMPLEMENTS_PRETEST: bool = true;
 }
 
 #[cfg(test)]

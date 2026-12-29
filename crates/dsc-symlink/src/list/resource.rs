@@ -6,7 +6,7 @@ use super::effects::Effects;
 use super::instance::Instance;
 use super::{Plan, Warning, plan};
 use crate::error::Error;
-use dotfiles_dsc_resource::{Manifest, Resource};
+use dotfiles_dsc_resource::Resource;
 
 /// The resource: a directory of links into a source, as `Instance`
 /// describes, reaching both through `effects`.
@@ -66,6 +66,11 @@ impl<E: Effects> Resource for SymlinkList<E> {
     type Instance = Instance;
     type Error = Error;
 
+    const TYPE: &'static str = "Dotfiles/SymlinkList";
+    const DESCRIPTION: &'static str = "A directory holding one symbolic link per qualifying child of a source directory, pruning the links into the source whose child is gone.";
+    const HANDLES_EXIST: bool = false;
+    const IMPLEMENTS_PRETEST: bool = true;
+
     fn get(&self, instance: &Instance) -> Result<Instance, Error> {
         Ok(instance.report(self.plan(instance)?, false))
     }
@@ -91,13 +96,6 @@ impl<E: Effects> Resource for SymlinkList<E> {
         }
         Ok(instance.report(self.plan(instance)?, false))
     }
-}
-
-impl<E: Effects> Manifest for SymlinkList<E> {
-    const TYPE: &'static str = "Dotfiles/SymlinkList";
-    const DESCRIPTION: &'static str = "A directory holding one symbolic link per qualifying child of a source directory, pruning the links into the source whose child is gone.";
-    const HANDLES_EXIST: bool = false;
-    const IMPLEMENTS_PRETEST: bool = true;
 }
 
 #[cfg(test)]

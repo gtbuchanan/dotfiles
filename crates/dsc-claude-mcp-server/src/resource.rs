@@ -6,7 +6,7 @@ use crate::effects::Effects;
 use crate::error::Error;
 use crate::instance::Instance;
 use crate::{Server, commands, plan, settled, stored};
-use dotfiles_dsc_resource::{Manifest, Resource};
+use dotfiles_dsc_resource::Resource;
 
 /// The resource: one user-scope MCP server, as `Instance` describes,
 /// reaching Claude's config and `claude` through `effects`.
@@ -34,6 +34,11 @@ impl<E: Effects> Resource for ClaudeMcpServer<E> {
     type Instance = Instance;
     type Error = Error;
 
+    const TYPE: &'static str = "Dotfiles/ClaudeMcpServer";
+    const DESCRIPTION: &'static str = "One of Claude Code's user-scope MCP servers, registered through claude mcp add-json when Claude doesn't hold it as declared, or, where _exist is false, removed through claude mcp remove when it's registered.";
+    const HANDLES_EXIST: bool = true;
+    const IMPLEMENTS_PRETEST: bool = true;
+
     fn get(&self, instance: &Instance) -> Result<Instance, Error> {
         Ok(instance.report(self.observe(&instance.name)?, None))
     }
@@ -55,13 +60,6 @@ impl<E: Effects> Resource for ClaudeMcpServer<E> {
         plan::verify(&instance.name, &desired, after.as_ref())?;
         Ok(instance.report(after, None))
     }
-}
-
-impl<E: Effects> Manifest for ClaudeMcpServer<E> {
-    const TYPE: &'static str = "Dotfiles/ClaudeMcpServer";
-    const DESCRIPTION: &'static str = "One of Claude Code's user-scope MCP servers, registered through claude mcp add-json when Claude doesn't hold it as declared, or, where _exist is false, removed through claude mcp remove when it's registered.";
-    const HANDLES_EXIST: bool = true;
-    const IMPLEMENTS_PRETEST: bool = true;
 }
 
 #[cfg(test)]

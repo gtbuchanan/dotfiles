@@ -10,7 +10,7 @@ use crate::{
     Unsettled, WINGET, exported, ids, import_document, installed, listed, plan, source_details,
     uninstalls, unsettled,
 };
-use dotfiles_dsc_resource::{Manifest, Resource};
+use dotfiles_dsc_resource::Resource;
 
 /// The resource: a list of winget packages kept installed or absent, as
 /// `Instance` describes, reaching winget through `effects`.
@@ -45,16 +45,14 @@ impl<E: Effects> WinGetPackage<E> {
     }
 }
 
-impl<E: Effects> Manifest for WinGetPackage<E> {
+impl<E: Effects> Resource for WinGetPackage<E> {
+    type Instance = Instance;
+    type Error = Error;
+
     const TYPE: &'static str = "Dotfiles/WinGetPackage";
     const DESCRIPTION: &'static str = "A list of winget packages from one source, the missing ones installed through one winget import, at a pinned version where one is given, or, where _exist is false, each installed one removed through winget uninstall. Presence only: it never upgrades a package.";
     const HANDLES_EXIST: bool = true;
     const IMPLEMENTS_PRETEST: bool = true;
-}
-
-impl<E: Effects> Resource for WinGetPackage<E> {
-    type Instance = Instance;
-    type Error = Error;
 
     fn get(&self, instance: &Instance) -> Result<Instance, Error> {
         Ok(instance.report(&self.observe(instance)?, None))

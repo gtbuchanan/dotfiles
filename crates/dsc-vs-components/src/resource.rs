@@ -8,7 +8,7 @@ use crate::event::Event;
 use crate::instance::Instance;
 use crate::plan::{self, Observed};
 use crate::{Unsettled, modified, modify_args};
-use dotfiles_dsc_resource::{Manifest, Resource};
+use dotfiles_dsc_resource::Resource;
 
 /// The resource: components kept installed or uninstalled in one Visual
 /// Studio installation, as `Instance` describes, reaching the installer
@@ -34,16 +34,14 @@ impl<E: Effects> VSComponents<E> {
     }
 }
 
-impl<E: Effects> Manifest for VSComponents<E> {
+impl<E: Effects> Resource for VSComponents<E> {
+    type Instance = Instance;
+    type Error = Error;
+
     const TYPE: &'static str = "Dotfiles.Windows/VSComponents";
     const DESCRIPTION: &'static str = "A list of components in one Visual Studio installation, added through one quiet installer run when any is missing, or, where _exist is false, removed through one when any is installed. It never installs Visual Studio itself.";
     const HANDLES_EXIST: bool = true;
     const IMPLEMENTS_PRETEST: bool = true;
-}
-
-impl<E: Effects> Resource for VSComponents<E> {
-    type Instance = Instance;
-    type Error = Error;
 
     fn get(&self, instance: &Instance) -> Result<Instance, Error> {
         Ok(instance.report(&self.observe(instance)?.unsettled, None))

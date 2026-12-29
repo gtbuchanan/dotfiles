@@ -7,7 +7,7 @@ use crate::error::Error;
 use crate::event::Event;
 use crate::instance::Instance;
 use crate::plan::{self, Removal};
-use dotfiles_dsc_resource::{Manifest, Resource};
+use dotfiles_dsc_resource::Resource;
 
 /// The resource: one directory and extension, as `Instance` describes,
 /// reaching the directory through `effects`.
@@ -32,16 +32,14 @@ impl<E: Effects> FilePurge<E> {
     }
 }
 
-impl<E: Effects> Manifest for FilePurge<E> {
+impl<E: Effects> Resource for FilePurge<E> {
+    type Instance = Instance;
+    type Error = Error;
+
     const TYPE: &'static str = "Dotfiles/FilePurge";
     const DESCRIPTION: &'static str = "One directory kept free of files with one extension, such as the .lnk shortcuts installers leave on the desktop.";
     const HANDLES_EXIST: bool = false;
     const IMPLEMENTS_PRETEST: bool = false;
-}
-
-impl<E: Effects> Resource for FilePurge<E> {
-    type Instance = Instance;
-    type Error = Error;
 
     fn get(&self, instance: &Instance) -> Result<Instance, Error> {
         Ok(instance.report(self.matching(instance)?, None))

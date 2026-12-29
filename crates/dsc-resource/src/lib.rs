@@ -5,12 +5,12 @@
 //! hands it to `run`.
 
 use clap::{CommandFactory, FromArgMatches, Parser, Subcommand};
+use schemars::JsonSchema;
 use serde::{Serialize, de::DeserializeOwned};
 use std::process::ExitCode;
 
 pub mod manifest;
 
-pub use manifest::Manifest;
 pub use properties::{Exist, InDesiredState};
 
 mod properties;
@@ -42,13 +42,30 @@ enum Operation {
     Manifest,
 }
 
-/// A DSC resource's operations on one instance. Each returns the state to
-/// report, which `test` marks with whether it is the desired one.
+/// A DSC resource: what its manifest states about it, and its operations on
+/// one instance. Each operation returns the state to report, which `test`
+/// marks with whether it is the desired one.
 pub trait Resource {
-    type Instance: DeserializeOwned + Serialize;
+    /// One instance, as dsc passes it and as the resource reports it back.
+    /// Its schema is the one the manifest embeds.
+    type Instance: DeserializeOwned + Serialize + JsonSchema;
 
     /// Why an operation failed, which the binary words for dsc.
     type Error;
+
+    /// The resource's fully qualified type name, such as `Dotfiles/Symlink`.
+    const TYPE: &'static str;
+
+    /// What the resource manages, as `dsc resource list` shows it.
+    const DESCRIPTION: &'static str;
+
+    /// Whether `set` removes an instance whose `_exist` is false, rather than
+    /// leaving dsc to call a `delete` the resource doesn't have.
+    const HANDLES_EXIST: bool;
+
+    /// Whether `set` tests the instance itself and changes nothing already in
+    /// its desired state, so dsc needn't run `test` first.
+    const IMPLEMENTS_PRETEST: bool;
 
     /// The instance's current state.
     ///
@@ -77,7 +94,7 @@ pub trait Resource {
 /// state it reports, or for `manifest`, the resource manifest of the binary
 /// `name` at `version`, the resource crate's `CARGO_PKG_VERSION`. An error
 /// goes to stderr behind `name`, as `render_error` words it.
-pub fn run<R: Manifest>(
+pub fn run<R: Resource>(
     name: &'static str,
     version: &'static str,
     resource: &R,

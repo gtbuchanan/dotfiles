@@ -7,7 +7,7 @@ use crate::error::Error;
 use crate::event::Event;
 use crate::instance::Instance;
 use crate::{Unsettled, plan, settle_args};
-use dotfiles_dsc_resource::{Manifest, Resource};
+use dotfiles_dsc_resource::Resource;
 
 /// The resource: a list of VS Code extensions kept installed or absent, as
 /// `Instance` describes, reaching `code` through `effects`.
@@ -33,16 +33,14 @@ impl<E: Effects> VSCodeExtension<E> {
     }
 }
 
-impl<E: Effects> Manifest for VSCodeExtension<E> {
+impl<E: Effects> Resource for VSCodeExtension<E> {
+    type Instance = Instance;
+    type Error = Error;
+
     const TYPE: &'static str = "Dotfiles/VSCodeExtension";
     const DESCRIPTION: &'static str = "A list of VS Code extensions, installed through one code --install-extension run when any is missing, or, where _exist is false, removed through one code --uninstall-extension run when any is installed.";
     const HANDLES_EXIST: bool = true;
     const IMPLEMENTS_PRETEST: bool = true;
-}
-
-impl<E: Effects> Resource for VSCodeExtension<E> {
-    type Instance = Instance;
-    type Error = Error;
 
     fn get(&self, instance: &Instance) -> Result<Instance, Error> {
         Ok(instance.report(&self.observe(instance)?, None))

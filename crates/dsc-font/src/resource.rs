@@ -8,7 +8,7 @@ use crate::error::Error;
 use crate::instance::Instance;
 use crate::plan::{self, Observed};
 use crate::termux_font;
-use dotfiles_dsc_resource::{Manifest, Resource};
+use dotfiles_dsc_resource::Resource;
 
 /// The resource: the fonts in a directory made available to the OS, as
 /// `Instance` describes, reaching outside the process through `effects`.
@@ -55,6 +55,11 @@ impl<E: Effects> Resource for Font<E> {
     type Instance = Instance;
     type Error = Error;
 
+    const TYPE: &'static str = "Dotfiles/Font";
+    const DESCRIPTION: &'static str = "The font files in a directory, made available to the OS: registered with the user on Windows, and on Termux, the one named made the terminal's font. Elsewhere the font system finds the directory itself.";
+    const HANDLES_EXIST: bool = false;
+    const IMPLEMENTS_PRETEST: bool = true;
+
     fn get(&self, instance: &Instance) -> Result<Instance, Error> {
         Ok(plan::report(instance, &self.observe(instance)?, None))
     }
@@ -81,13 +86,6 @@ impl<E: Effects> Resource for Font<E> {
         }
         Ok(plan::report(instance, &self.observe(instance)?, None))
     }
-}
-
-impl<E: Effects> Manifest for Font<E> {
-    const TYPE: &'static str = "Dotfiles/Font";
-    const DESCRIPTION: &'static str = "The font files in a directory, made available to the OS: registered with the user on Windows, and on Termux, the one named made the terminal's font. Elsewhere the font system finds the directory itself.";
-    const HANDLES_EXIST: bool = false;
-    const IMPLEMENTS_PRETEST: bool = true;
 }
 
 #[cfg(test)]

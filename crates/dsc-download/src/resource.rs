@@ -8,7 +8,7 @@ use crate::event::Event;
 use crate::instance::Instance;
 use crate::plan::{self, Action, Facts, Need};
 use crate::record;
-use dotfiles_dsc_resource::{Manifest, Resource};
+use dotfiles_dsc_resource::Resource;
 use std::fs;
 
 /// The resource: one download installed into a directory, as `Instance`
@@ -85,6 +85,11 @@ impl<E: Effects> Resource for Download<E> {
     type Instance = Instance;
     type Error = Error;
 
+    const TYPE: &'static str = "Dotfiles/Download";
+    const DESCRIPTION: &'static str = "A download from any URL, checked against a sha256 given or published in a sums file, and installed into a directory: extracted when it is an archive, or as an executable. Files a new download replaces are renamed aside, so it updates a program that is running.";
+    const HANDLES_EXIST: bool = true;
+    const IMPLEMENTS_PRETEST: bool = true;
+
     fn get(&self, instance: &Instance) -> Result<Instance, Error> {
         Ok(state(instance, None))
     }
@@ -100,13 +105,6 @@ impl<E: Effects> Resource for Download<E> {
         self.act(instance, plan::decide(&facts, sums.as_deref())?)?;
         Ok(state(instance, None))
     }
-}
-
-impl<E: Effects> Manifest for Download<E> {
-    const TYPE: &'static str = "Dotfiles/Download";
-    const DESCRIPTION: &'static str = "A download from any URL, checked against a sha256 given or published in a sums file, and installed into a directory: extracted when it is an archive, or as an executable. Files a new download replaces are renamed aside, so it updates a program that is running.";
-    const HANDLES_EXIST: bool = true;
-    const IMPLEMENTS_PRETEST: bool = true;
 }
 
 #[cfg(test)]
