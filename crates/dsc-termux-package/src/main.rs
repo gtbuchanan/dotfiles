@@ -1,7 +1,7 @@
 //! `dsc-termux-package`: the `Dotfiles.Termux/Package` DSC resource, which
 //! keeps a list of Termux packages installed. dsc runs it per instance as
-//! `get`, `test` or `set`, passing the instance as JSON; see
-//! dsc-termux-package.dsc.resource.json beside this crate's manifest.
+//! `get`, `test` or `set`, passing the instance as JSON. `dsc-termux-package
+//! manifest` prints the resource manifest dsc discovers it by.
 
 use dotfiles_dsc_resource::Log;
 use dotfiles_dsc_termux_package::QUERY_FORMAT;
@@ -65,8 +65,9 @@ impl Effects for Live {
 }
 
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run(
+    dotfiles_dsc_resource::run_with_manifest(
         NAME,
+        env!("CARGO_PKG_VERSION"),
         &Package::new(Live),
         dotfiles_dsc_resource::render_chain,
     )

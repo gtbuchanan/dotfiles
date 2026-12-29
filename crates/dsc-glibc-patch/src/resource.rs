@@ -7,7 +7,7 @@ use crate::effects::Effects;
 use crate::error::Error;
 use crate::instance::Instance;
 use crate::{interpreter, loader, plan};
-use dotfiles_dsc_resource::Resource;
+use dotfiles_dsc_resource::{Manifest, Resource};
 use std::fs::File;
 use std::path::{Path, PathBuf};
 
@@ -89,10 +89,18 @@ impl<E: Effects> Resource for GlibcPatch<E> {
     }
 }
 
+impl<E: Effects> Manifest for GlibcPatch<E> {
+    const TYPE: &'static str = "Dotfiles.Termux/GlibcPatch";
+    const DESCRIPTION: &'static str = "One glibc binary, its ELF interpreter pointed at glibc-runner's loader, as grun -c patches it.";
+    const HANDLES_EXIST: bool = false;
+    const IMPLEMENTS_PRETEST: bool = true;
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::fixtures::naming;
+    use dotfiles_dsc_resource::InDesiredState;
     use std::cell::Cell;
     use std::fs;
     use tempfile::TempDir;
@@ -176,7 +184,10 @@ mod tests {
         let dir = tempfile::tempdir().expect("a temp directory");
         let fake = Fake::patching_to(LOADER);
         let actual = GlibcPatch::new(&fake).test(&binary(&dir, "/lib/ld.so"));
-        assert_eq!(actual.expect("a state").in_desired_state, Some(false));
+        assert_eq!(
+            actual.expect("a state").in_desired_state,
+            Some(InDesiredState(false))
+        );
     }
 
     #[test]

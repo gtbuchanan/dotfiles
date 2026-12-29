@@ -1,3 +1,7 @@
+---
+source: crates/dsc-termux-package/tests/binary.rs
+expression: manifest
+---
 {
   "$schema": "https://aka.ms/dsc/schemas/v3/bundled/resource/manifest.json",
   "description": "A list of Termux packages, installed through pkg when any is missing.",
@@ -17,15 +21,27 @@
   },
   "schema": {
     "embedded": {
+      "$defs": {
+        "https://raw.githubusercontent.com/PowerShell/DSC/main/schemas/v3/resource/properties/inDesiredState.json": {
+          "$id": "https://raw.githubusercontent.com/PowerShell/DSC/main/schemas/v3/resource/properties/inDesiredState.json",
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "description": "Indicates whether the instance is in the desired state. This property is only returned by the `test` method.",
+          "readOnly": true,
+          "title": "Instance is in the Desired State",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
       "properties": {
         "_inDesiredState": {
-          "readOnly": true,
-          "type": "boolean"
+          "$ref": "https://raw.githubusercontent.com/PowerShell/DSC/main/schemas/v3/resource/properties/inDesiredState.json"
         },
         "missing": {
-          "description": "The packages of the list not installed now.",
+          "description": "The packages of the list not installed now, so a set that installs them shows as a change.",
           "items": {
             "type": "string"
           },
@@ -59,6 +75,7 @@
       }
     ],
     "executable": "dsc-termux-package",
+    "handlesExist": false,
     "implementsPretest": true,
     "return": "state"
   },
@@ -74,5 +91,5 @@
     "return": "state"
   },
   "type": "Dotfiles.Termux/Package",
-  "version": "0.1.0"
+  "version": "[version]"
 }

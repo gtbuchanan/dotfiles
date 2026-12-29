@@ -7,6 +7,7 @@ use crate::error::Error;
 use crate::instance::Instance;
 use crate::registry::Changes;
 use crate::termux::{self, State};
+use dotfiles_dsc_resource::InDesiredState;
 
 /// What the instance has of its desired state now.
 #[derive(Debug)]
@@ -54,7 +55,7 @@ pub(crate) fn report(
         registered: observed.registry.as_ref().map(Changes::is_empty),
         termux_linked: observed.termux.map(|state| state.linked),
         termux_reloaded: observed.termux.map(|state| state.reloaded),
-        in_desired_state,
+        in_desired_state: in_desired_state.map(InDesiredState),
     }
 }
 

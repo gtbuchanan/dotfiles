@@ -1,7 +1,7 @@
 //! `dsc-termux-deb`: the `Dotfiles.Termux/Deb` DSC resource, which keeps one
 //! package installed from a local `.deb` at a pinned version. dsc runs it per
-//! instance as `get`, `test` or `set`, passing the instance as JSON; see
-//! dsc-termux-deb.dsc.resource.json beside this crate's manifest.
+//! instance as `get`, `test` or `set`, passing the instance as JSON.
+//! `dsc-termux-deb manifest` prints the resource manifest dsc discovers it by.
 
 use dotfiles_dsc_termux_deb::QUERY_FORMAT;
 use dotfiles_dsc_termux_deb::effects::Effects;
@@ -54,8 +54,9 @@ impl Effects for Live {
 }
 
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run(
+    dotfiles_dsc_resource::run_with_manifest(
         "dsc-termux-deb",
+        env!("CARGO_PKG_VERSION"),
         &Deb::new(Live),
         dotfiles_dsc_resource::render_chain,
     )

@@ -7,7 +7,7 @@ use crate::error::Error;
 use crate::installed_version;
 use crate::instance::Instance;
 use crate::plan;
-use dotfiles_dsc_resource::Resource;
+use dotfiles_dsc_resource::{Manifest, Resource};
 
 /// The resource: one package installed from a local `.deb`, as `Instance`
 /// describes, reaching dpkg and apt through `effects`.
@@ -57,10 +57,18 @@ impl<E: Effects> Resource for Deb<E> {
     }
 }
 
+impl<E: Effects> Manifest for Deb<E> {
+    const TYPE: &'static str = "Dotfiles.Termux/Deb";
+    const DESCRIPTION: &'static str = "One Termux package, installed from a local .deb through apt-get when another version or none is installed.";
+    const HANDLES_EXIST: bool = false;
+    const IMPLEMENTS_PRETEST: bool = true;
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::instance::fixtures::instance;
+    use dotfiles_dsc_resource::InDesiredState;
     use std::cell::{Cell, RefCell};
     use std::collections::VecDeque;
     use std::ffi::OsString;
@@ -128,6 +136,9 @@ mod tests {
     fn tests_another_version_as_out_of_state() {
         let fake = Fake::answering(&["0.9.0\tii "]);
         let actual = Deb::new(&fake).test(&instance());
-        assert_eq!(actual.expect("a state").in_desired_state, Some(false));
+        assert_eq!(
+            actual.expect("a state").in_desired_state,
+            Some(InDesiredState(false))
+        );
     }
 }

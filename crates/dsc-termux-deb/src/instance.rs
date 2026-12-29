@@ -1,26 +1,36 @@
 //! One instance of the `Dotfiles.Termux/Deb` resource, as dsc passes it and as
 //! it's reported back.
 
+use dotfiles_dsc_resource::InDesiredState;
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
 /// One instance of the resource.
-#[derive(Debug, Deserialize, Serialize)]
+#[derive(Debug, Deserialize, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[schemars(title = "Deb")]
 pub struct Instance {
+    /// The package the .deb installs, as dpkg names it.
+    #[schemars(length(min = 1))]
     pub(crate) package: String,
+    /// The version the .deb installs, as dpkg reports it.
+    #[schemars(length(min = 1))]
     pub(crate) version: String,
+    /// The .deb to install from, as an absolute path.
+    #[schemars(regex(pattern = "^/"))]
     pub(crate) path: PathBuf,
-    /// Reported, never asked for: the version installed now, absent when the
-    /// package isn't, so a set that changes it shows as a change.
+    /// The version installed now, absent when the package isn't, so a set
+    /// that changes it shows as a change.
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(extend("readOnly" = true))]
     pub(crate) installed: Option<String>,
     #[serde(
         rename = "_inDesiredState",
         default,
         skip_serializing_if = "Option::is_none"
     )]
-    pub(crate) in_desired_state: Option<bool>,
+    pub(crate) in_desired_state: Option<InDesiredState>,
 }
 
 impl Instance {
@@ -36,7 +46,7 @@ impl Instance {
             version: self.version.clone(),
             path: self.path.clone(),
             installed,
-            in_desired_state,
+            in_desired_state: in_desired_state.map(InDesiredState),
         }
     }
 }

@@ -3,8 +3,8 @@
 //! user; on Termux, given a `termuxFont`, it makes that font the terminal's.
 //! Elsewhere the font system finds the directory itself, and the resource has
 //! nothing to do. dsc runs it per instance as `get`, `test` or `set`, passing
-//! the instance as JSON; see dsc-font.dsc.resource.json beside this crate's
-//! manifest.
+//! the instance as JSON. `dsc-font manifest` prints the resource manifest dsc
+//! discovers it by.
 
 #[cfg(windows)]
 mod windows;
@@ -70,8 +70,9 @@ impl Effects for Live {
 }
 
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run(
+    dotfiles_dsc_resource::run_with_manifest(
         "dsc-font",
+        env!("CARGO_PKG_VERSION"),
         &Font::new(Live),
         dotfiles_dsc_resource::render_chain,
     )

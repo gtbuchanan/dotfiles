@@ -1,8 +1,9 @@
 //! `dsc-glibc-patch`: the `Dotfiles.Termux/GlibcPatch` DSC resource, which
 //! keeps a glibc binary's ELF interpreter pointed at glibc-runner's loader,
 //! the way `grun -c` patches it, so it runs on Termux without `grun`. dsc runs
-//! it per instance as `get`, `test` or `set`, passing the instance as JSON;
-//! see dsc-glibc-patch.dsc.resource.json beside this crate's manifest.
+//! it per instance as `get`, `test` or `set`, passing the instance as JSON.
+//! `dsc-glibc-patch manifest` prints the resource manifest dsc discovers it
+//! by.
 
 use dotfiles_dsc_glibc_patch::effects::Effects;
 use dotfiles_dsc_glibc_patch::error::Error;
@@ -43,8 +44,9 @@ impl Effects for Live {
 }
 
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run(
+    dotfiles_dsc_resource::run_with_manifest(
         "dsc-glibc-patch",
+        env!("CARGO_PKG_VERSION"),
         &GlibcPatch::new(Live),
         dotfiles_dsc_resource::render_chain,
     )

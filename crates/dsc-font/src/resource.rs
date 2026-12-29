@@ -8,7 +8,7 @@ use crate::error::Error;
 use crate::instance::Instance;
 use crate::plan::{self, Observed};
 use crate::termux_font;
-use dotfiles_dsc_resource::Resource;
+use dotfiles_dsc_resource::{Manifest, Resource};
 
 /// The resource: the fonts in a directory made available to the OS, as
 /// `Instance` describes, reaching outside the process through `effects`.
@@ -83,11 +83,19 @@ impl<E: Effects> Resource for Font<E> {
     }
 }
 
+impl<E: Effects> Manifest for Font<E> {
+    const TYPE: &'static str = "Dotfiles/Font";
+    const DESCRIPTION: &'static str = "The font files in a directory, made available to the OS: registered with the user on Windows, and on Termux, the one named made the terminal's font. Elsewhere the font system finds the directory itself.";
+    const HANDLES_EXIST: bool = false;
+    const IMPLEMENTS_PRETEST: bool = true;
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::instance::fixtures::instance;
     use crate::registry::{Changes, Value};
+    use dotfiles_dsc_resource::InDesiredState;
     use std::cell::{Cell, RefCell};
     use std::path::{Path, PathBuf};
     use tempfile::TempDir;
@@ -169,7 +177,7 @@ mod tests {
         let actual = Font::new(&fake).test(&instance(Path::new("fonts"), None));
         assert_eq!(
             actual.ok().map(|state| state.in_desired_state),
-            Some(Some(true))
+            Some(Some(InDesiredState(true)))
         );
     }
 

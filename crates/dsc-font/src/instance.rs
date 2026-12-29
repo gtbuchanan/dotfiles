@@ -1,36 +1,51 @@
 //! One instance of the `Dotfiles/Font` resource, as dsc passes it and as it's
 //! reported back.
 
+use dotfiles_dsc_resource::InDesiredState;
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
 /// One instance of the resource, as dsc passes it and as it's reported back.
-#[derive(Debug, Deserialize, Serialize)]
+#[derive(Debug, Deserialize, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[schemars(title = "Font")]
 pub struct Instance {
+    /// The directory holding the font files.
+    #[schemars(length(min = 1))]
     pub(crate) path: PathBuf,
+    /// What identifies the fonts' current build, such as the digest of the
+    /// download that placed them. Termux reloads its font whenever this
+    /// changes.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) revision: Option<String>,
+    /// On Termux only, a font file directly in path for Termux to use:
+    /// ~/.termux/font.ttf links to it, and Termux reloads it whenever the link
+    /// or revision changes. Elsewhere it is an error.
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(length(min = 1))]
     pub(crate) termux_font: Option<String>,
-    /// Reported, never asked for, on Windows: whether every font in `path` is
-    /// registered with the user, and no font gone from it still is.
+    /// On Windows, whether every font in path is registered with the user,
+    /// and no font gone from it still is.
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(extend("readOnly" = true))]
     pub(crate) registered: Option<bool>,
-    /// Reported, never asked for, when the instance names a `termuxFont`:
-    /// whether Termux's font file links to it.
+    /// Whether ~/.termux/font.ttf links to termuxFont. Reported only for an
+    /// instance that names one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(extend("readOnly" = true))]
     pub(crate) termux_linked: Option<bool>,
-    /// Reported, never asked for, when the instance names a `termuxFont`:
-    /// whether Termux has reloaded it at `revision`.
+    /// Whether Termux has reloaded termuxFont at revision. Reported only for
+    /// an instance that names one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(extend("readOnly" = true))]
     pub(crate) termux_reloaded: Option<bool>,
     #[serde(
         rename = "_inDesiredState",
         default,
         skip_serializing_if = "Option::is_none"
     )]
-    pub(crate) in_desired_state: Option<bool>,
+    pub(crate) in_desired_state: Option<InDesiredState>,
 }
 
 /// Instances the other modules' tests build.

@@ -8,7 +8,7 @@ use crate::event::Event;
 use crate::instance::Instance;
 use crate::plan;
 use crate::{installed, missing};
-use dotfiles_dsc_resource::Resource;
+use dotfiles_dsc_resource::{Manifest, Resource};
 
 /// The resource: a list of Termux packages installed, as `Instance`
 /// describes, reaching dpkg and pkg through `effects`.
@@ -60,9 +60,18 @@ impl<E: Effects> Resource for Package<E> {
     }
 }
 
+impl<E: Effects> Manifest for Package<E> {
+    const TYPE: &'static str = "Dotfiles.Termux/Package";
+    const DESCRIPTION: &'static str =
+        "A list of Termux packages, installed through pkg when any is missing.";
+    const HANDLES_EXIST: bool = false;
+    const IMPLEMENTS_PRETEST: bool = true;
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use dotfiles_dsc_resource::InDesiredState;
     use std::cell::{Cell, RefCell};
     use std::collections::VecDeque;
 
@@ -162,6 +171,9 @@ mod tests {
     fn tests_a_missing_package_as_out_of_state() {
         let fake = Fake::answering(&[""]);
         let actual = Package::new(&fake).test(&instance());
-        assert_eq!(actual.expect("a state").in_desired_state, Some(false));
+        assert_eq!(
+            actual.expect("a state").in_desired_state,
+            Some(InDesiredState(false))
+        );
     }
 }
