@@ -408,6 +408,8 @@ version = "0.0.0"
 dependencies = [
  "dotfiles-dsc-resource",
  "gtbuchanan-test-utils",
+ "insta",
+ "schemars",
  "serde",
  "serde_json",
  "thiserror",
@@ -420,6 +422,8 @@ version = "0.0.0"
 dependencies = [
  "dotfiles-dsc-resource",
  "gtbuchanan-test-utils",
+ "insta",
+ "schemars",
  "serde",
  "serde_json",
  "thiserror",

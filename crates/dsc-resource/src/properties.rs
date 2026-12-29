@@ -16,6 +16,17 @@ use std::borrow::Cow;
 #[serde(transparent)]
 pub struct Exist(pub bool);
 
+impl Exist {
+    /// Whether the instance should exist: a serde `skip_serializing_if` for
+    /// a resource that reports `_exist` only when it's false:
+    /// `#[serde(skip_serializing_if = "Exist::is_true")]`. It takes a
+    /// reference because serde passes one.
+    #[must_use]
+    pub const fn is_true(&self) -> bool {
+        self.0
+    }
+}
+
 impl Default for Exist {
     fn default() -> Self {
         Self(true)
@@ -94,12 +105,33 @@ fn bundle(generator: &mut SchemaGenerator, canonical: Schema) -> Schema {
 #[cfg(test)]
 mod tests {
     use super::Exist;
-    use serde::Deserialize;
+    use serde::{Deserialize, Serialize};
 
     #[derive(Deserialize)]
     struct Thing {
         #[serde(rename = "_exist", default)]
         exist: Exist,
+    }
+
+    #[derive(Serialize)]
+    struct Reported {
+        #[serde(rename = "_exist", skip_serializing_if = "Exist::is_true")]
+        exist: Exist,
+    }
+
+    #[test]
+    fn leaves_out_an_exist_that_is_true() {
+        let reported = serde_json::to_value(Reported { exist: Exist(true) }).expect("JSON");
+        assert_eq!(reported, serde_json::json!({}));
+    }
+
+    #[test]
+    fn reports_an_exist_that_is_false() {
+        let reported = serde_json::to_value(Reported {
+            exist: Exist(false),
+        })
+        .expect("JSON");
+        assert_eq!(reported, serde_json::json!({"_exist": false}));
     }
 
     #[test]

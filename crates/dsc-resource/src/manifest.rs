@@ -123,7 +123,7 @@ mod tests {
     #[derive(Deserialize, Serialize, JsonSchema)]
     #[serde(rename_all = "camelCase", deny_unknown_fields)]
     #[schemars(title = "Thing")]
-    struct Thing {
+    struct Instance {
         /// The thing's name.
         name: String,
         /// A note kept with the thing, wrapped
@@ -146,18 +146,18 @@ mod tests {
     struct Things;
 
     impl Resource for Things {
-        type Instance = Thing;
+        type Instance = Instance;
         type Error = ();
 
-        fn get(&self, _: &Thing) -> Result<Thing, ()> {
+        fn get(&self, _: &Instance) -> Result<Instance, ()> {
             Err(())
         }
 
-        fn test(&self, _: &Thing) -> Result<Thing, ()> {
+        fn test(&self, _: &Instance) -> Result<Instance, ()> {
             Err(())
         }
 
-        fn set(&self, _: &Thing) -> Result<Thing, ()> {
+        fn set(&self, _: &Instance) -> Result<Instance, ()> {
             Err(())
         }
     }

@@ -4,9 +4,9 @@ The `Dotfiles/ClaudeMarketplace` and `Dotfiles/ClaudePlugin` [DSC v3](https://le
 
 ## Manifests and binaries
 
-Each resource has its own binary and manifest: `dsc-claude-marketplace` with `dsc-claude-marketplace.dsc.resource.json`, and `dsc-claude-plugin` with `dsc-claude-plugin.dsc.resource.json`. `install:binaries` installs them side by side, and `dsc-apply` puts that directory on the PATH it hands `dsc`. The command-line contract comes from `dotfiles-dsc-resource`.
+Each resource has its own binary, `dsc-claude-marketplace` and `dsc-claude-plugin`, which prints its manifest with `manifest`. `install:binaries` writes each beside its binary, and `dsc-apply` puts that directory on the PATH it hands `dsc`. The command-line contract comes from `dotfiles-dsc-resource`.
 
-Each manifest's embedded schema and the `Instance` struct in its binary describe the same properties, so a change to one needs the other. The structs reject unknown properties. `set` declares `handlesExist` and `implementsPretest`: it runs `claude` only when the instance isn't held as declared.
+Each manifest's embedded schema is generated from the `Instance` struct in its binary, so the struct's doc comments are the properties' descriptions. `tests/snapshots/` holds what each prints. The structs reject unknown properties. `set` declares `handlesExist` and `implementsPretest`: it runs `claude` only when the instance isn't held as declared.
 
 ## ClaudeMarketplace instance properties
 

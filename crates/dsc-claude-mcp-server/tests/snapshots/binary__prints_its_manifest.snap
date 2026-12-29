@@ -1,3 +1,7 @@
+---
+source: crates/dsc-claude-mcp-server/tests/binary.rs
+expression: manifest
+---
 {
   "$schema": "https://aka.ms/dsc/schemas/v3/bundled/resource/manifest.json",
   "description": "One of Claude Code's user-scope MCP servers, registered through claude mcp add-json when Claude doesn't hold it as declared, or, where _exist is false, removed through claude mcp remove when it's registered.",
@@ -29,17 +33,28 @@
           ],
           "title": "Instance should exist",
           "type": "boolean"
+        },
+        "https://raw.githubusercontent.com/PowerShell/DSC/main/schemas/v3/resource/properties/inDesiredState.json": {
+          "$id": "https://raw.githubusercontent.com/PowerShell/DSC/main/schemas/v3/resource/properties/inDesiredState.json",
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "description": "Indicates whether the instance is in the desired state. This property is only returned by the `test` method.",
+          "readOnly": true,
+          "title": "Instance is in the Desired State",
+          "type": [
+            "boolean",
+            "null"
+          ]
         }
       },
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
       "properties": {
         "_exist": {
-          "$ref": "https://raw.githubusercontent.com/PowerShell/DSC/main/schemas/v3/resource/properties/exist.json"
+          "$ref": "https://raw.githubusercontent.com/PowerShell/DSC/main/schemas/v3/resource/properties/exist.json",
+          "description": "Whether the server is kept registered. Reported false while it isn't."
         },
         "_inDesiredState": {
-          "readOnly": true,
-          "type": "boolean"
+          "$ref": "https://raw.githubusercontent.com/PowerShell/DSC/main/schemas/v3/resource/properties/inDesiredState.json"
         },
         "name": {
           "description": "The name Claude registers the server under.",
@@ -47,7 +62,8 @@
           "type": "string"
         },
         "server": {
-          "description": "The definition claude mcp add-json takes, such as a type with a url or a command. Current when Claude holds each of its keys at the same value.",
+          "additionalProperties": true,
+          "description": "The definition claude mcp add-json takes, such as a type with a url or a command. Reported as Claude holds it now, and current when Claude holds each of its keys at the same value.",
           "type": "object"
         }
       },
@@ -83,5 +99,5 @@
     "return": "state"
   },
   "type": "Dotfiles/ClaudeMcpServer",
-  "version": "0.1.0"
+  "version": "[version]"
 }

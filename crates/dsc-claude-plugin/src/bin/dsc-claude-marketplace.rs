@@ -1,45 +1,53 @@
 //! `dsc-claude-marketplace`: the `Dotfiles/ClaudeMarketplace` DSC resource,
 //! which keeps one of Claude Code's plugin marketplaces added from a GitHub
 //! repository, or removed. dsc runs it per instance as `get`, `test` or
-//! `set`, passing the instance as JSON; see
-//! dsc-claude-marketplace.dsc.resource.json beside this crate's manifest.
+//! `set`, passing the instance as JSON. `dsc-claude-marketplace manifest`
+//! prints the resource manifest dsc discovers it by.
 
 use dotfiles_dsc_claude_plugin::claude;
 use dotfiles_dsc_claude_plugin::error::Error;
 use dotfiles_dsc_claude_plugin::marketplace::{Desired, Held, commands, held, recorded, settled};
 use dotfiles_dsc_claude_plugin::store::{self, Recorded};
-use dotfiles_dsc_resource::Resource;
+use dotfiles_dsc_resource::{Exist, InDesiredState, Manifest, Resource};
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use std::process::ExitCode;
 
 /// One instance of the resource, as dsc passes it and as it's reported back.
-#[derive(Deserialize, Serialize)]
+#[derive(Deserialize, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[schemars(
+    title = "ClaudeMarketplace",
+    extend(
+        "if" = {"properties": {"_exist": {"const": false}}, "required": ["_exist"]},
+        "else" = {"required": ["repo"]},
+    )
+)]
 struct Instance {
-    /// The name the marketplace's own manifest gives it.
+    /// The name the marketplace's own manifest gives it, which Claude lists
+    /// it under.
+    #[schemars(length(min = 1))]
     name: String,
-    /// The GitHub repository it's added from, as `owner/repo`. Reported as
-    /// Claude holds it now.
+    /// The GitHub repository it is added from, as owner/repo, required
+    /// unless _exist is false. Reported as Claude holds it now, and current
+    /// when it differs from the one Claude holds only in case.
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(regex(pattern = r"^[^/\s]+/[^/\s]+$"))]
     repo: Option<String>,
     /// Whether the marketplace is kept added. Reported false while it isn't.
-    #[serde(
-        rename = "_exist",
-        default = "dotfiles_dsc_resource::default_true",
-        skip_serializing_if = "dotfiles_dsc_resource::is_true"
-    )]
-    exist: bool,
+    #[serde(rename = "_exist", default, skip_serializing_if = "Exist::is_true")]
+    exist: Exist,
     #[serde(
         rename = "_inDesiredState",
         default,
         skip_serializing_if = "Option::is_none"
     )]
-    in_desired_state: Option<bool>,
+    in_desired_state: Option<InDesiredState>,
 }
 
 impl Instance {
     fn desired(&self) -> Result<Desired, Error> {
-        match (&self.repo, self.exist) {
+        match (&self.repo, self.exist.0) {
             (Some(repo), true) => Ok(Desired::Present { repo: repo.clone() }),
             (None, true) => Err(Error::NoRepo),
             (_, false) => Ok(Desired::Absent),
@@ -50,9 +58,9 @@ impl Instance {
     fn report(&self, held: Option<Held>, in_desired_state: Option<bool>) -> Self {
         Self {
             name: self.name.clone(),
-            exist: held.is_some(),
+            exist: Exist(held.is_some()),
             repo: held.and_then(|held| held.repo),
-            in_desired_state,
+            in_desired_state: in_desired_state.map(InDesiredState),
         }
     }
 }
@@ -119,9 +127,17 @@ impl Resource for ClaudeMarketplace {
     }
 }
 
+impl Manifest for ClaudeMarketplace {
+    const TYPE: &'static str = "Dotfiles/ClaudeMarketplace";
+    const DESCRIPTION: &'static str = "One of Claude Code's plugin marketplaces, added at user scope from a GitHub repository through claude plugin marketplace add when Claude doesn't list it, or, where _exist is false, removed through claude plugin marketplace remove when it does. One added from another source is reported, not replaced.";
+    const HANDLES_EXIST: bool = true;
+    const IMPLEMENTS_PRETEST: bool = true;
+}
+
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run(
+    dotfiles_dsc_resource::run_with_manifest(
         "dsc-claude-marketplace",
+        env!("CARGO_PKG_VERSION"),
         &ClaudeMarketplace,
         dotfiles_dsc_resource::render_chain,
     )

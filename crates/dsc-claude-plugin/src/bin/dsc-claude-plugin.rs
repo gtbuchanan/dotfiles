@@ -1,35 +1,35 @@
 //! `dsc-claude-plugin`: the `Dotfiles/ClaudePlugin` DSC resource, which keeps
 //! one of Claude Code's plugins installed at user scope, or uninstalled. dsc
 //! runs it per instance as `get`, `test` or `set`, passing the instance as
-//! JSON; see dsc-claude-plugin.dsc.resource.json beside this crate's manifest.
+//! JSON. `dsc-claude-plugin manifest` prints the resource manifest dsc
+//! discovers it by.
 
 use dotfiles_dsc_claude_plugin::claude;
 use dotfiles_dsc_claude_plugin::error::Error;
 use dotfiles_dsc_claude_plugin::plugin::{commands, installed, recorded};
 use dotfiles_dsc_claude_plugin::store::{self, Recorded};
-use dotfiles_dsc_resource::Resource;
+use dotfiles_dsc_resource::{Exist, InDesiredState, Manifest, Resource};
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use std::process::ExitCode;
 
 /// One instance of the resource, as dsc passes it and as it's reported back.
-#[derive(Deserialize, Serialize)]
+#[derive(Deserialize, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[schemars(title = "ClaudePlugin")]
 struct Instance {
-    /// The plugin, as `name@marketplace`.
+    /// The plugin, as name@marketplace.
+    #[schemars(regex(pattern = r"^[^@\s]+@[^@\s]+$"))]
     plugin: String,
     /// Whether the plugin is kept installed. Reported false while it isn't.
-    #[serde(
-        rename = "_exist",
-        default = "dotfiles_dsc_resource::default_true",
-        skip_serializing_if = "dotfiles_dsc_resource::is_true"
-    )]
-    exist: bool,
+    #[serde(rename = "_exist", default, skip_serializing_if = "Exist::is_true")]
+    exist: Exist,
     #[serde(
         rename = "_inDesiredState",
         default,
         skip_serializing_if = "Option::is_none"
     )]
-    in_desired_state: Option<bool>,
+    in_desired_state: Option<InDesiredState>,
 }
 
 impl Instance {
@@ -37,8 +37,8 @@ impl Instance {
     fn report(&self, installed: bool, in_desired_state: Option<bool>) -> Self {
         Self {
             plugin: self.plugin.clone(),
-            exist: installed,
-            in_desired_state,
+            exist: Exist(installed),
+            in_desired_state: in_desired_state.map(InDesiredState),
         }
     }
 }
@@ -72,7 +72,7 @@ impl Resource for ClaudePlugin {
 
     fn test(&self, instance: &Instance) -> Result<Instance, Error> {
         let held = observe(&instance.plugin)?;
-        Ok(instance.report(held, Some(held == instance.exist)))
+        Ok(instance.report(held, Some(held == instance.exist.0)))
     }
 
     fn set(&self, instance: &Instance) -> Result<Instance, Error> {
@@ -80,7 +80,7 @@ impl Resource for ClaudePlugin {
          * so this runs on every apply: decide from the store, and ask
          * `claude` only to check a change it made. */
         let before = observe(&instance.plugin)?;
-        let commands = commands(&instance.plugin, instance.exist, before);
+        let commands = commands(&instance.plugin, instance.exist.0, before);
         if commands.is_empty() {
             return Ok(instance.report(before, None));
         }
@@ -88,9 +88,9 @@ impl Resource for ClaudePlugin {
             claude::run(&args)?;
         }
         let after = listed(&instance.plugin)?;
-        if after != instance.exist {
+        if after != instance.exist.0 {
             let plugin = instance.plugin.clone();
-            return Err(if instance.exist {
+            return Err(if instance.exist.0 {
                 Error::PluginMissingAfterInstall { plugin }
             } else {
                 Error::PluginLeftAfterUninstall { plugin }
@@ -100,9 +100,17 @@ impl Resource for ClaudePlugin {
     }
 }
 
+impl Manifest for ClaudePlugin {
+    const TYPE: &'static str = "Dotfiles/ClaudePlugin";
+    const DESCRIPTION: &'static str = "One of Claude Code's plugins, installed at user scope through claude plugin install when it isn't, or, where _exist is false, uninstalled through claude plugin uninstall when it is. Whether it's enabled is left to Claude's settings.";
+    const HANDLES_EXIST: bool = true;
+    const IMPLEMENTS_PRETEST: bool = true;
+}
+
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run(
+    dotfiles_dsc_resource::run_with_manifest(
         "dsc-claude-plugin",
+        env!("CARGO_PKG_VERSION"),
         &ClaudePlugin,
         dotfiles_dsc_resource::render_chain,
     )

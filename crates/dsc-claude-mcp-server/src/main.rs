@@ -1,8 +1,8 @@
 //! `dsc-claude-mcp-server`: the `Dotfiles/ClaudeMcpServer` DSC resource,
 //! which keeps one of Claude Code's user-scope MCP servers registered as
 //! declared, or unregistered. dsc runs it per instance as `get`, `test` or
-//! `set`, passing the instance as JSON; see
-//! dsc-claude-mcp-server.dsc.resource.json beside this crate's manifest.
+//! `set`, passing the instance as JSON. `dsc-claude-mcp-server manifest`
+//! prints the resource manifest dsc discovers it by.
 
 use dotfiles_dsc_claude_mcp_server::config_file;
 use dotfiles_dsc_claude_mcp_server::effects::Effects;
@@ -54,8 +54,9 @@ impl Effects for Live {
 }
 
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run(
+    dotfiles_dsc_resource::run_with_manifest(
         "dsc-claude-mcp-server",
+        env!("CARGO_PKG_VERSION"),
         &ClaudeMcpServer::new(Live),
         dotfiles_dsc_resource::render_chain,
     )
