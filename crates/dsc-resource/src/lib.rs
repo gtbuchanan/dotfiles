@@ -74,37 +74,14 @@ pub trait Resource {
 }
 
 /// Runs `resource` on the operation and instance dsc passed, printing the
-/// state it reports. An error goes to stderr behind `name`, as
-/// `render_error` words it.
-pub fn run<R: Resource>(
-    name: &'static str,
-    resource: &R,
-    render_error: fn(&R::Error) -> String,
-) -> ExitCode {
-    dispatch(name, resource, render_error, || {
-        Err("has no generated manifest: its manifest is checked in beside its crate".to_owned())
-    })
-}
-
-/// `run` for a resource that generates its manifest, which the `manifest`
-/// subcommand prints for the binary `name` at `version`, the resource
-/// crate's `CARGO_PKG_VERSION`.
-pub fn run_with_manifest<R: Manifest>(
+/// state it reports, or for `manifest`, the resource manifest of the binary
+/// `name` at `version`, the resource crate's `CARGO_PKG_VERSION`. An error
+/// goes to stderr behind `name`, as `render_error` words it.
+pub fn run<R: Manifest>(
     name: &'static str,
     version: &'static str,
     resource: &R,
     render_error: fn(&R::Error) -> String,
-) -> ExitCode {
-    dispatch(name, resource, render_error, || {
-        Ok(manifest::manifest::<R>(name, version))
-    })
-}
-
-fn dispatch<R: Resource>(
-    name: &'static str,
-    resource: &R,
-    render_error: fn(&R::Error) -> String,
-    manifest: impl FnOnce() -> Result<serde_json::Value, String>,
 ) -> ExitCode {
     let matches = Args::command().name(name).get_matches();
     let operation = Args::from_arg_matches(&matches)
@@ -128,10 +105,10 @@ fn dispatch<R: Resource>(
         Operation::Set { input } => {
             parse(&input).and_then(|instance| state(resource.set(&instance)))
         }
-        Operation::Manifest => manifest().and_then(|manifest| {
-            serde_json::to_string_pretty(&manifest)
+        Operation::Manifest => {
+            serde_json::to_string_pretty(&manifest::manifest::<R>(name, version))
                 .map_err(|error| format!("couldn't print the manifest: {error}"))
-        }),
+        }
     };
     match printed {
         Ok(json) => {

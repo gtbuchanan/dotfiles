@@ -108,7 +108,7 @@ impl Manifest for ClaudePlugin {
 }
 
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run_with_manifest(
+    dotfiles_dsc_resource::run(
         "dsc-claude-plugin",
         env!("CARGO_PKG_VERSION"),
         &ClaudePlugin,

@@ -63,7 +63,7 @@ impl Effects for Live {
 }
 
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run_with_manifest(
+    dotfiles_dsc_resource::run(
         NAME,
         env!("CARGO_PKG_VERSION"),
         &Download::new(Live),

@@ -59,7 +59,7 @@ impl Effects for Live {
 }
 
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run_with_manifest(
+    dotfiles_dsc_resource::run(
         "dsc-ps-module",
         env!("CARGO_PKG_VERSION"),
         &PSModule::new(Live),

@@ -79,7 +79,7 @@ fn main() -> ExitCode {
         eprintln!("{NAME}: can't find the home directory");
         return ExitCode::FAILURE;
     };
-    dotfiles_dsc_resource::run_with_manifest(
+    dotfiles_dsc_resource::run(
         NAME,
         env!("CARGO_PKG_VERSION"),
         &MiseInstall::new(Live { home }),
