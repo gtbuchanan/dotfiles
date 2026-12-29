@@ -1,0 +1,12 @@
+{{- /* Every package of homeassistant-cli's locked graph at its locked
+       version, as uv constraints, for Termux to resolve against: see
+       ../conf.d/termux-home-assistant.toml.tmpl. The graph's root is the
+       environment mise builds rather than a package, so it is left out. */ -}}
+{{- $tools := (include "dot_config/mise/conf.d/home-assistant.toml" | fromToml).tools -}}
+{{- $version := (index $tools "pipx:homeassistant-cli").version -}}
+{{- $lock := include (printf "dot_config/mise/locks/pipx-homeassistant-cli/%s/uv.lock" $version) | fromToml -}}
+{{- range $lock.package }}
+{{-   if not (hasKey .source "virtual") }}
+{{-     printf "%s==%s\n" .name .version }}
+{{-   end }}
+{{- end -}}

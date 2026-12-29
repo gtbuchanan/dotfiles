@@ -5,3 +5,9 @@
 mise.lock
 locks
 {{- end }}
+
+{{- /* Only Termux resolves a pipx: tool against constraints; every other host
+       installs the locked graph itself. */}}
+{{- if ne .chezmoi.os "android" }}
+constraints
+{{- end }}

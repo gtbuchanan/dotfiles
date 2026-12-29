@@ -1,0 +1,16 @@
+{{- /* Termux installs homeassistant-cli without its locked graph (see
+       ../.chezmoiignore), so it resolves the tool's dependencies afresh and
+       builds the native ones. This entry overrides home-assistant.toml's, which
+       sorts first, adding a constraint to the versions the lock holds: Termux
+       builds what every other host installs, rather than a release that
+       doesn't build on Android. The entry is copied from home-assistant.toml at
+       apply time, so Renovate's bump there reaches it.
+
+       It lives here rather than as an option on that entry because mise
+       locks no graph for a tool with uvx_args, and lock:global skips .tmpl
+       fragments. See docs/mise.md. */ -}}
+{{- $tools := (include "dot_config/mise/conf.d/home-assistant.toml" | fromToml).tools -}}
+{{- $tool := index $tools "pipx:homeassistant-cli" -}}
+{{- $constraints := joinPath .chezmoi.homeDir ".config/mise/constraints/pipx-homeassistant-cli.txt" -}}
+{{- $_ := set $tool "uvx_args" (printf "--constraint %s" $constraints) -}}
+{{ dict "tools" (dict "pipx:homeassistant-cli" $tool) | toToml -}}

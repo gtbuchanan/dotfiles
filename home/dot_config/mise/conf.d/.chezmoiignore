@@ -5,6 +5,7 @@
        all of them. See docs/mise.md. */}}
 {{- if ne .chezmoi.os "android" }}
 termux.toml
+termux-home-assistant.toml
 {{- end }}
 
 {{- /* Only Macs turn on Remote Login through mise. The keys-only drop-in
