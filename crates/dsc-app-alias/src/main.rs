@@ -33,10 +33,5 @@ impl Effects for Live {
 }
 
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run(
-        "dsc-app-alias",
-        env!("CARGO_PKG_VERSION"),
-        &AppExecutionAlias::new(Live),
-        dotfiles_dsc_resource::render_chain,
-    )
+    dotfiles_dsc_resource::run!(dotfiles_dsc_resource::render_chain; &AppExecutionAlias::new(Live))
 }

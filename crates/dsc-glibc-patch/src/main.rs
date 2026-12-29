@@ -44,10 +44,5 @@ impl Effects for Live {
 }
 
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run(
-        "dsc-glibc-patch",
-        env!("CARGO_PKG_VERSION"),
-        &GlibcPatch::new(Live),
-        dotfiles_dsc_resource::render_chain,
-    )
+    dotfiles_dsc_resource::run!(dotfiles_dsc_resource::render_chain; &GlibcPatch::new(Live))
 }

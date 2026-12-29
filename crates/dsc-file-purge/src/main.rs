@@ -15,7 +15,7 @@ use std::path::Path;
 use std::process::ExitCode;
 
 /// The name dsc knows the resource by, which its messages carry.
-const NAME: &str = "dsc-file-purge";
+const NAME: &str = env!("CARGO_BIN_NAME");
 
 const LOG: Log = Log::new(NAME);
 
@@ -45,10 +45,5 @@ impl Effects for Live {
 }
 
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run(
-        NAME,
-        env!("CARGO_PKG_VERSION"),
-        &FilePurge::new(Live),
-        dotfiles_dsc_resource::render_chain,
-    )
+    dotfiles_dsc_resource::run!(dotfiles_dsc_resource::render_chain; &FilePurge::new(Live))
 }

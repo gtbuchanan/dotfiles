@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode, Output};
 
 /// The name dsc knows the resource by, which its messages carry.
-const NAME: &str = "dsc-mise-install";
+const NAME: &str = env!("CARGO_BIN_NAME");
 
 const LOG: Log = Log::new(NAME);
 
@@ -79,10 +79,5 @@ fn main() -> ExitCode {
         eprintln!("{NAME}: can't find the home directory");
         return ExitCode::FAILURE;
     };
-    dotfiles_dsc_resource::run(
-        NAME,
-        env!("CARGO_PKG_VERSION"),
-        &MiseInstall::new(Live { home }),
-        dotfiles_dsc_resource::render_chain,
-    )
+    dotfiles_dsc_resource::run!(dotfiles_dsc_resource::render_chain; &MiseInstall::new(Live { home }))
 }

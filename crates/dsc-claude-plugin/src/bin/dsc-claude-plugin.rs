@@ -102,10 +102,5 @@ impl Resource for ClaudePlugin {
 }
 
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run(
-        "dsc-claude-plugin",
-        env!("CARGO_PKG_VERSION"),
-        &ClaudePlugin,
-        dotfiles_dsc_resource::render_chain,
-    )
+    dotfiles_dsc_resource::run!(dotfiles_dsc_resource::render_chain; &ClaudePlugin)
 }

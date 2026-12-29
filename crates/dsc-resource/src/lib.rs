@@ -2,7 +2,7 @@
 //! runs it as `get`, `test` or `set` with the instance as JSON in `--input`,
 //! and reads the state it reports back as JSON on stdout. Nothing here knows
 //! what a resource manages: each resource crate implements `Resource` and
-//! hands it to `run`.
+//! hands it to `run!`.
 
 use clap::{CommandFactory, FromArgMatches, Parser, Subcommand};
 use schemars::JsonSchema;
@@ -154,6 +154,39 @@ pub fn run<R: Resource>(
             ExitCode::FAILURE
         }
     }
+}
+
+/// Calls [`run`] with the name of the binary it expands in and its crate's
+/// version, as Cargo sets them, so a resource never types either one.
+///
+/// # Remarks
+///
+/// It takes a list of resources so that a binary hosting several types keeps
+/// the same call. Only one is supported yet; a second fails to compile.
+///
+/// # Example
+///
+/// The example is not compiled: Cargo sets `CARGO_BIN_NAME` only for a binary
+/// target.
+///
+/// ```ignore
+/// fn main() -> ExitCode {
+///     dotfiles_dsc_resource::run!(dotfiles_dsc_resource::render_chain; &Font::new(Live))
+/// }
+/// ```
+#[macro_export]
+macro_rules! run {
+    ($render_error:expr; $resource:expr $(,)?) => {
+        $crate::run(
+            env!("CARGO_BIN_NAME"),
+            env!("CARGO_PKG_VERSION"),
+            $resource,
+            $render_error,
+        )
+    };
+    ($render_error:expr; $($resource:expr),+ $(,)?) => {
+        compile_error!("run! supports one resource per binary yet")
+    };
 }
 
 /// A resource's messages to dsc: JSON lines on stderr, which dsc relays at

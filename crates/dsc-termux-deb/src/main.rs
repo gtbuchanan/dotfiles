@@ -54,10 +54,5 @@ impl Effects for Live {
 }
 
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run(
-        "dsc-termux-deb",
-        env!("CARGO_PKG_VERSION"),
-        &Deb::new(Live),
-        dotfiles_dsc_resource::render_chain,
-    )
+    dotfiles_dsc_resource::run!(dotfiles_dsc_resource::render_chain; &Deb::new(Live))
 }

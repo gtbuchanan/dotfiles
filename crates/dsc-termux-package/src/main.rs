@@ -20,7 +20,7 @@ fn run(command: &mut Command, tool: &'static str) -> Result<Output, Error> {
 }
 
 /// The name dsc knows the resource by, which its messages carry.
-const NAME: &str = "dsc-termux-package";
+const NAME: &str = env!("CARGO_BIN_NAME");
 
 const LOG: Log = Log::new(NAME);
 
@@ -65,10 +65,5 @@ impl Effects for Live {
 }
 
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run(
-        NAME,
-        env!("CARGO_PKG_VERSION"),
-        &Package::new(Live),
-        dotfiles_dsc_resource::render_chain,
-    )
+    dotfiles_dsc_resource::run!(dotfiles_dsc_resource::render_chain; &Package::new(Live))
 }

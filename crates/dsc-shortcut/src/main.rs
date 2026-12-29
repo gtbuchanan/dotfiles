@@ -39,10 +39,5 @@ impl Effects for Live {
 }
 
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run(
-        "dsc-shortcut",
-        env!("CARGO_PKG_VERSION"),
-        &Shortcut::new(Live),
-        dotfiles_dsc_resource::render_chain,
-    )
+    dotfiles_dsc_resource::run!(dotfiles_dsc_resource::render_chain; &Shortcut::new(Live))
 }
