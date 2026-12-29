@@ -8,7 +8,7 @@ use crate::event::Event;
 use crate::instance::Instance;
 use crate::plan::{self, Observed};
 use crate::wanted::Pinned;
-use dotfiles_dsc_resource::Resource;
+use dotfiles_dsc_resource::{Manifest, Resource};
 
 /// The resource: a list of pnpm globals at pinned versions, as `Instance`
 /// describes, reaching pnpm through `effects`.
@@ -74,6 +74,13 @@ impl<E: Effects> Resource for PnpmGlobal<E> {
         plan::verify(&after)?;
         Ok(plan::report(instance, &after, None))
     }
+}
+
+impl<E: Effects> Manifest for PnpmGlobal<E> {
+    const TYPE: &'static str = "Dotfiles/PnpmGlobal";
+    const DESCRIPTION: &'static str = "A list of pnpm global packages, installed at pinned versions through pnpm add -g when any is missing or at another version, or, where _exist is false, removed through pnpm remove -g when any is installed.";
+    const HANDLES_EXIST: bool = true;
+    const IMPLEMENTS_PRETEST: bool = true;
 }
 
 #[cfg(test)]

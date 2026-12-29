@@ -1,7 +1,7 @@
 //! `dsc-mise-install`: the `Dotfiles/MiseInstall` DSC resource, which keeps
 //! every tool the global mise config pins installed. dsc runs it per instance
-//! as `get`, `test` or `set`, passing the instance as JSON; see
-//! dsc-mise-install.dsc.resource.json beside this crate's manifest.
+//! as `get`, `test` or `set`, passing the instance as JSON. `dsc-mise-install
+//! manifest` prints the resource manifest dsc discovers it by.
 
 use dotfiles_dsc_mise_install::effects::Effects;
 use dotfiles_dsc_mise_install::error::Error;
@@ -79,8 +79,9 @@ fn main() -> ExitCode {
         eprintln!("{NAME}: can't find the home directory");
         return ExitCode::FAILURE;
     };
-    dotfiles_dsc_resource::run(
+    dotfiles_dsc_resource::run_with_manifest(
         NAME,
+        env!("CARGO_PKG_VERSION"),
         &MiseInstall::new(Live { home }),
         dotfiles_dsc_resource::render_chain,
     )

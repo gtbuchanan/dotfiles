@@ -1,3 +1,7 @@
+---
+source: crates/dsc-symlink/tests/list.rs
+expression: manifest
+---
 {
   "$schema": "https://aka.ms/dsc/schemas/v3/bundled/resource/manifest.json",
   "description": "A directory holding one symbolic link per qualifying child of a source directory, pruning the links into the source whose child is gone.",
@@ -17,12 +21,24 @@
   },
   "schema": {
     "embedded": {
+      "$defs": {
+        "https://raw.githubusercontent.com/PowerShell/DSC/main/schemas/v3/resource/properties/inDesiredState.json": {
+          "$id": "https://raw.githubusercontent.com/PowerShell/DSC/main/schemas/v3/resource/properties/inDesiredState.json",
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "description": "Indicates whether the instance is in the desired state. This property is only returned by the `test` method.",
+          "readOnly": true,
+          "title": "Instance is in the Desired State",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
       "properties": {
         "_inDesiredState": {
-          "readOnly": true,
-          "type": "boolean"
+          "$ref": "https://raw.githubusercontent.com/PowerShell/DSC/main/schemas/v3/resource/properties/inDesiredState.json"
         },
         "blocked": {
           "description": "Children whose name a file, a directory or a link outside the source already holds.",
@@ -73,8 +89,8 @@
         }
       },
       "required": [
-        "path",
-        "source"
+        "source",
+        "path"
       ],
       "title": "SymlinkList",
       "type": "object"
@@ -89,6 +105,7 @@
       }
     ],
     "executable": "dsc-symlink-list",
+    "handlesExist": false,
     "implementsPretest": true,
     "return": "state"
   },
@@ -104,5 +121,5 @@
     "return": "state"
   },
   "type": "Dotfiles/SymlinkList",
-  "version": "0.1.0"
+  "version": "[version]"
 }

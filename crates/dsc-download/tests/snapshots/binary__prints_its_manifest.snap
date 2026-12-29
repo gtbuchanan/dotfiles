@@ -1,3 +1,7 @@
+---
+source: crates/dsc-download/tests/binary.rs
+expression: manifest
+---
 {
   "$schema": "https://aka.ms/dsc/schemas/v3/bundled/resource/manifest.json",
   "description": "A download from any URL, checked against a sha256 given or published in a sums file, and installed into a directory: extracted when it is an archive, or as an executable. Files a new download replaces are renamed aside, so it updates a program that is running.",
@@ -17,6 +21,31 @@
   },
   "schema": {
     "embedded": {
+      "$defs": {
+        "https://raw.githubusercontent.com/PowerShell/DSC/main/schemas/v3/resource/properties/exist.json": {
+          "$id": "https://raw.githubusercontent.com/PowerShell/DSC/main/schemas/v3/resource/properties/exist.json",
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "default": true,
+          "description": "Indicates whether the DSC resource instance should exist.",
+          "enum": [
+            false,
+            true
+          ],
+          "title": "Instance should exist",
+          "type": "boolean"
+        },
+        "https://raw.githubusercontent.com/PowerShell/DSC/main/schemas/v3/resource/properties/inDesiredState.json": {
+          "$id": "https://raw.githubusercontent.com/PowerShell/DSC/main/schemas/v3/resource/properties/inDesiredState.json",
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "description": "Indicates whether the instance is in the desired state. This property is only returned by the `test` method.",
+          "readOnly": true,
+          "title": "Instance is in the Desired State",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
       "not": {
@@ -39,12 +68,11 @@
       ],
       "properties": {
         "_exist": {
-          "default": true,
-          "type": "boolean"
+          "$ref": "https://raw.githubusercontent.com/PowerShell/DSC/main/schemas/v3/resource/properties/exist.json",
+          "default": true
         },
         "_inDesiredState": {
-          "readOnly": true,
-          "type": "boolean"
+          "$ref": "https://raw.githubusercontent.com/PowerShell/DSC/main/schemas/v3/resource/properties/inDesiredState.json"
         },
         "checksums": {
           "description": "The URL of a sums file that publishes the download's sha256 under its file name, the last segment of url's path.",
@@ -52,7 +80,7 @@
           "type": "string"
         },
         "digest": {
-          "description": "The sha256 of the installed download.",
+          "description": "The sha256 of the installed download. Reported, never asked for, so a set that updates it shows as a change.",
           "readOnly": true,
           "type": "string"
         },
@@ -74,6 +102,7 @@
         "stripComponents": {
           "default": 0,
           "description": "How many leading components to drop from each path in the archive, as tar's --strip-components.",
+          "format": "uint32",
           "minimum": 0,
           "type": "integer"
         },
@@ -84,8 +113,8 @@
         }
       },
       "required": [
-        "path",
-        "url"
+        "url",
+        "path"
       ],
       "title": "Download",
       "type": "object"
@@ -116,5 +145,5 @@
     "return": "state"
   },
   "type": "Dotfiles/Download",
-  "version": "0.1.0"
+  "version": "[version]"
 }

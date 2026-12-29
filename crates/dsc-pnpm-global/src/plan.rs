@@ -5,6 +5,7 @@
 use crate::error::Error;
 use crate::instance::Instance;
 use crate::{Pinned, Wanted, add_args, configured, installed, outdated, present, remove_args};
+use dotfiles_dsc_resource::{Exist, InDesiredState};
 
 /// What pnpm holds now, against what an instance asks for.
 #[derive(Debug, PartialEq, Eq)]
@@ -27,10 +28,10 @@ impl Observed {
 ///
 /// When the instance can't be applied.
 pub(crate) fn wanted(instance: &Instance) -> Result<Wanted, Error> {
-    if !instance.exist && (instance.config.is_some() || instance.pnpmfile.is_some()) {
+    if !instance.exist.0 && (instance.config.is_some() || instance.pnpmfile.is_some()) {
         return Err(Error::InstallSettingsOnAbsent);
     }
-    crate::wanted(&instance.packages, instance.exist)
+    crate::wanted(&instance.packages, instance.exist.0)
 }
 
 /// The pnpm arguments that list the globals installed.
@@ -134,17 +135,17 @@ pub(crate) fn report(
         config: instance.config.clone(),
         pnpmfile: instance.pnpmfile.clone(),
         pnpm_home: instance.pnpm_home.clone(),
-        exist: instance.exist || !observed.present.is_empty(),
-        outdated: instance.exist.then(|| {
+        exist: Exist(instance.exist.0 || !observed.present.is_empty()),
+        outdated: instance.exist.0.then(|| {
             observed
                 .outdated
                 .iter()
                 .map(|package| package.name.clone())
                 .collect()
         }),
-        present: (!instance.exist).then(|| observed.present.clone()),
+        present: (!instance.exist.0).then(|| observed.present.clone()),
         configured: instance.config.as_ref().map(|_| observed.configured),
-        in_desired_state,
+        in_desired_state: in_desired_state.map(InDesiredState),
     }
 }
 
@@ -336,11 +337,11 @@ mod tests {
             present: vec!["tool".to_owned()],
             ..settled()
         };
-        assert!(report(&unwanted(), &observed, None).exist);
+        assert!(report(&unwanted(), &observed, None).exist.0);
     }
 
     #[test]
     fn reports_an_unwanted_instance_absent_once_nothing_is_installed() {
-        assert!(!report(&unwanted(), &settled(), None).exist);
+        assert!(!report(&unwanted(), &settled(), None).exist.0);
     }
 }

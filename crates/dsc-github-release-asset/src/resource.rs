@@ -9,7 +9,7 @@ use crate::instance::Instance;
 use crate::plan::{self, Action, Facts, Need, Operation};
 use crate::record;
 use crate::release::{self, Asset};
-use dotfiles_dsc_resource::Resource;
+use dotfiles_dsc_resource::{Manifest, Resource};
 use std::fs;
 
 /// The resource: one release asset extracted into a directory, as `Instance`
@@ -118,6 +118,13 @@ impl<E: Effects> Resource for GitHubReleaseAsset<E> {
         self.act(instance, plan::decide(&facts, latest)?)?;
         Ok(state(instance, None))
     }
+}
+
+impl<E: Effects> Manifest for GitHubReleaseAsset<E> {
+    const TYPE: &'static str = "Dotfiles/GitHubReleaseAsset";
+    const DESCRIPTION: &'static str = "A GitHub release asset's archive, extracted into a directory at the build GitHub currently serves under its tag. Files the new build replaces are renamed aside, so it updates a program that is running.";
+    const HANDLES_EXIST: bool = true;
+    const IMPLEMENTS_PRETEST: bool = true;
 }
 
 #[cfg(test)]

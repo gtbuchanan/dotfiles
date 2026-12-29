@@ -1,8 +1,8 @@
 //! `dsc-download`: the `Dotfiles/Download` DSC resource, which keeps one
 //! download, from any URL, installed into a directory: extracted when it is an
 //! archive, or as an executable. dsc runs it per instance as `get`, `test` or
-//! `set`, passing the instance as JSON; see dsc-download.dsc.resource.json
-//! beside this crate's manifest.
+//! `set`, passing the instance as JSON. `dsc-download manifest` prints the
+//! resource manifest dsc discovers it by.
 
 use dotfiles_dsc_download::effects::Effects;
 use dotfiles_dsc_download::error::Error;
@@ -63,8 +63,9 @@ impl Effects for Live {
 }
 
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run(
+    dotfiles_dsc_resource::run_with_manifest(
         NAME,
+        env!("CARGO_PKG_VERSION"),
         &Download::new(Live),
         dotfiles_dsc_resource::render_chain,
     )

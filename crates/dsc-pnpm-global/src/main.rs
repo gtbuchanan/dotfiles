@@ -1,7 +1,8 @@
 //! `dsc-pnpm-global`: the `Dotfiles/PnpmGlobal` DSC resource, which keeps a
 //! list of pnpm global packages installed at pinned versions, or absent. dsc
 //! runs it per instance as `get`, `test` or `set`, passing the instance as
-//! JSON; see dsc-pnpm-global.dsc.resource.json beside this crate's manifest.
+//! JSON. `dsc-pnpm-global manifest` prints the resource manifest dsc discovers
+//! it by.
 
 use dotfiles_dsc_pnpm_global::effects::Effects;
 use dotfiles_dsc_pnpm_global::error::Error;
@@ -75,8 +76,9 @@ impl Effects for Live {
 }
 
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run(
+    dotfiles_dsc_resource::run_with_manifest(
         NAME,
+        env!("CARGO_PKG_VERSION"),
         &PnpmGlobal::new(Live),
         dotfiles_dsc_resource::render_chain,
     )

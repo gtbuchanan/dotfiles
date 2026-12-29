@@ -40,7 +40,7 @@ pub(crate) struct Facts<'a> {
 pub(crate) fn in_desired_state(facts: &Facts<'_>) -> bool {
     let instance = facts.instance;
     record::in_desired_state(
-        instance.exist,
+        instance.exist.0,
         facts.installed.as_ref(),
         &instance.url,
         instance.sha256.as_deref(),
@@ -54,7 +54,7 @@ pub(crate) fn in_desired_state(facts: &Facts<'_>) -> bool {
 /// When the download must be looked up in a sums file and its URL names no
 /// file to look up.
 pub(crate) fn need(facts: &Facts<'_>) -> Result<Need, Error> {
-    if !facts.instance.exist || in_desired_state(facts) {
+    if !facts.instance.exist.0 || in_desired_state(facts) {
         return Ok(Need::Nothing);
     }
     match facts.instance.source()? {
@@ -78,7 +78,7 @@ pub(crate) fn decide(facts: &Facts<'_>, sums: Option<&str>) -> Result<Action, Er
     if in_desired_state(facts) {
         return Ok(Action::Keep);
     }
-    if !instance.exist {
+    if !instance.exist.0 {
         return Ok(Action::Remove);
     }
     let digest = match instance.source()? {

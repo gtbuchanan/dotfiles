@@ -1,14 +1,19 @@
 //! What an instance asks for, and how far the installed modules are from it.
 
 use crate::error::Error;
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
 /// A module pinned to one version.
-#[derive(Clone, Debug, Deserialize, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Module {
+    /// The module's name, cased as the feed publishes it.
+    #[schemars(length(min = 1))]
     pub name: String,
+    /// The exact version to install.
+    #[schemars(length(min = 1))]
     pub version: String,
 }
 

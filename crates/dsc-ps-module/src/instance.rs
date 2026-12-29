@@ -1,8 +1,9 @@
 //! One instance of the resource, as dsc passes it and as it's reported back.
-//! Its properties mirror the schema embedded in
-//! dsc-ps-module.dsc.resource.json, so a change to one needs the other.
+//! The manifest's embedded schema is generated from it.
 
 use crate::wanted::Module;
+use dotfiles_dsc_resource::InDesiredState;
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 const GALLERY: &str = "PSGallery";
@@ -17,27 +18,34 @@ fn gallery_uri() -> String {
 }
 
 /// One instance of the resource.
-#[derive(Debug, Deserialize, PartialEq, Eq, Serialize)]
+#[derive(Debug, Deserialize, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[schemars(title = "PSModule")]
 pub struct Instance {
     /// The modules to keep installed, each at one version.
+    #[schemars(length(min = 1), extend("uniqueItems" = true))]
     pub modules: Vec<Module>,
-    /// The repository the install records name as the modules' source.
+    /// The repository the install records name as the modules' source, as
+    /// `PSResourceGet` registers it.
     #[serde(default = "gallery")]
+    #[schemars(length(min = 1))]
     pub repository: String,
-    /// The `NuGet` v2 feed the modules come from.
+    /// The `NuGet` v2 feed the modules come from, which the install records
+    /// name as their source location.
     #[serde(default = "gallery_uri")]
+    #[schemars(length(min = 1))]
     pub repository_uri: String,
-    /// Reported, never asked for: the modules not installed from
-    /// `repository` at their version.
+    /// The modules of the list not installed from repository at their version
+    /// now.
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(extend("readOnly" = true))]
     pub missing: Option<Vec<Module>>,
     #[serde(
         rename = "_inDesiredState",
         default,
         skip_serializing_if = "Option::is_none"
     )]
-    pub in_desired_state: Option<bool>,
+    pub in_desired_state: Option<InDesiredState>,
 }
 
 impl Instance {
@@ -50,7 +58,7 @@ impl Instance {
             repository: self.repository.clone(),
             repository_uri: self.repository_uri.clone(),
             missing: Some(missing),
-            in_desired_state,
+            in_desired_state: in_desired_state.map(InDesiredState),
         }
     }
 }

@@ -54,7 +54,7 @@ pub(crate) fn need(facts: &Facts<'_>, operation: Operation) -> Need {
     /* A pin names the desired build, so only an unpinned test asks GitHub
      * which build is current; set still asks, for where to download it. */
     let pin_decides = matches!(operation, Operation::Test) && instance.pinned().is_some();
-    if !instance.exist || settled(facts) || pin_decides {
+    if !instance.exist.0 || settled(facts) || pin_decides {
         Need::Nothing
     } else {
         Need::Latest
@@ -75,7 +75,7 @@ pub(crate) fn in_desired_state(facts: &Facts<'_>, latest: Option<&Asset>) -> boo
 /// When the desired build isn't installed and GitHub couldn't be reached to
 /// install it.
 pub(crate) fn decide(facts: &Facts<'_>, latest: Option<Asset>) -> Result<Action, Error> {
-    if !facts.instance.exist {
+    if !facts.instance.exist.0 {
         return Ok(if facts.present {
             Action::Remove
         } else {
@@ -108,7 +108,7 @@ pub(crate) fn decide(facts: &Facts<'_>, latest: Option<Asset>) -> Result<Action,
 /// release of the instance's tag, or GitHub confirmed it within
 /// `check_every`.
 fn settled(facts: &Facts<'_>) -> bool {
-    facts.instance.exist
+    facts.instance.exist.0
         && record::settled(
             facts.installed.as_ref(),
             &facts.instance.tag,
@@ -129,7 +129,7 @@ fn matches(facts: &Facts<'_>, latest: Option<&Asset>) -> bool {
         .installed
         .as_ref()
         .map(|record| record.digest.as_str());
-    crate::release::in_desired_state(facts.instance.exist, installed, latest)
+    crate::release::in_desired_state(facts.instance.exist.0, installed, latest)
 }
 
 #[cfg(test)]

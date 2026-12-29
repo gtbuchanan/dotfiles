@@ -11,7 +11,7 @@ The symbolic-link [DSC v3](https://learn.microsoft.com/powershell/dsc/overview) 
 
 Each binary has a manifest named after it with `.dsc.resource.json`. `install:binaries` writes each beside its binary, and `dsc-apply` puts that directory on the PATH it hands `dsc`. The command-line contract comes from `dotfiles-dsc-resource`.
 
-`dsc-symlink` prints its manifest with `dsc-symlink manifest`, generating the embedded schema from the `Instance` struct in `src/instance.rs`, so the struct's doc comments are the properties' descriptions. `tests/snapshots/` holds what it prints. `dsc-symlink-list`'s manifest is still checked in beside this README, and its embedded schema and the `Instance` struct in `src/list/instance.rs` describe the same properties, so a change to one needs the other. The structs reject unknown properties.
+Each binary prints its manifest with `manifest`, generating the embedded schema from its `Instance` struct, in `src/instance.rs` for `dsc-symlink` and `src/list/instance.rs` for `dsc-symlink-list`, so the structs' doc comments are the properties' descriptions. `tests/snapshots/` holds what each prints. The structs reject unknown properties.
 
 ## Platform behavior
 

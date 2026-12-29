@@ -297,3 +297,15 @@ fn reports_a_directory_of_links_it_cannot_read() {
         "{stderr}"
     );
 }
+
+#[test]
+fn prints_its_manifest() {
+    let output = Command::new(env!("CARGO_BIN_EXE_dsc-symlink-list"))
+        .arg("manifest")
+        .output()
+        .expect("dsc-symlink-list run");
+    let manifest: serde_json::Value =
+        serde_json::from_slice(&output.stdout).expect("the manifest as JSON");
+    // The crate's version is redacted so a release doesn't rewrite the snapshot.
+    insta::assert_json_snapshot!(manifest, {".version" => "[version]"});
+}

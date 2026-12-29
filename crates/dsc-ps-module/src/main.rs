@@ -1,7 +1,8 @@
 //! `dsc-ps-module`: the `Dotfiles/PSModule` DSC resource, which keeps a list
 //! of PowerShell modules installed at pinned versions from a `NuGet` v2 feed.
 //! dsc runs it per instance as `get`, `test` or `set`, passing the instance as
-//! JSON; see dsc-ps-module.dsc.resource.json beside this crate's manifest.
+//! JSON. `dsc-ps-module manifest` prints the resource manifest dsc discovers
+//! it by.
 
 use dotfiles_dsc_install::digest::Digest;
 use dotfiles_dsc_install::fetch;
@@ -58,8 +59,9 @@ impl Effects for Live {
 }
 
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run(
+    dotfiles_dsc_resource::run_with_manifest(
         "dsc-ps-module",
+        env!("CARGO_PKG_VERSION"),
         &PSModule::new(Live),
         dotfiles_dsc_resource::render_chain,
     )

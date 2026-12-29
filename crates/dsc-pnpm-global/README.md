@@ -4,9 +4,9 @@ The `Dotfiles/PnpmGlobal` [DSC v3](https://learn.microsoft.com/powershell/dsc/ov
 
 ## Manifest and binary
 
-`dsc-pnpm-global.dsc.resource.json` is the resource manifest, and the binary is the executable it names. `install:binaries` installs both side by side, and `dsc-apply` puts that directory on the PATH it hands `dsc`. The command-line contract comes from `dotfiles-dsc-resource`.
+`dsc-pnpm-global manifest` prints the resource manifest, which names the binary as its executable. `install:binaries` writes it beside the binary, and `dsc-apply` puts that directory on the PATH it hands `dsc`. The command-line contract comes from `dotfiles-dsc-resource`.
 
-The manifest's embedded schema and the `Instance` struct in `src/instance.rs` describe the same properties, so a change to one needs the other. The struct rejects unknown properties. `set` declares `handlesExist` and `implementsPretest`: it runs `pnpm add` only when a package is missing or at another version, and `pnpm remove` only when a package of an instance with `_exist: false` is installed.
+The manifest's embedded schema is generated from the `Instance` struct in `src/instance.rs`, so the struct's doc comments are the properties' descriptions. `tests/snapshots/` holds what the binary prints. The struct rejects unknown properties. `set` declares `handlesExist` and `implementsPretest`: it runs `pnpm add` only when a package is missing or at another version, and `pnpm remove` only when a package of an instance with `_exist: false` is installed.
 
 The schema names `_exist` by the `$ref` DSC's manifest schema requires, and bundles the schema it names under `$defs`, since dsc can't resolve its own canonical schemas yet ([PowerShell/DSC#1033](https://github.com/PowerShell/DSC/issues/1033)). Whether a package needs a `version` depends on `_exist`, which the schema leaves to the binary: dsc validates the state the resource reports too, and an instance with `_exist: false` whose packages are still installed reports `_exist` true with no versions.
 

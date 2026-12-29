@@ -2,7 +2,7 @@
 
 Keeps a directory holding one symbolic link per qualifying child of a source directory, such as the agent skills in a clone. It finds the children when it runs, so a child added to or removed from the source is linked or pruned on the next apply without a change to the document.
 
-Its properties and what `get` and `test` report, `links`, `missing`, `stale` and `blocked`, are described by the schema embedded in [`dsc-symlink-list.dsc.resource.json`](../dsc-symlink-list.dsc.resource.json), which `dsc resource schema --resource Dotfiles/SymlinkList` prints.
+Its properties and what `get` and `test` report, `links`, `missing`, `stale` and `blocked`, are described by the schema embedded in its manifest, which [the manifest's snapshot](../tests/snapshots/list__prints_its_manifest.snap) holds and `dsc resource schema --resource Dotfiles/SymlinkList` prints.
 
 ## Example
 

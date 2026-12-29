@@ -4,40 +4,68 @@
 use crate::error::Error;
 use crate::release;
 use dotfiles_dsc_install::unpack::{self, Unpack};
+use dotfiles_dsc_resource::{Exist, InDesiredState};
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use std::time::Duration;
 
 /// One instance of the resource, as dsc passes it and as it's reported back.
-#[derive(Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[derive(Debug, PartialEq, Eq, Deserialize, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[schemars(
+    title = "GitHub release asset",
+    extend("not" = {"required": ["executable", "stripComponents"]})
+)]
 pub struct Instance {
+    /// The repository, as owner/name.
+    #[schemars(regex(pattern = r"^[^/]+/[^/]+$"))]
     pub(crate) repo: String,
+    /// The release's tag. A rolling tag such as nightly is followed as its
+    /// asset changes.
+    #[schemars(length(min = 1))]
     pub(crate) tag: String,
+    /// The name of the release asset, a zip or tarball.
+    #[schemars(length(min = 1))]
     pub(crate) asset: String,
+    /// The directory to extract the asset into.
+    #[schemars(length(min = 1))]
     pub(crate) path: PathBuf,
+    /// How many leading components to drop from each path in the archive, as
+    /// tar's --strip-components.
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(extend("default" = 0))]
     pub(crate) strip_components: Option<u32>,
+    /// Install the asset as it is, an executable with this name, rather than
+    /// extract it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(length(min = 1))]
     pub(crate) executable: Option<String>,
+    /// Whether to refuse a release GitHub doesn't report as immutable. Turn it
+    /// off for a rolling tag such as nightly.
     #[serde(default = "dotfiles_dsc_resource::default_true")]
     pub(crate) require_immutable: bool,
+    /// How long GitHub's confirmation of a mutable release's build stands
+    /// before set asks again, as a duration such as 1d or 12h. Without it,
+    /// set asks on every run.
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(length(min = 1))]
     pub(crate) check_every: Option<String>,
-    #[serde(rename = "_exist", default = "dotfiles_dsc_resource::default_true")]
-    pub(crate) exist: bool,
-    /// The sha256 the asset must match. When set, only that exact build is
-    /// installed, even from a release whose assets could be replaced. In what
-    /// the resource reports back, it's the sha256 of the installed build, so
-    /// an update shows up as a change.
+    #[serde(rename = "_exist", default)]
+    pub(crate) exist: Exist,
+    /// The sha256 the asset must match, in hex, with or without GitHub's
+    /// sha256: prefix. When set, only that exact build is installed, and
+    /// GitHub isn't asked again once it is. In output, the sha256 of the
+    /// installed asset, so an update shows up as a change.
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(regex(pattern = r"^(sha256:)?[0-9a-fA-F]{64}$"))]
     pub(crate) digest: Option<String>,
     #[serde(
         rename = "_inDesiredState",
         default,
         skip_serializing_if = "Option::is_none"
     )]
-    pub(crate) in_desired_state: Option<bool>,
+    pub(crate) in_desired_state: Option<InDesiredState>,
 }
 
 impl Instance {
@@ -57,9 +85,9 @@ impl Instance {
             executable: self.executable.clone(),
             require_immutable: self.require_immutable,
             check_every: self.check_every.clone(),
-            exist: digest.is_some(),
+            exist: Exist(digest.is_some()),
             digest,
-            in_desired_state,
+            in_desired_state: in_desired_state.map(InDesiredState),
         }
     }
 

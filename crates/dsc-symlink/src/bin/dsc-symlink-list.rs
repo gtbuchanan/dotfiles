@@ -1,7 +1,8 @@
 //! `dsc-symlink-list`: the `Dotfiles/SymlinkList` DSC resource, which keeps a
-//! directory holding one link per qualifying child of a source directory.
-//! dsc runs it per instance as `get`, `test` or `set`, passing the instance as
-//! JSON; see dsc-symlink-list.dsc.resource.json beside this crate's manifest.
+//! directory holding one link per qualifying child of a source directory. dsc
+//! runs it per instance as `get`, `test` or `set`, passing the instance as
+//! JSON. `dsc-symlink-list manifest` prints the resource manifest dsc
+//! discovers it by.
 
 use dotfiles_dsc_resource::Log;
 use dotfiles_dsc_symlink::error::Error;
@@ -74,8 +75,9 @@ impl list::effects::Effects for Live {
 }
 
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run(
+    dotfiles_dsc_resource::run_with_manifest(
         NAME,
+        env!("CARGO_PKG_VERSION"),
         &SymlinkList::new(Live),
         dotfiles_dsc_resource::render_chain,
     )

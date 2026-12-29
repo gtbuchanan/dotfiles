@@ -1,8 +1,9 @@
-//! `dsc-github-release-asset`: the `Dotfiles/GitHubReleaseAsset` DSC
-//! resource, which keeps one release asset's archive extracted into a
-//! directory, at the build GitHub currently serves under its tag. dsc runs it
-//! per instance as `get`, `test` or `set`, passing the instance as JSON; see
-//! dsc-github-release-asset.dsc.resource.json beside this crate's manifest.
+//! `dsc-github-release-asset`: the `Dotfiles/GitHubReleaseAsset` DSC resource,
+//! which keeps one release asset's archive extracted into a directory, at the
+//! build GitHub currently serves under its tag. dsc runs it per instance as
+//! `get`, `test` or `set`, passing the instance as JSON.
+//! `dsc-github-release-asset manifest` prints the resource manifest dsc
+//! discovers it by.
 
 mod fetch;
 
@@ -78,8 +79,9 @@ impl Effects for Live {
 }
 
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run(
+    dotfiles_dsc_resource::run_with_manifest(
         NAME,
+        env!("CARGO_PKG_VERSION"),
         &GitHubReleaseAsset::new(Live),
         dotfiles_dsc_resource::render_chain,
     )

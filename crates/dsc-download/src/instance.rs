@@ -4,35 +4,61 @@
 use crate::error::Error;
 use crate::source::{self, Source};
 use dotfiles_dsc_install::unpack::{self, Unpack};
+use dotfiles_dsc_resource::{Exist, InDesiredState};
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
 /// One instance of the resource, as dsc passes it and as it's reported back.
-#[derive(Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[derive(Debug, PartialEq, Eq, Deserialize, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[schemars(
+    title = "Download",
+    extend(
+        "oneOf" = [{"required": ["sha256"]}, {"required": ["checksums"]}],
+        "not" = {"required": ["executable", "stripComponents"]},
+    )
+)]
 pub struct Instance {
+    /// The URL to download. The install follows it: a new URL, such as one
+    /// naming another version, downloads again.
+    #[schemars(length(min = 1))]
     pub(crate) url: String,
+    /// The directory to install the download into.
+    #[schemars(length(min = 1))]
     pub(crate) path: PathBuf,
+    /// The download's sha256, as hex.
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(regex(pattern = r"^[0-9A-Fa-f]{64}$"))]
     pub(crate) sha256: Option<String>,
+    /// The URL of a sums file that publishes the download's sha256 under its
+    /// file name, the last segment of url's path.
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(length(min = 1))]
     pub(crate) checksums: Option<String>,
+    /// How many leading components to drop from each path in the archive, as
+    /// tar's --strip-components.
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(extend("default" = 0))]
     pub(crate) strip_components: Option<u32>,
+    /// Install the download as it is, an executable with this name, rather
+    /// than extract it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(length(min = 1))]
     pub(crate) executable: Option<String>,
-    #[serde(rename = "_exist", default = "dotfiles_dsc_resource::default_true")]
-    pub(crate) exist: bool,
-    /// Reported, never asked for: the sha256 of the installed download, so a
+    #[serde(rename = "_exist", default)]
+    pub(crate) exist: Exist,
+    /// The sha256 of the installed download. Reported, never asked for, so a
     /// set that updates it shows as a change.
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(extend("readOnly" = true))]
     pub(crate) digest: Option<String>,
     #[serde(
         rename = "_inDesiredState",
         default,
         skip_serializing_if = "Option::is_none"
     )]
-    pub(crate) in_desired_state: Option<bool>,
+    pub(crate) in_desired_state: Option<InDesiredState>,
 }
 
 impl Instance {
@@ -50,9 +76,9 @@ impl Instance {
             checksums: self.checksums.clone(),
             strip_components: self.strip_components,
             executable: self.executable.clone(),
-            exist: digest.is_some(),
+            exist: Exist(digest.is_some()),
             digest,
-            in_desired_state,
+            in_desired_state: in_desired_state.map(InDesiredState),
         }
     }
 
