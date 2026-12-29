@@ -196,21 +196,12 @@ fn parse<T: DeserializeOwned>(input: &str) -> Result<T, String> {
     serde_json::from_str(input).map_err(|error| format!("invalid instance: {error}"))
 }
 
-/// A serde `default` of true, for a property such as `_exist` that DSC
-/// treats as true when an instance leaves it out:
+/// A serde `default` of true, for a property an instance turns off by
+/// passing false:
 /// `#[serde(default = "dotfiles_dsc_resource::default_true")]`.
 #[must_use]
 pub const fn default_true() -> bool {
     true
-}
-
-/// A serde `skip_serializing_if` that leaves out a property at true, its
-/// default, so `_exist` is reported only when it's false:
-/// `#[serde(skip_serializing_if = "dotfiles_dsc_resource::is_true")]`.
-/// It takes a reference because serde passes one.
-#[must_use]
-pub const fn is_true(value: &bool) -> bool {
-    *value
 }
 
 /// `error` and each error beneath it through `source`, joined by `: `, so
