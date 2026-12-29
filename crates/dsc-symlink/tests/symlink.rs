@@ -98,3 +98,13 @@ fn refuses_to_replace_a_directory() {
         "{stderr}"
     );
 }
+
+#[test]
+fn prints_its_manifest() {
+    let sandbox = Sandbox::new();
+    let output = sandbox.output(Command::new(env!("CARGO_BIN_EXE_dsc-symlink")).arg("manifest"));
+    let manifest: serde_json::Value =
+        serde_json::from_slice(&output.stdout).expect("the manifest as JSON");
+    // The crate's version is redacted so a release doesn't rewrite the snapshot.
+    insta::assert_json_snapshot!(manifest, {".version" => "[version]"});
+}

@@ -8,6 +8,13 @@ use clap::{CommandFactory, FromArgMatches, Parser, Subcommand};
 use serde::{Serialize, de::DeserializeOwned};
 use std::process::ExitCode;
 
+pub mod manifest;
+
+pub use manifest::Manifest;
+pub use properties::{Exist, InDesiredState};
+
+mod properties;
+
 #[derive(Parser)]
 struct Args {
     #[command(subcommand)]
@@ -31,6 +38,8 @@ enum Operation {
         #[arg(long)]
         input: String,
     },
+    /// Prints the resource manifest dsc discovers the resource by
+    Manifest,
 }
 
 /// A DSC resource's operations on one instance. Each returns the state to
@@ -72,30 +81,59 @@ pub fn run<R: Resource>(
     resource: &R,
     render_error: fn(&R::Error) -> String,
 ) -> ExitCode {
+    dispatch(name, resource, render_error, || {
+        Err("has no generated manifest: its manifest is checked in beside its crate".to_owned())
+    })
+}
+
+/// `run` for a resource that generates its manifest, which the `manifest`
+/// subcommand prints for the binary `name` at `version`, the resource
+/// crate's `CARGO_PKG_VERSION`.
+pub fn run_with_manifest<R: Manifest>(
+    name: &'static str,
+    version: &'static str,
+    resource: &R,
+    render_error: fn(&R::Error) -> String,
+) -> ExitCode {
+    dispatch(name, resource, render_error, || {
+        Ok(manifest::manifest::<R>(name, version))
+    })
+}
+
+fn dispatch<R: Resource>(
+    name: &'static str,
+    resource: &R,
+    render_error: fn(&R::Error) -> String,
+    manifest: impl FnOnce() -> Result<serde_json::Value, String>,
+) -> ExitCode {
     let matches = Args::command().name(name).get_matches();
     let operation = Args::from_arg_matches(&matches)
         .unwrap_or_else(|error| error.exit())
         .operation;
-    let reported = match operation {
-        Operation::Get { input } => parse(&input).and_then(|instance| {
-            resource
-                .get(&instance)
-                .map_err(|error| render_error(&error))
-        }),
-        Operation::Test { input } => parse(&input).and_then(|instance| {
-            resource
-                .test(&instance)
-                .map_err(|error| render_error(&error))
-        }),
-        Operation::Set { input } => parse(&input).and_then(|instance| {
-            resource
-                .set(&instance)
-                .map_err(|error| render_error(&error))
+    let state = |reported: Result<R::Instance, R::Error>| {
+        reported
+            .map_err(|error| render_error(&error))
+            .and_then(|state| {
+                serde_json::to_string(&state)
+                    .map_err(|error| format!("couldn't report the state: {error}"))
+            })
+    };
+    let printed = match operation {
+        Operation::Get { input } => {
+            parse(&input).and_then(|instance| state(resource.get(&instance)))
+        }
+        Operation::Test { input } => {
+            parse(&input).and_then(|instance| state(resource.test(&instance)))
+        }
+        Operation::Set { input } => {
+            parse(&input).and_then(|instance| state(resource.set(&instance)))
+        }
+        Operation::Manifest => manifest().and_then(|manifest| {
+            serde_json::to_string_pretty(&manifest)
+                .map_err(|error| format!("couldn't print the manifest: {error}"))
         }),
     };
-    match reported.and_then(|state| {
-        serde_json::to_string(&state).map_err(|error| format!("couldn't report the state: {error}"))
-    }) {
+    match printed {
         Ok(json) => {
             println!("{json}");
             ExitCode::SUCCESS

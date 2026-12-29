@@ -2,23 +2,32 @@
 //! it's reported back.
 
 use crate::Found;
+use dotfiles_dsc_resource::{Exist, InDesiredState};
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
 /// One instance of the resource, as dsc passes it and as it's reported back.
-#[derive(Debug, Deserialize, Serialize)]
+#[derive(Debug, Deserialize, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[schemars(title = "Symlink")]
 pub struct Instance {
+    /// The link. set creates its directory.
+    #[schemars(length(min = 1))]
     pub(crate) path: PathBuf,
+    /// What the link points to, stored as given.
+    #[schemars(length(min = 1))]
     pub(crate) target: PathBuf,
-    #[serde(rename = "_exist", default = "dotfiles_dsc_resource::default_true")]
-    pub(crate) exist: bool,
+    /// Whether the link should exist. False removes a link at the path and
+    /// leaves anything that isn't one.
+    #[serde(rename = "_exist", default)]
+    pub(crate) exist: Exist,
     #[serde(
         rename = "_inDesiredState",
         default,
         skip_serializing_if = "Option::is_none"
     )]
-    pub(crate) in_desired_state: Option<bool>,
+    pub(crate) in_desired_state: Option<InDesiredState>,
 }
 
 impl Instance {
@@ -34,8 +43,8 @@ impl Instance {
         Self {
             path: self.path.clone(),
             target,
-            exist,
-            in_desired_state,
+            exist: Exist(exist),
+            in_desired_state: in_desired_state.map(InDesiredState),
         }
     }
 }

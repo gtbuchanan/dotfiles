@@ -137,10 +137,19 @@ for entry in "${crates[@]}"; do
   fi
   mv -f "$dest.new" "$dest"
   rm -f "$dest.old-$$" 2>/dev/null || true
-  # A DSC resource is only found through its manifest, beside the binary.
-  for manifest in "crates/${crate#dotfiles-}"/*.dsc.resource.json; do
+  # A DSC resource is only found through its manifest, beside the binary. The
+  # resources are the dsc-* binaries but dsc-apply, and each prints its own
+  # manifest unless its crate still checks one in.
+  case "$bin" in
+  dsc-apply) ;;
+  dsc-*)
+    manifest="crates/${crate#dotfiles-}/$bin.dsc.resource.json"
     if [ -e "$manifest" ]; then
       install -m 644 "$manifest" "$HOME/$dir/"
+    else
+      "$dest" manifest >"$HOME/$dir/$bin.dsc.resource.json.new"
+      mv -f "$HOME/$dir/$bin.dsc.resource.json.new" "$HOME/$dir/$bin.dsc.resource.json"
     fi
-  done
+    ;;
+  esac
 done

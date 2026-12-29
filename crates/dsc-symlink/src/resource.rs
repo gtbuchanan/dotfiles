@@ -7,7 +7,7 @@ use crate::error::Error;
 use crate::in_desired_state;
 use crate::instance::Instance;
 use crate::plan::{self, Step};
-use dotfiles_dsc_resource::Resource;
+use dotfiles_dsc_resource::{Manifest, Resource};
 
 /// The resource: one symbolic link, as `Instance` describes, reaching it
 /// through `effects`.
@@ -32,7 +32,7 @@ impl<E: Effects> Resource for Symlink<E> {
 
     fn test(&self, instance: &Instance) -> Result<Instance, Error> {
         let found = self.effects.find(&instance.path)?;
-        let settled = in_desired_state(instance.exist, &found, &instance.target);
+        let settled = in_desired_state(instance.exist.0, &found, &instance.target);
         Ok(instance.report(found, Some(settled)))
     }
 
@@ -45,6 +45,13 @@ impl<E: Effects> Resource for Symlink<E> {
         }
         self.get(instance)
     }
+}
+
+impl<E: Effects> Manifest for Symlink<E> {
+    const TYPE: &'static str = "Dotfiles/Symlink";
+    const DESCRIPTION: &'static str = "One symbolic link, pointing at a target.";
+    const HANDLES_EXIST: bool = true;
+    const IMPLEMENTS_PRETEST: bool = true;
 }
 
 #[cfg(test)]

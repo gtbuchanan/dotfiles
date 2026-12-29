@@ -1,7 +1,7 @@
 //! `dsc-symlink`: the `Dotfiles/Symlink` DSC resource, which owns one
 //! symbolic link. dsc runs it per instance as `get`, `test` or `set`, passing
-//! the instance as JSON; see dsc-symlink.dsc.resource.json beside this
-//! crate's manifest.
+//! the instance as JSON. `dsc-symlink manifest` prints the resource manifest
+//! dsc discovers it by.
 
 use dotfiles_dsc_symlink::effects::Effects;
 use dotfiles_dsc_symlink::error::Error;
@@ -28,8 +28,9 @@ impl Effects for Live {
 }
 
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run(
+    dotfiles_dsc_resource::run_with_manifest(
         "dsc-symlink",
+        env!("CARGO_PKG_VERSION"),
         &Symlink::new(Live),
         dotfiles_dsc_resource::render_chain,
     )

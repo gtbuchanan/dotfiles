@@ -172,6 +172,7 @@ second, and Termux has no elevation prompt to spare.
 
 Where DSC ships no resource that fits, the repo builds its own as a crate,
 installed by `install:binaries` beside `dsc-apply` with its
-`*.dsc.resource.json` manifest. [`dsc-apply`](../crates/dsc-apply/README.md#path-the-child-dsc-receives)
+`*.dsc.resource.json` manifest, which the binary's `manifest` subcommand
+prints, or which is checked in beside a crate not yet generating it. [`dsc-apply`](../crates/dsc-apply/README.md#path-the-child-dsc-receives)
 puts their directory on the PATH it hands `dsc`. The File Map links each
 resource's README.

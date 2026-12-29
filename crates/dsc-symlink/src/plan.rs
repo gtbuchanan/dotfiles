@@ -16,9 +16,9 @@ pub(crate) enum Step {
 
 /// The step that brings what was `found` at `instance`'s path to it.
 pub(crate) fn step(instance: &Instance, found: &Found) -> Step {
-    if in_desired_state(instance.exist, found, &instance.target) {
+    if in_desired_state(instance.exist.0, found, &instance.target) {
         Step::Keep
-    } else if instance.exist {
+    } else if instance.exist.0 {
         Step::Create
     } else {
         Step::Remove

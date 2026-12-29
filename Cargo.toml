@@ -29,8 +29,10 @@ getrandom = "0.4.3"
 gtbuchanan-test-utils = "0.1.0"
 hex = "0.4.3"
 humantime = "2.4.0"
+insta = { version = "1.49.0", features = ["json", "redactions"] }
 libc = "0.2.191"
 roxmltree = "0.20.0"
+schemars = "1.2.3"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
 sha2 = "0.11.3"
