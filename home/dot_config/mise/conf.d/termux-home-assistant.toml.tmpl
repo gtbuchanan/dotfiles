@@ -6,11 +6,19 @@
        doesn't build on Android. The entry is copied from home-assistant.toml at
        apply time, so Renovate's bump there reaches it.
 
-       It lives here rather than as an option on that entry because mise
-       locks no graph for a tool with uvx_args, and lock:global skips .tmpl
-       fragments. See docs/mise.md. */ -}}
+       The constraint holds Termux to the lock, but a relock can still take
+       a release that doesn't build: regex 2026.12.32 calls timespec_get,
+       which bionic declares only from API 29, and Termux's clang targets
+       API 24. CFLAGS raises the target for this install's builds alone.
+
+       Both live here rather than as options on that entry because mise
+       locks no graph for a tool with uvx_args or install_env, and
+       lock:global skips .tmpl fragments. See docs/mise.md, and
+       https://github.com/jdx/mise/discussions/17882 for the mise option
+       that would retire this. */ -}}
 {{- $tools := (include "dot_config/mise/conf.d/home-assistant.toml" | fromToml).tools -}}
 {{- $tool := index $tools "pipx:homeassistant-cli" -}}
 {{- $constraints := joinPath .chezmoi.homeDir ".config/mise/constraints/pipx-homeassistant-cli.txt" -}}
 {{- $_ := set $tool "uvx_args" (printf "--constraint %s" $constraints) -}}
+{{- $_ := set $tool "install_env" (dict "CFLAGS" "--target=aarch64-linux-android29") -}}
 {{ dict "tools" (dict "pipx:homeassistant-cli" $tool) | toToml -}}

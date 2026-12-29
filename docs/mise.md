@@ -266,9 +266,15 @@ gains later may not build on Android.
 copies the tool's entry from `home-assistant.toml`, which it overrides by
 sorting later, and adds `uvx_args` naming a uv constraints file that
 [a template](../home/dot_config/mise/constraints/pipx-homeassistant-cli.txt.tmpl)
-writes from the locked graph. The option can't sit on `home-assistant.toml`'s
-entry: mise locks no graph for a tool with `uvx_args`, and `lock:global`
-skips `.tmpl` fragments, so the copy stays out of the lock.
+writes from the locked graph. It also sets `install_env` CFLAGS that raise the
+build target from Termux's API 24 to API 29, so a relock that takes a native
+release calling a newer bionic function, as `regex` 2026.12.32 does with
+`timespec_get`, still builds. Neither option can sit on `home-assistant.toml`'s
+entry: mise locks no graph for a tool with `uvx_args` or `install_env`, and
+`lock:global` skips `.tmpl` fragments, so the copy stays out of the lock.
+A pypi option to build named sdists in a locked install
+([jdx/mise#17882](https://github.com/jdx/mise/discussions/17882)) would let
+Termux deploy the lock and retire both templates.
 
 `mise run lock:global` still works on Termux for every pin except a new
 `pipx:` version. mise stores a `pipx:` graph only after checking that the
