@@ -1,7 +1,7 @@
 //! The cost segment, and a render's quiet stderr.
 
 use crate::support::{CAP, SEP, payload, render, run, visible};
-use dotfiles_test_utils::Sandbox;
+use gtbuchanan_test_utils::Sandbox;
 
 #[test]
 fn cost_is_rendered_when_asked_for() {

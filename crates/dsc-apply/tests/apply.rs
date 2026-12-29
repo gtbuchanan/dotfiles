@@ -2,7 +2,7 @@
 //! it reports, and how it exits. The decisions behind them are covered by the
 //! unit tests.
 
-use dotfiles_test_utils::Sandbox;
+use gtbuchanan_test_utils::Sandbox;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 

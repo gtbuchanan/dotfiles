@@ -4,7 +4,7 @@
 //! stub; on Windows no test writes, since that would change the registry
 //! of whatever machine runs the suite.
 
-use dotfiles_test_utils::Sandbox;
+use gtbuchanan_test_utils::Sandbox;
 use std::process::{Command, Output};
 
 /// An instance making the fonts in the sandbox's `fonts` available, with

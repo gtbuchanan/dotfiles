@@ -4,7 +4,7 @@
 //! exit code is one byte, so winget's "nothing installed" code can't be
 //! stubbed: the library's tests cover what it means.
 
-use dotfiles_test_utils::Sandbox;
+use gtbuchanan_test_utils::Sandbox;
 use std::process::{Command, Output};
 
 const WINGET: &str = "bin/winget";

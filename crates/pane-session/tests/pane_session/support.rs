@@ -1,7 +1,7 @@
 //! The sandboxed home pane-session runs against, and the helpers that run
 //! it as Claude Code's hooks and `ccr` do.
 
-use dotfiles_test_utils::Sandbox;
+use gtbuchanan_test_utils::Sandbox;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 

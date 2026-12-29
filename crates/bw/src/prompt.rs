@@ -105,7 +105,7 @@ impl Prompts for Desktop {
 #[cfg(test)]
 mod tests {
     use super::{Desktop, Fingerprint, Prompts, Proof, Termux};
-    use dotfiles_test_utils::Sandbox;
+    use gtbuchanan_test_utils::Sandbox;
 
     #[test]
     fn uses_a_cached_session_without_a_prompt_from_the_desktop_app() {

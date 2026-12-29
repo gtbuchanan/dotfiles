@@ -5,7 +5,7 @@
 //! everything unprivileged runs for real against the VM's home.
 
 use crate::support::{PUBKEY, fixture, home, lines, run, run_with, write};
-use dotfiles_test_utils::Sandbox;
+use gtbuchanan_test_utils::Sandbox;
 use std::process::Command;
 
 /// Runs the command bootstrap copied as the VM would, with its own home and

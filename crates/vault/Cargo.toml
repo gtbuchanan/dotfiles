@@ -26,7 +26,7 @@ windows-sys = { workspace = true, features = [
 ] }
 
 [dev-dependencies]
-dotfiles-test-utils.workspace = true
+gtbuchanan-test-utils.workspace = true
 
 [lints]
 workspace = true

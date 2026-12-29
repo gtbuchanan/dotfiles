@@ -2,7 +2,7 @@
 //! `grun` on PATH: what the binary wires together, while the library's
 //! tests drive each decision through a fake machine and grun.
 
-use dotfiles_test_utils::Sandbox;
+use gtbuchanan_test_utils::Sandbox;
 use std::process::{Command, Output};
 
 /// An instance naming the file `tool` in `sandbox`.

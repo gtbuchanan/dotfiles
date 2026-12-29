@@ -2,7 +2,7 @@
 //! sandbox and a stub `claude` on PATH: what the binary wires together,
 //! while the library's tests drive each decision through a fake Claude.
 
-use dotfiles_test_utils::Sandbox;
+use gtbuchanan_test_utils::Sandbox;
 use std::process::{Command, Output};
 
 const INSTANCE: &str = r#"{"name":"docs","server":{"type":"http","url":"https://x"}}"#;

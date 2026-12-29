@@ -5,7 +5,7 @@
 //! the sandbox ends any mount a test left running.
 
 use crate::support::{TERMINAL_ACTIVITY, fixture, home, lines, run_with, touch, write};
-use dotfiles_test_utils::Sandbox;
+use gtbuchanan_test_utils::Sandbox;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 use std::time::{Duration, Instant};

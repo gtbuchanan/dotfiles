@@ -2,7 +2,7 @@
 //! wires together, while the library's tests drive each decision through a
 //! link held in memory.
 
-use dotfiles_test_utils::Sandbox;
+use gtbuchanan_test_utils::Sandbox;
 use std::process::{Command, Output};
 
 /// Runs `operation` on `instance`, which `serde_json` writes.
@@ -36,7 +36,7 @@ fn reports_no_shortcuts_off_windows() {
 #[cfg(windows)]
 mod windows {
     use super::run;
-    use dotfiles_test_utils::Sandbox;
+    use gtbuchanan_test_utils::Sandbox;
     use serde_json::{Value, json};
 
     /// A link in a directory that doesn't exist yet, to a target that does,

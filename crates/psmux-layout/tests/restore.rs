@@ -3,7 +3,7 @@
 //! it reaches the server and reads the layout.
 #![cfg(unix)]
 
-use dotfiles_test_utils::Sandbox;
+use gtbuchanan_test_utils::Sandbox;
 use std::process::Command;
 
 /// A psmux stub that logs each call's arguments, one call per line, and

@@ -282,7 +282,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn finds_an_installed_mise_shim() {
-        let sandbox = dotfiles_test_utils::Sandbox::new();
+        let sandbox = gtbuchanan_test_utils::Sandbox::new();
         sandbox.stub("home/.local/share/mise/shims/logcli", "exit 0\n");
         assert_eq!(
             mise_shim(&sandbox.root().join("home"), "logcli"),
@@ -293,14 +293,14 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn has_no_shim_for_a_tool_mise_has_not_installed() {
-        let sandbox = dotfiles_test_utils::Sandbox::new();
+        let sandbox = gtbuchanan_test_utils::Sandbox::new();
         assert_eq!(mise_shim(&sandbox.root().join("home"), "logcli"), None);
     }
 
     #[cfg(unix)]
     #[test]
     fn has_no_shim_that_is_not_executable() {
-        let sandbox = dotfiles_test_utils::Sandbox::new();
+        let sandbox = gtbuchanan_test_utils::Sandbox::new();
         let shim = sandbox.root().join("home/.local/share/mise/shims/logcli");
         std::fs::create_dir_all(shim.parent().unwrap()).unwrap();
         std::fs::write(&shim, "").unwrap();
@@ -310,7 +310,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn runs_a_tool_through_the_proxy_script() {
-        let sandbox = dotfiles_test_utils::Sandbox::new();
+        let sandbox = gtbuchanan_test_utils::Sandbox::new();
         let _ = sandbox.recording_stub("home/.local/lib/termux-proxy-exec", "exit 0\n");
 
         let _ = sandbox.output(proxied(&sandbox.root().join("home"), "logcli").arg("query"));
@@ -351,7 +351,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn reads_the_socket_the_agent_script_exports() {
-        let sandbox = dotfiles_test_utils::Sandbox::new();
+        let sandbox = gtbuchanan_test_utils::Sandbox::new();
         let script = sandbox.root().join("prefix/libexec/source-ssh-agent.sh");
         std::fs::create_dir_all(script.parent().unwrap()).unwrap();
         std::fs::write(&script, "export SSH_AUTH_SOCK=/run/agent.socket\n").unwrap();
@@ -365,7 +365,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn has_no_socket_without_the_agent_script() {
-        let sandbox = dotfiles_test_utils::Sandbox::new();
+        let sandbox = gtbuchanan_test_utils::Sandbox::new();
         assert_eq!(
             sandbox.spawning(|| ssh_agent_socket(&sandbox.root().join("prefix"))),
             None
@@ -377,7 +377,7 @@ mod tests {
      * open for writing, and its exec fails with ETXTBSY. */
     #[cfg(unix)]
     fn sh(script: &str) -> ExitStatus {
-        dotfiles_test_utils::Sandbox::new().spawning(|| {
+        gtbuchanan_test_utils::Sandbox::new().spawning(|| {
             std::process::Command::new("sh")
                 .args(["-c", script])
                 .status()

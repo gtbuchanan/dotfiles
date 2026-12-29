@@ -1,7 +1,7 @@
 //! Runs the built guard as an agent's hook does: a tool-call payload on
 //! stdin, a decision or silence on stdout.
 
-use dotfiles_test_utils::Sandbox;
+use gtbuchanan_test_utils::Sandbox;
 use std::process::{Command, Output};
 
 fn payload(command: &str) -> String {

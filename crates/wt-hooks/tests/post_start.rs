@@ -3,7 +3,7 @@
 //! absent. Which setup it picks is covered by the unit tests; these cover the
 //! probes and the commands they lead to.
 
-use dotfiles_test_utils::Sandbox;
+use gtbuchanan_test_utils::Sandbox;
 use std::process::{Command, Output};
 
 /// The one question the hook asks gh about pull request 7.

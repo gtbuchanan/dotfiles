@@ -3,7 +3,7 @@
 //! together, while the library's tests drive each decision through a fake
 //! GitHub.
 
-use dotfiles_test_utils::Sandbox;
+use gtbuchanan_test_utils::Sandbox;
 use std::fs;
 use std::path::Path;
 use std::process::{Command, Output};

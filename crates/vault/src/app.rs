@@ -123,7 +123,7 @@ mod tests {
     use crate::profile::Profile;
     use crate::store::Store;
     use crate::store::fake::{FakeStore, store};
-    use dotfiles_test_utils::Sandbox;
+    use gtbuchanan_test_utils::Sandbox;
     use std::collections::HashMap;
 
     const ITEMS: &str = r#"[{"name":"Home","login":{"uris":[{"uri":"https://home.example"}]},

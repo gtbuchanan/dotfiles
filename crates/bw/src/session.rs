@@ -153,7 +153,7 @@ impl Session<'_> {
 #[cfg(test)]
 mod tests {
     use crate::fake::{FakeBw, FakePrompts, FakeStore, IDLE, NOW, bw, prompts, session, store};
-    use dotfiles_test_utils::Sandbox;
+    use gtbuchanan_test_utils::Sandbox;
 
     fn key(session: &crate::session::Session) -> Result<String, String> {
         session.key(&mut std::io::sink())

@@ -1440,40 +1440,6 @@
         "lint:eslint"
       ]
     },
-    "dotfiles-test-utils#build": {
-      "cache": true,
-      "command": [
-        "cargo",
-        "build",
-        "--release",
-        "--locked",
-        "--package=dotfiles-test-utils"
-      ],
-      "dependsOn": [
-        "check",
-        "test:slow"
-      ],
-      "outputs": [
-        "$TURBO_ROOT$/dist/target/release/test-stub",
-        "$TURBO_ROOT$/dist/target/release/test-stub.exe"
-      ]
-    },
-    "dotfiles-test-utils#lint": {
-      "cache": true,
-      "command": [
-        "cargo",
-        "clippy",
-        "--package=dotfiles-test-utils",
-        "--locked",
-        "--all-targets",
-        "--",
-        "-D",
-        "warnings"
-      ],
-      "dependsOn": [
-        "lint:eslint"
-      ]
-    },
     "dotfiles-vault#build": {
       "cache": true,
       "command": [

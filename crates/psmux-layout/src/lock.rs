@@ -94,7 +94,7 @@ mod tests {
         drop(hold(&path));
         assert!(hold(&path).is_some());
     }
-    use dotfiles_test_utils::Sandbox;
+    use gtbuchanan_test_utils::Sandbox;
     use std::fs::File;
 
     #[test]

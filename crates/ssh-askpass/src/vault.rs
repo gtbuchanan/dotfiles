@@ -49,8 +49,8 @@ impl Passwords for VaultPasswords {
 mod tests {
     use super::VaultPasswords;
     use crate::app::Passwords;
-    use dotfiles_test_utils::Sandbox;
     use dotfiles_vault::bw::Vault;
+    use gtbuchanan_test_utils::Sandbox;
 
     /* Native stubs for the bw wrapper, bw and ssh. The wrapper prints a
      * session unless `locked`; bw prints `items` for every call, which the

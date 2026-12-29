@@ -2,7 +2,7 @@
 //! hass-cli isn't installed. Every other run resolves the credential from the
 //! real store, so the environment it builds is tested in the library instead.
 
-use dotfiles_test_utils::Sandbox;
+use gtbuchanan_test_utils::Sandbox;
 use std::process::{Command, Output};
 
 /* Termux finds mise's shim under HOME. */

@@ -2,7 +2,7 @@
 //! the binary wires together, while the library's tests drive each decision
 //! through a directory held in memory.
 
-use dotfiles_test_utils::Sandbox;
+use gtbuchanan_test_utils::Sandbox;
 use std::fs;
 use std::process::{Command, Output};
 

@@ -1,7 +1,7 @@
 //! The agent subcommand, and a payload that isn't one.
 
 use crate::support::{CAP, run, visible};
-use dotfiles_test_utils::Sandbox;
+use gtbuchanan_test_utils::Sandbox;
 use std::process::Command;
 
 /// The statusline run with `args` alone, and an empty stdin.

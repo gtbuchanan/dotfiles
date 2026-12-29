@@ -2,7 +2,7 @@
 //! platform can run one. What it does with the rows is covered by the unit
 //! tests; these cover how it reaches the server and takes its turn.
 
-use dotfiles_test_utils::Sandbox;
+use gtbuchanan_test_utils::Sandbox;
 use std::process::Command;
 
 fn snapshot(sandbox: &Sandbox) -> Command {
@@ -69,7 +69,7 @@ fn writes_nothing_without_psmux() {
 #[cfg(unix)]
 mod with_a_stub {
     use super::snapshot;
-    use dotfiles_test_utils::Sandbox;
+    use gtbuchanan_test_utils::Sandbox;
 
     /// A psmux stub that prints `rows` for a `list-panes` reached through
     /// `address`, the arguments ahead of the command, and fails anything

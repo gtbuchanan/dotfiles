@@ -4,7 +4,7 @@
 //! change: the tests check what it ran, and the library's tests cover what
 //! the installer's exit codes mean.
 
-use dotfiles_test_utils::Sandbox;
+use gtbuchanan_test_utils::Sandbox;
 use std::process::{Command, Output};
 
 const VSWHERE: &str = "Microsoft Visual Studio/Installer/vswhere";

@@ -52,7 +52,7 @@ fn subdirectories(dir: &Path) -> impl Iterator<Item = std::ffi::OsString> {
 #[cfg(test)]
 mod tests {
     use super::{mirrored, visual_studio_state};
-    use dotfiles_test_utils::Sandbox;
+    use gtbuchanan_test_utils::Sandbox;
     use std::path::PathBuf;
 
     const NO_FILES: [&str; 0] = [];

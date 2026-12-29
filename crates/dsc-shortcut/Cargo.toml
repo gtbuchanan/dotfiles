@@ -23,7 +23,7 @@ windows = { workspace = true, features = [
 ] }
 
 [dev-dependencies]
-dotfiles-test-utils.workspace = true
+gtbuchanan-test-utils.workspace = true
 serde_json.workspace = true
 tempfile.workspace = true
 

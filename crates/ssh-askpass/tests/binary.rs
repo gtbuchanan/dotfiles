@@ -5,7 +5,7 @@
 //! argument, the answer on stdout and the exit status. Windows' dialogs need
 //! a desktop, so only the vault path, which raises none, runs there.
 
-use dotfiles_test_utils::Sandbox;
+use gtbuchanan_test_utils::Sandbox;
 use std::process::{Command, Output};
 
 const ITEM: &str = r#"[{"login":{"uris":[{"uri":"ssh://sw01"}],"password":"hunter2"}}]"#;

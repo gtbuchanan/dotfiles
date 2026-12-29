@@ -36,7 +36,7 @@ pub fn text(program: &Path, args: &[&str]) -> std::io::Result<Option<String>> {
 #[cfg(test)]
 mod tests {
     use super::{output, text};
-    use dotfiles_test_utils::Sandbox;
+    use gtbuchanan_test_utils::Sandbox;
     use std::process::Command;
 
     #[test]

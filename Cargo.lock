@@ -291,7 +291,7 @@ name = "dotfiles-avf"
 version = "0.0.0"
 dependencies = [
  "dotfiles-termux",
- "dotfiles-test-utils",
+ "gtbuchanan-test-utils",
 ]
 
 [[package]]
@@ -300,8 +300,8 @@ version = "0.0.0"
 dependencies = [
  "ctrlc",
  "dotfiles-termux",
- "dotfiles-test-utils",
  "dotfiles-vault",
+ "gtbuchanan-test-utils",
  "serde",
  "serde_json",
 ]
@@ -317,7 +317,7 @@ dependencies = [
 name = "dotfiles-command-guard"
 version = "0.0.0"
 dependencies = [
- "dotfiles-test-utils",
+ "gtbuchanan-test-utils",
  "serde_json",
 ]
 
@@ -326,7 +326,7 @@ name = "dotfiles-docker"
 version = "0.0.0"
 dependencies = [
  "dotfiles-termux",
- "dotfiles-test-utils",
+ "gtbuchanan-test-utils",
 ]
 
 [[package]]
@@ -334,7 +334,7 @@ name = "dotfiles-dsc-app-alias"
 version = "0.0.0"
 dependencies = [
  "dotfiles-dsc-resource",
- "dotfiles-test-utils",
+ "gtbuchanan-test-utils",
  "serde",
  "serde_json",
  "tempfile",
@@ -347,7 +347,7 @@ name = "dotfiles-dsc-apply"
 version = "0.0.0"
 dependencies = [
  "clap",
- "dotfiles-test-utils",
+ "gtbuchanan-test-utils",
  "serde",
  "serde_json",
  "windows-service",
@@ -358,7 +358,7 @@ name = "dotfiles-dsc-claude-mcp-server"
 version = "0.0.0"
 dependencies = [
  "dotfiles-dsc-resource",
- "dotfiles-test-utils",
+ "gtbuchanan-test-utils",
  "serde",
  "serde_json",
  "thiserror",
@@ -370,7 +370,7 @@ name = "dotfiles-dsc-claude-plugin"
 version = "0.0.0"
 dependencies = [
  "dotfiles-dsc-resource",
- "dotfiles-test-utils",
+ "gtbuchanan-test-utils",
  "serde",
  "serde_json",
  "thiserror",
@@ -383,7 +383,7 @@ version = "0.0.0"
 dependencies = [
  "dotfiles-dsc-install",
  "dotfiles-dsc-resource",
- "dotfiles-test-utils",
+ "gtbuchanan-test-utils",
  "serde",
  "serde_json",
  "tempfile",
@@ -395,7 +395,7 @@ name = "dotfiles-dsc-file-purge"
 version = "0.0.0"
 dependencies = [
  "dotfiles-dsc-resource",
- "dotfiles-test-utils",
+ "gtbuchanan-test-utils",
  "serde",
  "serde_json",
  "tempfile",
@@ -408,7 +408,7 @@ version = "0.0.0"
 dependencies = [
  "dotfiles-dsc-resource",
  "dotfiles-dsc-symlink",
- "dotfiles-test-utils",
+ "gtbuchanan-test-utils",
  "serde",
  "serde_json",
  "tempfile",
@@ -423,7 +423,7 @@ version = "0.0.0"
 dependencies = [
  "dotfiles-dsc-install",
  "dotfiles-dsc-resource",
- "dotfiles-test-utils",
+ "gtbuchanan-test-utils",
  "humantime",
  "serde",
  "serde_json",
@@ -436,8 +436,8 @@ name = "dotfiles-dsc-glibc-patch"
 version = "0.0.0"
 dependencies = [
  "dotfiles-dsc-resource",
- "dotfiles-test-utils",
  "elf",
+ "gtbuchanan-test-utils",
  "serde",
  "serde_json",
  "tempfile",
@@ -464,7 +464,7 @@ name = "dotfiles-dsc-mise-install"
 version = "0.0.0"
 dependencies = [
  "dotfiles-dsc-resource",
- "dotfiles-test-utils",
+ "gtbuchanan-test-utils",
  "serde",
  "serde_json",
  "thiserror",
@@ -485,7 +485,7 @@ name = "dotfiles-dsc-pnpm-global"
 version = "0.0.0"
 dependencies = [
  "dotfiles-dsc-resource",
- "dotfiles-test-utils",
+ "gtbuchanan-test-utils",
  "serde",
  "serde_json",
  "thiserror",
@@ -499,7 +499,7 @@ dependencies = [
  "base64",
  "dotfiles-dsc-install",
  "dotfiles-dsc-resource",
- "dotfiles-test-utils",
+ "gtbuchanan-test-utils",
  "hex",
  "roxmltree",
  "serde",
@@ -525,7 +525,7 @@ name = "dotfiles-dsc-shortcut"
 version = "0.0.0"
 dependencies = [
  "dotfiles-dsc-resource",
- "dotfiles-test-utils",
+ "gtbuchanan-test-utils",
  "serde",
  "serde_json",
  "tempfile",
@@ -538,7 +538,7 @@ name = "dotfiles-dsc-symlink"
 version = "0.0.0"
 dependencies = [
  "dotfiles-dsc-resource",
- "dotfiles-test-utils",
+ "gtbuchanan-test-utils",
  "serde",
  "serde_json",
  "tempfile",
@@ -550,7 +550,7 @@ name = "dotfiles-dsc-termux-deb"
 version = "0.0.0"
 dependencies = [
  "dotfiles-dsc-resource",
- "dotfiles-test-utils",
+ "gtbuchanan-test-utils",
  "serde",
  "serde_json",
  "thiserror",
@@ -561,7 +561,7 @@ name = "dotfiles-dsc-termux-package"
 version = "0.0.0"
 dependencies = [
  "dotfiles-dsc-resource",
- "dotfiles-test-utils",
+ "gtbuchanan-test-utils",
  "serde",
  "serde_json",
  "thiserror",
@@ -573,7 +573,7 @@ version = "0.0.0"
 dependencies = [
  "dotfiles-dsc-list",
  "dotfiles-dsc-resource",
- "dotfiles-test-utils",
+ "gtbuchanan-test-utils",
  "serde",
  "serde_json",
  "thiserror",
@@ -586,7 +586,7 @@ dependencies = [
  "dotfiles-dsc-list",
  "dotfiles-dsc-resource",
  "dotfiles-find-program",
- "dotfiles-test-utils",
+ "gtbuchanan-test-utils",
  "serde",
  "serde_json",
  "thiserror",
@@ -598,7 +598,7 @@ version = "0.0.0"
 dependencies = [
  "dotfiles-dsc-list",
  "dotfiles-dsc-resource",
- "dotfiles-test-utils",
+ "gtbuchanan-test-utils",
  "serde",
  "serde_json",
  "thiserror",
@@ -617,7 +617,7 @@ dependencies = [
 name = "dotfiles-fs"
 version = "0.0.0"
 dependencies = [
- "dotfiles-test-utils",
+ "gtbuchanan-test-utils",
  "tempfile",
 ]
 
@@ -627,8 +627,8 @@ version = "0.0.0"
 dependencies = [
  "ctrlc",
  "dotfiles-termux",
- "dotfiles-test-utils",
  "dotfiles-vault",
+ "gtbuchanan-test-utils",
 ]
 
 [[package]]
@@ -636,8 +636,8 @@ name = "dotfiles-logcli"
 version = "0.0.0"
 dependencies = [
  "dotfiles-termux",
- "dotfiles-test-utils",
  "dotfiles-vault",
+ "gtbuchanan-test-utils",
 ]
 
 [[package]]
@@ -645,7 +645,7 @@ name = "dotfiles-pane-session"
 version = "0.0.0"
 dependencies = [
  "dotfiles-fs",
- "dotfiles-test-utils",
+ "gtbuchanan-test-utils",
  "humantime",
  "serde_json",
 ]
@@ -655,8 +655,8 @@ name = "dotfiles-promtool"
 version = "0.0.0"
 dependencies = [
  "dotfiles-termux",
- "dotfiles-test-utils",
  "dotfiles-vault",
+ "gtbuchanan-test-utils",
  "libc",
 ]
 
@@ -667,7 +667,7 @@ dependencies = [
  "clap",
  "dotfiles-fs",
  "dotfiles-pane-session",
- "dotfiles-test-utils",
+ "gtbuchanan-test-utils",
  "humantime",
  "serde",
  "serde_json",
@@ -679,23 +679,23 @@ name = "dotfiles-pwsh"
 version = "0.0.0"
 dependencies = [
  "dotfiles-termux",
- "dotfiles-test-utils",
+ "gtbuchanan-test-utils",
 ]
 
 [[package]]
 name = "dotfiles-sops-age-key"
 version = "0.0.0"
 dependencies = [
- "dotfiles-test-utils",
  "dotfiles-vault",
+ "gtbuchanan-test-utils",
 ]
 
 [[package]]
 name = "dotfiles-ssh-agent-seed"
 version = "0.0.0"
 dependencies = [
- "dotfiles-test-utils",
  "dotfiles-vault",
+ "gtbuchanan-test-utils",
  "serde_json",
 ]
 
@@ -704,9 +704,9 @@ name = "dotfiles-ssh-askpass"
 version = "0.0.0"
 dependencies = [
  "dotfiles-termux",
- "dotfiles-test-utils",
  "dotfiles-vault",
  "embed-manifest",
+ "gtbuchanan-test-utils",
  "windows-sys 0.101.0",
 ]
 
@@ -715,7 +715,7 @@ name = "dotfiles-statusline"
 version = "0.0.0"
 dependencies = [
  "dotfiles-fs",
- "dotfiles-test-utils",
+ "gtbuchanan-test-utils",
  "serde",
  "serde_json",
 ]
@@ -724,15 +724,8 @@ dependencies = [
 name = "dotfiles-termux"
 version = "0.0.0"
 dependencies = [
- "dotfiles-test-utils",
+ "gtbuchanan-test-utils",
  "serde_json",
-]
-
-[[package]]
-name = "dotfiles-test-utils"
-version = "0.0.0"
-dependencies = [
- "escargot",
 ]
 
 [[package]]
@@ -742,8 +735,8 @@ dependencies = [
  "aes-gcm",
  "clap",
  "dotfiles-fs",
- "dotfiles-test-utils",
  "getrandom",
+ "gtbuchanan-test-utils",
  "serde",
  "serde_json",
  "sha2",
@@ -765,7 +758,7 @@ name = "dotfiles-wt-hooks"
 version = "0.0.0"
 dependencies = [
  "clap",
- "dotfiles-test-utils",
+ "gtbuchanan-test-utils",
  "which",
 ]
 
@@ -833,6 +826,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2eecf2d5dc9b66b732b97707a0210906b1d30523eb773193ab777c0c84b3e8d5"
 dependencies = [
  "polyval",
+]
+
+[[package]]
+name = "gtbuchanan-test-utils"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9a2eff4b7949c64d4777bb7712c9dee490e8ee4388e5adb37afe5238f2f85abf"
+dependencies = [
+ "escargot",
 ]
 
 [[package]]

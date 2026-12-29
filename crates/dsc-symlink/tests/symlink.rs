@@ -3,7 +3,7 @@
 //! path held in memory.
 
 use dotfiles_dsc_symlink::{Found, link};
-use dotfiles_test_utils::Sandbox;
+use gtbuchanan_test_utils::Sandbox;
 use std::fs;
 use std::process::{Command, Output};
 

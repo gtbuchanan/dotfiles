@@ -4,7 +4,7 @@
 //! the process boundary: the arguments, the streams and the exit status.
 #![cfg(unix)]
 
-use dotfiles_test_utils::Sandbox;
+use gtbuchanan_test_utils::Sandbox;
 use std::process::{Command, Output};
 
 const IDENTITY: &str =

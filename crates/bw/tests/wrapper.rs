@@ -11,7 +11,7 @@
 //! if one was reached: a regression that unlocks must not create keys or
 //! raise dialogs on the device running the tests.
 
-use dotfiles_test_utils::Sandbox;
+use gtbuchanan_test_utils::Sandbox;
 use std::process::{Command, Output};
 
 #[cfg(unix)]

@@ -3,7 +3,7 @@
 //! the launcher runs it directly.
 #![cfg(unix)]
 
-use dotfiles_test_utils::Sandbox;
+use gtbuchanan_test_utils::Sandbox;
 use std::process::{Command, Output};
 
 fn fixture() -> Sandbox {

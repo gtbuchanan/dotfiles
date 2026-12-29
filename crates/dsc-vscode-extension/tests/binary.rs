@@ -2,7 +2,7 @@
 //! the binary wires together, while the library's tests drive each decision
 //! through a fake `code`.
 
-use dotfiles_test_utils::Sandbox;
+use gtbuchanan_test_utils::Sandbox;
 use std::ffi::OsStr;
 use std::process::{Command, Output};
 
@@ -89,7 +89,7 @@ fn reports_an_extension_code_leaves_missing() {
 #[cfg(not(windows))]
 mod without_code {
     use super::{WANTED, run_on};
-    use dotfiles_test_utils::Sandbox;
+    use gtbuchanan_test_utils::Sandbox;
     use std::process::Output;
 
     fn run(sandbox: &Sandbox, operation: &str, instance: &str) -> Output {

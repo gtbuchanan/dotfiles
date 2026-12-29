@@ -81,7 +81,7 @@ fn manage(
 mod tests {
     use super::{Outcome, run};
     use crate::fake::{FakeBw, FakePrompts, FakeStore, NOW, bw, prompts, session, store};
-    use dotfiles_test_utils::Sandbox;
+    use gtbuchanan_test_utils::Sandbox;
     use std::ffi::OsString;
 
     struct Run {

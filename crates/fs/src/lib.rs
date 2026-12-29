@@ -38,7 +38,7 @@ pub fn create(path: &Path, contents: &[u8]) -> std::io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::{create, replace};
-    use dotfiles_test_utils::Sandbox;
+    use gtbuchanan_test_utils::Sandbox;
 
     #[test]
     fn creates_a_file_that_did_not_exist() {

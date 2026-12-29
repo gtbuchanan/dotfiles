@@ -107,7 +107,7 @@ impl Vault {
 #[cfg(all(test, unix))]
 mod tests {
     use super::Vault;
-    use dotfiles_test_utils::Sandbox;
+    use gtbuchanan_test_utils::Sandbox;
 
     /* Stubs for the session wrapper and bw that record their arguments and
      * the session each saw, with the sandbox's path written in, since the

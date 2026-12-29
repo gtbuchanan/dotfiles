@@ -195,7 +195,7 @@ mod tests {
     use super::{Cache, Kept, expiry_of, files};
     use crate::instance::Instance;
     use crate::store::fake::{FakeStore, store};
-    use dotfiles_test_utils::Sandbox;
+    use gtbuchanan_test_utils::Sandbox;
 
     const NOW: u64 = 1_900_000_000;
     const IDLE: u64 = 1000;

@@ -2,7 +2,7 @@
 //! PATH: what the binary wires together, while the library's tests drive
 //! each decision through a fake dpkg and apt.
 
-use dotfiles_test_utils::Sandbox;
+use gtbuchanan_test_utils::Sandbox;
 use std::process::{Command, Output};
 
 /// An instance pinning `tool` to 1.0.0 from a `.deb` in `sandbox`.

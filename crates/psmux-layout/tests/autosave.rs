@@ -3,7 +3,7 @@
 //! instance per server and the loop's end.
 #![cfg(unix)]
 
-use dotfiles_test_utils::Sandbox;
+use gtbuchanan_test_utils::Sandbox;
 use std::process::{Child, Command, ExitStatus, Stdio};
 use std::time::{Duration, Instant};
 

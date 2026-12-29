@@ -4,7 +4,7 @@
 //! the one case that needs mise to change its answer after an install uses an
 //! sh stub, on Unix alone.
 
-use dotfiles_test_utils::Sandbox;
+use gtbuchanan_test_utils::Sandbox;
 use std::process::{Command, Output};
 
 const MISE: &str = "bin/mise";

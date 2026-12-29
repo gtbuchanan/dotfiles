@@ -18,7 +18,7 @@ thiserror.workspace = true
 which.workspace = true
 
 [dev-dependencies]
-dotfiles-test-utils.workspace = true
+gtbuchanan-test-utils.workspace = true
 
 [lints]
 workspace = true

@@ -5,7 +5,7 @@ use crate::support::{
     ICON_BRANCH, ICON_MERGE, ICON_MODIFIED, ICON_REBASE, ICON_STAGED, ICON_STASH, git, git_segment,
     make_repo, payload, render_in, run, visible,
 };
-use dotfiles_test_utils::Sandbox;
+use gtbuchanan_test_utils::Sandbox;
 
 #[test]
 fn a_clean_branch_shows_only_its_name() {

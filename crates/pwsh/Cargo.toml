@@ -15,7 +15,7 @@ path = "src/main.rs"
 dotfiles-termux.workspace = true
 
 [dev-dependencies]
-dotfiles-test-utils.workspace = true
+gtbuchanan-test-utils.workspace = true
 
 [lints]
 workspace = true

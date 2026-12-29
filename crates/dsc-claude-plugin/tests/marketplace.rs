@@ -3,7 +3,7 @@
 //! counts its runs. Starting the real `claude` is what the store saves, so
 //! each test states whether the resource may start it.
 
-use dotfiles_test_utils::Sandbox;
+use gtbuchanan_test_utils::Sandbox;
 use std::process::{Command, Output};
 
 const CLAUDE: &str = "bin/claude";

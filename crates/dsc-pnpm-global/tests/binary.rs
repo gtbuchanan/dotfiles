@@ -2,7 +2,7 @@
 //! binary wires together, while the library's tests drive each decision
 //! through a fake pnpm.
 
-use dotfiles_test_utils::Sandbox;
+use gtbuchanan_test_utils::Sandbox;
 use std::process::{Command, Output};
 
 /// What `pnpm ls -g --json` prints with `tool` 1.0.0 installed.

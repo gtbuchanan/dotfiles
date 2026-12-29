@@ -113,7 +113,7 @@ impl Store for TermuxKeystore {
 #[cfg(all(test, unix))]
 mod tests {
     use super::{Store, TermuxKeystore};
-    use dotfiles_test_utils::Sandbox;
+    use gtbuchanan_test_utils::Sandbox;
     use sha2::{Digest, Sha256};
 
     /* A termux-keystore stub that records each call's arguments and what

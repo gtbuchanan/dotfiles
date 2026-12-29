@@ -4,7 +4,7 @@
 //! crosses the process boundary: what ssh-add is handed, and the exit status.
 #![cfg(unix)]
 
-use dotfiles_test_utils::Sandbox;
+use gtbuchanan_test_utils::Sandbox;
 use std::process::{Command, Output};
 
 /* The wrapper prints a session unless `LOCKED` is set. bw prints `items` for

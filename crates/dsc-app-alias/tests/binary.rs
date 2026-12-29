@@ -3,7 +3,7 @@
 //! through a path held in memory. No test can install a real alias, which
 //! only an app's package does.
 
-use dotfiles_test_utils::Sandbox;
+use gtbuchanan_test_utils::Sandbox;
 use std::process::{Command, Output};
 
 /// Runs `operation` on `instance`, with `LOCALAPPDATA` at the sandbox's
@@ -80,7 +80,7 @@ fn reports_no_aliases_off_windows() {
 #[cfg(windows)]
 mod windows {
     use super::{run, stderr};
-    use dotfiles_test_utils::Sandbox;
+    use gtbuchanan_test_utils::Sandbox;
 
     const PATH: &str = r"Microsoft\WindowsApps\wt.exe";
 

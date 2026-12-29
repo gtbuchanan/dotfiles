@@ -98,7 +98,7 @@ impl Cli for Program {
 #[cfg(test)]
 mod tests {
     use super::{Cli, Program, Proof};
-    use dotfiles_test_utils::Sandbox;
+    use gtbuchanan_test_utils::Sandbox;
 
     const BW: &str = "bin/bw";
 

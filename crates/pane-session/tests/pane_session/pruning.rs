@@ -1,7 +1,7 @@
 //! The sweep each `--record` makes of records past the retention window.
 
 use crate::support::{OTHER_SESSION, SESSION, fixture, record, record_file, resolve};
-use dotfiles_test_utils::Sandbox;
+use gtbuchanan_test_utils::Sandbox;
 
 fn plant_aged_record(sandbox: &Sandbox, pane: &str, epoch: u64) {
     let cwd = sandbox.root().join("repo");

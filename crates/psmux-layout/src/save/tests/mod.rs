@@ -8,7 +8,7 @@ mod writing;
 use super::{Target, save};
 use crate::fake::FakeServer;
 use crate::layout::Layout;
-use dotfiles_test_utils::Sandbox;
+use gtbuchanan_test_utils::Sandbox;
 use std::path::PathBuf;
 use std::time::{Duration, SystemTime};
 

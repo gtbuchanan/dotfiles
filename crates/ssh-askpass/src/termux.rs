@@ -39,7 +39,7 @@ impl Dialog for TermuxDialog {
 mod tests {
     use super::TermuxDialog;
     use crate::app::Dialog;
-    use dotfiles_test_utils::Sandbox;
+    use gtbuchanan_test_utils::Sandbox;
 
     fn dialog(sandbox: &Sandbox, answer: &str) -> TermuxDialog {
         TermuxDialog {

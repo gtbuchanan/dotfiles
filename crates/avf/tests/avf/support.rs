@@ -1,6 +1,6 @@
 //! The sandbox the tests run avf in, standing in for Termux and the VM.
 
-use dotfiles_test_utils::Sandbox;
+use gtbuchanan_test_utils::Sandbox;
 use std::ffi::OsStr;
 use std::path::PathBuf;
 use std::process::{Command, Output};

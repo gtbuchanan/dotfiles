@@ -31,7 +31,7 @@ windows-sys = { workspace = true, features = [
 embed-manifest.workspace = true
 
 [dev-dependencies]
-dotfiles-test-utils.workspace = true
+gtbuchanan-test-utils.workspace = true
 
 [lints]
 workspace = true

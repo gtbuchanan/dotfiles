@@ -167,7 +167,7 @@ mod ffi {
 #[cfg(test)]
 mod tests {
     use super::{Dpapi, Store};
-    use dotfiles_test_utils::Sandbox;
+    use gtbuchanan_test_utils::Sandbox;
 
     fn dpapi(sandbox: &Sandbox, context: &str) -> Dpapi {
         Dpapi {
