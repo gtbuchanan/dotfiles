@@ -2,7 +2,7 @@
 //! wires together, while the library's tests drive each decision through a
 //! path held in memory.
 
-use dotfiles_dsc_symlink::{Found, link};
+use dotfiles_symlink::Found;
 use gtbuchanan_test_utils::Sandbox;
 use std::fs;
 use std::process::{Command, Output};
@@ -30,7 +30,7 @@ fn run(sandbox: &Sandbox, operation: &str, exist: bool) -> Output {
 }
 
 fn found(sandbox: &Sandbox) -> Found {
-    link::find(&sandbox.root().join("links").join("agent")).expect("the path inspected")
+    dotfiles_symlink::find(&sandbox.root().join("links").join("agent")).expect("the path inspected")
 }
 
 #[test]

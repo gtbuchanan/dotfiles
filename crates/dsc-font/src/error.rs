@@ -32,7 +32,7 @@ pub enum Error {
     NoFont { dir: PathBuf, font: String },
     /// Termux's font file couldn't be read or linked.
     #[error(transparent)]
-    FontFileLink(dotfiles_dsc_symlink::error::Error),
+    FontFileLink(dotfiles_symlink::Error),
     /// The record of Termux's reload couldn't be written.
     #[error("couldn't record the reload")]
     ReloadUnrecordable { source: io::Error },
@@ -112,7 +112,7 @@ mod tests {
 
     #[test]
     fn words_a_link_failure_as_the_symlink_resource_does() {
-        let error = Error::FontFileLink(dotfiles_dsc_symlink::error::Error::DirectoryInTheWay {
+        let error = Error::FontFileLink(dotfiles_symlink::Error::DirectoryInTheWay {
             path: PathBuf::from("font.ttf"),
         });
         assert_eq!(error.to_string(), "won't replace the directory font.ttf");

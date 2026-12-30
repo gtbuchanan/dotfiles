@@ -1,8 +1,8 @@
 //! What the `Dotfiles/Symlink` resource needs from outside the process. The
-//! binary implements it with `link`; tests replace it.
+//! binary implements it with `dotfiles_symlink`; tests replace it.
 
+use crate::Error;
 use crate::Found;
-use crate::error::Error;
 use std::path::Path;
 
 /// What the resource needs from outside the process.

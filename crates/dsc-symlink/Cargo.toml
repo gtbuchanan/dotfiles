@@ -16,6 +16,7 @@ path = "src/bin/dsc-symlink-list.rs"
 
 [dependencies]
 dotfiles-dsc-resource.workspace = true
+dotfiles-symlink.workspace = true
 schemars.workspace = true
 serde.workspace = true
 thiserror.workspace = true

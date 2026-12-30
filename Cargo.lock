@@ -466,7 +466,7 @@ name = "dotfiles-dsc-font"
 version = "0.0.0"
 dependencies = [
  "dotfiles-dsc-resource",
- "dotfiles-dsc-symlink",
+ "dotfiles-symlink",
  "gtbuchanan-test-utils",
  "insta",
  "schemars",
@@ -614,6 +614,7 @@ name = "dotfiles-dsc-symlink"
 version = "0.0.0"
 dependencies = [
  "dotfiles-dsc-resource",
+ "dotfiles-symlink",
  "gtbuchanan-test-utils",
  "insta",
  "schemars",
@@ -806,6 +807,14 @@ dependencies = [
  "gtbuchanan-test-utils",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "dotfiles-symlink"
+version = "0.0.0"
+dependencies = [
+ "tempfile",
+ "thiserror",
 ]
 
 [[package]]

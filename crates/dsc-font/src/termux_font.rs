@@ -4,7 +4,7 @@
 
 use crate::error::Error;
 use crate::termux::{self, State, Step};
-use dotfiles_dsc_symlink::{Found, link};
+use dotfiles_symlink::Found;
 use std::fs;
 use std::path::Path;
 
@@ -20,7 +20,7 @@ pub(crate) fn observe(
     font: &str,
     revision: Option<&str>,
 ) -> Result<State, Error> {
-    let found = link::find(font_file).map_err(Error::FontFileLink)?;
+    let found = dotfiles_symlink::find(font_file).map_err(Error::FontFileLink)?;
     let reloaded = fs::read_to_string(dir.join(RELOADED)).ok();
     let target = dir.join(font);
     Ok(State {
@@ -40,7 +40,7 @@ fn link(font_file: &Path, dir: &Path, font: &str) -> Result<(), Error> {
         });
     }
     let _ = fs::remove_file(dir.join(RELOADED));
-    link::create(font_file, &target).map_err(Error::FontFileLink)
+    dotfiles_symlink::create(font_file, &target).map_err(Error::FontFileLink)
 }
 
 /// Records that Termux reloaded `font` at `revision`.

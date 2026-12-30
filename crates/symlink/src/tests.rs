@@ -1,7 +1,7 @@
 use super::{create, find, remove};
-use crate::Found;
 #[cfg(windows)]
-use crate::error::Error;
+use crate::Error;
+use crate::Found;
 use std::fs;
 use std::path::{Path, PathBuf};
 use tempfile::TempDir;
@@ -120,7 +120,7 @@ fn replaces_a_directory_link_left_staged_by_an_earlier_run() {
     let link = dir.path().join("link");
     plant_directory_link(
         &directory_in(dir.path(), "old"),
-        &dir.path().join("link.dsc-symlink"),
+        &dir.path().join("link.staged-symlink"),
     );
     let new = directory_in(dir.path(), "new");
     create(&link, &new).expect("created");
@@ -177,7 +177,7 @@ fn names_the_link_when_refusing_a_missing_target() {
 #[test]
 fn keeps_a_directory_where_the_link_would_be_staged() {
     let dir = sandbox();
-    let staged = dir.path().join("link.dsc-symlink");
+    let staged = dir.path().join("link.staged-symlink");
     fs::create_dir(&staged).expect("a directory");
     let _ = create(&dir.path().join("link"), &file_in(dir.path(), "target"));
     assert!(staged.is_dir());

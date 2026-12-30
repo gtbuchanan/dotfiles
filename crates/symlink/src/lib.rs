@@ -1,10 +1,21 @@
-//! Symbolic links on disk.
+//! Symbolic links on disk: what sits at a path, and a symlink written beside
+//! its path and renamed over it, so the path never goes missing in between.
 
-use super::Found;
-use crate::error::Error;
+pub use error::Error;
 use std::fs;
 use std::io::ErrorKind;
-use std::path::Path;
+use std::path::{Path, PathBuf};
+
+/// What sits at a symlink's path now.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Found {
+    /// Nothing.
+    Missing,
+    /// A symbolic link, holding this target as stored.
+    Symlink(PathBuf),
+    /// A file or directory that isn't a symbolic link.
+    Other,
+}
 
 /// What sits at `path` now, without following a link there.
 ///
@@ -54,7 +65,7 @@ pub fn create(path: &Path, target: &Path) -> Result<(), Error> {
     /* Written beside the path and renamed over it, so the path never goes
     missing in between. */
     let mut staged = path.as_os_str().to_owned();
-    staged.push(".dsc-symlink");
+    staged.push(".staged-symlink");
     let staged = Path::new(&staged);
     if let Ok(Found::Symlink(_)) = find(staged) {
         let _ = os::unlink(staged);
@@ -88,6 +99,7 @@ pub fn remove(path: &Path) -> Result<(), Error> {
     }
 }
 
+mod error;
 #[cfg(unix)]
 mod unix;
 #[cfg(unix)]

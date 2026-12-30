@@ -2,7 +2,7 @@
 //! real directory of links, both in a temporary directory. A child of the
 //! source qualifies by holding `SKILL.md`, as the agent-skills instance asks.
 
-use dotfiles_dsc_symlink::{Found, link};
+use dotfiles_symlink::Found;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
@@ -42,7 +42,7 @@ impl Fixture {
     }
 
     fn found(&self, name: &str) -> Found {
-        link::find(&self.entry(name)).unwrap()
+        dotfiles_symlink::find(&self.entry(name)).unwrap()
     }
 
     /// The instance, as JSON, with `marker` when given.
@@ -159,7 +159,7 @@ fn keeps_a_link_pointing_outside_the_source() {
     let fixture = Fixture::new();
     let elsewhere = fixture.source.parent().unwrap().join("mise-skill");
     fs::create_dir_all(&elsewhere).unwrap();
-    link::create(&fixture.entry("mise"), &elsewhere).unwrap();
+    dotfiles_symlink::create(&fixture.entry("mise"), &elsewhere).unwrap();
 
     let _ = fixture.set();
 

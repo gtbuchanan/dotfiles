@@ -1,6 +1,6 @@
 //! Symbolic links through the Windows calls, which fix a link's kind.
 
-use crate::error::Error;
+use crate::Error;
 use std::fs;
 use std::io;
 use std::os::windows::fs::{MetadataExt, symlink_dir, symlink_file};

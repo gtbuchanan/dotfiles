@@ -1,0 +1,16 @@
+[package]
+name = "dotfiles-symlink"
+version = "0.0.0"
+edition.workspace = true
+publish.workspace = true
+readme = "README.md"
+rust-version.workspace = true
+
+[dependencies]
+thiserror.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

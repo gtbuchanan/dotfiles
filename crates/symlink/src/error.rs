@@ -1,6 +1,5 @@
-//! Why a `Dotfiles/Symlink` or `Dotfiles/SymlinkList` operation failed, as
-//! data, with each message wording only its own part and leaving its cause
-//! to its source.
+//! Why a symlink couldn't be found, written or removed, as data, with each
+//! message wording only its own part and leaving its cause to its source.
 
 use std::io;
 use std::path::PathBuf;
@@ -18,7 +17,7 @@ pub enum Error {
     /// The directory `path`, which a link goes in, couldn't be created.
     #[error("couldn't create {}", path.display())]
     ParentUncreatable { path: PathBuf, source: io::Error },
-    /// A directory holds `path`, which the resource never replaces.
+    /// A directory holds `path`, which `create` never replaces.
     #[error("won't replace the directory {}", path.display())]
     DirectoryInTheWay { path: PathBuf },
     /// Windows can't link `path` to `target`, which it can't read to tell a
@@ -105,10 +104,10 @@ mod tests {
     #[test]
     fn words_an_unstaged_link() {
         let error = Error::StagedLinkUnwritable {
-            path: PathBuf::from("agent.dsc-symlink"),
+            path: PathBuf::from("agent.staged-symlink"),
             source: denied(),
         };
-        assert_eq!(error.to_string(), "couldn't create agent.dsc-symlink");
+        assert_eq!(error.to_string(), "couldn't create agent.staged-symlink");
     }
 
     #[test]

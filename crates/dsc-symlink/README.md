@@ -1,6 +1,6 @@
 # dsc-symlink
 
-The symbolic-link [DSC v3](https://learn.microsoft.com/powershell/dsc/overview) resources, which share this crate's `link` module for writing links atomically and, on Windows, choosing a file or directory link. How documents, runners and repo-built resources fit together is in [docs/dsc.md](https://github.com/gtbuchanan/dotfiles/blob/main/docs/dsc.md#repo-resources).
+The symbolic-link [DSC v3](https://learn.microsoft.com/powershell/dsc/overview) resources, which write their symlinks through [`dotfiles-symlink`](../symlink/README.md). How documents, runners and repo-built resources fit together is in [docs/dsc.md](https://github.com/gtbuchanan/dotfiles/blob/main/docs/dsc.md#repo-resources).
 
 | Resource               | Binary             | Reference                                                  |
 | ---------------------- | ------------------ | ---------------------------------------------------------- |

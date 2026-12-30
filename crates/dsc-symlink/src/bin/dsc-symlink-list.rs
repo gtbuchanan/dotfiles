@@ -5,10 +5,10 @@
 //! discovers it by.
 
 use dotfiles_dsc_resource::Log;
-use dotfiles_dsc_symlink::error::Error;
+use dotfiles_dsc_symlink::Error;
 use dotfiles_dsc_symlink::list::Warning;
 use dotfiles_dsc_symlink::list::resource::SymlinkList;
-use dotfiles_dsc_symlink::{Found, effects, link, list};
+use dotfiles_dsc_symlink::{Found, effects, list};
 use std::fs;
 use std::io::ErrorKind;
 use std::path::Path;
@@ -25,15 +25,15 @@ struct Live;
 
 impl effects::Effects for Live {
     fn find(&self, path: &Path) -> Result<Found, Error> {
-        link::find(path)
+        dotfiles_symlink::find(path)
     }
 
     fn create(&self, path: &Path, target: &Path) -> Result<(), Error> {
-        link::create(path, target)
+        dotfiles_symlink::create(path, target)
     }
 
     fn remove(&self, path: &Path) -> Result<(), Error> {
-        link::remove(path)
+        dotfiles_symlink::remove(path)
     }
 }
 

@@ -1,19 +1,9 @@
 //! The decisions behind the `Dotfiles/Symlink` DSC resource, which owns one
-//! symbolic link, and the filesystem calls that carry them out, which the
-//! resource reaches through `effects::Effects`.
+//! symbolic link, and `Dotfiles/SymlinkList`. Each reaches the filesystem
+//! through its `Effects`, which a binary carries out with `dotfiles_symlink`.
 
-use std::path::{Path, PathBuf};
-
-/// What sits at a link's path now.
-#[derive(Debug, PartialEq, Eq)]
-pub enum Found {
-    /// Nothing.
-    Missing,
-    /// A symbolic link, holding this target as stored.
-    Symlink(PathBuf),
-    /// A file or directory that isn't a symbolic link.
-    Other,
-}
+pub use dotfiles_symlink::{Error, Found};
+use std::path::Path;
 
 /// Whether what was `found` at a link's path satisfies an instance asking
 /// for a link to `target`, or for no link when `exist` is false. Targets
@@ -27,11 +17,9 @@ pub fn in_desired_state(exist: bool, found: &Found, target: &Path) -> bool {
 }
 
 pub mod effects;
-pub mod error;
 #[cfg(test)]
 mod fixtures;
 mod instance;
-pub mod link;
 pub mod list;
 mod plan;
 pub mod resource;
