@@ -1,8 +1,8 @@
 //! The decisions behind the `Dotfiles/Symlink` DSC resource, which owns one
-//! symbolic link, and `Dotfiles/SymlinkList`. Each reaches the filesystem
-//! through its `Effects`, which a binary carries out with `dotfiles_symlink`.
+//! symbolic link. Inspecting and writing the link reaches it through
+//! `effects::Effects`.
 
-pub use dotfiles_symlink::{Error, Found};
+use crate::Found;
 use std::path::Path;
 
 /// Whether what was `found` at a link's path satisfies an instance asking
@@ -20,7 +20,6 @@ pub mod effects;
 #[cfg(test)]
 mod fixtures;
 mod instance;
-pub mod list;
 mod plan;
 pub mod resource;
 

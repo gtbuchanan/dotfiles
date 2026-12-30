@@ -43,8 +43,7 @@ crates=(
   "dotfiles-dsc-mise-install dsc-mise-install .local/bin"
   "dotfiles-dsc-pnpm-global dsc-pnpm-global .local/bin"
   "dotfiles-dsc-ps-module dsc-ps-module .local/bin"
-  "dotfiles-dsc-symlink dsc-symlink .local/bin"
-  "dotfiles-dsc-symlink dsc-symlink-list .local/bin"
+  "dotfiles-dsc-fs dsc-fs .local/bin"
   "dotfiles-pane-session pane-session .local/bin"
   "dotfiles-statusline statusline .local/bin"
   "dotfiles-wt-hooks wt-hooks .local/bin"
@@ -139,12 +138,29 @@ for entry in "${crates[@]}"; do
   rm -f "$dest.old-$$" 2>/dev/null || true
   # A DSC resource is only found through its manifest, beside the binary. The
   # resources are the dsc-* binaries but dsc-apply, and each prints its own
-  # manifest.
+  # manifest. A binary bundling several types prints them under "resources",
+  # which dsc reads only from a .dsc.manifests.json file.
   case "$bin" in
   dsc-apply) ;;
   dsc-*)
-    "$dest" manifest >"$HOME/$dir/$bin.dsc.resource.json.new"
-    mv -f "$HOME/$dir/$bin.dsc.resource.json.new" "$HOME/$dir/$bin.dsc.resource.json"
+    "$dest" manifest >"$HOME/$dir/$bin.manifest.new"
+    suffix=dsc.resource.json
+    if [ "$(sed -n 2p "$HOME/$dir/$bin.manifest.new")" = '  "resources": [' ]; then
+      suffix=dsc.manifests.json
+    fi
+    mv -f "$HOME/$dir/$bin.manifest.new" "$HOME/$dir/$bin.$suffix"
     ;;
   esac
+done
+
+# Binaries a later one replaced, with their manifests. Left in place, an old
+# manifest would have dsc find its type twice, once in the binary that now
+# bundles it.
+retired=(
+  # Bundled into dsc-fs.
+  dsc-symlink
+  dsc-symlink-list
+)
+for bin in "${retired[@]}"; do
+  rm -f "$HOME/.local/bin/$bin$exe" "$HOME/.local/bin/$bin.dsc.resource.json"
 done

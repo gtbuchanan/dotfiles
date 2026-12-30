@@ -1,6 +1,6 @@
 //! Values the crate's tests build their cases from.
 
-use crate::instance::Instance;
+use crate::symlink::instance::Instance;
 use serde_json::{Value, json};
 
 /// The target the tests' instances ask for.

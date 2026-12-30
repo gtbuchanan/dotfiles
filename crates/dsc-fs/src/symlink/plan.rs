@@ -1,7 +1,8 @@
 //! What `set` does to bring a link to its instance.
 
-use crate::instance::Instance;
-use crate::{Found, in_desired_state};
+use crate::Found;
+use crate::symlink::in_desired_state;
+use crate::symlink::instance::Instance;
 
 /// What `set` does at an instance's path.
 #[derive(Debug, PartialEq, Eq)]
@@ -29,7 +30,7 @@ pub(crate) fn step(instance: &Instance, found: &Found) -> Step {
 mod tests {
     use super::{Step, step};
     use crate::Found;
-    use crate::fixtures::{TARGET, instance};
+    use crate::symlink::fixtures::{TARGET, instance};
     use std::path::PathBuf;
 
     #[test]

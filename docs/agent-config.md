@@ -126,7 +126,7 @@ and then the DSC user document's
 [`agent-skills`](../home/.chezmoitemplates/dsc/user/agent-skills.yaml) shard
 links each skill from the clone into `.agents/skills/` on every OS,
 through the
-[`Dotfiles/SymlinkList`](../crates/dsc-symlink/docs/symlink-list.md)
+[`Dotfiles/SymlinkList`](../crates/dsc-fs/docs/symlink-list.md)
 resource.
 It finds the skills when it runs,
 so a skill added or removed upstream is linked or pruned on the next apply.

@@ -108,9 +108,9 @@ mod tests {
     use super::SymlinkList;
     use crate::Error;
     use crate::Found;
-    use crate::list::Warning;
-    use crate::list::effects::Effects;
-    use crate::list::instance::Instance;
+    use crate::symlink_list::Warning;
+    use crate::symlink_list::effects::Effects;
+    use crate::symlink_list::instance::Instance;
     use dotfiles_dsc_resource::Resource;
     use serde_json::{Value, json};
     use std::cell::RefCell;
@@ -172,7 +172,7 @@ mod tests {
             .map(|name| name.to_string_lossy().into_owned())
     }
 
-    impl crate::effects::Effects for &Fake {
+    impl crate::symlink::effects::Effects for &Fake {
         fn find(&self, path: &Path) -> Result<Found, Error> {
             let name = name_in(path, LINKS).expect("a link's path");
             Ok(self.found(&name).unwrap_or(Found::Missing))

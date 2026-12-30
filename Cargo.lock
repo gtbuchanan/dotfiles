@@ -479,6 +479,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "dotfiles-dsc-fs"
+version = "0.0.0"
+dependencies = [
+ "dotfiles-dsc-resource",
+ "dotfiles-symlink",
+ "gtbuchanan-test-utils",
+ "insta",
+ "schemars",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror",
+]
+
+[[package]]
 name = "dotfiles-dsc-github-release-asset"
 version = "0.0.0"
 dependencies = [
@@ -607,21 +622,6 @@ dependencies = [
  "tempfile",
  "thiserror",
  "windows",
-]
-
-[[package]]
-name = "dotfiles-dsc-symlink"
-version = "0.0.0"
-dependencies = [
- "dotfiles-dsc-resource",
- "dotfiles-symlink",
- "gtbuchanan-test-utils",
- "insta",
- "schemars",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror",
 ]
 
 [[package]]

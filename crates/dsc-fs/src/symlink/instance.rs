@@ -45,7 +45,7 @@ impl Instance {
 #[cfg(test)]
 mod tests {
     use crate::Found;
-    use crate::fixtures::{TARGET, instance, reported};
+    use crate::symlink::fixtures::{TARGET, instance, reported};
     use serde_json::json;
     use std::path::PathBuf;
 

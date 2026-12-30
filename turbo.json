@@ -560,6 +560,40 @@
         "lint:eslint"
       ]
     },
+    "dotfiles-dsc-fs#build": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "build",
+        "--release",
+        "--locked",
+        "--package=dotfiles-dsc-fs"
+      ],
+      "dependsOn": [
+        "check",
+        "test:slow"
+      ],
+      "outputs": [
+        "$TURBO_ROOT$/dist/target/release/dsc-fs",
+        "$TURBO_ROOT$/dist/target/release/dsc-fs.exe"
+      ]
+    },
+    "dotfiles-dsc-fs#lint": {
+      "cache": true,
+      "command": [
+        "cargo",
+        "clippy",
+        "--package=dotfiles-dsc-fs",
+        "--locked",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "dependsOn": [
+        "lint:eslint"
+      ]
+    },
     "dotfiles-dsc-github-release-asset#build": {
       "cache": true,
       "command": [
@@ -836,42 +870,6 @@
         "cargo",
         "clippy",
         "--package=dotfiles-dsc-shortcut",
-        "--locked",
-        "--all-targets",
-        "--",
-        "-D",
-        "warnings"
-      ],
-      "dependsOn": [
-        "lint:eslint"
-      ]
-    },
-    "dotfiles-dsc-symlink#build": {
-      "cache": true,
-      "command": [
-        "cargo",
-        "build",
-        "--release",
-        "--locked",
-        "--package=dotfiles-dsc-symlink"
-      ],
-      "dependsOn": [
-        "check",
-        "test:slow"
-      ],
-      "outputs": [
-        "$TURBO_ROOT$/dist/target/release/dsc-symlink",
-        "$TURBO_ROOT$/dist/target/release/dsc-symlink.exe",
-        "$TURBO_ROOT$/dist/target/release/dsc-symlink-list",
-        "$TURBO_ROOT$/dist/target/release/dsc-symlink-list.exe"
-      ]
-    },
-    "dotfiles-dsc-symlink#lint": {
-      "cache": true,
-      "command": [
-        "cargo",
-        "clippy",
-        "--package=dotfiles-dsc-symlink",
         "--locked",
         "--all-targets",
         "--",

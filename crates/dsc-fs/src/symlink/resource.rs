@@ -3,10 +3,10 @@
 //! through `Effects`.
 
 use crate::Error;
-use crate::effects::Effects;
-use crate::in_desired_state;
-use crate::instance::Instance;
-use crate::plan::{self, Step};
+use crate::symlink::effects::Effects;
+use crate::symlink::in_desired_state;
+use crate::symlink::instance::Instance;
+use crate::symlink::plan::{self, Step};
 use dotfiles_dsc_resource::{Resource, Tested};
 
 /// The resource: one symbolic link, as `Instance` describes, reaching it
@@ -60,8 +60,8 @@ mod tests {
     use super::Symlink;
     use crate::Error;
     use crate::Found;
-    use crate::effects::Effects;
-    use crate::fixtures::{TARGET, instance, reported};
+    use crate::symlink::effects::Effects;
+    use crate::symlink::fixtures::{TARGET, instance, reported};
     use dotfiles_dsc_resource::Resource;
     use serde_json::json;
     use std::cell::{Cell, RefCell};

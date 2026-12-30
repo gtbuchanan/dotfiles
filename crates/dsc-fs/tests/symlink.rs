@@ -1,4 +1,4 @@
-//! Runs the built `dsc-symlink` against links in a sandbox: what the binary
+//! Runs the built `dsc-fs symlink` against links in a sandbox: what the binary
 //! wires together, while the library's tests drive each decision through a
 //! path held in memory.
 
@@ -22,7 +22,8 @@ fn run(sandbox: &Sandbox, operation: &str, exist: bool) -> Output {
         "target": sandbox.root().join("target"),
         "_exist": exist,
     });
-    sandbox.output(Command::new(env!("CARGO_BIN_EXE_dsc-symlink")).args([
+    sandbox.output(Command::new(env!("CARGO_BIN_EXE_dsc-fs")).args([
+        "symlink",
         operation,
         "--input",
         &instance.to_string(),
@@ -88,23 +89,7 @@ fn refuses_to_replace_a_directory() {
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert_eq!(
         stderr.lines().last(),
-        Some(
-            format!(
-                "dsc-symlink: won't replace the directory {}",
-                path.display()
-            )
-            .as_str()
-        ),
+        Some(format!("dsc-fs: won't replace the directory {}", path.display()).as_str()),
         "{stderr}"
     );
-}
-
-#[test]
-fn prints_its_manifest() {
-    let sandbox = Sandbox::new();
-    let output = sandbox.output(Command::new(env!("CARGO_BIN_EXE_dsc-symlink")).arg("manifest"));
-    let manifest: serde_json::Value =
-        serde_json::from_slice(&output.stdout).expect("the manifest as JSON");
-    // The crate's version is redacted so a release doesn't rewrite the snapshot.
-    insta::assert_json_snapshot!(manifest, {".version" => "[version]"});
 }

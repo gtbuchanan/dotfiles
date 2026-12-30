@@ -1,4 +1,4 @@
-//! Runs the built `dsc-symlink-list` against a real source directory and a
+//! Runs the built `dsc-fs symlink-list` against a real source directory and a
 //! real directory of links, both in a temporary directory. A child of the
 //! source qualifies by holding `SKILL.md`, as the agent-skills instance asks.
 
@@ -55,8 +55,8 @@ impl Fixture {
     }
 
     fn run(&self, operation: &str, marker: Option<&str>) -> Output {
-        Command::new(env!("CARGO_BIN_EXE_dsc-symlink-list"))
-            .args([operation, "--input", &self.instance(marker)])
+        Command::new(env!("CARGO_BIN_EXE_dsc-fs"))
+            .args(["symlink-list", operation, "--input", &self.instance(marker)])
             .output()
             .unwrap()
     }
@@ -212,7 +212,7 @@ fn warns_of_a_child_whose_name_is_taken() {
         warning["warn"].as_str(),
         Some(
             format!(
-                "dsc-symlink-list: left {} alone: it isn't a link into {}",
+                "dsc-fs: left {} alone: it isn't a link into {}",
                 fixture.entry("deploy").display(),
                 fixture.source.display()
             )
@@ -238,7 +238,7 @@ fn names_itself_in_a_warning() {
     assert!(
         warning["warn"]
             .as_str()
-            .is_some_and(|message| message.starts_with("dsc-symlink-list: ")),
+            .is_some_and(|message| message.starts_with("dsc-fs: ")),
         "{stderr}"
     );
 }
@@ -285,10 +285,7 @@ fn reports_a_directory_of_links_it_cannot_read() {
     let output = fixture.set();
 
     let stderr = String::from_utf8_lossy(&output.stderr);
-    let prefix = format!(
-        "dsc-symlink-list: couldn't read {}: ",
-        fixture.path.display()
-    );
+    let prefix = format!("dsc-fs: couldn't read {}: ", fixture.path.display());
     assert!(
         stderr
             .lines()
@@ -296,16 +293,4 @@ fn reports_a_directory_of_links_it_cannot_read() {
             .is_some_and(|line| line.starts_with(&prefix)),
         "{stderr}"
     );
-}
-
-#[test]
-fn prints_its_manifest() {
-    let output = Command::new(env!("CARGO_BIN_EXE_dsc-symlink-list"))
-        .arg("manifest")
-        .output()
-        .expect("dsc-symlink-list run");
-    let manifest: serde_json::Value =
-        serde_json::from_slice(&output.stdout).expect("the manifest as JSON");
-    // The crate's version is redacted so a release doesn't rewrite the snapshot.
-    insta::assert_json_snapshot!(manifest, {".version" => "[version]"});
 }

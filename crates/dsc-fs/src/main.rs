@@ -1,20 +1,24 @@
-//! `dsc-symlink-list`: the `Dotfiles/SymlinkList` DSC resource, which keeps a
-//! directory holding one link per qualifying child of a source directory. dsc
-//! runs it per instance as `get`, `test` or `set`, passing the instance as
-//! JSON. `dsc-symlink-list manifest` prints the resource manifest dsc
-//! discovers it by.
+//! `dsc-fs`: the filesystem DSC resources, one binary bundling them. dsc runs
+//! each type under its subcommand, per instance, as `get`, `test` or `set`,
+//! passing the instance as JSON:
+//!
+//! - `symlink`, the `Dotfiles/Symlink` resource, owns one symbolic link.
+//! - `symlink-list`, the `Dotfiles/SymlinkList` resource, keeps a directory
+//!   holding one link per qualifying child of a source directory.
+//!
+//! `dsc-fs manifest` prints the manifests dsc discovers them by.
 
+use dotfiles_dsc_fs::Error;
+use dotfiles_dsc_fs::symlink::resource::Symlink;
+use dotfiles_dsc_fs::symlink_list::Warning;
+use dotfiles_dsc_fs::symlink_list::resource::SymlinkList;
+use dotfiles_dsc_fs::{Found, symlink, symlink_list};
 use dotfiles_dsc_resource::Log;
-use dotfiles_dsc_symlink::Error;
-use dotfiles_dsc_symlink::list::Warning;
-use dotfiles_dsc_symlink::list::resource::SymlinkList;
-use dotfiles_dsc_symlink::{Found, effects, list};
 use std::fs;
 use std::io::ErrorKind;
 use std::path::Path;
 use std::process::ExitCode;
 
-/// The name dsc knows the resource by, which its messages carry.
 const NAME: &str = env!("CARGO_BIN_NAME");
 
 const LOG: Log = Log::new(NAME);
@@ -23,7 +27,7 @@ const LOG: Log = Log::new(NAME);
 /// on disk, and warnings on stderr where dsc reads them.
 struct Live;
 
-impl effects::Effects for Live {
+impl symlink::effects::Effects for Live {
     fn find(&self, path: &Path) -> Result<Found, Error> {
         dotfiles_symlink::find(path)
     }
@@ -37,7 +41,7 @@ impl effects::Effects for Live {
     }
 }
 
-impl list::effects::Effects for Live {
+impl symlink_list::effects::Effects for Live {
     fn entries(&self, dir: &Path) -> Result<Vec<String>, Error> {
         let entries = match fs::read_dir(dir) {
             Ok(entries) => entries,
@@ -75,5 +79,9 @@ impl list::effects::Effects for Live {
 }
 
 fn main() -> ExitCode {
-    dotfiles_dsc_resource::run!(dotfiles_dsc_resource::render_chain; &SymlinkList::new(Live))
+    dotfiles_dsc_resource::run!(
+        dotfiles_dsc_resource::render_chain;
+        &Symlink::new(Live),
+        &SymlinkList::new(Live),
+    )
 }

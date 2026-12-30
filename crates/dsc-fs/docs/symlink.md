@@ -2,7 +2,7 @@
 
 Keeps one symbolic link pointing at a target, such as Termux's ssh-agent start hook or `~/.claude/skills`, or removes it.
 
-Its properties and what `get` and `test` report are described by the schema embedded in its manifest, which [the manifest's snapshot](../tests/snapshots/symlink__prints_its_manifest.snap) holds and `dsc resource schema --resource Dotfiles/Symlink` prints.
+Its properties and what `get` and `test` report are described by the schema embedded in its manifest, which [the manifest's snapshot](../tests/snapshots/manifest__prints_every_bundled_types_manifest.snap) holds and `dsc resource schema --resource Dotfiles/Symlink` prints.
 
 ## Example
 

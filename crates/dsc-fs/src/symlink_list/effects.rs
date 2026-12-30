@@ -3,12 +3,12 @@
 //! the file system and dsc's warnings; tests replace it.
 
 use crate::Error;
-use crate::list::Warning;
+use crate::symlink_list::Warning;
 use std::path::Path;
 
 /// What the resource needs from outside the process: the links themselves,
 /// and the directories around them.
-pub trait Effects: crate::effects::Effects {
+pub trait Effects: crate::symlink::effects::Effects {
     /// The names of the entries of `dir`, or none when it doesn't exist.
     ///
     /// # Errors
