@@ -7,7 +7,7 @@ readme = "README.md"
 rust-version.workspace = true
 
 [dependencies]
-clap.workspace = true
+clap = { workspace = true, features = ["string"] }
 schemars.workspace = true
 serde.workspace = true
 serde_json.workspace = true

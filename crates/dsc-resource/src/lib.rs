@@ -9,6 +9,9 @@ use schemars::JsonSchema;
 use serde::{Serialize, de::DeserializeOwned};
 use std::process::ExitCode;
 
+pub use bundle::{Bundled, run_bundle};
+
+mod bundle;
 pub mod manifest;
 
 pub use properties::Exist;
@@ -24,6 +27,15 @@ struct Args {
 
 #[derive(Subcommand)]
 enum Operation {
+    #[command(flatten)]
+    Instance(InstanceOperation),
+    /// Prints the resource manifest dsc discovers the resource by
+    Manifest,
+}
+
+/// The operations dsc runs on one instance.
+#[derive(Subcommand)]
+enum InstanceOperation {
     /// Reports the instance's current state
     Get {
         #[arg(long)]
@@ -39,8 +51,6 @@ enum Operation {
         #[arg(long)]
         input: String,
     },
-    /// Prints the resource manifest dsc discovers the resource by
-    Manifest,
 }
 
 /// What `test` reports: the instance's current state, and whether it is the
@@ -118,6 +128,20 @@ pub fn run<R: Resource>(
     let operation = Args::from_arg_matches(&matches)
         .unwrap_or_else(|error| error.exit())
         .operation;
+    let printed = match operation {
+        Operation::Instance(operation) => perform(resource, render_error, operation),
+        Operation::Manifest => print_manifest(&manifest::manifest::<R>(name, version)),
+    };
+    respond(name, printed)
+}
+
+/// Runs `operation` on `resource`, as the state to print or the error
+/// `render_error` words.
+fn perform<R: Resource>(
+    resource: &R,
+    render_error: fn(&R::Error) -> String,
+    operation: InstanceOperation,
+) -> Result<String, String> {
     let report = |printed: serde_json::Result<String>| {
         printed.map_err(|error| format!("couldn't report the state: {error}"))
     };
@@ -126,24 +150,30 @@ pub fn run<R: Resource>(
             .map_err(|error| render_error(&error))
             .and_then(|state| report(serde_json::to_string(&state)))
     };
-    let printed = match operation {
-        Operation::Get { input } => {
+    match operation {
+        InstanceOperation::Get { input } => {
             parse(&input).and_then(|instance| state(resource.get(&instance)))
         }
-        Operation::Test { input } => parse(&input).and_then(|instance| {
+        InstanceOperation::Test { input } => parse(&input).and_then(|instance| {
             resource
                 .test(&instance)
                 .map_err(|error| render_error(&error))
                 .and_then(|tested| report(serde_json::to_string(&tested)))
         }),
-        Operation::Set { input } => {
+        InstanceOperation::Set { input } => {
             parse(&input).and_then(|instance| state(resource.set(&instance)))
         }
-        Operation::Manifest => {
-            serde_json::to_string_pretty(&manifest::manifest::<R>(name, version))
-                .map_err(|error| format!("couldn't print the manifest: {error}"))
-        }
-    };
+    }
+}
+
+fn print_manifest(manifest: &serde_json::Value) -> Result<String, String> {
+    serde_json::to_string_pretty(manifest)
+        .map_err(|error| format!("couldn't print the manifest: {error}"))
+}
+
+/// Prints what an operation `printed` to stdout, or its error to stderr
+/// behind the binary's `name`, and exits accordingly.
+fn respond(name: &str, printed: Result<String, String>) -> ExitCode {
     match printed {
         Ok(json) => {
             println!("{json}");
@@ -156,13 +186,10 @@ pub fn run<R: Resource>(
     }
 }
 
-/// Calls [`run`] with the name of the binary it expands in and its crate's
-/// version, as Cargo sets them, so a resource never types either one.
-///
-/// # Remarks
-///
-/// It takes a list of resources so that a binary hosting several types keeps
-/// the same call. Only one is supported yet; a second fails to compile.
+/// Runs a binary's resources with its name and its crate's version, as
+/// Cargo sets them, so a resource never types either one. One resource runs
+/// through [`run`](fn@run); several run through [`run_bundle`], each under
+/// its own subcommand.
 ///
 /// # Example
 ///
@@ -185,7 +212,11 @@ macro_rules! run {
         )
     };
     ($render_error:expr; $($resource:expr),+ $(,)?) => {
-        compile_error!("run! supports one resource per binary yet")
+        $crate::run_bundle(
+            env!("CARGO_BIN_NAME"),
+            env!("CARGO_PKG_VERSION"),
+            &[$($crate::Bundled::new($resource, $render_error)),+],
+        )
     };
 }
 

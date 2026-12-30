@@ -5,7 +5,7 @@ use crate::{InDesiredState, Resource};
 use schemars::generate::SchemaSettings;
 use schemars::transform::RecursiveTransform;
 use schemars::{JsonSchema, Schema};
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 
 /// The manifest of the resource `R`, whose binary is `executable` at
 /// `version`.
@@ -14,11 +14,51 @@ use serde_json::{Value, json};
 /// prints.
 #[must_use]
 pub fn manifest<R: Resource>(executable: &str, version: &str) -> Value {
-    let operation = |name: &str| {
-        json!({
-            "args": [name, {"jsonInputArg": "--input", "mandatory": true}],
-            "executable": executable,
+    describe::<R>(executable, None, version)
+}
+
+/// The manifest of the resource `R`, one of several types its binary
+/// `executable` at `version` bundles, which runs it under `command`.
+#[must_use]
+pub fn bundled_manifest<R: Resource>(executable: &str, command: &str, version: &str) -> Value {
+    describe::<R>(executable, Some(command), version)
+}
+
+/// What a binary bundling several types prints for `manifest`: each type's
+/// manifest under `resources`, the shape of a `.dsc.manifests.json` file.
+#[must_use]
+pub fn bundle(manifests: Vec<Value>) -> Value {
+    Value::Object(Map::from_iter([(
+        "resources".to_owned(),
+        Value::Array(manifests),
+    )]))
+}
+
+/// The subcommand a binary bundling several types runs the type `type_name`
+/// under: its name after the `/`, in kebab case, so `Dotfiles/SymlinkList`
+/// runs as `symlink-list`.
+#[must_use]
+pub fn command(type_name: &str) -> String {
+    let name = type_name.rsplit('/').next().unwrap_or(type_name);
+    name.chars()
+        .enumerate()
+        .fold(String::new(), |mut command, (index, letter)| {
+            if letter.is_uppercase() && index > 0 {
+                command.push('-');
+            }
+            command.extend(letter.to_lowercase());
+            command
         })
+}
+
+fn describe<R: Resource>(executable: &str, command: Option<&str>, version: &str) -> Value {
+    let operation = |name: &str| {
+        let input = json!({"jsonInputArg": "--input", "mandatory": true});
+        let args = match command {
+            Some(command) => json!([command, name, input]),
+            None => json!([name, input]),
+        };
+        json!({ "args": args, "executable": executable })
     };
     let mut test = operation("test");
     test["return"] = json!("state");
@@ -102,7 +142,7 @@ fn drop_null_type(schema: &mut Schema) {
 
 #[cfg(test)]
 mod tests {
-    use super::manifest;
+    use super::{bundle, bundled_manifest, command, manifest};
     use crate::{Exist, Resource, Tested};
     use schemars::JsonSchema;
     use serde::{Deserialize, Serialize};
@@ -334,6 +374,39 @@ mod tests {
                 "title": "Instance is in the Desired State",
                 "type": ["boolean", "null"],
             })
+        );
+    }
+
+    #[test]
+    fn runs_a_type_under_its_name_after_the_slash() {
+        assert_eq!(command("Dotfiles/Symlink"), "symlink");
+    }
+
+    #[test]
+    fn runs_a_type_with_a_compound_name_under_its_words_in_kebab_case() {
+        assert_eq!(command("Dotfiles/SymlinkList"), "symlink-list");
+    }
+
+    #[test]
+    fn runs_a_bundled_type_under_its_command_before_the_operation() {
+        let manifest = bundled_manifest::<Things>("dsc-things", "thing", "1.2.3");
+        for operation in ["get", "test", "set"] {
+            assert_eq!(
+                manifest[operation]["args"],
+                json!(["thing", operation, {"jsonInputArg": "--input", "mandatory": true}]),
+                "{operation}"
+            );
+        }
+    }
+
+    #[test]
+    fn bundles_each_manifest_under_resources() {
+        assert_eq!(
+            bundle(vec![
+                json!({"type": "Test/One"}),
+                json!({"type": "Test/Two"})
+            ]),
+            json!({"resources": [{"type": "Test/One"}, {"type": "Test/Two"}]})
         );
     }
 }
