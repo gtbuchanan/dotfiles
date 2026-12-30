@@ -6,13 +6,21 @@ publish.workspace = true
 readme = "README.md"
 rust-version.workspace = true
 
+[features]
+# The helpers a resource crate's tests share; see `testing`.
+testing = ["dep:gtbuchanan-test-utils", "dep:insta"]
+
 [dependencies]
 clap = { workspace = true, features = ["string"] }
+gtbuchanan-test-utils = { workspace = true, optional = true }
+insta = { workspace = true, optional = true }
 schemars.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 
 [dev-dependencies]
+gtbuchanan-test-utils.workspace = true
+insta.workspace = true
 thiserror.workspace = true
 
 [lints]

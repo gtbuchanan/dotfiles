@@ -384,7 +384,6 @@ version = "0.0.0"
 dependencies = [
  "dotfiles-dsc-resource",
  "gtbuchanan-test-utils",
- "insta",
  "schemars",
  "serde",
  "serde_json",
@@ -603,6 +602,8 @@ name = "dotfiles-dsc-resource"
 version = "0.0.0"
 dependencies = [
  "clap",
+ "gtbuchanan-test-utils",
+ "insta",
  "schemars",
  "serde",
  "serde_json",

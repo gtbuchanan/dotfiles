@@ -13,6 +13,8 @@ pub use bundle::{Bundled, run_bundle};
 
 mod bundle;
 pub mod manifest;
+#[cfg(any(test, feature = "testing"))]
+pub mod testing;
 
 pub use properties::Exist;
 use properties::InDesiredState;
