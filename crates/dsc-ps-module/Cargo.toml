@@ -30,8 +30,8 @@ windows-sys = { workspace = true, features = [
 ] }
 
 [dev-dependencies]
+dotfiles-dsc-resource = { workspace = true, features = ["testing"] }
 gtbuchanan-test-utils.workspace = true
-insta.workspace = true
 serde_json.workspace = true
 
 [lints]

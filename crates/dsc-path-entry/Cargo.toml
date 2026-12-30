@@ -17,7 +17,7 @@ dotfiles-win-env.workspace = true
 serde.workspace = true
 
 [dev-dependencies]
-insta.workspace = true
+dotfiles-dsc-resource = { workspace = true, features = ["testing"] }
 serde_json.workspace = true
 
 [lints]

@@ -18,8 +18,8 @@ serde.workspace = true
 thiserror.workspace = true
 
 [dev-dependencies]
+dotfiles-dsc-resource = { workspace = true, features = ["testing"] }
 gtbuchanan-test-utils.workspace = true
-insta.workspace = true
 serde_json.workspace = true
 tempfile.workspace = true
 
