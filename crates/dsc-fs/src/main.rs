@@ -8,11 +8,11 @@
 //!
 //! `dsc-fs manifest` prints the manifests dsc discovers them by.
 
-use dotfiles_dsc_fs::Error;
 use dotfiles_dsc_fs::symlink::resource::Symlink;
+use dotfiles_dsc_fs::symlink::{Error, Found};
 use dotfiles_dsc_fs::symlink_list::Warning;
 use dotfiles_dsc_fs::symlink_list::resource::SymlinkList;
-use dotfiles_dsc_fs::{Found, symlink, symlink_list};
+use dotfiles_dsc_fs::{symlink, symlink_list};
 use dotfiles_dsc_resource::Log;
 use std::fs;
 use std::io::ErrorKind;

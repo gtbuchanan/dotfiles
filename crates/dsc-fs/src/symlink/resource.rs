@@ -2,7 +2,7 @@
 //! instance's path, and creates or removes the link as `plan` decides, all
 //! through `Effects`.
 
-use crate::Error;
+use crate::symlink::Error;
 use crate::symlink::effects::Effects;
 use crate::symlink::in_desired_state;
 use crate::symlink::instance::Instance;
@@ -58,8 +58,8 @@ impl<E: Effects> Resource for Symlink<E> {
 #[cfg(test)]
 mod tests {
     use super::Symlink;
-    use crate::Error;
-    use crate::Found;
+    use crate::symlink::Error;
+    use crate::symlink::Found;
     use crate::symlink::effects::Effects;
     use crate::symlink::fixtures::{TARGET, instance, reported};
     use dotfiles_dsc_resource::Resource;

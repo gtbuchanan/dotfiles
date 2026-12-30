@@ -3,7 +3,5 @@
 //! `Dotfiles/SymlinkList`. Each reaches the filesystem through its `Effects`,
 //! which the binary carries out with `dotfiles_symlink`.
 
-pub use dotfiles_symlink::{Error, Found};
-
 pub mod symlink;
 pub mod symlink_list;

@@ -7,7 +7,7 @@ pub mod effects;
 mod instance;
 pub mod resource;
 
-use crate::Found;
+use crate::symlink::Found;
 use std::fmt;
 use std::path::{Path, PathBuf};
 
@@ -102,7 +102,7 @@ pub fn plan(source: &Path, children: &[String], entries: &[(String, Found)]) -> 
 #[cfg(test)]
 mod tests {
     use super::{Plan, Warning, plan};
-    use crate::Found;
+    use crate::symlink::Found;
     use std::path::{Path, PathBuf};
 
     const SOURCE: &str = "/home/user/code/skills/skills";

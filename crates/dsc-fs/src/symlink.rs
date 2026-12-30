@@ -2,7 +2,7 @@
 //! symbolic link. Inspecting and writing the link reaches it through
 //! `effects::Effects`.
 
-use crate::Found;
+pub use dotfiles_symlink::{Error, Found};
 use std::path::Path;
 
 /// Whether what was `found` at a link's path satisfies an instance asking

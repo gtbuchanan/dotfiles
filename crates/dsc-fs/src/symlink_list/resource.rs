@@ -5,7 +5,7 @@
 use super::effects::Effects;
 use super::instance::Instance;
 use super::{Plan, Warning, plan};
-use crate::Error;
+use crate::symlink::Error;
 use dotfiles_dsc_resource::{Resource, Tested};
 
 /// The resource: a directory of links into a source, as `Instance`
@@ -106,8 +106,8 @@ impl<E: Effects> Resource for SymlinkList<E> {
 #[cfg(test)]
 mod tests {
     use super::SymlinkList;
-    use crate::Error;
-    use crate::Found;
+    use crate::symlink::Error;
+    use crate::symlink::Found;
     use crate::symlink_list::Warning;
     use crate::symlink_list::effects::Effects;
     use crate::symlink_list::instance::Instance;

@@ -2,7 +2,7 @@
 //! beyond the links `Dotfiles/Symlink` reaches. The binary implements it with
 //! the file system and dsc's warnings; tests replace it.
 
-use crate::Error;
+use crate::symlink::Error;
 use crate::symlink_list::Warning;
 use std::path::Path;
 

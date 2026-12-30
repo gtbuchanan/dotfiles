@@ -1,7 +1,7 @@
 //! One instance of the `Dotfiles/Symlink` resource, as dsc passes it and as
 //! it's reported back.
 
-use crate::Found;
+use crate::symlink::Found;
 use dotfiles_dsc_resource::Exist;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -44,7 +44,7 @@ impl Instance {
 
 #[cfg(test)]
 mod tests {
-    use crate::Found;
+    use crate::symlink::Found;
     use crate::symlink::fixtures::{TARGET, instance, reported};
     use serde_json::json;
     use std::path::PathBuf;
