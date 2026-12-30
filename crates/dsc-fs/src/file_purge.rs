@@ -5,15 +5,32 @@
 
 pub mod effects;
 pub mod error;
-pub mod event;
 mod instance;
 mod plan;
 pub mod resource;
 
 use crate::file_purge::error::Error;
+use std::fmt;
 use std::fs;
 use std::io::ErrorKind;
-use std::path::Path;
+use std::path::{Path, PathBuf};
+
+/// What the resource tells dsc about without failing.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum Warning {
+    /// The system refused to let `set` delete the file at `path`, which
+    /// stays.
+    Refused { path: PathBuf },
+}
+
+impl fmt::Display for Warning {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Warning::Refused { path } => write!(f, "not allowed to delete {}", path.display()),
+        }
+    }
+}
 
 /// The names of the files directly in `directory` whose extension is
 /// `extension`, ignoring case, sorted. A missing directory holds none.
@@ -53,7 +70,7 @@ fn has_extension(name: &str, extension: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::matching;
+    use super::{Warning, matching};
     use std::fs;
     use tempfile::TempDir;
 
@@ -100,5 +117,13 @@ mod tests {
             matching(&dir.path().join("missing"), "lnk").unwrap(),
             Vec::<String>::new()
         );
+    }
+
+    #[test]
+    fn words_a_refused_deletion() {
+        let warning = Warning::Refused {
+            path: "desktop/a.lnk".into(),
+        };
+        assert_eq!(warning.to_string(), "not allowed to delete desktop/a.lnk");
     }
 }

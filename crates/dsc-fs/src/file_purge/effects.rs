@@ -2,8 +2,8 @@
 //! The binary implements it with the file system and dsc's trace lines;
 //! tests replace it.
 
+use crate::file_purge::Warning;
 use crate::file_purge::error::Error;
-use crate::file_purge::event::Event;
 use std::io;
 use std::path::Path;
 
@@ -24,6 +24,6 @@ pub trait Effects {
     /// As the file system reports, so a refusal can be told from a failure.
     fn remove(&self, path: &Path) -> io::Result<()>;
 
-    /// Tells whoever runs the resource that `event` happened.
-    fn report(&self, event: Event);
+    /// Reports `warning` to dsc.
+    fn warn(&self, warning: &Warning);
 }

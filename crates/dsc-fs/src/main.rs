@@ -10,7 +10,6 @@
 //!
 //! `dsc-fs manifest` prints the manifests dsc discovers them by.
 
-use dotfiles_dsc_fs::file_purge::event::Event;
 use dotfiles_dsc_fs::file_purge::resource::FilePurge;
 use dotfiles_dsc_fs::symlink::resource::Symlink;
 use dotfiles_dsc_fs::symlink::{Error, Found};
@@ -95,15 +94,8 @@ impl file_purge::effects::Effects for Live {
         fs::remove_file(path)
     }
 
-    fn report(&self, event: Event) {
-        LOG.warn(&render(&event));
-    }
-}
-
-/// `event` as the line dsc shows.
-fn render(event: &Event) -> String {
-    match event {
-        Event::Refused { path } => format!("not allowed to delete {}", path.display()),
+    fn warn(&self, warning: &file_purge::Warning) {
+        LOG.warn(&warning.to_string());
     }
 }
 
