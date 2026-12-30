@@ -10,6 +10,10 @@
 # the version below directly — see docs/mise.md. The table form keeps that
 # working; Renovate reads `version` out of it.
 #
+# allow_builds names the dependencies a locked install may build from their
+# locked sdists where no wheel fits. regex and zeroconf publish no Android
+# wheels, so only Termux builds them; see docs/mise.md.
+#
 # The postinstall repairs the tool venv against Python 3.14, which drops the
 # implicit event loop hass-cli 1.0.0 still expects. It hangs off the install
 # rather than living in a chezmoi script because it writes into a directory mise
@@ -18,4 +22,7 @@
 # it is deliberately a no-op — because this fragment is plain TOML and cannot
 # gate itself by OS. See docs/home-assistant.md.
 [tools]
-"pipx:homeassistant-cli" = { version = "1.0.1", postinstall = "hass-cli-postinstall" }
+"pipx:homeassistant-cli" = { version = "1.0.1", allow_builds = [
+  "regex",
+  "zeroconf"
+], postinstall = "hass-cli-postinstall" }
