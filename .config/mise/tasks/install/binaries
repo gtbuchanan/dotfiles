@@ -55,7 +55,6 @@ if [ -n "$windows" ]; then
     "dotfiles-coderabbit coderabbit .local/bin"
     # DSC resources, which dsc-apply finds beside itself; see docs/dsc.md.
     "dotfiles-dsc-app-alias dsc-app-alias .local/bin"
-    "dotfiles-dsc-file-purge dsc-file-purge .local/bin"
     "dotfiles-dsc-font dsc-font .local/bin"
     "dotfiles-dsc-path-entry dsc-path-entry .local/bin"
     "dotfiles-dsc-shortcut dsc-shortcut .local/bin"
@@ -158,6 +157,7 @@ done
 # bundles it.
 retired=(
   # Bundled into dsc-fs.
+  dsc-file-purge
   dsc-symlink
   dsc-symlink-list
 )

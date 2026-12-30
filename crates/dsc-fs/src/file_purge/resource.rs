@@ -2,11 +2,11 @@
 //! deletes each, and reports the ones it may not delete, all through
 //! `Effects`.
 
-use crate::effects::Effects;
-use crate::error::Error;
-use crate::event::Event;
-use crate::instance::Instance;
-use crate::plan::{self, Removal};
+use crate::file_purge::effects::Effects;
+use crate::file_purge::error::Error;
+use crate::file_purge::event::Event;
+use crate::file_purge::instance::Instance;
+use crate::file_purge::plan::{self, Removal};
 use dotfiles_dsc_resource::{Resource, Tested};
 
 /// The resource: one directory and extension, as `Instance` describes,
@@ -70,10 +70,10 @@ impl<E: Effects> Resource for FilePurge<E> {
 #[cfg(test)]
 mod tests {
     use super::FilePurge;
-    use crate::effects::Effects;
-    use crate::error::Error;
-    use crate::event::Event;
-    use crate::instance::Instance;
+    use crate::file_purge::effects::Effects;
+    use crate::file_purge::error::Error;
+    use crate::file_purge::event::Event;
+    use crate::file_purge::instance::Instance;
     use dotfiles_dsc_resource::Resource;
     use std::cell::RefCell;
     use std::collections::BTreeSet;

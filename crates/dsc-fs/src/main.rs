@@ -5,17 +5,21 @@
 //! - `symlink`, the `Dotfiles/Symlink` resource, owns one symbolic link.
 //! - `symlink-list`, the `Dotfiles/SymlinkList` resource, keeps a directory
 //!   holding one link per qualifying child of a source directory.
+//! - `file-purge`, the `Dotfiles/FilePurge` resource, keeps a directory free
+//!   of files with one extension.
 //!
 //! `dsc-fs manifest` prints the manifests dsc discovers them by.
 
+use dotfiles_dsc_fs::file_purge::event::Event;
+use dotfiles_dsc_fs::file_purge::resource::FilePurge;
 use dotfiles_dsc_fs::symlink::resource::Symlink;
 use dotfiles_dsc_fs::symlink::{Error, Found};
 use dotfiles_dsc_fs::symlink_list::Warning;
 use dotfiles_dsc_fs::symlink_list::resource::SymlinkList;
-use dotfiles_dsc_fs::{symlink, symlink_list};
+use dotfiles_dsc_fs::{file_purge, symlink, symlink_list};
 use dotfiles_dsc_resource::Log;
 use std::fs;
-use std::io::ErrorKind;
+use std::io::{self, ErrorKind};
 use std::path::Path;
 use std::process::ExitCode;
 
@@ -78,10 +82,36 @@ impl symlink_list::effects::Effects for Live {
     }
 }
 
+impl file_purge::effects::Effects for Live {
+    fn matching(
+        &self,
+        directory: &Path,
+        extension: &str,
+    ) -> Result<Vec<String>, file_purge::error::Error> {
+        file_purge::matching(directory, extension)
+    }
+
+    fn remove(&self, path: &Path) -> io::Result<()> {
+        fs::remove_file(path)
+    }
+
+    fn report(&self, event: Event) {
+        LOG.warn(&render(&event));
+    }
+}
+
+/// `event` as the line dsc shows.
+fn render(event: &Event) -> String {
+    match event {
+        Event::Refused { path } => format!("not allowed to delete {}", path.display()),
+    }
+}
+
 fn main() -> ExitCode {
     dotfiles_dsc_resource::run!(
         dotfiles_dsc_resource::render_chain;
         &Symlink::new(Live),
         &SymlinkList::new(Live),
+        &FilePurge::new(Live),
     )
 }

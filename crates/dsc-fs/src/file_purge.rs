@@ -10,7 +10,7 @@ mod instance;
 mod plan;
 pub mod resource;
 
-use crate::error::Error;
+use crate::file_purge::error::Error;
 use std::fs;
 use std::io::ErrorKind;
 use std::path::Path;

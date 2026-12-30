@@ -444,19 +444,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "dotfiles-dsc-file-purge"
-version = "0.0.0"
-dependencies = [
- "dotfiles-dsc-resource",
- "gtbuchanan-test-utils",
- "schemars",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror",
-]
-
-[[package]]
 name = "dotfiles-dsc-font"
 version = "0.0.0"
 dependencies = [

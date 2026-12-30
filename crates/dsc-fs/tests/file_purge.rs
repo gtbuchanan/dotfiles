@@ -1,4 +1,4 @@
-//! Runs the built `dsc-file-purge` against a directory in a sandbox: what
+//! Runs the built `dsc-fs file-purge` against a directory in a sandbox: what
 //! the binary wires together, while the library's tests drive each decision
 //! through a directory held in memory.
 
@@ -26,7 +26,8 @@ fn run(sandbox: &Sandbox, operation: &str) -> Output {
         "directory": sandbox.root().join("desktop"),
         "extension": "lnk",
     });
-    sandbox.output(Command::new(env!("CARGO_BIN_EXE_dsc-file-purge")).args([
+    sandbox.output(Command::new(env!("CARGO_BIN_EXE_dsc-fs")).args([
+        "file-purge",
         operation,
         "--input",
         &instance.to_string(),
@@ -104,12 +105,7 @@ fn warns_dsc_about_a_file_it_may_not_delete() {
     assert_eq!(
         first,
         serde_json::json!({
-            "warn": format!("dsc-file-purge: not allowed to delete {}", directory.join("a.lnk").display())
+            "warn": format!("dsc-fs: not allowed to delete {}", directory.join("a.lnk").display())
         })
     );
-}
-
-#[test]
-fn prints_its_manifest() {
-    dotfiles_dsc_resource::assert_manifest!(env!("CARGO_BIN_EXE_dsc-file-purge"));
 }

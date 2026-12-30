@@ -2,15 +2,15 @@
 //! The binary implements it with the file system and dsc's trace lines;
 //! tests replace it.
 
-use crate::error::Error;
-use crate::event::Event;
+use crate::file_purge::error::Error;
+use crate::file_purge::event::Event;
 use std::io;
 use std::path::Path;
 
 /// What the resource needs from outside the process.
 pub trait Effects {
     /// The names of the files directly in `directory` whose extension is
-    /// `extension`, as `crate::matching` reads them.
+    /// `extension`, as `crate::file_purge::matching` reads them.
     ///
     /// # Errors
     ///
