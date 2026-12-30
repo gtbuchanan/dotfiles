@@ -8,11 +8,12 @@
 # (test:templates:fast and the like) from mise/tasks/, both of which mise loads
 # with no include.
 
-# The oldest mise that reads `lockfile_version = 5`, the format `mise lock
-# --upgrade` writes. It raises gtb.toml's lower floor until gtb sync does
-# (gtbuchanan/tooling#874), and must stay at or below both the mise that
+# The oldest mise that reads the `allow_builds` option on
+# home/dot_config/mise's homeassistant-cli lock entry. An older one relocking
+# from the lock-global-mise hk step drops the option and the tool's graph, so
+# the floor refuses it instead. It must stay at or below both the mise that
 # home/.chezmoidata/mise.yaml deploys and the one CI's mise-setup pins.
-min_version = "2026.11.15"
+min_version = "2026.12.22"
 
 [tools]
 # Backs the hk render-templates step; also lets CI render templates without a
