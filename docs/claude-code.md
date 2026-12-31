@@ -124,7 +124,7 @@ which Renovate bumps. Each release is immutable, so the tag pins the bytes.
 
 1. `Dotfiles/GitHubReleaseAsset` extracts the OS's archive into
    `~/.local/share/claude-code/release`.
-1. `Dotfiles/Symlink` links `~/.local/bin/claude` (`claude.exe` on Windows)
+1. `Dscar.FileSystem/Symlink` links `~/.local/bin/claude` (`claude.exe` on Windows)
    to it, where Claude's own installer puts the binary. On Windows the link
    takes the Developer Mode the admin document turns on.
 

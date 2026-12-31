@@ -4,7 +4,7 @@
   # the prefix. A link rather than a copy keeps the repo authoritative across
   # `pkg upgrade openssh`, which owns that directory.
   - name: sshAgentHook
-    type: Dotfiles/Symlink
+    type: Dscar.FileSystem/Symlink
     properties:
       path: "[path(envvar('PREFIX'), 'etc', 'ssh', 'start_agent.sh')]"
       target: "[path(envvar('HOME'), '.ssh', 'start_agent.sh')]"

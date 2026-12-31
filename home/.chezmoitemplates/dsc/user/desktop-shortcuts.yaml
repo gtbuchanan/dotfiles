@@ -5,7 +5,7 @@
   # Only personal hosts declare the Store packages, and dsc rejects a document
   # whose dependsOn names a resource it lacks.
   - name: userDesktopShortcuts
-    type: Dotfiles/FilePurge
+    type: Dscar.FileSystem/FilePurge
     dependsOn:
       - "[resourceId('Dotfiles/WinGetPackage', 'wingetPackages')]"
 {{- if eq .hosttype "personal" }}
@@ -15,7 +15,7 @@
       directory: "[path(envvar('USERPROFILE'), 'Desktop')]"
       extension: lnk
   - name: publicDesktopShortcuts
-    type: Dotfiles/FilePurge
+    type: Dscar.FileSystem/FilePurge
     dependsOn:
       - "[resourceId('Dotfiles/WinGetPackage', 'wingetPackages')]"
 {{- if eq .hosttype "personal" }}

@@ -113,7 +113,7 @@ pnpm_without_mise() { # $1 = rendered document
 # Prints the file name of a user document with no agentSkills instance.
 without_agent_skills() { # $1 = rendered document
   case $1 in *-user.yaml) ;; *) return ;; esac
-  resources "$1" | grep -qx $'resource\tDotfiles/SymlinkList/agentSkills' ||
+  resources "$1" | grep -qx $'resource\tDscar.FileSystem/SymlinkList/agentSkills' ||
     basename "$1"
 }
 

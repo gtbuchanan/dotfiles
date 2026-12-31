@@ -24,4 +24,8 @@ case ":$PATH:" in
   *":$shims:"*) ;;
   *) PATH="$PATH:$shims" ;;
 esac
-"$HOME/.local/bin/dsc-apply" --dsc "$dsc" --document "$document"
+# dsc finds each resource mise installs, such as dscar's, through its install
+# directory, where its manifest sits; the shim has none. mise exec puts every
+# global tool's directory on PATH, installing any missing first, since dsc
+# discovers resources only as the apply starts.
+mise -C "$HOME" exec -- "$HOME/.local/bin/dsc-apply" --dsc "$dsc" --document "$document"

@@ -49,12 +49,12 @@
     },
     {
       "customType": "regex",
-      "description": "Global mise pins on a backend the mise manager can't resolve, such as `forgejo:`. A `# renovate:` annotation above the tool's line names the datasource, and the match reads the `version` key from that line's inline table.",
+      "description": "Global mise pins on a backend or alias the mise manager can't resolve, such as `forgejo:` or dscar's per-binary aliases. A `# renovate:` annotation above the tool's line names the datasource and, where the tags need them, the package and the version's place in its tag, and the match reads the `version` key from that line's inline table.",
       "managerFilePatterns": [
         "/^home/dot_config/mise/conf\\.d/.+\\.toml$/"
       ],
       "matchStrings": [
-        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\s*\\n[^\\n]*\\bversion\\s*=\\s*\"(?<currentValue>[^\"]+)\""
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)(?: packageName=(?<packageName>\\S+))?(?: extractVersion=(?<extractVersion>\\S+))?\\s*\\n[^\\n]*\\bversion\\s*=\\s*\"(?<currentValue>[^\"]+)\""
       ]
     },
     {
@@ -180,6 +180,13 @@
       "schedule": [
         "* 0-5 1,15 * *"
       ]
+    },
+    {
+      "description": "Skip the release-age quarantine for dscar-rs/dscar, whose releases are self-published like gtbuchanan's. The shared preset's own-package rule doesn't list the org yet (gtbuchanan/tooling#1058).",
+      "matchSourceUrls": [
+        "https://github.com/dscar-rs/{/,}**"
+      ],
+      "minimumReleaseAge": "0 days"
     }
   ]
 }

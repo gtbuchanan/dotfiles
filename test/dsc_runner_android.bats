@@ -38,6 +38,15 @@ make_sandbox() {
   cat >"$SANDBOX/bin/mise" <<'STUB'
 #!/usr/bin/env bash
 echo "$*" >>"$HOME/mise.log"
+# exec runs what follows `--`, as mise does once the tools are on PATH.
+while [ $# -gt 0 ]; do
+  if [ "$1" = exec ]; then
+    shift 2
+    exec "$@"
+  fi
+  shift
+done
+set -- $(tail -n 1 "$HOME/mise.log")
 case "$*" in
   *' which dsc') [ -e "$HOME/dsc-installed" ] && echo /opt/dsc/dsc ;;
   *' install '*) touch "$HOME/dsc-installed" ;;
@@ -72,6 +81,14 @@ run_user_runner() {
 
   run cat "$DSC_APPLY_LOG.documents"
   assert_output --partial 'securityContext: restricted'
+}
+
+@test "starts dsc-apply through mise exec" {
+  make_sandbox
+  run_user_runner
+
+  run grep -c -- " exec -- $SANDBOX/.local/bin/dsc-apply " "$SANDBOX/mise.log"
+  assert_output 1
 }
 
 @test "hands dsc-apply the real dsc" {

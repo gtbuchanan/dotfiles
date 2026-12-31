@@ -9,9 +9,10 @@
 # reaches a host on the same clock whether Renovate proposes the bump or mise
 # resolves it.
 #
-# No `minimum_release_age_excludes` here: that list exists so our own just-cut
-# releases skip the wait, and nothing self-published is pinned globally. Add it
-# if that changes — it needs mise 2026.6.2+, and older versions ignore the field
-# silently rather than failing.
+# Self-published releases skip the wait, so one installs as soon as it is cut.
+# An alias doesn't match its backend's glob, so dscar's entry names the repo in
+# full, which covers every alias conf.d/dscar.toml gives it. The field needs
+# mise 2026.6.2+; older versions ignore it silently rather than failing.
 [settings]
 minimum_release_age = "3d"
+minimum_release_age_excludes = ["github:dscar-rs/dscar"]

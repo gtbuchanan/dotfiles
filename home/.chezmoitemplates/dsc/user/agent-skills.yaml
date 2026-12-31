@@ -6,7 +6,7 @@
   # directories and links of other tools stay. See docs/agent-config.md.
 {{- $home := ternary "USERPROFILE" "HOME" (eq .chezmoi.os "windows") }}
   - name: agentSkills
-    type: Dotfiles/SymlinkList
+    type: Dscar.FileSystem/SymlinkList
     properties:
       source: "[path(envvar('{{ $home }}'), '{{ .codeDir }}', 'gtbuchanan', 'skills', 'skills')]"
       path: "[path(envvar('{{ $home }}'), '.agents', 'skills')]"

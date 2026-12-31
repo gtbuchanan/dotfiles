@@ -1,0 +1,14 @@
+# The DSC resources dscar-rs/dscar releases, each binary from its own release
+# beside the manifest dsc reads. Every binary releases from the one repo under
+# a `dscar-<name>@<version>` tag, so each takes an alias naming its tag prefix:
+# under the bare backend they would share one entry.
+#
+# The DSC user runners reach each through mise exec; see "dscar Resources" in
+# docs/dsc.md. Renovate's mise manager can't resolve an alias, so the
+# `renovate:` annotation hands each pin to a regex manager (see renovate.json).
+[tool_alias]
+dscar-fs = "github:dscar-rs/dscar[version_prefix=dscar-fs@]"
+
+[tools]
+# renovate: datasource=github-releases depName=dscar-fs packageName=dscar-rs/dscar extractVersion=^dscar-fs@(?<version>.+)$
+dscar-fs = { version = "0.1.0" }

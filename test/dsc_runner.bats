@@ -55,6 +55,15 @@ STUB
   cat >"$BIN/mise" <<'STUB'
 #!/usr/bin/env bash
 echo "$*" >>"$HOME/mise.log"
+# exec runs what follows `--`, as mise does once the tools are on PATH.
+while [ $# -gt 0 ]; do
+  if [ "$1" = exec ]; then
+    shift 2
+    exec "$@"
+  fi
+  shift
+done
+set -- $(tail -n 1 "$HOME/mise.log")
 case "$*" in
   *' which dsc') [ -e "$HOME/dsc-installed" ] && echo /opt/dsc/dsc ;;
   *' install '*) touch "$HOME/dsc-installed" ;;

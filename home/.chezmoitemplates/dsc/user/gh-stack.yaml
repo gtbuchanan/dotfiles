@@ -20,7 +20,7 @@
       path: "[path({{ $dirArgs }}, 'release')]"
   # gh runs the file named after the extension and ignores the manifest's path.
   - name: ghStackLink
-    type: Dotfiles/Symlink
+    type: Dscar.FileSystem/Symlink
     dependsOn:
       - "[resourceId('Dotfiles/GitHubReleaseAsset', 'ghStack')]"
     properties:

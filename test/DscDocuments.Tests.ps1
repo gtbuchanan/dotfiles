@@ -71,7 +71,7 @@ Describe 'Windows DSC documents' -Skip:(-not $script:Applicable) {
     -ForEach ($script:Cases | Where-Object Document -EQ 'user') {
     $resources = Get-Resource $Document $HostType
 
-    $resources.Key | Should -Contain 'Dotfiles/SymlinkList/agentSkills'
+    $resources.Key | Should -Contain 'Dscar.FileSystem/SymlinkList/agentSkills'
   }
 
   It 'installs mise''s pins from the user document for <HostType>' `

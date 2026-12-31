@@ -34,11 +34,16 @@ if ($Gained) {
    run, to find resources such as Microsoft.WinGet/Package, which only the
    admin document uses. Hidden from dsc's PATH, the extension is skipped, and
    dsc-apply drops the warning dsc gives for it. Every resource and every program it runs loses it too, so this
-   stays only while nothing the document runs needs Windows PowerShell. #>
+   stays only while nothing the document runs needs Windows PowerShell.
+
+   dsc finds each resource mise installs, such as dscar's, through its install
+   directory, where its manifest sits; the shim has none. mise exec puts every
+   global tool's directory on PATH, installing any missing first, since dsc
+   discovers resources only as the apply starts. #>
 $Path = Join-Path ([IO.Path]::GetTempPath()) "dsc-user-$PID.dsc.yaml"
 try {
   Set-Content -Path $Path -Value $Document -Encoding utf8NoBOM
-  & $DscApply --dsc $Dsc --document $Path --hide powershell.exe
+  mise -C $HOME exec -- $DscApply --dsc $Dsc --document $Path --hide powershell.exe
   if ($LASTEXITCODE -ne 0) {
     throw "Applying the user document failed, exit code $LASTEXITCODE."
   }

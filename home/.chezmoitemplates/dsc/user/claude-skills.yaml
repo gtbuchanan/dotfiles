@@ -5,7 +5,7 @@
   # Mode the admin document turns on to create unelevated.
 {{- $home := ternary "USERPROFILE" "HOME" (eq .chezmoi.os "windows") }}
   - name: claudeSkills
-    type: Dotfiles/Symlink
+    type: Dscar.FileSystem/Symlink
     properties:
       path: "[path(envvar('{{ $home }}'), '.claude', 'skills')]"
       target: "[path('..', '.agents', 'skills')]"

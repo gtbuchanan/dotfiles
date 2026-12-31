@@ -5,6 +5,7 @@
        all of them. See docs/mise.md. */}}
 {{- if ne .chezmoi.os "android" }}
 termux.toml
+termux-dscar.toml
 termux-home-assistant.toml
 {{- end }}
 

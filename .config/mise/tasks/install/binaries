@@ -43,7 +43,6 @@ crates=(
   "dotfiles-dsc-mise-install dsc-mise-install .local/bin"
   "dotfiles-dsc-pnpm-global dsc-pnpm-global .local/bin"
   "dotfiles-dsc-ps-module dsc-ps-module .local/bin"
-  "dotfiles-dsc-fs dsc-fs .local/bin"
   "dotfiles-pane-session pane-session .local/bin"
   "dotfiles-statusline statusline .local/bin"
   "dotfiles-wt-hooks wt-hooks .local/bin"
@@ -160,7 +159,9 @@ retired=(
   dsc-file-purge
   dsc-symlink
   dsc-symlink-list
+  # Released by dscar-rs/dscar as dscar-fs; see conf.d/dscar.toml.
+  dsc-fs
 )
 for bin in "${retired[@]}"; do
-  rm -f "$HOME/.local/bin/$bin$exe" "$HOME/.local/bin/$bin.dsc.resource.json"
+  rm -f "$HOME/.local/bin/$bin$exe" "$HOME/.local/bin/$bin".dsc.{resource,manifests}.json
 done

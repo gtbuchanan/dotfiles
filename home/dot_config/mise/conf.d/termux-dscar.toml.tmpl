@@ -1,0 +1,14 @@
+{{- /* Under termux.toml's os and libc, mise looks for a linux-arm64 musl
+       build of each dscar resource, which dscar doesn't release: its arm64
+       Linux build is the one for Android. This overrides each of dscar.toml's
+       entries, which sorts first, with an asset_pattern naming that archive.
+       The entries are copied from dscar.toml at apply time, so Renovate's
+       bump there reaches them. A static aarch64-unknown-linux-musl release,
+       which mise picks unaided, would retire this:
+       https://github.com/gtbuchanan/tooling/issues/1056 */ -}}
+{{- $tools := dict -}}
+{{- range $name, $tool := (include "dot_config/mise/conf.d/dscar.toml" | fromToml).tools -}}
+{{-   $_ := set $tool "asset_pattern" (printf "%s-*-aarch64-linux-android.tar.gz" $name) -}}
+{{-   $_ := set $tools $name $tool -}}
+{{- end -}}
+{{ dict "tools" $tools | toToml -}}

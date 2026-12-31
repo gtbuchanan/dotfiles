@@ -23,6 +23,7 @@ resources converge in seconds when `dsc` runs the document itself.
 | [`home/.chezmoiscripts/android/run_after_80-dsc-user.sh.tmpl`](../home/.chezmoiscripts/android/run_after_80-dsc-user.sh.tmpl)                       | Termux runner: the user document alone                                                                          |
 | [`home/.chezmoitemplates/dsc-user-apply`](../home/.chezmoitemplates/dsc-user-apply)                                                                 | The body of every bash user runner                                                                              |
 | [`home/dot_config/mise/conf.d/dsc.toml`](../home/dot_config/mise/conf.d/dsc.toml)                                                                   | The `dsc` pin, and why it is a preview                                                                          |
+| [`home/dot_config/mise/conf.d/dscar.toml`](../home/dot_config/mise/conf.d/dscar.toml)                                                               | The pins of the [dscar resources](#dscar-resources)                                                             |
 | [`crates/dsc-apply/`](../crates/dsc-apply)                                                                                                          | [`dsc-apply`](../crates/dsc-apply/README.md) applies each document in one process                               |
 | [`crates/dsc-resource/`](../crates/dsc-resource)                                                                                                    | The [command-line contract](../crates/dsc-resource/README.md) the repo's resources share                        |
 | [`crates/find-program/`](../crates/find-program)                                                                                                    | [Finding a program](../crates/find-program/README.md) a resource runs, on the registry's PATH too               |
@@ -36,7 +37,6 @@ resources converge in seconds when `dsc` runs the document itself.
 | [`crates/dsc-ps-module/`](../crates/dsc-ps-module)                                                                                                  | The [`Dotfiles/PSModule`](../crates/dsc-ps-module/README.md) resource                                           |
 | [`crates/dsc-download/`](../crates/dsc-download)                                                                                                    | The [`Dotfiles/Download`](../crates/dsc-download/README.md) resource                                            |
 | [`crates/dsc-font/`](../crates/dsc-font)                                                                                                            | The [`Dotfiles/Font`](../crates/dsc-font/README.md) resource                                                    |
-| [`crates/dsc-fs/`](../crates/dsc-fs)                                                                                                                | The [filesystem resources](../crates/dsc-fs/README.md)                                                          |
 | [`crates/dsc-github-release-asset/`](../crates/dsc-github-release-asset)                                                                            | The [`Dotfiles/GitHubReleaseAsset`](../crates/dsc-github-release-asset/README.md) resource                      |
 | [`crates/dsc-install/`](../crates/dsc-install)                                                                                                      | The [download, unpack and swap](../crates/dsc-install/README.md) the two share                                  |
 | [`crates/dsc-list/`](../crates/dsc-list)                                                                                                            | The [list difference](../crates/dsc-list/README.md) the list resources share                                    |
@@ -173,8 +173,25 @@ second, and Termux has no elevation prompt to spare.
 Where DSC ships no resource that fits, the repo builds its own as a crate,
 installed by `install:binaries` beside `dsc-apply` with its
 `*.dsc.resource.json` manifest, which the binary's `manifest` subcommand
-prints. A binary that bundles several types, such as `dsc-fs`, runs each
+prints. A binary that bundles several types runs each
 under its own subcommand and prints a `*.dsc.manifests.json` file instead.
 [`dsc-apply`](../crates/dsc-apply/README.md#path-the-child-dsc-receives)
 puts their directory on the PATH it hands `dsc`. The File Map links each
 resource's README.
+
+## dscar Resources
+
+The resources [dscar](https://github.com/dscar-rs/dscar) releases, such as
+its filesystem resources, install through mise from
+[`conf.d/dscar.toml`](../home/dot_config/mise/conf.d/dscar.toml), each
+release archive holding the binary and its manifest. The user runners start
+`dsc-apply` through `mise exec`, which installs any missing global tool and puts
+each one's install directory on PATH: dsc reads a resource's manifest from
+beside the binary PATH finds, and mise's shim has none. Installing first
+matters because dsc discovers resources only as the apply starts, too late for
+the document's `miseInstall`.
+
+On Termux, [`termux-dscar.toml.tmpl`](../home/dot_config/mise/conf.d/termux-dscar.toml.tmpl)
+points each at its Android archive, which mise's linux musl settings there
+would pass over, until dscar releases a static musl build
+([gtbuchanan/tooling#1056](https://github.com/gtbuchanan/tooling/issues/1056)).

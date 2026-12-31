@@ -2,7 +2,7 @@
 {{- $pwsh := lookPath "pwsh" }}
 {{- /* The install resource, which every resource below that runs claude
        depends on. */ -}}
-{{- $claude := "[resourceId('Dotfiles/Symlink', 'claudeCodeLink')]" }}
+{{- $claude := "[resourceId('Dscar.FileSystem/Symlink', 'claudeCodeLink')]" }}
 {{- if ne .chezmoi.os "android" }}
   # Claude Code from Anthropic's GitHub release, at claude_code_version in
   # .chezmoidata/claude-code.yaml. The release is immutable, so its tag pins
@@ -23,7 +23,7 @@
   # Relative, so it survives a moved home directory. On Windows it takes the
   # Developer Mode the admin document turns on to create unelevated.
   - name: claudeCodeLink
-    type: Dotfiles/Symlink
+    type: Dscar.FileSystem/Symlink
     dependsOn:
       - "[resourceId('Dotfiles/GitHubReleaseAsset', 'claudeCodeRelease')]"
     properties:
