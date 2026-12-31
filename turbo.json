@@ -56,12 +56,14 @@
     "build": {
       "dependsOn": [
         "check",
+        "pack",
         "test:slow"
       ]
     },
     "build:ci": {
       "dependsOn": [
-        "check"
+        "check",
+        "pack"
       ]
     },
     "check": {
@@ -109,6 +111,7 @@
       ],
       "dependsOn": [
         "check",
+        "pack",
         "test:slow"
       ],
       "outputs": [
@@ -143,6 +146,7 @@
       ],
       "dependsOn": [
         "check",
+        "pack",
         "test:slow"
       ],
       "outputs": [
@@ -177,6 +181,7 @@
       ],
       "dependsOn": [
         "check",
+        "pack",
         "test:slow"
       ],
       "outputs": [
@@ -211,6 +216,7 @@
       ],
       "dependsOn": [
         "check",
+        "pack",
         "test:slow"
       ],
       "outputs": [
@@ -297,6 +303,7 @@
       ],
       "dependsOn": [
         "check",
+        "pack",
         "test:slow"
       ],
       "outputs": [
@@ -331,6 +338,7 @@
       ],
       "dependsOn": [
         "check",
+        "pack",
         "test:slow"
       ],
       "outputs": [
@@ -365,6 +373,7 @@
       ],
       "dependsOn": [
         "check",
+        "pack",
         "test:slow"
       ],
       "outputs": [
@@ -399,6 +408,7 @@
       ],
       "dependsOn": [
         "check",
+        "pack",
         "test:slow"
       ],
       "outputs": [
@@ -433,6 +443,7 @@
       ],
       "dependsOn": [
         "check",
+        "pack",
         "test:slow"
       ],
       "outputs": [
@@ -469,6 +480,7 @@
       ],
       "dependsOn": [
         "check",
+        "pack",
         "test:slow"
       ],
       "outputs": [
@@ -503,6 +515,7 @@
       ],
       "dependsOn": [
         "check",
+        "pack",
         "test:slow"
       ],
       "outputs": [
@@ -537,6 +550,7 @@
       ],
       "dependsOn": [
         "check",
+        "pack",
         "test:slow"
       ],
       "outputs": [
@@ -571,6 +585,7 @@
       ],
       "dependsOn": [
         "check",
+        "pack",
         "test:slow"
       ],
       "outputs": [
@@ -637,6 +652,7 @@
       ],
       "dependsOn": [
         "check",
+        "pack",
         "test:slow"
       ],
       "outputs": [
@@ -671,6 +687,7 @@
       ],
       "dependsOn": [
         "check",
+        "pack",
         "test:slow"
       ],
       "outputs": [
@@ -705,6 +722,7 @@
       ],
       "dependsOn": [
         "check",
+        "pack",
         "test:slow"
       ],
       "outputs": [
@@ -739,6 +757,7 @@
       ],
       "dependsOn": [
         "check",
+        "pack",
         "test:slow"
       ],
       "outputs": [
@@ -789,6 +808,7 @@
       ],
       "dependsOn": [
         "check",
+        "pack",
         "test:slow"
       ],
       "outputs": [
@@ -823,6 +843,7 @@
       ],
       "dependsOn": [
         "check",
+        "pack",
         "test:slow"
       ],
       "outputs": [
@@ -857,6 +878,7 @@
       ],
       "dependsOn": [
         "check",
+        "pack",
         "test:slow"
       ],
       "outputs": [
@@ -891,6 +913,7 @@
       ],
       "dependsOn": [
         "check",
+        "pack",
         "test:slow"
       ],
       "outputs": [
@@ -925,6 +948,7 @@
       ],
       "dependsOn": [
         "check",
+        "pack",
         "test:slow"
       ],
       "outputs": [
@@ -959,6 +983,7 @@
       ],
       "dependsOn": [
         "check",
+        "pack",
         "test:slow"
       ],
       "outputs": [
@@ -1025,6 +1050,7 @@
       ],
       "dependsOn": [
         "check",
+        "pack",
         "test:slow"
       ],
       "outputs": [
@@ -1059,6 +1085,7 @@
       ],
       "dependsOn": [
         "check",
+        "pack",
         "test:slow"
       ],
       "outputs": [
@@ -1093,6 +1120,7 @@
       ],
       "dependsOn": [
         "check",
+        "pack",
         "test:slow"
       ],
       "outputs": [
@@ -1127,6 +1155,7 @@
       ],
       "dependsOn": [
         "check",
+        "pack",
         "test:slow"
       ],
       "outputs": [
@@ -1161,6 +1190,7 @@
       ],
       "dependsOn": [
         "check",
+        "pack",
         "test:slow"
       ],
       "outputs": [
@@ -1195,6 +1225,7 @@
       ],
       "dependsOn": [
         "check",
+        "pack",
         "test:slow"
       ],
       "outputs": [
@@ -1229,6 +1260,7 @@
       ],
       "dependsOn": [
         "check",
+        "pack",
         "test:slow"
       ],
       "outputs": [
@@ -1263,6 +1295,7 @@
       ],
       "dependsOn": [
         "check",
+        "pack",
         "test:slow"
       ],
       "outputs": [
@@ -1297,6 +1330,7 @@
       ],
       "dependsOn": [
         "check",
+        "pack",
         "test:slow"
       ],
       "outputs": [
@@ -1331,6 +1365,7 @@
       ],
       "dependsOn": [
         "check",
+        "pack",
         "test:slow"
       ],
       "outputs": [
@@ -1397,6 +1432,7 @@
       ],
       "dependsOn": [
         "check",
+        "pack",
         "test:slow"
       ],
       "outputs": [
@@ -1447,6 +1483,7 @@
       ],
       "dependsOn": [
         "check",
+        "pack",
         "test:slow"
       ],
       "outputs": [
@@ -1495,6 +1532,18 @@
         "dist/.eslintcache",
         "dist/findings/eslint.sarif"
       ]
+    },
+    "pack": {
+      "dependsOn": [
+        "pack:binaries",
+        "pack:cargo"
+      ]
+    },
+    "pack:binaries": {
+      "cache": true
+    },
+    "pack:cargo": {
+      "cache": true
     },
     "test": {
       "cache": true
