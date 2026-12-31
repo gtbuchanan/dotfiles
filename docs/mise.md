@@ -126,7 +126,7 @@ the plain config file free for anything hand-written on a host.
 | [`skills.toml`](../home/dot_config/mise/conf.d/skills.toml)                                         | every host      | `skills.auto_sync` into `~/.agents/skills`: the `mise` skill and those tools ship |
 | [`starship.toml`](../home/dot_config/mise/conf.d/starship.toml)                                     | every host      | The `starship` pin                                                                |
 | [`termux.toml`](../home/dot_config/mise/conf.d/termux.toml)                                         | android         | `os = "linux"`, `libc = "musl"`, and PowerShell's globalization env               |
-| [`termux-home-assistant.toml.tmpl`](../home/dot_config/mise/conf.d/termux-home-assistant.toml.tmpl) | android         | The `pipx:homeassistant-cli` entry again, constrained to its locked versions      |
+| [`termux-home-assistant.toml.tmpl`](../home/dot_config/mise/conf.d/termux-home-assistant.toml.tmpl) | android         | The `pipx:homeassistant-cli` entry again, with CFLAGS for its source builds       |
 | [`uv.toml`](../home/dot_config/mise/conf.d/uv.toml)                                                 | every host      | uv, the engine mise's `pipx:` backend installs via                                |
 | [`worktrunk.toml`](../home/dot_config/mise/conf.d/worktrunk.toml)                                   | every host      | The `worktrunk` pin                                                               |
 | [`wrappers.toml`](../home/dot_config/mise/conf.d/wrappers.toml)                                     | every host      | `~/.local/bin/wrappers` ahead of the tool paths                                   |
@@ -252,37 +252,27 @@ relock matches what a host writes in global mode.
 
 ### Global Lockfile on Termux
 
-Termux doesn't deploy the lockfile:
-[`.chezmoiignore`](../home/dot_config/mise/.chezmoiignore) leaves out
-`mise.lock` and `locks/` on android. mise installs a `pipx:` tool from its
-graph with `uv sync --no-build`, and `homeassistant-cli` depends on native
-packages such as `regex` and `zeroconf` that publish no Android wheels. The
-pypi backend has no `allow_builds` option to build them from source, as the npm
-backend does, so Termux resolves at install time and builds them with `clang`.
+Termux deploys the lockfile like every other host, though it builds two of
+`homeassistant-cli`'s dependencies where the rest install wheels. mise installs
+a `pipx:` tool from its graph with `uv sync --frozen`, which builds nothing by
+default, and `regex` and `zeroconf` publish no Android wheels. The entry's
+`allow_builds` names those two, so a locked install builds them from the sdists
+the graph records, checked against the locked hashes, and refuses to build any
+other package. The option needs mise 2026.12.22 or later
+([jdx/mise#17885](https://github.com/jdx/mise/pull/17885)).
 
-It resolves against the lock's versions, though, since a release the index
-gains later may not build on Android.
 [`termux-home-assistant.toml.tmpl`](../home/dot_config/mise/conf.d/termux-home-assistant.toml.tmpl)
 copies the tool's entry from `home-assistant.toml`, which it overrides by
-sorting later, and adds `uvx_args` naming a uv constraints file that
-[a template](../home/dot_config/mise/constraints/pipx-homeassistant-cli.txt.tmpl)
-writes from the locked graph. It also sets `install_env` CFLAGS that raise the
-build target from Termux's API 24 to API 29, so a relock that takes a native
-release calling a newer bionic function, as `regex` 2026.12.32 does with
-`timespec_get`, still builds. Neither option can sit on `home-assistant.toml`'s
-entry: mise locks no graph for a tool with `uvx_args` or `install_env`, and
-`lock:global` skips `.tmpl` fragments, so the copy stays out of the lock.
-A pypi option to build named sdists in a locked install
-([jdx/mise#17882](https://github.com/jdx/mise/discussions/17882)) would let
-Termux deploy the lock and retire both templates.
+sorting later, and adds `install_env` CFLAGS that raise the build target from
+Termux's API 24 to API 29, so a relock that takes a native release calling a
+newer bionic function, as `regex` 2026.12.32 does with `timespec_get`, still
+builds. The flags stay off the shared entry because no other host builds. mise
+leaves `install_env` out of the options a lock entry records, so the Termux
+entry still matches the one `lock:global` writes.
 
-`mise run lock:global` still works on Termux for every pin except a new
-`pipx:` version. mise stores a `pipx:` graph only after checking that the
-host's Python installs it without building, so on Termux it warns and locks
-that version without its graph. Lock that bump on another host, or leave it to
-Renovate. A Linux container works too, but Termux's Docker runs in a VM that
-can't see Termux's files, so a bind mount comes up empty: stream
-`home/dot_config/mise` in and the result out with `tar` instead.
+`mise run lock:global` works on Termux too. Before storing a `pipx:` graph, mise
+checks that the host's Python installs it, and `allow_builds` lets that check
+build the two packages rather than warn and lock the version without its graph.
 
 ## Global mise Config Termux Fragment
 

@@ -1,0 +1,13 @@
+---
+# Appended to gtbuchanan/tooling's shared license policy by its
+# dependency-review workflow.
+allow-dependencies-licenses:
+  # The Home Assistant CLI's dependencies, which Dependency Graph reads from
+  # the uv.lock under home/dot_config/mise/locks/pipx-homeassistant-cli/. mise
+  # installs the CLI into a venv of its own, where nothing links, bundles or
+  # distributes them, so their licenses have nothing to attach to. Excluded
+  # by name, so MPL, LGPL and GPL stay gated everywhere else.
+  - pkg:pypi/aiohappyeyeballs
+  - pkg:pypi/certifi
+  - pkg:pypi/regex
+  - pkg:pypi/zeroconf

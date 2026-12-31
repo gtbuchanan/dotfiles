@@ -475,7 +475,10 @@ repository = "github.com/cloudflare/cf"
 version = "1.0.1"
 backend = "pipx:homeassistant-cli"
 specifiers = ["1.0.1"]
-uv = { path = "locks/pipx-homeassistant-cli/1.0.1", digest = "sha256:56623277d543632d78bfe26e7153e6ae85e44591730b84da424a09f28c6afa0a" }
+uv = { path = "locks/pipx-homeassistant-cli/1.0.1~c6af221a", digest = "sha256:80439ab254f2e4ccefe7b08b4daee31d0862a0c906d5776b3a7744300e4f3e92" }
+
+[tools."pipx:homeassistant-cli".options]
+allow_builds = '["regex","zeroconf"]'
 
 [[tools.pnpm]]
 version = "12.30.1"
