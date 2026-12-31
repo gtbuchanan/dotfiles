@@ -18,7 +18,7 @@ jobs:
         with:
           cache: false
           install: false
-          version: 2026.12.11
+          version: 2026.12.21
 
       # The token lifts the GitHub API's limit on the apply's release
       # lookups, which the runner's shared IP otherwise exhausts.
