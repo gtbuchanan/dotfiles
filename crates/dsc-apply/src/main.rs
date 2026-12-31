@@ -29,18 +29,29 @@ struct Args {
     restart: Vec<Restart>,
     /// A program whose directories are dropped from the PATH dsc inherits,
     /// so a discovery extension that runs it is skipped. dsc's directory and
-    /// the resource directory stay
+    /// the resource directories stay
     #[arg(long, value_name = "PROGRAM")]
     hide: Vec<OsString>,
+    /// A directory of resources installed apart from dsc-apply, such as one
+    /// mise installs. dsc searches each after dsc-apply's own directory
+    #[arg(long, value_name = "DIR")]
+    resources: Vec<PathBuf>,
+}
+
+/// The directories dsc finds resources in besides its own: `own`, the one
+/// holding dsc-apply, then `extra` in the order given.
+fn resource_dirs(own: Option<PathBuf>, extra: Vec<PathBuf>) -> Vec<PathBuf> {
+    own.into_iter().chain(extra).collect()
 }
 
 /// `dsc config set` on `document`, run by the `dsc` executable at `dsc`.
 ///
 /// dsc runs its resources by bare name through PATH, where an elevated process
-/// would find mise's shims, so dsc's own directory goes first. `resources`,
-/// dsc-apply's own directory, comes next: the repo's own resources install
-/// beside it, in a directory that may not be on PATH yet. See docs/dsc.md.
-fn command(dsc: &Path, resources: Option<&Path>, document: &Path, hide: &[OsString]) -> Command {
+/// would find mise's shims, so dsc's own directory goes first. `resources`
+/// come next: dsc-apply's own directory, where the repo's own resources
+/// install in a directory that may not be on PATH yet, then each `--resources`
+/// directory. See docs/dsc.md.
+fn command(dsc: &Path, resources: &[PathBuf], document: &Path, hide: &[OsString]) -> Command {
     let mut command = Command::new(dsc);
     command
         .args([
@@ -90,7 +101,7 @@ struct Search {
 /// checked against the working directory.
 fn search(
     dsc: &Path,
-    resources: Option<&Path>,
+    resources: &[PathBuf],
     inherited: &OsStr,
     hidden: impl Fn(&Path) -> bool,
 ) -> Search {
@@ -99,9 +110,9 @@ fn search(
     Search {
         searched: dsc
             .parent()
-            .into_iter()
-            .chain(resources)
             .map(Path::to_path_buf)
+            .into_iter()
+            .chain(resources.iter().cloned())
             .chain(kept)
             .collect(),
         hidden: rejected,
@@ -126,12 +137,12 @@ fn relay(stderr: impl Read, hidden: &[String]) {
 }
 
 /// `dsc` at a path, run as a child process, finding resources also in the
-/// directory beside it, and not finding the programs hidden from it.
-struct Process(PathBuf, Option<PathBuf>, Vec<OsString>);
+/// given directories, and not finding the programs hidden from it.
+struct Process(PathBuf, Vec<PathBuf>, Vec<OsString>);
 
 impl Dsc for Process {
     fn set(&self, document: &Path) -> Result<String, String> {
-        let mut child = command(&self.0, self.1.as_deref(), document, &self.2)
+        let mut child = command(&self.0, &self.1, document, &self.2)
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
@@ -166,9 +177,10 @@ impl Dsc for Process {
 fn main() -> ExitCode {
     let args = Args::parse();
     let mut report = std::io::stdout();
-    let resources = std::env::current_exe()
+    let own = std::env::current_exe()
         .ok()
         .and_then(|exe| exe.parent().map(Path::to_path_buf));
+    let resources = resource_dirs(own, args.resources);
     let applied = apply(
         &Process(args.dsc, resources, args.hide),
         &args.document,
@@ -186,7 +198,7 @@ fn main() -> ExitCode {
 
 #[cfg(test)]
 mod tests {
-    use super::{command, search};
+    use super::{command, resource_dirs, search};
     use std::ffi::{OsStr, OsString};
     use std::path::{Path, PathBuf};
 
@@ -199,7 +211,7 @@ mod tests {
     fn drops_an_inherited_directory_holding_a_hidden_program() {
         let dsc = Path::new("tools").join("dsc").join("dsc.exe");
 
-        let dirs = search(&dsc, None, &path(&["a", "ps", "b"]), |dir| {
+        let dirs = search(&dsc, &[], &path(&["a", "ps", "b"]), |dir| {
             dir == Path::new("ps")
         })
         .searched;
@@ -216,7 +228,7 @@ mod tests {
     fn keeps_an_empty_inherited_entry() {
         let dsc = Path::new("tools").join("dsc").join("dsc.exe");
 
-        let dirs = search(&dsc, None, &path(&["a", "", "b"]), |_| true).searched;
+        let dirs = search(&dsc, &[], &path(&["a", "", "b"]), |_| true).searched;
 
         assert_eq!(dirs, [Path::new("tools").join("dsc"), PathBuf::new()]);
     }
@@ -227,9 +239,32 @@ mod tests {
         let dsc = Path::new("tools").join("dsc").join("dsc.exe");
         let resources = Path::new("home").join("bin");
 
-        let dirs = search(&dsc, Some(&resources), &path(&["a"]), |_| true).searched;
+        let dirs = search(
+            &dsc,
+            std::slice::from_ref(&resources),
+            &path(&["a"]),
+            |_| true,
+        )
+        .searched;
 
         assert_eq!(dirs, [Path::new("tools").join("dsc"), resources]);
+    }
+
+    #[test]
+    fn finds_resources_in_dsc_apply_s_directory_then_each_one_given() {
+        let dirs = resource_dirs(
+            Some("bin".into()),
+            vec!["mise/dscar-fs".into(), "mise/dscar-font".into()],
+        );
+
+        assert_eq!(
+            dirs,
+            [
+                PathBuf::from("bin"),
+                "mise/dscar-fs".into(),
+                "mise/dscar-font".into()
+            ]
+        );
     }
 
     /// The directories `command` searches, in order, for what it runs by name.
@@ -248,7 +283,7 @@ mod tests {
     fn searches_dsc_s_own_directory_first() {
         let dsc = Path::new("tools").join("dsc").join("dsc.exe");
 
-        let path = path_of(&command(&dsc, None, Path::new("admin.dsc.yaml"), &[]));
+        let path = path_of(&command(&dsc, &[], Path::new("admin.dsc.yaml"), &[]));
 
         assert_eq!(path.first(), Some(&Path::new("tools").join("dsc")));
     }
@@ -260,7 +295,7 @@ mod tests {
 
         let path = path_of(&command(
             &dsc,
-            Some(&resources),
+            std::slice::from_ref(&resources),
             Path::new("admin.dsc.yaml"),
             &[],
         ));
