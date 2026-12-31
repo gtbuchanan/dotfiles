@@ -13,12 +13,6 @@ url = "https://github.com/docker/buildx/releases/download/v0.39.1/buildx-v0.39.1
 url_api = "https://api.github.com/repos/docker/buildx/releases/assets/769011475"
 provenance = "cosign"
 
-[tools."aqua:docker/buildx"."platforms.linux-arm64-musl"]
-checksum = "sha256:05c88e0f9152825e609a1cdb391faf14d5f94d23d071eaecb87bae69d98da8b8"
-url = "https://github.com/docker/buildx/releases/download/v0.39.1/buildx-v0.39.1.linux-arm64"
-url_api = "https://api.github.com/repos/docker/buildx/releases/assets/769011475"
-provenance = "cosign"
-
 [tools."aqua:docker/buildx"."platforms.linux-x64"]
 checksum = "sha256:903090816da68f8bc1a2ff5346dd163a5adacfce4548d003c75df42cd47a9bf4"
 url = "https://github.com/docker/buildx/releases/download/v0.39.1/buildx-v0.39.1.linux-amd64"
@@ -50,46 +44,40 @@ url = "https://github.com/docker/buildx/releases/download/v0.39.1/buildx-v0.39.1
 url_api = "https://api.github.com/repos/docker/buildx/releases/assets/769871906"
 
 [[tools.delta]]
-version = "0.23.0"
+version = "0.25.0"
 backend = "aqua:dandavison/delta"
-specifiers = ["0.23.0"]
+specifiers = ["0.25.0"]
 unsupported_platforms = ["macos-x64"]
 
 [tools.delta."platforms.linux-arm64"]
-checksum = "sha256:372f3247b8a53201f254a914afebf168e56428d2bb4a2066c6cdf917c6a2ba21"
+checksum = "sha256:116f1fc17f8eb68a41c2fb80222b6a5ff6c864403b224b7da71eb98264df6db8"
 checksum_source = "mise-versions"
-url = "https://github.com/dandavison/delta/releases/download/0.23.0/delta-0.23.0-aarch64-unknown-linux-gnu.tar.gz"
-url_api = "https://api.github.com/repos/dandavison/delta/releases/assets/805657477"
-
-[tools.delta."platforms.linux-arm64-musl"]
-checksum = "sha256:372f3247b8a53201f254a914afebf168e56428d2bb4a2066c6cdf917c6a2ba21"
-checksum_source = "mise-versions"
-url = "https://github.com/dandavison/delta/releases/download/0.23.0/delta-0.23.0-aarch64-unknown-linux-gnu.tar.gz"
-url_api = "https://api.github.com/repos/dandavison/delta/releases/assets/805657477"
+url = "https://github.com/dandavison/delta/releases/download/0.25.0/delta-0.25.0-aarch64-unknown-linux-gnu.tar.gz"
+url_api = "https://api.github.com/repos/dandavison/delta/releases/assets/901664545"
 
 [tools.delta."platforms.linux-x64"]
-checksum = "sha256:eca9c305f0164bc51413f68aa0722c5bf9d879881fe006a65464ff4325519f26"
+checksum = "sha256:a2d476b8091d655b8d4b5097935a01849938d16864548ac2cfd4191ebe240752"
 checksum_source = "mise-versions"
-url = "https://github.com/dandavison/delta/releases/download/0.23.0/delta-0.23.0-x86_64-unknown-linux-gnu.tar.gz"
-url_api = "https://api.github.com/repos/dandavison/delta/releases/assets/805654304"
+url = "https://github.com/dandavison/delta/releases/download/0.25.0/delta-0.25.0-x86_64-unknown-linux-gnu.tar.gz"
+url_api = "https://api.github.com/repos/dandavison/delta/releases/assets/901655507"
 
 [tools.delta."platforms.linux-x64-musl"]
-checksum = "sha256:1472cad04c27ef25e986a04bdec77f8eb0c2ba3b1a8c9c0a5ac5440e2a10c17a"
+checksum = "sha256:40a419159a6edcc8f8e23cdb68c7cbc6bb3648410e3d0261f680894ce57e9960"
 checksum_source = "mise-versions"
-url = "https://github.com/dandavison/delta/releases/download/0.23.0/delta-0.23.0-x86_64-unknown-linux-musl.tar.gz"
-url_api = "https://api.github.com/repos/dandavison/delta/releases/assets/805655490"
+url = "https://github.com/dandavison/delta/releases/download/0.25.0/delta-0.25.0-x86_64-unknown-linux-musl.tar.gz"
+url_api = "https://api.github.com/repos/dandavison/delta/releases/assets/901659242"
 
 [tools.delta."platforms.macos-arm64"]
-checksum = "sha256:59d7c09bf77d0e7c16de6a763401192a0fb21d72f76d037caa75493fbbfa751e"
+checksum = "sha256:a18a04a2f09b20851e56b51c7ef85aafe47a241fdd223b9e1936f3ba3f17d35d"
 checksum_source = "mise-versions"
-url = "https://github.com/dandavison/delta/releases/download/0.23.0/delta-0.23.0-aarch64-apple-darwin.tar.gz"
-url_api = "https://api.github.com/repos/dandavison/delta/releases/assets/805655133"
+url = "https://github.com/dandavison/delta/releases/download/0.25.0/delta-0.25.0-aarch64-apple-darwin.tar.gz"
+url_api = "https://api.github.com/repos/dandavison/delta/releases/assets/901662897"
 
 [tools.delta."platforms.windows-x64"]
-checksum = "sha256:8dafc839dec532f0c6aab7cbbdb346d61f86774f27a910e0d3ecc1e36a5c2423"
+checksum = "sha256:5f5a533507d1e201eff1653a08201a7abd2b04d7467cbf28531bca7520457dac"
 checksum_source = "mise-versions"
-url = "https://github.com/dandavison/delta/releases/download/0.23.0/delta-0.23.0-x86_64-pc-windows-msvc.zip"
-url_api = "https://api.github.com/repos/dandavison/delta/releases/assets/805662000"
+url = "https://github.com/dandavison/delta/releases/download/0.25.0/delta-0.25.0-x86_64-pc-windows-msvc.zip"
+url_api = "https://api.github.com/repos/dandavison/delta/releases/assets/901668248"
 
 [[tools.dua]]
 version = "3.2.0"
@@ -97,12 +85,6 @@ backend = "aqua:Byron/dua-cli"
 specifiers = ["3.2.0"]
 
 [tools.dua."platforms.linux-arm64"]
-checksum = "sha256:ccbfca9a77b35193a4bbcec2c3dfc372aec4435c207b044a2061d4e5675fa42c"
-url = "https://github.com/Byron/dua-cli/releases/download/v3.2.0/dua-v3.2.0-aarch64-unknown-linux-musl.tar.gz"
-url_api = "https://api.github.com/repos/Byron/dua-cli/releases/assets/875221662"
-provenance = "github-attestations"
-
-[tools.dua."platforms.linux-arm64-musl"]
 checksum = "sha256:ccbfca9a77b35193a4bbcec2c3dfc372aec4435c207b044a2061d4e5675fa42c"
 url = "https://github.com/Byron/dua-cli/releases/download/v3.2.0/dua-v3.2.0-aarch64-unknown-linux-musl.tar.gz"
 url_api = "https://api.github.com/repos/Byron/dua-cli/releases/assets/875221662"
@@ -151,11 +133,6 @@ checksum = "sha256:10479699e4d7e8401a57d8bb97f79664fef94c26ca97c470af21d3e664384
 url = "https://gitea.com/gitea/cli/releases/download/v2.3.0/gitea-cli-2.3.0-linux-arm64"
 url_api = "https://gitea.com/attachments/f5a3b9ca-8d71-45d1-85b9-11dc052e6a9a"
 
-[tools."forgejo:gitea/cli"."platforms.linux-arm64-musl"]
-checksum = "sha256:10479699e4d7e8401a57d8bb97f79664fef94c26ca97c470af21d3e6643842ff"
-url = "https://gitea.com/gitea/cli/releases/download/v2.3.0/gitea-cli-2.3.0-linux-arm64"
-url_api = "https://gitea.com/attachments/f5a3b9ca-8d71-45d1-85b9-11dc052e6a9a"
-
 [tools."forgejo:gitea/cli"."platforms.linux-x64"]
 checksum = "sha256:b0d151bd85c26b95b779acc18d898fd62558ddc30dcdc7053222c29a29f9c884"
 url = "https://gitea.com/gitea/cli/releases/download/v2.3.0/gitea-cli-2.3.0-linux-amd64"
@@ -187,12 +164,6 @@ backend = "aqua:junegunn/fzf"
 specifiers = ["0.76.0"]
 
 [tools.fzf."platforms.linux-arm64"]
-checksum = "sha256:1c392676742a34bbadbfd8d8b5223836016a6da9afdc35e6785e32d57d5e85b4"
-checksum_source = "mise-versions"
-url = "https://github.com/junegunn/fzf/releases/download/v0.76.0/fzf-0.76.0-linux_arm64.tar.gz"
-url_api = "https://api.github.com/repos/junegunn/fzf/releases/assets/879720977"
-
-[tools.fzf."platforms.linux-arm64-musl"]
 checksum = "sha256:1c392676742a34bbadbfd8d8b5223836016a6da9afdc35e6785e32d57d5e85b4"
 checksum_source = "mise-versions"
 url = "https://github.com/junegunn/fzf/releases/download/v0.76.0/fzf-0.76.0-linux_arm64.tar.gz"
@@ -239,12 +210,6 @@ url = "https://github.com/cli/cli/releases/download/v2.108.0/gh_2.108.0_linux_ar
 url_api = "https://api.github.com/repos/cli/cli/releases/assets/892606301"
 provenance = "github-attestations"
 
-[tools.gh."platforms.linux-arm64-musl"]
-checksum = "sha256:46bb1b078dc84ce817b6a14dc1eeb3e1d7c7e6c16f61a84b73ed8a2f4466df02"
-url = "https://github.com/cli/cli/releases/download/v2.108.0/gh_2.108.0_linux_arm64.tar.gz"
-url_api = "https://api.github.com/repos/cli/cli/releases/assets/892606301"
-provenance = "github-attestations"
-
 [tools.gh."platforms.linux-x64"]
 checksum = "sha256:09e70fd99387e52be0194131aafbac111d3404970ccc0a936f77654bba5f691e"
 url = "https://github.com/cli/cli/releases/download/v2.108.0/gh_2.108.0_linux_amd64.tar.gz"
@@ -281,12 +246,6 @@ backend = "github:PowerShell/DSC"
 specifiers = ["3.4.0-preview.4"]
 
 [tools."github:PowerShell/DSC"."platforms.linux-arm64"]
-checksum = "sha256:e1041691c3e55506aec423a2701a56be538d1a936885e627c2befe5453119360"
-checksum_source = "mise-versions"
-url = "https://github.com/PowerShell/DSC/releases/download/v3.4.0-preview.4/DSC-3.4.0-preview.4-aarch64-linux.tar.gz"
-url_api = "https://api.github.com/repos/PowerShell/DSC/releases/assets/819661662"
-
-[tools."github:PowerShell/DSC"."platforms.linux-arm64-musl"]
 checksum = "sha256:e1041691c3e55506aec423a2701a56be538d1a936885e627c2befe5453119360"
 checksum_source = "mise-versions"
 url = "https://github.com/PowerShell/DSC/releases/download/v3.4.0-preview.4/DSC-3.4.0-preview.4-aarch64-linux.tar.gz"
@@ -333,12 +292,6 @@ url = "https://github.com/jqlang/jq/releases/download/jq-1.8.2/jq-linux-arm64"
 url_api = "https://api.github.com/repos/jqlang/jq/releases/assets/453012756"
 provenance = "github-attestations"
 
-[tools.jq."platforms.linux-arm64-musl"]
-checksum = "sha256:8b85c817833814ddca00a144c33705546355afccf0cf39b188f3cdb48b852309"
-url = "https://github.com/jqlang/jq/releases/download/jq-1.8.2/jq-linux-arm64"
-url_api = "https://api.github.com/repos/jqlang/jq/releases/assets/453012756"
-provenance = "github-attestations"
-
 [tools.jq."platforms.linux-x64"]
 checksum = "sha256:b1c22172dd303f3be49e935aa56aa48a8b7a46e0bc838b4997d3bb451495870f"
 url = "https://github.com/jqlang/jq/releases/download/jq-1.8.2/jq-linux-amd64"
@@ -375,12 +328,6 @@ backend = "aqua:grafana/loki/logcli"
 specifiers = ["3.7.11"]
 
 [tools.loki-logcli."platforms.linux-arm64"]
-checksum = "sha256:94b4126170dd99e48a6a141c551ccd26c3d4ffebd8afa450d9debd9818817cca"
-checksum_source = "mise-versions"
-url = "https://github.com/grafana/loki/releases/download/v3.7.11/logcli-linux-arm64.zip"
-url_api = "https://api.github.com/repos/grafana/loki/releases/assets/800885667"
-
-[tools.loki-logcli."platforms.linux-arm64-musl"]
 checksum = "sha256:94b4126170dd99e48a6a141c551ccd26c3d4ffebd8afa450d9debd9818817cca"
 checksum_source = "mise-versions"
 url = "https://github.com/grafana/loki/releases/download/v3.7.11/logcli-linux-arm64.zip"
@@ -424,10 +371,6 @@ specifiers = ["26.15.1"]
 [tools.node."platforms.linux-arm64"]
 checksum = "sha256:445cbe20f8dd106dabd470c81bcb0f7758684dac81dc2b68dffcb8af6de927b5"
 url = "https://nodejs.org/dist/v26.15.1/node-v26.15.1-linux-arm64.tar.gz"
-
-[tools.node."platforms.linux-arm64-musl"]
-checksum = "sha256:27d40f7d5b93efedd7af56fc00ee1e4646ff0a33f6593d627c1c3b1ea6bfd28f"
-url = "https://unofficial-builds.nodejs.org/download/release/v26.15.1/node-v26.15.1-linux-arm64-musl.tar.gz"
 
 [tools.node."platforms.linux-x64"]
 checksum = "sha256:1866b4e5a0116e006cdffd40c32980429760613406df18fa5e8900efd0a662cd"
@@ -488,12 +431,6 @@ url = "https://github.com/pnpm/pnpm/releases/download/v12.30.1/pnpm-linux-arm64.
 url_api = "https://api.github.com/repos/pnpm/pnpm/releases/assets/894790867"
 provenance = "github-attestations"
 
-[tools.pnpm."platforms.linux-arm64-musl"]
-checksum = "sha256:b9fb727a2d2c80d114a078b6d9af53b64c789eced10dd948e632128b173cc95b"
-url = "https://github.com/pnpm/pnpm/releases/download/v12.30.1/pnpm-linux-arm64-musl.tar.gz"
-url_api = "https://api.github.com/repos/pnpm/pnpm/releases/assets/894790873"
-provenance = "github-attestations"
-
 [tools.pnpm."platforms.linux-x64"]
 checksum = "sha256:49bb526fbc273538be733746d044ac016f20b12c74bf57dd35f5296c433ca2c2"
 url = "https://github.com/pnpm/pnpm/releases/download/v12.30.1/pnpm-linux-x64.tar.gz"
@@ -530,12 +467,6 @@ backend = "aqua:prometheus/prometheus"
 specifiers = ["3.17.0"]
 
 [tools.promtool."platforms.linux-arm64"]
-checksum = "sha256:149efa3659ecb9b656f49ed1c3f6527e5d069730a0f7f54e072afa8f2377ae04"
-checksum_source = "mise-versions"
-url = "https://github.com/prometheus/prometheus/releases/download/v3.17.0/prometheus-3.17.0.linux-arm64.tar.gz"
-url_api = "https://api.github.com/repos/prometheus/prometheus/releases/assets/864535451"
-
-[tools.promtool."platforms.linux-arm64-musl"]
 checksum = "sha256:149efa3659ecb9b656f49ed1c3f6527e5d069730a0f7f54e072afa8f2377ae04"
 checksum_source = "mise-versions"
 url = "https://github.com/prometheus/prometheus/releases/download/v3.17.0/prometheus-3.17.0.linux-arm64.tar.gz"
@@ -582,12 +513,6 @@ url = "https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16
 url_api = "https://api.github.com/repos/BurntSushi/ripgrep/releases/assets/780739969"
 provenance = "github-attestations"
 
-[tools.ripgrep."platforms.linux-arm64-musl"]
-checksum = "sha256:0b0bddcfaf42be1f3c56bf929d70defd1a2d96f2577aecbd7029a3734ddb4740"
-url = "https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-aarch64-unknown-linux-gnu.tar.gz"
-url_api = "https://api.github.com/repos/BurntSushi/ripgrep/releases/assets/780739969"
-provenance = "github-attestations"
-
 [tools.ripgrep."platforms.linux-x64"]
 checksum = "sha256:165451eaf35f977c0bd6cff1fb93e4fcce0ebd87e90a4b5e976507baf50f4a03"
 url = "https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-x86_64-unknown-linux-gnu.tar.gz"
@@ -624,12 +549,6 @@ backend = "aqua:starship/starship"
 specifiers = ["1.28.1"]
 
 [tools.starship."platforms.linux-arm64"]
-checksum = "sha256:d75976c3c9dc52da148657e7615ac04f7aa93ae0c87e5c67cd938e252812bdb4"
-checksum_source = "mise-versions"
-url = "https://github.com/starship/starship/releases/download/v1.28.1/starship-aarch64-unknown-linux-musl.tar.gz"
-url_api = "https://api.github.com/repos/starship/starship/releases/assets/907013650"
-
-[tools.starship."platforms.linux-arm64-musl"]
 checksum = "sha256:d75976c3c9dc52da148657e7615ac04f7aa93ae0c87e5c67cd938e252812bdb4"
 checksum_source = "mise-versions"
 url = "https://github.com/starship/starship/releases/download/v1.28.1/starship-aarch64-unknown-linux-musl.tar.gz"
@@ -676,12 +595,6 @@ url = "https://github.com/astral-sh/uv/releases/download/0.14.0/uv-aarch64-unkno
 url_api = "https://api.github.com/repos/astral-sh/uv/releases/assets/898257719"
 provenance = "github-attestations"
 
-[tools.uv."platforms.linux-arm64-musl"]
-checksum = "sha256:b2e6fd5c9810c7a510850c23d53b673c46c38cbdf88c20c20a4e2f2fcc6c699c"
-url = "https://github.com/astral-sh/uv/releases/download/0.14.0/uv-aarch64-unknown-linux-musl.tar.gz"
-url_api = "https://api.github.com/repos/astral-sh/uv/releases/assets/898257758"
-provenance = "github-attestations"
-
 [tools.uv."platforms.linux-x64"]
 checksum = "sha256:5ef099434875a9c9178db4c6d058b829f9b0619aaf9258ee38dec848acc216b9"
 url = "https://github.com/astral-sh/uv/releases/download/0.14.0/uv-x86_64-unknown-linux-gnu.tar.gz"
@@ -718,12 +631,6 @@ backend = "packslip:github.com/max-sixty/worktrunk"
 specifiers = ["0.85.1"]
 
 [tools.worktrunk."platforms.linux-arm64"]
-checksum = "sha256:359e36e01b95b9ae4d52fef8ecc53d91b628a4e133a231dc636c990dd20c25fb"
-url = "https://github.com/max-sixty/worktrunk/releases/download/v0.85.1/worktrunk-aarch64-unknown-linux-musl.tar.xz"
-signer = "sigstore-oidc:https://github.com/max-sixty/worktrunk/.github/workflows/release.yaml"
-repository_ids = { repository = "1078528927" }
-
-[tools.worktrunk."platforms.linux-arm64-musl"]
 checksum = "sha256:359e36e01b95b9ae4d52fef8ecc53d91b628a4e133a231dc636c990dd20c25fb"
 url = "https://github.com/max-sixty/worktrunk/releases/download/v0.85.1/worktrunk-aarch64-unknown-linux-musl.tar.xz"
 signer = "sigstore-oidc:https://github.com/max-sixty/worktrunk/.github/workflows/release.yaml"
