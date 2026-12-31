@@ -139,47 +139,47 @@ url_api = "https://api.github.com/repos/Byron/dua-cli/releases/assets/875224508"
 provenance = "github-attestations"
 
 [[tools."forgejo:gitea/cli"]]
-version = "2.1.0"
+version = "2.3.0"
 backend = "forgejo:gitea/cli"
-specifiers = ["2.1.0"]
+specifiers = ["2.3.0"]
 
 [tools."forgejo:gitea/cli".options]
 api_url = "https://gitea.com/api/v1"
 
 [tools."forgejo:gitea/cli"."platforms.linux-arm64"]
-checksum = "sha256:a97d1bd0a3690ab6a642bf4b239bbb1ba5f2e20f06dd4664322b826780f5449e"
-url = "https://gitea.com/gitea/cli/releases/download/v2.1.0/gitea-cli-2.1.0-linux-arm64"
-url_api = "https://gitea.com/attachments/3402b8bb-3a4f-4cd7-9b98-384f82cabbb1"
+checksum = "sha256:10479699e4d7e8401a57d8bb97f79664fef94c26ca97c470af21d3e6643842ff"
+url = "https://gitea.com/gitea/cli/releases/download/v2.3.0/gitea-cli-2.3.0-linux-arm64"
+url_api = "https://gitea.com/attachments/f5a3b9ca-8d71-45d1-85b9-11dc052e6a9a"
 
 [tools."forgejo:gitea/cli"."platforms.linux-arm64-musl"]
-checksum = "sha256:a97d1bd0a3690ab6a642bf4b239bbb1ba5f2e20f06dd4664322b826780f5449e"
-url = "https://gitea.com/gitea/cli/releases/download/v2.1.0/gitea-cli-2.1.0-linux-arm64"
-url_api = "https://gitea.com/attachments/3402b8bb-3a4f-4cd7-9b98-384f82cabbb1"
+checksum = "sha256:10479699e4d7e8401a57d8bb97f79664fef94c26ca97c470af21d3e6643842ff"
+url = "https://gitea.com/gitea/cli/releases/download/v2.3.0/gitea-cli-2.3.0-linux-arm64"
+url_api = "https://gitea.com/attachments/f5a3b9ca-8d71-45d1-85b9-11dc052e6a9a"
 
 [tools."forgejo:gitea/cli"."platforms.linux-x64"]
-checksum = "sha256:9213ab0a6b955f92e8e5e6cbcff811c58d53762cac96e7a84c79061deb0c010d"
-url = "https://gitea.com/gitea/cli/releases/download/v2.1.0/gitea-cli-2.1.0-linux-amd64"
-url_api = "https://gitea.com/attachments/99f70d51-8ff7-4522-8f1c-cb0517e58883"
+checksum = "sha256:b0d151bd85c26b95b779acc18d898fd62558ddc30dcdc7053222c29a29f9c884"
+url = "https://gitea.com/gitea/cli/releases/download/v2.3.0/gitea-cli-2.3.0-linux-amd64"
+url_api = "https://gitea.com/attachments/e71536ad-fbe5-4f40-ab90-2dd99321d6df"
 
 [tools."forgejo:gitea/cli"."platforms.linux-x64-musl"]
-checksum = "sha256:9213ab0a6b955f92e8e5e6cbcff811c58d53762cac96e7a84c79061deb0c010d"
-url = "https://gitea.com/gitea/cli/releases/download/v2.1.0/gitea-cli-2.1.0-linux-amd64"
-url_api = "https://gitea.com/attachments/99f70d51-8ff7-4522-8f1c-cb0517e58883"
+checksum = "sha256:b0d151bd85c26b95b779acc18d898fd62558ddc30dcdc7053222c29a29f9c884"
+url = "https://gitea.com/gitea/cli/releases/download/v2.3.0/gitea-cli-2.3.0-linux-amd64"
+url_api = "https://gitea.com/attachments/e71536ad-fbe5-4f40-ab90-2dd99321d6df"
 
 [tools."forgejo:gitea/cli"."platforms.macos-arm64"]
-checksum = "sha256:537054c812569b10409beb6071f1dbdcebd693a4be5c2a0012ec5bff58badb04"
-url = "https://gitea.com/gitea/cli/releases/download/v2.1.0/gitea-cli-2.1.0-darwin-arm64"
-url_api = "https://gitea.com/attachments/7f5f32ba-ec7b-4d26-a61e-2c0df00cdda3"
+checksum = "sha256:12cf5b1f09d307019af52a2edde987cab82a4e69ccda358fd38b3ff6a464bc9b"
+url = "https://gitea.com/gitea/cli/releases/download/v2.3.0/gitea-cli-2.3.0-darwin-arm64"
+url_api = "https://gitea.com/attachments/40b6749d-07eb-41f9-b95b-5e31777bac79"
 
 [tools."forgejo:gitea/cli"."platforms.macos-x64"]
-checksum = "sha256:bbe2a2be0fc0eef57653b9cb63cccbb1442874b6653c085df050660356698b36"
-url = "https://gitea.com/gitea/cli/releases/download/v2.1.0/gitea-cli-2.1.0-darwin-amd64"
-url_api = "https://gitea.com/attachments/2e51ea24-66c5-427f-bebf-84cc2fae2b3f"
+checksum = "sha256:1ef63dc0cf6d924dc35e5d55d26e4296f27473ee29211fa539aafe506e3a9442"
+url = "https://gitea.com/gitea/cli/releases/download/v2.3.0/gitea-cli-2.3.0-darwin-amd64"
+url_api = "https://gitea.com/attachments/e330532d-4493-4b82-8eae-34fb4afefa67"
 
 [tools."forgejo:gitea/cli"."platforms.windows-x64"]
-checksum = "sha256:92a1bab286560b211258bf6667782949ee1a5f47f03d603c6e91020651290d39"
-url = "https://gitea.com/gitea/cli/releases/download/v2.1.0/gitea-cli-2.1.0-windows-amd64.exe"
-url_api = "https://gitea.com/attachments/c72c3081-b5fa-4ae0-98a1-322cbe7b1a71"
+checksum = "sha256:933875c0a28861a909b27fa3cc2f2d81050efdaef8cee41c460d35cdae910f4c"
+url = "https://gitea.com/gitea/cli/releases/download/v2.3.0/gitea-cli-2.3.0-windows-amd64.exe"
+url_api = "https://gitea.com/attachments/5d57a738-a524-49ae-a17d-444f6832e95d"
 
 [[tools.fzf]]
 version = "0.76.0"
