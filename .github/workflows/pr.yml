@@ -25,7 +25,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: write # Dependency Review posts a PR comment
-    uses: gtbuchanan/tooling/.github/workflows/dependency-review.yml@85bb3cdcd6cb8fb4f35bb7dac998fc61f6447e88 # v3.1.0
+    uses: gtbuchanan/tooling/.github/workflows/dependency-review.yml@1359b75e3f12f7816a05ce3e8c78229e5afbdfa8 # v3.4.0
 
   pre-commit:
     name: Pre-Commit
