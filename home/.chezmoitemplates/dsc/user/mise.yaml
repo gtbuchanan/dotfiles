@@ -4,7 +4,7 @@
   # from a backup that skipped them. A resource that runs a pinned tool, such
   # as pnpm, depends on this one. See docs/mise.md.
   - name: miseInstall
-    type: Dotfiles/MiseInstall
+    type: Dscar.Mise/GlobalTools
     properties: {}
 {{- if eq .chezmoi.os "windows" }}
   # mise: its shims on the user PATH, for callers that never activate mise.

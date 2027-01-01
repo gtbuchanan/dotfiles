@@ -92,11 +92,11 @@ each_document() { # $1 = check
   assert_output ''
 }
 
-# Prints the file name of a user document with no Dotfiles/MiseInstall
+# Prints the file name of a user document with no Dscar.Mise/GlobalTools
 # instance.
 without_mise_install() { # $1 = rendered document
   case $1 in *-user.yaml) ;; *) return ;; esac
-  resources "$1" | grep -qx $'resource\tDotfiles/MiseInstall/miseInstall' ||
+  resources "$1" | grep -qx $'resource\tDscar.Mise/GlobalTools/miseInstall' ||
     basename "$1"
 }
 
@@ -105,7 +105,7 @@ without_mise_install() { # $1 = rendered document
 pnpm_without_mise() { # $1 = rendered document
   resources "$1" | awk -F'\t' -v doc="$(basename "$1")" '
     $1 == "resource" && $2 ~ /^Dotfiles\/PnpmGlobal\// { pnpm[$2] = 1 }
-    $1 == "depends" && $3 == "Dotfiles/MiseInstall/miseInstall" { ordered[$2] = 1 }
+    $1 == "depends" && $3 == "Dscar.Mise/GlobalTools/miseInstall" { ordered[$2] = 1 }
     END { for (key in pnpm) if (!(key in ordered)) print doc ": " key }
   '
 }

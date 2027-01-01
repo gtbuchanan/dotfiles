@@ -193,7 +193,7 @@ That is survivable for a command typed on demand and not for one the shell
 resolves while starting up.
 
 So the DSC user document's `mise` shard holds one
-[`Dotfiles/MiseInstall`](../crates/dsc-mise-install/README.md) instance, which
+[`Dscar.Mise/GlobalTools`](https://github.com/dscar-rs/dscar/blob/main/crates/mise/docs/global-tools.md) instance, which
 runs `mise install` from `$HOME` whenever a pin is missing. `$HOME` keeps the
 global config the only thing in scope, since the same command inside a project
 would install that project's toolchain too. A resource that runs a pinned tool,

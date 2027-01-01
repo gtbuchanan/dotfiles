@@ -78,7 +78,7 @@ Describe 'Windows DSC documents' -Skip:(-not $script:Applicable) {
     -ForEach ($script:Cases | Where-Object Document -EQ 'user') {
     $resources = Get-Resource $Document $HostType
 
-    $resources.Key | Should -Contain 'Dotfiles/MiseInstall/miseInstall'
+    $resources.Key | Should -Contain 'Dscar.Mise/GlobalTools/miseInstall'
   }
 
   # mise's install is what puts pnpm on a new host.
@@ -87,7 +87,7 @@ Describe 'Windows DSC documents' -Skip:(-not $script:Applicable) {
     $resources = Get-Resource $Document $HostType
 
     $resources | Where-Object Key -Like 'Dotfiles/PnpmGlobal/*' |
-      Where-Object DependsOn -NotContains 'Dotfiles/MiseInstall/miseInstall' |
+      Where-Object DependsOn -NotContains 'Dscar.Mise/GlobalTools/miseInstall' |
       ForEach-Object Key | Should -BeNullOrEmpty
   }
 }
