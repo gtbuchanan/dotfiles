@@ -504,41 +504,6 @@
         "lint:eslint"
       ]
     },
-    "dotfiles-dsc-font#build": {
-      "cache": true,
-      "command": [
-        "cargo",
-        "build",
-        "--release",
-        "--locked",
-        "--package=dotfiles-dsc-font"
-      ],
-      "dependsOn": [
-        "check",
-        "pack",
-        "test:slow"
-      ],
-      "outputs": [
-        "$TURBO_ROOT$/dist/target/release/dsc-font",
-        "$TURBO_ROOT$/dist/target/release/dsc-font.exe"
-      ]
-    },
-    "dotfiles-dsc-font#lint": {
-      "cache": true,
-      "command": [
-        "cargo",
-        "clippy",
-        "--package=dotfiles-dsc-font",
-        "--locked",
-        "--all-targets",
-        "--",
-        "-D",
-        "warnings"
-      ],
-      "dependsOn": [
-        "lint:eslint"
-      ]
-    },
     "dotfiles-dsc-github-release-asset#build": {
       "cache": true,
       "command": [
@@ -1379,22 +1344,6 @@
         "cargo",
         "clippy",
         "--package=dotfiles-statusline",
-        "--locked",
-        "--all-targets",
-        "--",
-        "-D",
-        "warnings"
-      ],
-      "dependsOn": [
-        "lint:eslint"
-      ]
-    },
-    "dotfiles-symlink#lint": {
-      "cache": true,
-      "command": [
-        "cargo",
-        "clippy",
-        "--package=dotfiles-symlink",
         "--locked",
         "--all-targets",
         "--",

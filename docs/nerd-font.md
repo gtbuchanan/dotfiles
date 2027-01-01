@@ -50,7 +50,7 @@ through a `Dotfiles/Download` resource in its
 reaches the network only when the pinned URL changes.
 
 Windows and Termux need more than the files, which a
-[`Dotfiles/Font`](../crates/dsc-font/README.md) resource in the same shard
+[`Dscar/Font`](https://github.com/dscar-rs/dscar/blob/main/crates/font/docs/font.md) resource in the same shard
 supplies:
 
 - **Windows** loads only the fonts registered with the user, so the resource
@@ -82,7 +82,7 @@ directory lists.
 ## Termux Quirk
 
 Termux doesn't read system font directories — it renders whatever TTF
-sits at `~/.termux/font.ttf`. The `Dotfiles/Font` resource links that path
+sits at `~/.termux/font.ttf`. The `Dscar/Font` resource links that path
 to the pack's Mono Regular, so a bump moves the font with no copy, and runs
 `termux-reload-settings` whenever the download's digest changes, so open
 sessions pick the new font up.

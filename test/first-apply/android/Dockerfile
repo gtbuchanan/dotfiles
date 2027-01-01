@@ -26,7 +26,7 @@ ENV HOME=/data/data/com.termux/files/home \
   LD_PRELOAD=/data/data/com.termux/files/usr/lib/libc++_shared.so:/data/data/com.termux/files/usr/lib/libtermux-exec.so
 WORKDIR /data/data/com.termux/files/home
 
-# - termux-reload-settings, which dsc-font runs after relinking the font,
+# - termux-reload-settings, which dscar-font runs after relinking the font,
 #   signals the Termux app through Android's `am`, which has no framework to
 #   reach here. It does nothing.
 # - `gpgconf --kill` never returns in termux-docker, even with only gnupg

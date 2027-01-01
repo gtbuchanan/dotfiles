@@ -16,4 +16,4 @@ A binary can bundle several types: given more than one resource, `run!` calls `r
 
 ## Manifest snapshot tests
 
-The `testing` feature, for a resource crate's dev-dependencies, adds `assert_manifest!`. Given the binary's path as Cargo sets it, `assert_manifest!(env!("CARGO_BIN_EXE_dsc-font"))` runs its `manifest` subcommand, fails if the binary exits unsuccessfully, and snapshots the JSON with insta, redacting `version` so a release doesn't rewrite the snapshot. It is a macro so that insta names the snapshot after the calling test.
+The `testing` feature, for a resource crate's dev-dependencies, adds `assert_manifest!`. Given the binary's path as Cargo sets it, `assert_manifest!(env!("CARGO_BIN_EXE_dsc-download"))` runs its `manifest` subcommand, fails if the binary exits unsuccessfully, and snapshots the JSON with insta, redacting `version` so a release doesn't rewrite the snapshot. It is a macro so that insta names the snapshot after the calling test.

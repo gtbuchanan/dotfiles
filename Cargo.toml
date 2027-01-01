@@ -19,7 +19,6 @@ dotfiles-dsc-resource = { path = "crates/dsc-resource" }
 dotfiles-find-program = { path = "crates/find-program" }
 dotfiles-fs = { path = "crates/fs" }
 dotfiles-pane-session = { path = "crates/pane-session" }
-dotfiles-symlink = { path = "crates/symlink" }
 dotfiles-termux = { path = "crates/termux" }
 dotfiles-vault = { path = "crates/vault" }
 dotfiles-win-env = { path = "crates/win-env" }

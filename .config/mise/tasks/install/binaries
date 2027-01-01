@@ -54,7 +54,6 @@ if [ -n "$windows" ]; then
     "dotfiles-coderabbit coderabbit .local/bin"
     # DSC resources, which dsc-apply finds beside itself; see docs/dsc.md.
     "dotfiles-dsc-app-alias dsc-app-alias .local/bin"
-    "dotfiles-dsc-font dsc-font .local/bin"
     "dotfiles-dsc-path-entry dsc-path-entry .local/bin"
     "dotfiles-dsc-shortcut dsc-shortcut .local/bin"
     "dotfiles-dsc-vs-components dsc-vs-components .local/bin"
@@ -92,7 +91,6 @@ if [ "$(uname -o 2>/dev/null)" = Android ]; then
     "dotfiles-bw bw .local/bin/wrappers"
     "dotfiles-docker docker .local/bin/wrappers"
     # DSC resources, which dsc-apply finds beside itself; see docs/dsc.md.
-    "dotfiles-dsc-font dsc-font .local/bin"
     "dotfiles-dsc-glibc-patch dsc-glibc-patch .local/bin"
     "dotfiles-dsc-termux-deb dsc-termux-deb .local/bin"
     "dotfiles-dsc-termux-package dsc-termux-package .local/bin"
@@ -159,7 +157,8 @@ retired=(
   dsc-file-purge
   dsc-symlink
   dsc-symlink-list
-  # Released by dscar-rs/dscar as dscar-fs; see conf.d/dscar.toml.
+  # Released by dscar-rs/dscar; see conf.d/dscar.toml.
+  dsc-font
   dsc-fs
 )
 for bin in "${retired[@]}"; do

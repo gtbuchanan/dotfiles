@@ -23,7 +23,7 @@
   # only ~/.termux/font.ttf, here a link to the pack's Mono Regular that Termux
   # reloads whenever the download's digest changes.
   - name: nerdFontRegistration
-    type: Dotfiles/Font
+    type: Dscar/Font
     dependsOn:
       - "[resourceId('Dotfiles/Download', 'nerdFont')]"
     properties:

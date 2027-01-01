@@ -39,7 +39,7 @@ pub fn manifest(binary: &str) -> serde_json::Value {
 /// ```ignore
 /// #[test]
 /// fn prints_its_manifest() {
-///     dotfiles_dsc_resource::assert_manifest!(env!("CARGO_BIN_EXE_dsc-font"));
+///     dotfiles_dsc_resource::assert_manifest!(env!("CARGO_BIN_EXE_dsc-download"));
 /// }
 /// ```
 #[macro_export]

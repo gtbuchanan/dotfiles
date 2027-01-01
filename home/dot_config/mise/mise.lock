@@ -79,6 +79,42 @@ checksum_source = "mise-versions"
 url = "https://github.com/dandavison/delta/releases/download/0.25.0/delta-0.25.0-x86_64-pc-windows-msvc.zip"
 url_api = "https://api.github.com/repos/dandavison/delta/releases/assets/901668248"
 
+[[tools.dscar-font]]
+version = "0.1.0"
+backend = "github:dscar-rs/dscar"
+specifiers = ["0.1.0"]
+unsupported_platforms = [
+    "linux-arm64",
+    "macos-x64",
+]
+
+[tools.dscar-font.options]
+version_prefix = "dscar-font@"
+
+[tools.dscar-font."platforms.linux-x64"]
+checksum = "sha256:09ff5ed55960532a40fb9355843d1aae94faac0322e742be2ff967705b4e7522"
+checksum_source = "mise-versions"
+url = "https://github.com/dscar-rs/dscar/releases/download/dscar-font%400.1.0/dscar-font-0.1.0-x86_64-unknown-linux-gnu.tar.gz"
+url_api = "https://api.github.com/repos/dscar-rs/dscar/releases/assets/982204624"
+
+[tools.dscar-font."platforms.linux-x64-musl"]
+checksum = "sha256:09ff5ed55960532a40fb9355843d1aae94faac0322e742be2ff967705b4e7522"
+checksum_source = "mise-versions"
+url = "https://github.com/dscar-rs/dscar/releases/download/dscar-font%400.1.0/dscar-font-0.1.0-x86_64-unknown-linux-gnu.tar.gz"
+url_api = "https://api.github.com/repos/dscar-rs/dscar/releases/assets/982204624"
+
+[tools.dscar-font."platforms.macos-arm64"]
+checksum = "sha256:58657b1cb1ee072051e7d61798acd68d98ba7f2daf0befacbcd1a212887e5baf"
+checksum_source = "mise-versions"
+url = "https://github.com/dscar-rs/dscar/releases/download/dscar-font%400.1.0/dscar-font-0.1.0-aarch64-apple-darwin.tar.gz"
+url_api = "https://api.github.com/repos/dscar-rs/dscar/releases/assets/982204499"
+
+[tools.dscar-font."platforms.windows-x64"]
+checksum = "sha256:086e7f75715bdf20f1e186f97f3ec38efebd417d0b0d15cd4c4d5d1bd0b00e88"
+checksum_source = "mise-versions"
+url = "https://github.com/dscar-rs/dscar/releases/download/dscar-font%400.1.0/dscar-font-0.1.0-x86_64-pc-windows-gnullvm.zip"
+url_api = "https://api.github.com/repos/dscar-rs/dscar/releases/assets/982204590"
+
 [[tools.dscar-fs]]
 version = "0.1.0"
 backend = "github:dscar-rs/dscar"

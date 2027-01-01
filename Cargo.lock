@@ -444,22 +444,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "dotfiles-dsc-font"
-version = "0.0.0"
-dependencies = [
- "dotfiles-dsc-resource",
- "dotfiles-symlink",
- "gtbuchanan-test-utils",
- "schemars",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror",
- "windows-sys 0.101.0",
- "winreg",
-]
-
-[[package]]
 name = "dotfiles-dsc-github-release-asset"
 version = "0.0.0"
 dependencies = [
@@ -763,14 +747,6 @@ dependencies = [
  "gtbuchanan-test-utils",
  "serde",
  "serde_json",
-]
-
-[[package]]
-name = "dotfiles-symlink"
-version = "0.0.0"
-dependencies = [
- "tempfile",
- "thiserror",
 ]
 
 [[package]]
