@@ -20,7 +20,7 @@ min_version = "2026.11.15"
 chezmoi = "2.75.0"
 # The full backend rather than the `arbitre` registry name, which mise only
 # resolves from releases newer than the one CI's mise-setup pins.
-"github:jdx/arbitre" = "v3.2.0"
+"github:jdx/arbitre" = "v3.3.0"
 # The C toolchain the crates link with on Windows, in place of Visual Studio's
 # MSVC: the x86_64-pc-windows-gnullvm Rust host calls its clang to link and
 # its llvm-dlltool for raw-dylib imports. The binaries it links import only
