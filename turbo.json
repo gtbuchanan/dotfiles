@@ -641,41 +641,6 @@
         "lint:eslint"
       ]
     },
-    "dotfiles-dsc-pnpm-global#build": {
-      "cache": true,
-      "command": [
-        "cargo",
-        "build",
-        "--release",
-        "--locked",
-        "--package=dotfiles-dsc-pnpm-global"
-      ],
-      "dependsOn": [
-        "check",
-        "pack",
-        "test:slow"
-      ],
-      "outputs": [
-        "$TURBO_ROOT$/dist/target/release/dsc-pnpm-global",
-        "$TURBO_ROOT$/dist/target/release/dsc-pnpm-global.exe"
-      ]
-    },
-    "dotfiles-dsc-pnpm-global#lint": {
-      "cache": true,
-      "command": [
-        "cargo",
-        "clippy",
-        "--package=dotfiles-dsc-pnpm-global",
-        "--locked",
-        "--all-targets",
-        "--",
-        "-D",
-        "warnings"
-      ],
-      "dependsOn": [
-        "lint:eslint"
-      ]
-    },
     "dotfiles-dsc-ps-module#build": {
       "cache": true,
       "command": [

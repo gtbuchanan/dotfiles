@@ -86,7 +86,7 @@ Describe 'Windows DSC documents' -Skip:(-not $script:Applicable) {
     -ForEach $script:Cases {
     $resources = Get-Resource $Document $HostType
 
-    $resources | Where-Object Key -Like 'Dotfiles/PnpmGlobal/*' |
+    $resources | Where-Object Key -Like 'Dscar.Pnpm/GlobalPackageList/*' |
       Where-Object DependsOn -NotContains 'Dscar.Mise/GlobalTools/miseInstall' |
       ForEach-Object Key | Should -BeNullOrEmpty
   }

@@ -187,6 +187,42 @@ url = "https://github.com/dscar-rs/dscar/releases/download/dscar-mise%400.1.0/ds
 url_api = "https://api.github.com/repos/dscar-rs/dscar/releases/assets/984051218"
 provenance = "github-attestations"
 
+[[tools.dscar-pnpm]]
+version = "0.1.0"
+backend = "github:dscar-rs/dscar"
+specifiers = ["0.1.0"]
+unsupported_platforms = [
+    "linux-arm64",
+    "macos-x64",
+]
+
+[tools.dscar-pnpm.options]
+version_prefix = "dscar-pnpm@"
+
+[tools.dscar-pnpm."platforms.linux-x64"]
+checksum = "sha256:89a4a7cacf096278d2789432343d8a2769b49fe26b8925d61bcc12956bd5554b"
+url = "https://github.com/dscar-rs/dscar/releases/download/dscar-pnpm%400.1.0/dscar-pnpm-0.1.0-x86_64-unknown-linux-gnu.tar.gz"
+url_api = "https://api.github.com/repos/dscar-rs/dscar/releases/assets/985547154"
+provenance = "github-attestations"
+
+[tools.dscar-pnpm."platforms.linux-x64-musl"]
+checksum = "sha256:89a4a7cacf096278d2789432343d8a2769b49fe26b8925d61bcc12956bd5554b"
+url = "https://github.com/dscar-rs/dscar/releases/download/dscar-pnpm%400.1.0/dscar-pnpm-0.1.0-x86_64-unknown-linux-gnu.tar.gz"
+url_api = "https://api.github.com/repos/dscar-rs/dscar/releases/assets/985547154"
+provenance = "github-attestations"
+
+[tools.dscar-pnpm."platforms.macos-arm64"]
+checksum = "sha256:95bcd0806521c971a2a385d8a547820b69f1efa91ad7969240fd9a600a0935e8"
+url = "https://github.com/dscar-rs/dscar/releases/download/dscar-pnpm%400.1.0/dscar-pnpm-0.1.0-aarch64-apple-darwin.tar.gz"
+url_api = "https://api.github.com/repos/dscar-rs/dscar/releases/assets/985546897"
+provenance = "github-attestations"
+
+[tools.dscar-pnpm."platforms.windows-x64"]
+checksum = "sha256:92993363119082eedd8d324efa572ca0d71ed641b2c5bba717bcd040515d8b33"
+url = "https://github.com/dscar-rs/dscar/releases/download/dscar-pnpm%400.1.0/dscar-pnpm-0.1.0-x86_64-pc-windows-gnullvm.zip"
+url_api = "https://api.github.com/repos/dscar-rs/dscar/releases/assets/985547077"
+provenance = "github-attestations"
+
 [[tools.dua]]
 version = "3.2.0"
 backend = "aqua:Byron/dua-cli"

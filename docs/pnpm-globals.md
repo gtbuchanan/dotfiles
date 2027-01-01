@@ -10,7 +10,6 @@ root. The DSC user document installs them on every OS.
 | ----------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
 | [`pnpmfile.cjs`](../packages/pnpm-globals/pnpmfile.cjs)                                                     | Global pnpm hooks ([patches](#the-pnpmfile-hook) undeclared or unresolvable deps in globals) |
 | [`home/.chezmoitemplates/dsc/user/pnpm-globals.yaml`](../home/.chezmoitemplates/dsc/user/pnpm-globals.yaml) | The DSC shard: which globals each OS takes, and the `globalPackagesConfig` they're set with  |
-| [`crates/dsc-pnpm-global/`](../crates/dsc-pnpm-global)                                                      | The [`Dotfiles/PnpmGlobal`](../crates/dsc-pnpm-global/README.md) resource the shard uses     |
 | [`home/dot_bashrc.tmpl`](../home/dot_bashrc.tmpl)                                                           | `PNPM_HOME` and its `bin` on PATH for shells off Windows                                     |
 | [`pnpm-workspace.yaml`](../pnpm-workspace.yaml)                                                             | Pinned versions (`globals` catalog); Renovate-managed                                        |
 
@@ -56,6 +55,6 @@ Renovate's pnpm-catalog support picks up version bumps and opens PRs.
 
 Dropping a name from the shard's list only stops managing it: the global stays
 installed. To remove it from hosts that have it, also name it in a
-`Dotfiles/PnpmGlobal` instance with `_exist: false`, which has the resource
-uninstall each package listed there. Drop that instance once every host has
-applied it.
+[`Dscar.Pnpm/GlobalPackageList`](https://github.com/dscar-rs/dscar/blob/main/crates/pnpm/docs/global-package-list.md)
+instance with `_exist: false`, which has the resource uninstall each package
+listed there. Drop that instance once every host has applied it.

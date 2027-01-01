@@ -26,7 +26,7 @@
   # package wired into each install. pnpm itself is a mise pin, which the mise
   # shard installs. See docs/pnpm-globals.md.
   - name: pnpmGlobals
-    type: Dotfiles/PnpmGlobal
+    type: Dscar.Pnpm/GlobalPackageList
     dependsOn:
       - "[resourceId('Dscar.Mise/GlobalTools', 'miseInstall')]"
     properties:
@@ -61,7 +61,7 @@
 {{- range $name := sortAlpha $names }}
 {{-   $version := index $catalog $name }}
 {{-   if hasPrefix "github:" $version }}
-{{-     fail (printf "Dotfiles/PnpmGlobal takes no github: spec, as %s has" $name) }}
+{{-     fail (printf "Dscar.Pnpm/GlobalPackageList takes no github: spec, as %s has" $name) }}
 {{-   end }}
         - name: {{ $name | quote }}
           version: {{ $version | quote }}

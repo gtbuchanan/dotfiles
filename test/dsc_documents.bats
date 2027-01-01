@@ -100,11 +100,11 @@ without_mise_install() { # $1 = rendered document
     basename "$1"
 }
 
-# Prints each Dotfiles/PnpmGlobal resource whose dependsOn doesn't name
+# Prints each Dscar.Pnpm/GlobalPackageList resource whose dependsOn doesn't name
 # mise's install, which is what puts pnpm on a new host.
 pnpm_without_mise() { # $1 = rendered document
   resources "$1" | awk -F'\t' -v doc="$(basename "$1")" '
-    $1 == "resource" && $2 ~ /^Dotfiles\/PnpmGlobal\// { pnpm[$2] = 1 }
+    $1 == "resource" && $2 ~ /^Dscar\.Pnpm\/GlobalPackageList\// { pnpm[$2] = 1 }
     $1 == "depends" && $3 == "Dscar.Mise/GlobalTools/miseInstall" { ordered[$2] = 1 }
     END { for (key in pnpm) if (!(key in ordered)) print doc ": " key }
   '

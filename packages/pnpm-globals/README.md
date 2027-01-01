@@ -18,7 +18,7 @@ DSC shard that installs each OS's globals.
   link farm, which puts the hoisted copy out of node's resolution walk.
   A Termux global on `personal` hosts.
 
-The shard names this file as the `Dotfiles/PnpmGlobal` instance's
+The shard names this file as the `Dscar.Pnpm/GlobalPackageList` instance's
 `pnpmfile`, which the resource passes to every `pnpm add -g` it runs; the
 hook is a no-op for packages that match neither name.
 
