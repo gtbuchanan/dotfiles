@@ -296,18 +296,18 @@ url = "https://github.com/PowerShell/PowerShell/releases/download/v7.7.1/PowerSh
 url_api = "https://api.github.com/repos/PowerShell/PowerShell/releases/assets/851859545"
 
 [[tools.rust]]
-version = "1.100.1"
+version = "1.101.0"
 backend = "core:rust"
-specifiers = ["1.100.1"]
+specifiers = ["1.101.0"]
 
 [tools.rust.options]
 components = "clippy,llvm-tools-preview,rustfmt"
 profile = "minimal"
 
 [[tools.rust]]
-version = "1.100.1-x86_64-pc-windows-gnullvm"
+version = "1.101.0-x86_64-pc-windows-gnullvm"
 backend = "core:rust"
-specifiers = ["1.100.1-x86_64-pc-windows-gnullvm"]
+specifiers = ["1.101.0-x86_64-pc-windows-gnullvm"]
 
 [tools.rust.options]
 components = "clippy,llvm-tools-preview,rustfmt"
