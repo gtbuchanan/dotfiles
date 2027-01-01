@@ -662,42 +662,42 @@ url_api = "https://api.github.com/repos/astral-sh/uv/releases/assets/898258082"
 provenance = "github-attestations"
 
 [[tools.worktrunk]]
-version = "0.85.1"
+version = "0.86.0"
 backend = "packslip:github.com/max-sixty/worktrunk"
-specifiers = ["0.85.1"]
+specifiers = ["0.86.0"]
 
 [tools.worktrunk."platforms.linux-arm64"]
-checksum = "sha256:359e36e01b95b9ae4d52fef8ecc53d91b628a4e133a231dc636c990dd20c25fb"
-url = "https://github.com/max-sixty/worktrunk/releases/download/v0.85.1/worktrunk-aarch64-unknown-linux-musl.tar.xz"
+checksum = "sha256:143575ff24b92fed3b77b2be5ff15e78f407331d219df5abf66e13b02f783f23"
+url = "https://github.com/max-sixty/worktrunk/releases/download/v0.86.0/worktrunk-aarch64-unknown-linux-musl.tar.xz"
 signer = "sigstore-oidc:https://github.com/max-sixty/worktrunk/.github/workflows/release.yaml"
 repository_ids = { repository = "1078528927" }
 
 [tools.worktrunk."platforms.linux-x64"]
-checksum = "sha256:abda9cc2e5f1193d3634def3c4da0bddcfe00c5c223bd79824f3b4122c9b8122"
-url = "https://github.com/max-sixty/worktrunk/releases/download/v0.85.1/worktrunk-x86_64-unknown-linux-musl.tar.xz"
+checksum = "sha256:e04548e77d62be50afccf9117acbac1daf51f0f882e1b2718b5bf9def84488a2"
+url = "https://github.com/max-sixty/worktrunk/releases/download/v0.86.0/worktrunk-x86_64-unknown-linux-musl.tar.xz"
 signer = "sigstore-oidc:https://github.com/max-sixty/worktrunk/.github/workflows/release.yaml"
 repository_ids = { repository = "1078528927" }
 
 [tools.worktrunk."platforms.linux-x64-musl"]
-checksum = "sha256:abda9cc2e5f1193d3634def3c4da0bddcfe00c5c223bd79824f3b4122c9b8122"
-url = "https://github.com/max-sixty/worktrunk/releases/download/v0.85.1/worktrunk-x86_64-unknown-linux-musl.tar.xz"
+checksum = "sha256:e04548e77d62be50afccf9117acbac1daf51f0f882e1b2718b5bf9def84488a2"
+url = "https://github.com/max-sixty/worktrunk/releases/download/v0.86.0/worktrunk-x86_64-unknown-linux-musl.tar.xz"
 signer = "sigstore-oidc:https://github.com/max-sixty/worktrunk/.github/workflows/release.yaml"
 repository_ids = { repository = "1078528927" }
 
 [tools.worktrunk."platforms.macos-arm64"]
-checksum = "sha256:58e5182d116be12fd9b2d7a7b2393a8de06154ef03e3fa2aa9b3e9619995eb53"
-url = "https://github.com/max-sixty/worktrunk/releases/download/v0.85.1/worktrunk-aarch64-apple-darwin.tar.xz"
+checksum = "sha256:9b61e91fc8258e7128e3a16a78d97e5c4563ef27cd3b53e3724939c0b637847e"
+url = "https://github.com/max-sixty/worktrunk/releases/download/v0.86.0/worktrunk-aarch64-apple-darwin.tar.xz"
 signer = "sigstore-oidc:https://github.com/max-sixty/worktrunk/.github/workflows/release.yaml"
 repository_ids = { repository = "1078528927" }
 
 [tools.worktrunk."platforms.macos-x64"]
-checksum = "sha256:b861f3e28ad3eda738bcef6b8e352718ee722d38ee13103c4701688a079a25ab"
-url = "https://github.com/max-sixty/worktrunk/releases/download/v0.85.1/worktrunk-x86_64-apple-darwin.tar.xz"
+checksum = "sha256:285df2f8e4a3455b7787dee45cff99ffef722cbcd92a1bcd9a2a506606d72327"
+url = "https://github.com/max-sixty/worktrunk/releases/download/v0.86.0/worktrunk-x86_64-apple-darwin.tar.xz"
 signer = "sigstore-oidc:https://github.com/max-sixty/worktrunk/.github/workflows/release.yaml"
 repository_ids = { repository = "1078528927" }
 
 [tools.worktrunk."platforms.windows-x64"]
-checksum = "sha256:eca646c420de77942c64680aeb66a361ef70304530bf853ae573f7ba5a46c893"
-url = "https://github.com/max-sixty/worktrunk/releases/download/v0.85.1/worktrunk-x86_64-pc-windows-msvc.zip"
+checksum = "sha256:4bf8be329a6d61b73f2b35c90f13d0fee8628772293d9ffd64203d25e992799d"
+url = "https://github.com/max-sixty/worktrunk/releases/download/v0.86.0/worktrunk-x86_64-pc-windows-msvc.zip"
 signer = "sigstore-oidc:https://github.com/max-sixty/worktrunk/.github/workflows/release.yaml"
 repository_ids = { repository = "1078528927" }
