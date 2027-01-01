@@ -187,8 +187,8 @@ catalogs:
       specifier: 4.5.1
       version: 4.5.1
     '@gtbuchanan/eslint-config':
-      specifier: 0.8.0
-      version: 0.8.0
+      specifier: 0.9.0
+      version: 0.9.0
     '@gtbuchanan/tsconfig':
       specifier: 0.2.0
       version: 0.2.0
@@ -226,7 +226,7 @@ importers:
         version: 4.5.1(eslint@10.17.0)(turbo@2.11.18)(typescript@6.0.3)
       '@gtbuchanan/eslint-config':
         specifier: 'catalog:'
-        version: 0.8.0(@typescript-eslint/eslint-plugin@8.64.0(@typescript-eslint/parser@8.64.0(eslint@10.17.0)(typescript@6.0.3))(eslint@10.17.0)(typescript@6.0.3))(@typescript-eslint/utils@8.72.1(eslint@10.17.0)(typescript@6.0.3))(eslint@10.17.0)(postcss@8.5.34)(typescript@6.0.3)(vitest@5.1.2)
+        version: 0.9.0(@typescript-eslint/eslint-plugin@8.64.0(@typescript-eslint/parser@8.64.0(eslint@10.17.0)(typescript@6.0.3))(eslint@10.17.0)(typescript@6.0.3))(@typescript-eslint/utils@8.72.1(eslint@10.17.0)(typescript@6.0.3))(eslint@10.17.0)(postcss@8.5.34)(typescript@6.0.3)(vitest@5.1.2)
       '@gtbuchanan/tsconfig':
         specifier: 'catalog:'
         version: 0.2.0(typescript@6.0.3)
@@ -247,7 +247,7 @@ importers:
     devDependencies:
       '@gtbuchanan/eslint-config':
         specifier: 'catalog:'
-        version: 0.8.0(@typescript-eslint/eslint-plugin@8.64.0(@typescript-eslint/parser@8.64.0(eslint@10.17.0)(typescript@6.0.3))(eslint@10.17.0)(typescript@6.0.3))(@typescript-eslint/utils@8.72.1(eslint@10.17.0)(typescript@6.0.3))(eslint@10.17.0)(postcss@8.5.34)(typescript@6.0.3)(vitest@5.1.2)
+        version: 0.9.0(@typescript-eslint/eslint-plugin@8.64.0(@typescript-eslint/parser@8.64.0(eslint@10.17.0)(typescript@6.0.3))(eslint@10.17.0)(typescript@6.0.3))(@typescript-eslint/utils@8.72.1(eslint@10.17.0)(typescript@6.0.3))(eslint@10.17.0)(postcss@8.5.34)(typescript@6.0.3)(vitest@5.1.2)
       '@gtbuchanan/tsconfig':
         specifier: 'catalog:'
         version: 0.2.0(typescript@6.0.3)
@@ -473,8 +473,8 @@ packages:
       turbo:
         optional: true
 
-  '@gtbuchanan/eslint-config@0.8.0':
-    resolution: {integrity: sha512-0LKmFVPPcRiS70kofcL629W4w7ayKlWDf9GvRHeexGWrXPwd4/kInMDFXg35dioCjqnAZwX2LggVFwh90ebgCA==}
+  '@gtbuchanan/eslint-config@0.9.0':
+    resolution: {integrity: sha512-7soOs0YMxLbwsXcqsWcnnYVnVK3q5I3pswh6Yl0k61J3NkPck0nL+tYI65StRH9yekqOqVEbYKTAFBngfaY1iA==}
     engines: {node: '>=24.0.0'}
     peerDependencies:
       eslint: ^10.0.0
@@ -3014,7 +3014,7 @@ snapshots:
       eslint: 10.17.0
       turbo: 2.11.18
 
-  '@gtbuchanan/eslint-config@0.8.0(@typescript-eslint/eslint-plugin@8.64.0(@typescript-eslint/parser@8.64.0(eslint@10.17.0)(typescript@6.0.3))(eslint@10.17.0)(typescript@6.0.3))(@typescript-eslint/utils@8.72.1(eslint@10.17.0)(typescript@6.0.3))(eslint@10.17.0)(postcss@8.5.34)(typescript@6.0.3)(vitest@5.1.2)':
+  '@gtbuchanan/eslint-config@0.9.0(@typescript-eslint/eslint-plugin@8.64.0(@typescript-eslint/parser@8.64.0(eslint@10.17.0)(typescript@6.0.3))(eslint@10.17.0)(typescript@6.0.3))(@typescript-eslint/utils@8.72.1(eslint@10.17.0)(typescript@6.0.3))(eslint@10.17.0)(postcss@8.5.34)(typescript@6.0.3)(vitest@5.1.2)':
     dependencies:
       '@eslint-community/eslint-plugin-eslint-comments': 4.7.2(eslint@10.17.0)
       '@eslint/json': 2.0.1
