@@ -203,7 +203,7 @@ url = "https://nodejs.org/dist/v26.15.1/node-v26.15.1-win-x64.zip"
 
 [[tools."npm:renovate"]]
 version = "45.61.0"
-aube = { path = "mise/locks/npm-renovate/45.61.0~aa673d8d", digest = "sha256:b07f4c8cea6b170cae65a1939e52e1cb947d9d6dda372462c2cfeaf75c4d5b15" }
+aube = { path = "mise/locks/npm-renovate/45.61.0~aa673d8d", digest = "sha256:d591de19f245018919b49f2dc373c359b2e091ba16f10f2c0fa9390848996557" }
 backend = "npm:renovate"
 specifiers = ["45.61.0"]
 
