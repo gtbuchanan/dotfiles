@@ -5,7 +5,7 @@
 {{- if eq .chezmoi.os "android" }}
     # Termux's PowerShell comes from this document's own powershell shard.
     dependsOn:
-      - "[resourceId('Dotfiles.Termux/GlibcPatch', 'powerShellGlibc')]"
+      - "[resourceId('Dscar.Termux/GlibcPatch', 'powerShellGlibc')]"
 {{- end }}
     properties:
       modules:

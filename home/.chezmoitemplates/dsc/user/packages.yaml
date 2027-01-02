@@ -12,14 +12,14 @@
   # termux-api backs pinentry-termux's dialog (docs/gpg.md). privoxy resolves
   # names for mise tools that can't (~/.local/lib/termux-proxy-exec).
   - name: x11Repo
-    type: Dotfiles.Termux/Package
+    type: Dscar.Termux/PackageList
     properties:
       packages:
         - x11-repo
   - name: everydayPackages
-    type: Dotfiles.Termux/Package
+    type: Dscar.Termux/PackageList
     dependsOn:
-      - "[resourceId('Dotfiles.Termux/Package', 'x11Repo')]"
+      - "[resourceId('Dscar.Termux/PackageList', 'x11Repo')]"
     properties:
       packages:
         - bash-completion

@@ -16,17 +16,17 @@
   # ICU backs .NET globalization, and pwsh aborts without it unless that's
   # invariant; proot gives the interactive REPL a writable /tmp.
   - name: powerShellPackages
-    type: Dotfiles.Termux/Package
+    type: Dscar.Termux/PackageList
     dependsOn:
-      - "[resourceId('Dotfiles.Termux/Package', 'glibcRepo')]"
+      - "[resourceId('Dscar.Termux/PackageList', 'glibcRepo')]"
     properties:
       packages:
         - libicu-glibc
         - proot
   - name: powerShellGlibc
-    type: Dotfiles.Termux/GlibcPatch
+    type: Dscar.Termux/GlibcPatch
     dependsOn:
       - "[resourceId('Dotfiles/GitHubReleaseAsset', 'powerShell')]"
-      - "[resourceId('Dotfiles.Termux/Package', 'glibcRunner')]"
+      - "[resourceId('Dscar.Termux/PackageList', 'glibcRunner')]"
     properties:
       path: "[path(envvar('HOME'), '.local', 'share', 'powershell', 'release', 'pwsh')]"

@@ -3,14 +3,14 @@
   # resolve from until the repo's own package is installed, so the repo is an
   # instance of its own. claude-code-termux depends on both too.
   - name: glibcRepo
-    type: Dotfiles.Termux/Package
+    type: Dscar.Termux/PackageList
     properties:
       packages:
         - glibc-repo
   - name: glibcRunner
-    type: Dotfiles.Termux/Package
+    type: Dscar.Termux/PackageList
     dependsOn:
-      - "[resourceId('Dotfiles.Termux/Package', 'glibcRepo')]"
+      - "[resourceId('Dscar.Termux/PackageList', 'glibcRepo')]"
     properties:
       packages:
         - glibc-runner

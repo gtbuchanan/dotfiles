@@ -192,7 +192,7 @@ fn tracing(lines: &[(&str, &str)]) -> (Sandbox, PathBuf) {
 #[cfg(unix)]
 #[test]
 fn shows_what_a_resource_reports() {
-    let (sandbox, dsc) = tracing(&[("INFO", "PID 7: dsc-termux-package: installing proot")]);
+    let (sandbox, dsc) = tracing(&[("INFO", "PID 7: dscar-termux: installing proot")]);
 
     let output = run(&sandbox, &dsc, &[]);
 
@@ -200,7 +200,7 @@ fn shows_what_a_resource_reports() {
     assert!(
         stderr
             .lines()
-            .any(|line| line == "dsc-termux-package: installing proot"),
+            .any(|line| line == "dscar-termux: installing proot"),
         "{stderr}"
     );
 }

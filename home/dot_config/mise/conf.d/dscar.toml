@@ -12,6 +12,7 @@ dscar-font = "github:dscar-rs/dscar[version_prefix=dscar-font@]"
 dscar-fs = "github:dscar-rs/dscar[version_prefix=dscar-fs@]"
 dscar-mise = "github:dscar-rs/dscar[version_prefix=dscar-mise@]"
 dscar-pnpm = "github:dscar-rs/dscar[version_prefix=dscar-pnpm@]"
+dscar-termux = "github:dscar-rs/dscar[version_prefix=dscar-termux@]"
 
 [tools]
 # renovate: datasource=github-releases depName=dscar-claude-code packageName=dscar-rs/dscar extractVersion=^dscar-claude-code@(?<version>.+)$
@@ -24,3 +25,5 @@ dscar-fs = { version = "0.1.0" }
 dscar-mise = { version = "0.1.0" }
 # renovate: datasource=github-releases depName=dscar-pnpm packageName=dscar-rs/dscar extractVersion=^dscar-pnpm@(?<version>.+)$
 dscar-pnpm = { version = "0.1.0" }
+# renovate: datasource=github-releases depName=dscar-termux packageName=dscar-rs/dscar extractVersion=^dscar-termux@(?<version>.+)$
+dscar-termux = { version = "0.1.0" }
