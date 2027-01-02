@@ -88,7 +88,7 @@
   # Claude Code's user-scope MCP servers. A server registered by hand under
   # another name stays as it is. See docs/mcp.md.
   - name: claudeMcpMicrosoftLearn
-    type: Dotfiles/ClaudeMcpServer
+    type: Dscar.ClaudeCode/McpServer
     dependsOn:
       - "{{ $claude }}"
     properties:
@@ -99,7 +99,7 @@
   # readonly-mcp, which the pnpm-globals shard installs. Registration only
   # names the command, so it holds before the binary is installed.
   - name: claudeMcpReadonly
-    type: Dotfiles/ClaudeMcpServer
+    type: Dscar.ClaudeCode/McpServer
     dependsOn:
       - "{{ $claude }}"
     properties:
@@ -113,14 +113,14 @@
   # docs/claude-code.md. Claude adds its official marketplace on the first
   # install from it.
   - name: claudePluginCoderabbit
-    type: Dotfiles/ClaudePlugin
+    type: Dscar.ClaudeCode/Plugin
     dependsOn:
       - "{{ $claude }}"
     properties:
       plugin: coderabbit@claude-plugins-official
 {{- if or $windows $pwsh }}
   - name: claudeMarketplaceLsps
-    type: Dotfiles/ClaudeMarketplace
+    type: Dscar.ClaudeCode/Marketplace
     dependsOn:
       - "{{ $claude }}"
     properties:
@@ -131,23 +131,23 @@
   # Their language servers come from the pnpm-globals shard, which installs
   # them on Windows alone.
   - name: claudePluginVtsls
-    type: Dotfiles/ClaudePlugin
+    type: Dscar.ClaudeCode/Plugin
     dependsOn:
-      - "[resourceId('Dotfiles/ClaudeMarketplace', 'claudeMarketplaceLsps')]"
+      - "[resourceId('Dscar.ClaudeCode/Marketplace', 'claudeMarketplaceLsps')]"
     properties:
       plugin: vtsls@claude-code-lsps
   - name: claudePluginVueVolar
-    type: Dotfiles/ClaudePlugin
+    type: Dscar.ClaudeCode/Plugin
     dependsOn:
-      - "[resourceId('Dotfiles/ClaudeMarketplace', 'claudeMarketplaceLsps')]"
+      - "[resourceId('Dscar.ClaudeCode/Marketplace', 'claudeMarketplaceLsps')]"
     properties:
       plugin: vue-volar@claude-code-lsps
 {{- end }}
 {{- if $pwsh }}
   - name: claudePluginPowerShellEditorServices
-    type: Dotfiles/ClaudePlugin
+    type: Dscar.ClaudeCode/Plugin
     dependsOn:
-      - "[resourceId('Dotfiles/ClaudeMarketplace', 'claudeMarketplaceLsps')]"
+      - "[resourceId('Dscar.ClaudeCode/Marketplace', 'claudeMarketplaceLsps')]"
     properties:
       plugin: powershell-editor-services@claude-code-lsps
 {{- end }}

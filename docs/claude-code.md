@@ -44,7 +44,8 @@ the flag is an argument.
 The `claude-code` shard of the user DSC document installs Claude's
 plugins and adds the `Piebald-AI/claude-code-lsps` marketplace they come
 from, through the
-[`dsc-claude-plugin`](../crates/dsc-claude-plugin/README.md) resources.
+[`Dscar.ClaudeCode/Marketplace`](https://github.com/dscar-rs/dscar/blob/main/crates/claude-code/docs/marketplace.md) and
+[`Dscar.ClaudeCode/Plugin`](https://github.com/dscar-rs/dscar/blob/main/crates/claude-code/docs/plugin.md) resources.
 Every OS gets coderabbit, Windows gets vtsls and vue-volar,
 whose language servers only Windows installs, and every OS with `pwsh`
 gets powershell-editor-services.

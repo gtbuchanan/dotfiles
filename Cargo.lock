@@ -404,32 +404,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "dotfiles-dsc-claude-mcp-server"
-version = "0.0.0"
-dependencies = [
- "dotfiles-dsc-resource",
- "gtbuchanan-test-utils",
- "schemars",
- "serde",
- "serde_json",
- "thiserror",
- "which",
-]
-
-[[package]]
-name = "dotfiles-dsc-claude-plugin"
-version = "0.0.0"
-dependencies = [
- "dotfiles-dsc-resource",
- "gtbuchanan-test-utils",
- "schemars",
- "serde",
- "serde_json",
- "thiserror",
- "which",
-]
-
-[[package]]
 name = "dotfiles-dsc-download"
 version = "0.0.0"
 dependencies = [

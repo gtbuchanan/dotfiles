@@ -7,12 +7,15 @@
 # docs/dsc.md. Renovate's mise manager can't resolve an alias, so the
 # `renovate:` annotation hands each pin to a regex manager (see renovate.json).
 [tool_alias]
+dscar-claude-code = "github:dscar-rs/dscar[version_prefix=dscar-claude-code@]"
 dscar-font = "github:dscar-rs/dscar[version_prefix=dscar-font@]"
 dscar-fs = "github:dscar-rs/dscar[version_prefix=dscar-fs@]"
 dscar-mise = "github:dscar-rs/dscar[version_prefix=dscar-mise@]"
 dscar-pnpm = "github:dscar-rs/dscar[version_prefix=dscar-pnpm@]"
 
 [tools]
+# renovate: datasource=github-releases depName=dscar-claude-code packageName=dscar-rs/dscar extractVersion=^dscar-claude-code@(?<version>.+)$
+dscar-claude-code = { version = "0.1.0" }
 # renovate: datasource=github-releases depName=dscar-font packageName=dscar-rs/dscar extractVersion=^dscar-font@(?<version>.+)$
 dscar-font = { version = "0.1.0" }
 # renovate: datasource=github-releases depName=dscar-fs packageName=dscar-rs/dscar extractVersion=^dscar-fs@(?<version>.+)$

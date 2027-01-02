@@ -79,6 +79,42 @@ checksum_source = "mise-versions"
 url = "https://github.com/dandavison/delta/releases/download/0.25.0/delta-0.25.0-x86_64-pc-windows-msvc.zip"
 url_api = "https://api.github.com/repos/dandavison/delta/releases/assets/901668248"
 
+[[tools.dscar-claude-code]]
+version = "0.1.0"
+backend = "github:dscar-rs/dscar"
+specifiers = ["0.1.0"]
+unsupported_platforms = [
+    "linux-arm64",
+    "macos-x64",
+]
+
+[tools.dscar-claude-code.options]
+version_prefix = "dscar-claude-code@"
+
+[tools.dscar-claude-code."platforms.linux-x64"]
+checksum = "sha256:4db9db42cf678f801ce8e7192706d29fa8112feca06be9c795d585e8044222fe"
+url = "https://github.com/dscar-rs/dscar/releases/download/dscar-claude-code%400.1.0/dscar-claude-code-0.1.0-x86_64-unknown-linux-gnu.tar.gz"
+url_api = "https://api.github.com/repos/dscar-rs/dscar/releases/assets/987416476"
+provenance = "github-attestations"
+
+[tools.dscar-claude-code."platforms.linux-x64-musl"]
+checksum = "sha256:4db9db42cf678f801ce8e7192706d29fa8112feca06be9c795d585e8044222fe"
+url = "https://github.com/dscar-rs/dscar/releases/download/dscar-claude-code%400.1.0/dscar-claude-code-0.1.0-x86_64-unknown-linux-gnu.tar.gz"
+url_api = "https://api.github.com/repos/dscar-rs/dscar/releases/assets/987416476"
+provenance = "github-attestations"
+
+[tools.dscar-claude-code."platforms.macos-arm64"]
+checksum = "sha256:b9cbd382eca4dfeb7acb24d9619fa8d0609f2fe19894dd747ee5bf7aa6d6257e"
+url = "https://github.com/dscar-rs/dscar/releases/download/dscar-claude-code%400.1.0/dscar-claude-code-0.1.0-aarch64-apple-darwin.tar.gz"
+url_api = "https://api.github.com/repos/dscar-rs/dscar/releases/assets/987416204"
+provenance = "github-attestations"
+
+[tools.dscar-claude-code."platforms.windows-x64"]
+checksum = "sha256:7e2b560493f621babcea04465970239fcc16c8a744071211c45f7952093892cc"
+url = "https://github.com/dscar-rs/dscar/releases/download/dscar-claude-code%400.1.0/dscar-claude-code-0.1.0-x86_64-pc-windows-gnullvm.zip"
+url_api = "https://api.github.com/repos/dscar-rs/dscar/releases/assets/987416392"
+provenance = "github-attestations"
+
 [[tools.dscar-font]]
 version = "0.1.0"
 backend = "github:dscar-rs/dscar"
