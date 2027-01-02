@@ -34,6 +34,9 @@ disable_tools = [
 {{- if ne .chezmoi.os "android" }}
   # Docker ships buildx everywhere but Termux, whose docker-cli lacks it.
   "aqua:docker/buildx",
+  # dscar-termux drives pkg, apt and grun, which only Termux has, so only the
+  # Termux DSC document names its types.
+  "dscar-termux",
 {{- end }}
 {{- if eq .chezmoi.os "android" }}
   # mise itself comes from Termux (run_onchange_before_20-packages.sh). termux.toml makes

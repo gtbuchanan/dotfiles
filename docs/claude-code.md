@@ -161,7 +161,7 @@ The `claude-code` shard of the DSC user document installs it on every apply:
    the binary and sets `CLAUDE_CODE_SKIP_SETTINGS=1`. postinst reads it, so
    the first install already fetches the pinned binary.
 1. `Dotfiles/GitHubReleaseAsset` downloads the pinned release's `.deb`,
-   refusing a release that isn't immutable, and `Dotfiles.Termux/Deb`
+   refusing a release that isn't immutable, and [`Dscar.Termux/Deb`](https://github.com/dscar-rs/dscar/blob/main/crates/termux/docs/deb.md)
    installs it when dpkg reports another version.
 1. `ClaudeCodeTermux/Binary`, which the package ships, keeps the binary at
    its pin when only `claude_code_version` moves. dsc fails a document naming

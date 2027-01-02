@@ -467,41 +467,6 @@
         "lint:eslint"
       ]
     },
-    "dotfiles-dsc-glibc-patch#build": {
-      "cache": true,
-      "command": [
-        "cargo",
-        "build",
-        "--release",
-        "--locked",
-        "--package=dotfiles-dsc-glibc-patch"
-      ],
-      "dependsOn": [
-        "check",
-        "pack",
-        "test:slow"
-      ],
-      "outputs": [
-        "$TURBO_ROOT$/dist/target/release/dsc-glibc-patch",
-        "$TURBO_ROOT$/dist/target/release/dsc-glibc-patch.exe"
-      ]
-    },
-    "dotfiles-dsc-glibc-patch#lint": {
-      "cache": true,
-      "command": [
-        "cargo",
-        "clippy",
-        "--package=dotfiles-dsc-glibc-patch",
-        "--locked",
-        "--all-targets",
-        "--",
-        "-D",
-        "warnings"
-      ],
-      "dependsOn": [
-        "lint:eslint"
-      ]
-    },
     "dotfiles-dsc-install#lint": {
       "cache": true,
       "command": [
@@ -645,76 +610,6 @@
         "cargo",
         "clippy",
         "--package=dotfiles-dsc-shortcut",
-        "--locked",
-        "--all-targets",
-        "--",
-        "-D",
-        "warnings"
-      ],
-      "dependsOn": [
-        "lint:eslint"
-      ]
-    },
-    "dotfiles-dsc-termux-deb#build": {
-      "cache": true,
-      "command": [
-        "cargo",
-        "build",
-        "--release",
-        "--locked",
-        "--package=dotfiles-dsc-termux-deb"
-      ],
-      "dependsOn": [
-        "check",
-        "pack",
-        "test:slow"
-      ],
-      "outputs": [
-        "$TURBO_ROOT$/dist/target/release/dsc-termux-deb",
-        "$TURBO_ROOT$/dist/target/release/dsc-termux-deb.exe"
-      ]
-    },
-    "dotfiles-dsc-termux-deb#lint": {
-      "cache": true,
-      "command": [
-        "cargo",
-        "clippy",
-        "--package=dotfiles-dsc-termux-deb",
-        "--locked",
-        "--all-targets",
-        "--",
-        "-D",
-        "warnings"
-      ],
-      "dependsOn": [
-        "lint:eslint"
-      ]
-    },
-    "dotfiles-dsc-termux-package#build": {
-      "cache": true,
-      "command": [
-        "cargo",
-        "build",
-        "--release",
-        "--locked",
-        "--package=dotfiles-dsc-termux-package"
-      ],
-      "dependsOn": [
-        "check",
-        "pack",
-        "test:slow"
-      ],
-      "outputs": [
-        "$TURBO_ROOT$/dist/target/release/dsc-termux-package",
-        "$TURBO_ROOT$/dist/target/release/dsc-termux-package.exe"
-      ]
-    },
-    "dotfiles-dsc-termux-package#lint": {
-      "cache": true,
-      "command": [
-        "cargo",
-        "clippy",
-        "--package=dotfiles-dsc-termux-package",
         "--locked",
         "--all-targets",
         "--",

@@ -433,20 +433,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "dotfiles-dsc-glibc-patch"
-version = "0.0.0"
-dependencies = [
- "dotfiles-dsc-resource",
- "elf",
- "gtbuchanan-test-utils",
- "schemars",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror",
-]
-
-[[package]]
 name = "dotfiles-dsc-install"
 version = "0.0.0"
 dependencies = [
@@ -516,30 +502,6 @@ dependencies = [
  "tempfile",
  "thiserror",
  "windows",
-]
-
-[[package]]
-name = "dotfiles-dsc-termux-deb"
-version = "0.0.0"
-dependencies = [
- "dotfiles-dsc-resource",
- "gtbuchanan-test-utils",
- "schemars",
- "serde",
- "serde_json",
- "thiserror",
-]
-
-[[package]]
-name = "dotfiles-dsc-termux-package"
-version = "0.0.0"
-dependencies = [
- "dotfiles-dsc-resource",
- "gtbuchanan-test-utils",
- "schemars",
- "serde",
- "serde_json",
- "thiserror",
 ]
 
 [[package]]
@@ -746,12 +708,6 @@ name = "dyn-clone"
 version = "1.0.20"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d0881ea181b1df73ff77ffaaf9c7544ecc11e82fba9b5f27b262a3c73a332555"
-
-[[package]]
-name = "elf"
-version = "0.8.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "55dd888a213fc57e957abf2aa305ee3e8a28dbe05687a251f33b637cd46b0070"
 
 [[package]]
 name = "embed-manifest"

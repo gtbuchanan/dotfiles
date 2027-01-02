@@ -22,7 +22,6 @@ dotfiles-pane-session = { path = "crates/pane-session" }
 dotfiles-termux = { path = "crates/termux" }
 dotfiles-vault = { path = "crates/vault" }
 dotfiles-win-env = { path = "crates/win-env" }
-elf = { version = "0.8.0", default-features = false, features = ["std"] }
 embed-manifest = "1.5.1"
 getrandom = "0.4.3"
 gtbuchanan-test-utils = "0.1.0"

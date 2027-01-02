@@ -30,7 +30,7 @@
       path: "[path(envvar('{{ $home }}'), '.local', 'bin', '{{ $exe }}')]"
       target: "[path('..', 'share', 'claude-code', 'release', '{{ $exe }}')]"
 {{- else }}
-{{- $claude = "[resourceId('Dotfiles.Termux/Deb', 'claudeCodeTermux')]" }}
+{{- $claude = "[resourceId('Dscar.Termux/Deb', 'claudeCodeTermux')]" }}
   # Claude Code on Termux, through the claude-code-termux package: Anthropic
   # ships no android-arm64 build, and the package's launcher downloads the
   # linux-arm64 one and patches it for glibc-runner. Both pins are in
@@ -59,11 +59,11 @@
   # The package depends on glibc-runner, which apt finds only through
   # glibc-repo.
   - name: claudeCodeTermux
-    type: Dotfiles.Termux/Deb
+    type: Dscar.Termux/Deb
     dependsOn:
       - "[resourceId('Microsoft.Filesystem.File/Content', 'claudeCodeTermuxConfig')]"
       - "[resourceId('Dotfiles/GitHubReleaseAsset', 'claudeCodeTermuxRelease')]"
-      - "[resourceId('Dotfiles.Termux/Package', 'glibcRunner')]"
+      - "[resourceId('Dscar.Termux/PackageList', 'glibcRunner')]"
     properties:
       package: claude-code-termux
       version: {{ .claude_code_termux_version | quote }}
@@ -80,7 +80,7 @@
   - name: claudeCode
     type: ClaudeCodeTermux/Binary
     dependsOn:
-      - "[resourceId('Dotfiles.Termux/Deb', 'claudeCodeTermux')]"
+      - "[resourceId('Dscar.Termux/Deb', 'claudeCodeTermux')]"
     properties:
       version: {{ .claude_code_version | quote }}
 {{- end }}

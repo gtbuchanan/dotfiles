@@ -73,11 +73,8 @@ mod tests {
     #[test]
     fn relays_a_resources_progress_without_its_process_id() {
         assert_eq!(
-            relayed_alone(&traced(
-                "INFO",
-                "PID 15829: dsc-termux-package: installing proot"
-            )),
-            Some("dsc-termux-package: installing proot".to_owned())
+            relayed_alone(&traced("INFO", "PID 15829: dscar-termux: installing proot")),
+            Some("dscar-termux: installing proot".to_owned())
         );
     }
 

@@ -12,9 +12,9 @@
       executable: pkl
       path: "[path(envvar('HOME'), '.local', 'share', 'pkl', 'release')]"
   - name: pklGlibc
-    type: Dotfiles.Termux/GlibcPatch
+    type: Dscar.Termux/GlibcPatch
     dependsOn:
       - "[resourceId('Dotfiles/GitHubReleaseAsset', 'pkl')]"
-      - "[resourceId('Dotfiles.Termux/Package', 'glibcRunner')]"
+      - "[resourceId('Dscar.Termux/PackageList', 'glibcRunner')]"
     properties:
       path: "[path(envvar('HOME'), '.local', 'share', 'pkl', 'release', 'pkl')]"
